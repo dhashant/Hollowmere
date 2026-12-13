@@ -1,5 +1,8 @@
 import type { Bonuses } from '../game/combat';
 
+/** Animal sprites drawn by render/sprites.ts. */
+export type CreatureKind = 'rat' | 'chicken' | 'goat' | 'gull';
+
 export interface DropEntry { item: string; min?: number; max?: number }
 export interface DropTable {
   always?: DropEntry[];
@@ -30,7 +33,7 @@ export interface NpcDef {
   name: string;
   examine: string;
   /** 'humanoid' uses `look`; otherwise a creature sprite key (rat, chicken). */
-  sprite: 'humanoid' | 'rat' | 'chicken' | 'goat';
+  sprite: 'humanoid' | CreatureKind;
   look?: Look;
   wander?: number; // tiles from spawn
   dialogue?: string;
@@ -53,6 +56,9 @@ export interface NpcDef {
 const SKIN = { fair: '#f8d8bc', tan: '#e2b48c', deep: '#a8764e', goblin: '#8aae5a' };
 
 const islanderPockets = { level: 1, xp: 8, stunTicks: 5, damage: 1, loot: { main: [{ weight: 8, drop: { item: 'coins', min: 3, max: 9 } }, { weight: 1, drop: { item: 'redberries' } }] } };
+
+/** Thieving 5: the first pockets on the mainland. */
+const dockPockets = { level: 5, xp: 14, stunTicks: 5, damage: 2, loot: { main: [{ weight: 8, drop: { item: 'coins', min: 6, max: 18 } }, { weight: 2, drop: { item: 'fishing_bait', min: 3, max: 8 } }, { weight: 1, drop: { item: 'thread', min: 2, max: 5 } }] } };
 
 const defs: NpcDef[] = [
   {
@@ -134,6 +140,59 @@ const defs: NpcDef[] = [
   {
     id: 'pip', name: 'Pip the Banker', examine: 'Counts everything twice. Then once more, for luck.', sprite: 'humanoid', wander: 1, dialogue: 'pip',
     look: { skin: SKIN.tan, hair: '#4a3020', hairStyle: 'ponytail', eyes: '#3a2a1e', shirt: '#3a4a7a', legs: '#2e2e3e', boots: '#2e2420' },
+  },
+  // ─── Gullwind Port ───
+  {
+    id: 'dock_rat', name: 'Dock rat', examine: 'Fat on fish heads and bold with it.', sprite: 'rat', wander: 4,
+    combat: { level: 2, hp: 4, atk: 2, str: 2, def: 1, bonuses: { atk: 0, str: 0, def: 0 }, speed: 4, respawnTicks: 25,
+      drops: { always: [{ item: 'bones' }], main: [{ weight: 5, drop: null }, { weight: 3, drop: { item: 'coins', min: 1, max: 6 } }, { weight: 2, drop: { item: 'rat_tail' } }, { weight: 1, drop: { item: 'raw_sardine' } }] } },
+  },
+  {
+    id: 'gull', name: 'Seagull', examine: 'It is looking at your lunch.', sprite: 'gull', wander: 5,
+    combat: { level: 3, hp: 5, atk: 3, str: 2, def: 2, bonuses: { atk: 2, str: 0, def: 0 }, speed: 4, respawnTicks: 25,
+      drops: { always: [{ item: 'bones' }], main: [{ weight: 1, drop: { item: 'feather', min: 4, max: 12 } }, { weight: 1, drop: null }] } },
+  },
+  {
+    id: 'nell', name: 'Harbourmaster Nell', examine: 'Ledger under one arm, spyglass under the other. Misses nothing.', sprite: 'humanoid', wander: 1, dialogue: 'nell',
+    look: { skin: SKIN.deep, hair: '#2a2420', hairStyle: 'ponytail', eyes: '#3a2a1e', shirt: '#2e4a6a', legs: '#3a3a44', boots: '#2e2420' },
+  },
+  {
+    id: 'brannick', name: 'Sailor Brannick', examine: 'Weathered, tattooed and halfway through a story.', sprite: 'humanoid', wander: 2, dialogue: 'brannick',
+    look: { skin: SKIN.tan, hair: '#8a8a84', hairStyle: 'short', eyes: '#3a4a5a', shirt: '#e8e4d8', legs: '#2e3a5a', boots: '#3a2a1e', beard: true },
+  },
+  {
+    id: 'tobiah', name: 'Tobiah', examine: 'A hedge wizard. His hat has more patches than hat.', sprite: 'humanoid', wander: 1, dialogue: 'tobiah',
+    look: { skin: SKIN.fair, hair: '#c8c0b0', hairStyle: 'long', eyes: '#5a4aa0', shirt: '#5a4a8a', legs: '#3e3460', boots: '#3a2a1e', beard: true },
+  },
+  {
+    id: 'marisol', name: 'Marisol', examine: 'The fishmonger. Can gut a herring faster than you can blink.', sprite: 'humanoid', wander: 1, dialogue: 'marisol', shop: 'marisol',
+    look: { skin: SKIN.tan, hair: '#1e1a18', hairStyle: 'bun', eyes: '#3a2a1e', shirt: '#4a8a8a', legs: '#4a4a52', boots: '#2e2420' },
+  },
+  {
+    id: 'dunn', name: 'Dunn', examine: 'Keeper of the Salt & Lantern. Hears everything, repeats most of it.', sprite: 'humanoid', wander: 1, dialogue: 'dunn', shop: 'tavern',
+    look: { skin: SKIN.fair, hair: '#a84a2a', hairStyle: 'short', eyes: '#3a4a2a', shirt: '#8a6a4a', legs: '#4a3a30', boots: '#3a2a1e', beard: true },
+  },
+  {
+    id: 'corra', name: 'Corra the Chandler', examine: 'Sells rope, thread and everything else a ship forgets.', sprite: 'humanoid', wander: 1, dialogue: 'corra', shop: 'chandler',
+    look: { skin: SKIN.fair, hair: '#d8a848', hairStyle: 'ponytail', eyes: '#3a5a4a', shirt: '#8a4a5a', legs: '#5a4a3e', boots: '#4a3424' },
+  },
+  {
+    id: 'dockhand', name: 'Dockhand', examine: 'Hauling crates, with heavy pockets.', sprite: 'humanoid', wander: 4, dialogue: 'dockhand',
+    look: { skin: SKIN.deep, hair: '#2a2420', hairStyle: 'short', eyes: '#3a2a1e', shirt: '#a87a4a', legs: '#3e4a62', boots: '#3a2a1e' },
+    thieving: dockPockets,
+  },
+  {
+    id: 'dockhand2', name: 'Dockhand', examine: 'Coiling rope and whistling badly.', sprite: 'humanoid', wander: 4, dialogue: 'dockhand',
+    look: { skin: SKIN.fair, hair: '#c8a060', hairStyle: 'spiky', eyes: '#3a4a5a', shirt: '#6a7a5a', legs: '#4a3e34', boots: '#3a2a1e' },
+    thieving: dockPockets,
+  },
+  {
+    id: 'poppy', name: 'Poppy', examine: 'A small girl with a bag of crusts and a great many gull friends.', sprite: 'humanoid', wander: 3, dialogue: 'poppy',
+    look: { skin: SKIN.tan, hair: '#6a3a22', hairStyle: 'ponytail', eyes: '#3a2a1e', shirt: '#e8c84a', legs: '#6a8ab0', boots: '#8a5a3a' },
+  },
+  {
+    id: 'gullwinder', name: 'Gullwinder', examine: 'A local, smelling faintly of tar and kippers.', sprite: 'humanoid', wander: 4, dialogue: 'gullwinder',
+    look: { skin: SKIN.fair, hair: '#4a3a2a', hairStyle: 'long', eyes: '#3a4a2a', shirt: '#7a8aa8', legs: '#4a4a52', boots: '#3a2a1e' },
   },
 ];
 

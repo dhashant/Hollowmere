@@ -1,8 +1,11 @@
 import type { Skill } from '../game/skills';
+import type { ToolKind } from './items';
 
 export interface ResourceDef {
   skill: Skill;
-  tool: 'axe' | 'pickaxe' | 'net' | 'none';
+  tool: ToolKind | 'none';
+  /** Item used up by each catch (fishing bait). */
+  bait?: string;
   /** Possible yields, best first: the best one the player has the level for is rolled first. */
   yields: { item: string; level: number; xp: number }[];
   interval: number; // ticks per attempt
@@ -22,6 +25,8 @@ export interface ObjectDef {
   blocks: boolean;
   actions: string[]; // first is the default (tap) action; "Examine" is always added
   resource?: ResourceDef;
+  /** Other gathering methods by action name (a fishing spot you can net or bait); `resource` is the first action's. */
+  methods?: Record<string, ResourceDef>;
   /** Agility shortcut: hop across this tile to the opposite side. */
   agility?: { level: number; xp: number };
   onWater?: boolean;
@@ -41,6 +46,22 @@ const rock = (id: string, name: string, item: string, level: number, xp: number)
     depleteChance: 1, depletedAs: 'rock_empty', respawnTicks: 5, verb: 'You swing your pickaxe at the rock.' },
 });
 
+/** A fishing method: no depletion, the spot never moves. */
+function fish(tool: ToolKind, yields: ResourceDef['yields'], interval: number, low: number, high: number, verb: string, bait?: string): ResourceDef {
+  return { skill: 'fishing', tool, bait, yields, interval, successLow: low, successHigh: high, depleteChance: 0, respawnTicks: 0, verb };
+}
+
+/** Rod and bait at sea: herring. */
+const BAIT_SEA = fish('rod', [{ item: 'raw_herring', level: 10, xp: 30 }], 5, 0.28, 0.85, 'You cast your line out.', 'fishing_bait');
+
+/** A sea fishing spot worked with a net (shrimp, then sardines at 5). */
+function seaSpot(id: string): ObjectDef {
+  return {
+    id, name: 'Fishing spot', examine: 'Something is moving under the water.', sprite: 'fishing_spot', blocks: true, onWater: true, actions: ['Net'],
+    resource: fish('net', [{ item: 'raw_sardine', level: 5, xp: 20 }, { item: 'raw_shrimp', level: 1, xp: 10 }], 5, 0.3, 0.85, 'You cast your net out.'),
+  };
+}
+
 const defs: ObjectDef[] = [
   tree('tree', 'Tree', 'logs', 1, 25, 0.25, 25),
   tree('oak', 'Oak tree', 'oak_logs', 15, 38, 0.125, 40),
@@ -48,11 +69,18 @@ const defs: ObjectDef[] = [
   rock('copper_rock', 'Copper rock', 'copper_ore', 1, 18),
   rock('tin_rock', 'Tin rock', 'tin_ore', 1, 18),
   { id: 'rock_empty', name: 'Rocks', examine: 'There is no ore left.', sprite: 'rock_empty', blocks: true, actions: [] },
+  { ...seaSpot('fishing_spot'), actions: ['Net'] },
+  { ...seaSpot('sea_spot'), actions: ['Net', 'Bait'], methods: { Bait: BAIT_SEA } },
   {
-    id: 'fishing_spot', name: 'Fishing spot', examine: 'Something is moving under the water.', sprite: 'fishing_spot', blocks: true, onWater: true,
-    actions: ['Net'],
-    resource: { skill: 'fishing', tool: 'net', yields: [{ item: 'raw_sardine', level: 5, xp: 20 }, { item: 'raw_shrimp', level: 1, xp: 10 }],
-      interval: 5, successLow: 0.3, successHigh: 0.85, depleteChance: 0, respawnTicks: 0, verb: 'You cast your net out.' },
+    id: 'rock_spot', name: 'Fishing spot', examine: 'Dark water between the rocks. Lobsters like it here.', sprite: 'fishing_spot', blocks: true, onWater: true,
+    actions: ['Cage', 'Bait'],
+    resource: fish('pot', [{ item: 'raw_lobster', level: 40, xp: 90 }], 6, 0.2, 0.7, 'You lower the lobster pot into the water.'),
+    methods: { Bait: BAIT_SEA },
+  },
+  {
+    id: 'river_spot', name: 'Fishing spot', examine: 'Trout flicker where the brook meets the sea.', sprite: 'fishing_spot', blocks: true, onWater: true,
+    actions: ['Bait'],
+    resource: fish('rod', [{ item: 'raw_trout', level: 20, xp: 50 }], 5, 0.25, 0.8, 'You cast your line into the brook.', 'fishing_bait'),
   },
   {
     id: 'herb_bush', name: 'Herb patch', examine: 'Wild marrowleaf grows here.', sprite: 'herb_bush', blocks: true, actions: ['Forage'],
@@ -94,6 +122,11 @@ const defs: ObjectDef[] = [
   { id: 'cupboard', name: 'Cupboard', examine: 'The good plates live up here.', sprite: 'cupboard', blocks: true, actions: [] },
   { id: 'potted_plant', name: 'Potted plant', examine: 'Someone waters this every day.', sprite: 'potted_plant', blocks: true, actions: [] },
   { id: 'net_pile', name: 'Fishing nets', examine: 'A tangle of nets waiting to be mended.', sprite: 'net_pile', blocks: true, actions: [] },
+  // Gullwind
+  { id: 'snagged_pot', name: 'Tangled rope', examine: 'Rope and weed, snagged on the last stone of the breakwater.', sprite: 'snagged_pot', blocks: true, actions: ['Pull up'] },
+  { id: 'barricade', name: 'Barricade', examine: 'The bridge beyond is washed out. Brindlewick\'s crews are working on it.', sprite: 'barricade', blocks: true, actions: [] },
+  { id: 'signpost', name: 'Signpost', examine: 'East: Brindlewick (bridge out). West: the ferry.', sprite: 'signpost', blocks: true, actions: ['Read'] },
+  { id: 'lamp_cold', name: 'Cold lamp', examine: 'The great lamp of Gullwind light. Dark for years, and nobody will say why.', sprite: 'lamp_cold', blocks: true, actions: [] },
   { id: 'gravestone', name: 'Gravestone', examine: 'Your belongings rest here. Hurry.', sprite: 'gravestone', blocks: true, actions: ['Loot'] },
 ];
 
@@ -104,4 +137,7 @@ export const COOKING: CookDef[] = [
   { raw: 'raw_shrimp', cooked: 'shrimp', level: 1, xp: 30, stopBurn: 25 },
   { raw: 'raw_sardine', cooked: 'sardine', level: 1, xp: 40, stopBurn: 30 },
   { raw: 'raw_chicken', cooked: 'cooked_chicken', level: 1, xp: 30, stopBurn: 25 },
+  { raw: 'raw_herring', cooked: 'herring', level: 10, xp: 50, stopBurn: 40 },
+  { raw: 'raw_trout', cooked: 'trout', level: 20, xp: 70, stopBurn: 50 },
+  { raw: 'raw_lobster', cooked: 'lobster', level: 40, xp: 120, stopBurn: 70 },
 ];

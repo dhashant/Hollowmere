@@ -6,7 +6,7 @@ import type { MapData, MapLink } from '../data/maps/builder';
 import { MAP_BUILDERS } from '../data/maps';
 import { NPCS, type DropTable } from '../data/npcs';
 import { BLESSING, SPELL } from '../data/magic';
-import { COOKING, type CookDef, OBJECTS } from '../data/objects';
+import { COOKING, type CookDef, OBJECTS, type ResourceDef } from '../data/objects';
 import { QUESTS } from '../data/quests';
 import { RECIPE, recipesAt, recipesForPair, type Recipe } from '../data/recipes';
 import { SHOPS } from '../data/shops';
@@ -746,8 +746,10 @@ export class Game {
     return typeof n.text === 'function' ? n.text(this) : n.text;
   }
 
-  dialogueOptions() {
-    return (this.dialogueNode?.options ?? []).filter((o) => !o.if || o.if(this));
+  /** The options the player can pick now, with their text worked out. */
+  dialogueOptions(): (DialogueOption & { text: string })[] {
+    return (this.dialogueNode?.options ?? []).filter((o) => !o.if || o.if(this))
+      .map((o) => ({ ...o, text: typeof o.text === 'function' ? o.text(this) : o.text }));
   }
 
   /** Continue (no options) or choose an option index. */
@@ -1013,14 +1015,29 @@ export class Game {
     if (o.def.agility) { this.crossAgility(o); return; }
     const link = this.linkAt(o.x, o.y, 'object');
     if (link) { this.startTravel(link.to, link.tx, link.ty, link.text); return; }
-    if (o.def.resource) { this.startGather(o); return; }
+    const res = o.def.methods?.[option] ?? o.def.resource;
+    if (res) { this.startGather(o, res); return; }
     switch (o.def.id) {
       case 'range': {
-        const c = COOKING.find((c) => count(p.inventory, c.raw) > 0);
+        const have = COOKING.filter((c) => count(p.inventory, c.raw) > 0);
+        const c = have.find((c) => p.levels.cooking >= c.level) ?? have[0];
         if (!c) { this.message('You have nothing to cook.'); return; }
         this.startCook(o, c.raw);
         return;
       }
+      case 'snagged_pot': {
+        const st = this.questStage('tall_tales');
+        if (st === 30 || (st === 40 && this.owned('brannicks_pot') === 0)) {
+          if (freeSlots(p.inventory) === 0) { this.message('You need a free space in your pack.', 'warn'); return; }
+          this.giveItem('brannicks_pot');
+          if (st === 30) this.setQuestStage('tall_tales', 40);
+          this.message('You haul up the rope. A battered lobster pot! No sign of any giant lobster.', 'quest');
+        } else this.message('Just rope and weed, snagged on the stones.');
+        return;
+      }
+      case 'signpost':
+        this.message(o.def.examine);
+        return;
       case 'bank_booth':
         this.shopOpen = null;
         this.bankOpen = true;
@@ -1133,7 +1150,7 @@ export class Game {
 
   // ─── skilling ───
 
-  private bestTool(kind: 'axe' | 'pickaxe' | 'net' | 'none'): number {
+  private bestTool(kind: ResourceDef['tool']): number {
     const p = this.player;
     if (kind === 'none') return 1;
     let best = 0;
@@ -1143,8 +1160,7 @@ export class Game {
     return best;
   }
 
-  private startGather(o: WorldObject) {
-    const r = o.def.resource!;
+  private startGather(o: WorldObject, r: ResourceDef) {
     const p = this.player;
     const lowest = Math.min(...r.yields.map((y) => y.level));
     if (p.levels[r.skill] < lowest) {
@@ -1152,13 +1168,14 @@ export class Game {
       return;
     }
     if (!this.bestTool(r.tool)) {
-      const names = { axe: 'an axe', pickaxe: 'a pickaxe', net: 'a fishing net', none: '' };
+      const names = { axe: 'an axe', pickaxe: 'a pickaxe', net: 'a fishing net', rod: 'a fishing rod', pot: 'a lobster pot', none: '' };
       this.message(`You need ${names[r.tool]} to do that.`, 'warn');
       return;
     }
+    if (r.bait && count(p.inventory, r.bait) === 0) { this.message(`You don't have any ${item(r.bait).name.toLowerCase()}.`, 'warn'); return; }
     if (freeSlots(p.inventory) === 0) { this.message('Your inventory is too full.', 'warn'); return; }
     this.message(r.verb);
-    p.activity = { type: 'gather', obj: o, timer: r.interval };
+    p.activity = { type: 'gather', obj: o, res: r, timer: r.interval };
   }
 
   private startCook(o: WorldObject, raw: string) {
@@ -1174,8 +1191,7 @@ export class Game {
     if (!act) return null;
     switch (act.type) {
       case 'gather': {
-        const r = act.obj.def.resource;
-        if (!r) return null;
+        const r = act.res;
         const verbs: Partial<Record<Skill, string>> = { woodcutting: 'Chopping', mining: 'Mining', fishing: 'Fishing', foraging: 'Foraging' };
         return { skill: r.skill, label: verbs[r.skill] ?? SKILL_NAMES[r.skill], period: r.interval, timer: act.timer };
       }
@@ -1193,8 +1209,9 @@ export class Game {
     const act = p.activity!;
     if (act.type === 'gather') {
       const o = act.obj;
-      const r = o.def.resource;
-      if (!r || o.def !== o.base) { p.activity = null; return; }
+      const r = act.res;
+      if (o.def !== o.base) { p.activity = null; return; }
+      if (r.bait && count(p.inventory, r.bait) === 0) { this.message(`You have run out of ${item(r.bait).name.toLowerCase()}.`, 'warn'); p.activity = null; return; }
       p.face(o);
       if (--act.timer > 0) return;
       act.timer = r.interval;
@@ -1206,6 +1223,7 @@ export class Game {
         const t = Math.min(1, (lvl - y.level) / Math.max(1, 99 - y.level));
         const chance = (r.successLow + (r.successHigh - r.successLow) * t) * (0.9 + 0.1 * this.bestTool(r.tool));
         if (this.rng() < chance) {
+          if (r.bait) remove(p.inventory, r.bait, 1);
           add(p.inventory, y.item, 1);
           this.addXp(r.skill, y.xp);
           this.message(`You get some ${item(y.item).name.toLowerCase()}.`);

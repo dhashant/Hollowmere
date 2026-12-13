@@ -48,7 +48,12 @@ describe('item references', () => {
   it('cooking, gathering, drops, pickpocket loot and spell glyphs name real items', () => {
     for (const c of COOKING) expect(isItem(c.raw) && isItem(c.cooked), c.raw).toBe(true);
     for (const o of Object.values(OBJECTS)) {
-      for (const y of o.resource?.yields ?? []) expect(isItem(y.item), `${o.id} yields ${y.item}`).toBe(true);
+      for (const r of [o.resource, ...Object.values(o.methods ?? {})]) {
+        for (const y of r?.yields ?? []) expect(isItem(y.item), `${o.id} yields ${y.item}`).toBe(true);
+        if (r?.bait) expect(isItem(r.bait), `${o.id} bait ${r.bait}`).toBe(true);
+      }
+      // Every extra method needs its action listed, or the player can never choose it.
+      for (const action of Object.keys(o.methods ?? {})) expect(o.actions, `${o.id} action ${action}`).toContain(action);
     }
     for (const n of Object.values(NPCS)) {
       if (n.combat) for (const id of dropItems(n.combat.drops)) expect(isItem(id), `${n.id} drops ${id}`).toBe(true);

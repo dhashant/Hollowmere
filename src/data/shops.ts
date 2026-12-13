@@ -1,4 +1,4 @@
-import type { ItemCategory } from './items';
+import type { ItemCategory, ItemTrade } from './items';
 
 /**
  * NPC shops. Selling rules are in docs/08-mainland-phase1.md §7: general stores buy anything
@@ -9,8 +9,11 @@ export interface ShopDef {
   name: string;
   /** NPC who runs it (their Trade option opens it). */
   owner: string;
-  /** What the shop buys from the player: everything tradeable, or only some bank categories. */
-  buys: 'all' | ItemCategory[];
+  /**
+   * What the shop buys from the player: everything tradeable, or only items in some bank categories
+   * or specialist trades (an empty list buys nothing).
+   */
+  buys: 'all' | (ItemCategory | ItemTrade)[];
   /** Share of an item's value the shop pays (before saturation). */
   buyRate: number;
   /** Markup on the shop's own stock: 1.3 = 130% of value. */
@@ -31,6 +34,37 @@ export const SHOPS: Record<string, ShopDef> = {
       { item: 'needle', qty: 3 },
       { item: 'feather', qty: 300 },
       { item: 'shrimp', qty: 10 },
+    ],
+  },
+  // Gullwind Port
+  marisol: {
+    id: 'marisol', name: "Marisol's Fish Stall", owner: 'marisol', buys: ['fish'], buyRate: 0.6, sellRate: 1.2,
+    stock: [
+      { item: 'small_net', qty: 5 },
+      { item: 'fishing_rod', qty: 5 },
+      { item: 'fishing_bait', qty: 500 },
+      { item: 'raw_shrimp', qty: 20 },
+      { item: 'raw_sardine', qty: 10 },
+    ],
+  },
+  chandler: {
+    id: 'chandler', name: "Corra's Chandlery", owner: 'corra', buys: ['craft'], buyRate: 0.6, sellRate: 1.2,
+    stock: [
+      { item: 'needle', qty: 5 },
+      { item: 'thread', qty: 200 },
+      { item: 'knife', qty: 3 },
+      { item: 'hammer', qty: 3 },
+      { item: 'leather', qty: 10 },
+      { item: 'feather', qty: 200 },
+    ],
+  },
+  tavern: {
+    id: 'tavern', name: 'The Salt & Lantern', owner: 'dunn', buys: [], buyRate: 0, sellRate: 1.3,
+    stock: [
+      { item: 'ale', qty: 30 },
+      { item: 'shrimp', qty: 15 },
+      { item: 'herring', qty: 10 },
+      { item: 'trout', qty: 5 },
     ],
   },
 };

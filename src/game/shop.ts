@@ -24,7 +24,9 @@ export const sellable = (d: ItemDef) => d.tradeable !== false;
 
 /** Will this shop take the item? */
 export function shopBuys(shop: ShopDef, d: ItemDef): boolean {
-  return sellable(d) && (shop.buys === 'all' || shop.buys.includes(itemCategory(d)));
+  if (!sellable(d)) return false;
+  if (shop.buys === 'all') return true;
+  return shop.buys.includes(itemCategory(d)) || (d.trade !== undefined && shop.buys.includes(d.trade));
 }
 
 /** Coins the shop pays for one more copy, while it holds `held` of them. */

@@ -1,5 +1,6 @@
 import type { MapData } from './builder';
 import { buildSaltmarrowCellar } from './cellar';
+import { buildMainland } from './mainland';
 import { buildSaltmarrow } from './saltmarrow';
 import { buildTestfield } from './testfield';
 
@@ -7,6 +8,8 @@ import { buildTestfield } from './testfield';
 export const MAP_BUILDERS: Record<string, () => MapData> = {
   saltmarrow: buildSaltmarrow,
   saltmarrow_cellar: buildSaltmarrowCellar,
+  /** Gullwind Port and, as they are built, the other early regions (docs/08). */
+  mainland: buildMainland,
   /** Developer map for measuring ground rendering; nothing links to it. */
   testfield: buildTestfield,
 };

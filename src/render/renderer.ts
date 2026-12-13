@@ -191,7 +191,7 @@ export class Renderer {
     for (const o of game.world.objects.values()) {
       if (o.def.flat || !inView(o.x, o.y)) continue;
       const wx = o.x * TILE, wy = o.y * TILE;
-      if (o.def.id === 'fishing_spot') {
+      if (o.def.sprite === 'fishing_spot') {
         list.push({ x: o.x, y: o.y - 0.5, draw: () => this.drawFishingSpot(wx, wy, now) });
         continue;
       }
@@ -346,7 +346,7 @@ export class Renderer {
     const f = this.walkFrame(n, t);
     const l = this.lunge(n);
     const sprite = n.def.sprite;
-    if (sprite === 'rat' || sprite === 'chicken' || sprite === 'goat') {
+    if (sprite !== 'humanoid') {
       this.shadow(wx, wy, 9);
       this.blitOnTile(creature(sprite, n.facing, f ? 1 : 0), wx + l.dx, wy + l.dy);
       return;
@@ -594,7 +594,7 @@ export class Renderer {
     ctx.imageSmoothingQuality = 'high';
     const items: { y: number; draw: () => void }[] = [];
     for (const o of this.game.world.objects.values()) {
-      const img = o.def.id === 'fishing_spot' ? null : scenery(o.def.sprite);
+      const img = o.def.sprite === 'fishing_spot' ? null : scenery(o.def.sprite);
       if (!img) continue;
       const wx = o.x * TILE + TILE / 2 - lw(img) / 2, wy = o.y * TILE + TILE - lh(img);
       items.push({ y: o.y, draw: () => ctx.drawImage(img, wx * k, wy * k, lw(img) * k, lh(img) * k) });
@@ -619,7 +619,7 @@ export class Renderer {
       if (st >= q.completeStage || !q.markers) continue;
       const key = Object.keys(q.markers).map(Number).filter((k) => k <= st).sort((a, b) => b - a)[0];
       const m = key === undefined ? undefined : q.markers[key];
-      if (!m) continue;
+      if (!m || (m.map ?? this.game.homeMap) !== this.game.map.id) continue;
       let { x, y } = m;
       if (m.npc) { const n = this.game.npcs.find((n) => n.def.id === m.npc && !n.dead); if (n) { x = n.x; y = n.y; } }
       if (x !== undefined && y !== undefined) out.push({ x, y, label: m.label });

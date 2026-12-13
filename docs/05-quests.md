@@ -54,7 +54,7 @@ needs 100 Renown, and the final raid needs all main chapters).
 | **The Copper Crisis** | Foreman Duggan, Copperhill | Novice | Mining 10 | Kobolds have taken the mine; negotiate or fight | Mine access, kobold trade (choice-based) |
 | **Hammer Time** | Smith Hobb | Novice | Smithing 15 | Deliver a commissioned iron set; it gets stolen en route | Hobb's discount, anvil hotkeys |
 | **Cargo of Secrets** | Harbourmaster Nell, Gullwind | Adept | Thieving→stealth tutorial | Find the smugglers' cove and their hidden tunnel | Smugglers' tunnel shortcut |
-| **Tall Tales** | Sailor Brannick | Novice | — | Fact-check 4 ridiculous sea stories around Gullwind (each turns out partly true) | Lobster pots, Fishing XP |
+| **Tall Tales** | Sailor Brannick | Novice | Fishing 10 | Fact-check Brannick's sea stories: win his bet with 3 herring, then learn what really took his pot ("Old Snapjaw") | Lobster pots, Fishing XP |
 | **The Lighthouse Keeper** | Wren (Saltmarrow) | Adept | Ch.2 | The lighthouse lamp keeps going out; something under the isle | Lighthouse teleport, hook for late quest |
 | **Toil and Trouble** | Brindlewick herbalist | Adept | Cooking 20 | A marsh hag is poisoning the river | Antipoison recipe, Fenwick map |
 | **The Bogmother** | Lantern Order | Veteran | Combat 35, Ch.3 | The bog is swallowing a village; descend into the Mire | **Bogmother** fight, Ward from Ranged scroll |

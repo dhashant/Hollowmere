@@ -1,4 +1,5 @@
 import { hash2 } from '../core/rng';
+import type { CreatureKind } from '../data/npcs';
 import { C } from './palette';
 import { Px, mirror, shade } from './px';
 
@@ -76,9 +77,24 @@ function drawGoat(p: Px, f: 0 | 1) {
   p.dot(12.5, 5.8, '#1e1612'); p.dot(12.5, 5.4, '#ffffff');
 }
 
-const CREATURES = { rat: drawRat, chicken: drawChicken, goat: drawGoat };
+/** Seagull: a white body with grey wings, a yellow beak with a red spot, and pink feet; flaps while it walks. */
+function drawGull(p: Px, f: 0 | 1) {
+  const W = '#fbfaf4', S = '#dcdcd8', G = '#9aa4ae', GD = '#5e6872', Y = '#f0c040', R = '#d8503e', P = '#e8a890';
+  const legs: [number, number][] = f ? [[6.5, 0.8], [8.5, -0.8]] : [[7, 0], [8.5, 0]];
+  for (const [x, d] of legs) { p.line(x, 12.5, x + d * 0.5, 15, P, 0.6); p.line(x + d * 0.5 - 0.7, 15.4, x + d * 0.5 + 0.9, 15.4, P, 0.5); }
+  p.tri(1, 8.5, 5, 9, 4, 11.5, GD); // tail tip
+  p.ellipse(7.4, 10.2, 4.8, 2.9, (_x, _y, nx, ny) => (ny > 0.5 ? S : nx + ny < -0.6 ? '#ffffff' : W));
+  if (f) { p.tri(4, 9, 10, 8.5, 6, 3, G); p.line(4.5, 8.5, 6, 3.5, GD, 0.6); } // wing up
+  else { p.ellipse(6.6, 9.4, 3.8, 1.8, (_x, _y, _nx, ny) => (ny > 0.4 ? GD : G)); p.line(3.2, 9.6, 5.5, 10.4, '#2a2e34', 0.6); }
+  p.ellipse(11.2, 6.8, 2.3, 2.1, (_x, _y, nx, ny) => (nx + ny < -0.6 ? '#ffffff' : W)); // head
+  p.tri(13, 6.4, 15.6, 7.2, 13, 7.9, Y); // beak
+  p.dot(14.4, 7.5, R);
+  p.dot(12, 6.2, '#1e1612');
+}
 
-export function creature(kind: 'rat' | 'chicken' | 'goat', facing: 'down' | 'up' | 'left' | 'right', frame: 0 | 1): HTMLCanvasElement {
+const CREATURES = { rat: drawRat, chicken: drawChicken, goat: drawGoat, gull: drawGull };
+
+export function creature(kind: CreatureKind, facing: 'down' | 'up' | 'left' | 'right', frame: 0 | 1): HTMLCanvasElement {
   const left = facing === 'left';
   return cached(`cr|${kind}|${frame}|${left}`, () => {
     const p = new Px(16, 16, K);
@@ -538,7 +554,68 @@ function netPileSprite(): HTMLCanvasElement {
   return p.done();
 }
 
+/** A wicker lobster pot: a domed cage of withies on a flat base, with an entrance funnel. */
+export function drawPot(p: Px, cx: number, cy: number, s: number) {
+  const wick = '#c8a060', dark = '#8a6a3a', light = '#ecd096';
+  p.ellipse(cx, cy, 5 * s, 4 * s, (_x, _y, nx, ny) => (Math.abs(Math.sin(nx * 6)) < 0.2 ? dark : ny < -0.5 ? light : ny > 0.6 ? dark : wick));
+  p.rect(cx - 5 * s, cy + 2.5 * s, 10 * s, 1.5 * s, dark);
+  p.ellipse(cx - 1.5 * s, cy, 1.6 * s, 1.4 * s, '#3a2a1a'); // entrance funnel
+}
+
+/** A lobster pot snagged in rope and weed on the end of a breakwater. */
+function snaggedPotSprite(): HTMLCanvasElement {
+  const p = new Px(16, 16, K);
+  drawPot(p, 8, 10, 0.95);
+  for (let t = 0; t <= 1; t += 0.03) p.dot(1 + t * 14, 6 + Math.sin(t * 9) * 1.6 + t * 4, '#d8c8a0'); // rope
+  for (const [x, y] of [[3, 13], [12, 12], [6, 7], [11, 6]] as const) { p.line(x, y, x - 1, y - 2.5, '#4a7a4a', 0.7); p.line(x, y, x + 1, y - 2, '#5a9a5a', 0.6); } // weed
+  p.light(0.14, 0.16);
+  p.softOutline(0.55);
+  return p.done();
+}
+
+/** A striped wooden barricade on two trestles. */
+function barricadeSprite(): HTMLCanvasElement {
+  const p = new Px(16, 16, K);
+  for (const x of [3, 12]) { p.line(x - 1.5, 15, x, 6, C.trunkDark, 1); p.line(x + 1.5, 15, x, 6, C.trunk, 1); }
+  p.rect(0.5, 6, 15, 3.5, '#f0e6d0');
+  for (let x = 0.5; x < 15; x += 3.5) p.tri(x, 9.5, x + 1.8, 6, x + 3.4, 6, '#c8503e');
+  p.rect(0.5, 9, 15, 0.6, '#8a7a62');
+  p.light(0.14, 0.16);
+  p.softOutline(0.55);
+  return p.done();
+}
+
+/** A wooden signpost with two arrow boards. */
+function signpostSprite(): HTMLCanvasElement {
+  const p = new Px(16, 20, K);
+  p.rect(7, 4, 2, 15, C.trunk); p.rect(8.2, 4, 0.8, 15, C.trunkDark);
+  p.rect(8.5, 4.5, 6, 3, C.plank[0]); p.tri(14.5, 4.5, 16, 6, 14.5, 7.5, C.plank[0]);
+  p.rect(1.5, 9, 6, 3, C.plank[2]); p.tri(1.5, 9, 0, 10.5, 1.5, 12, C.plank[2]);
+  p.line(10, 6, 13.5, 6, C.plank[1], 0.5); p.line(2.5, 10.5, 6, 10.5, C.plank[1], 0.5);
+  p.ellipse(8, 19, 3, 1, '#6a8a4a');
+  p.light(0.14, 0.16);
+  p.softOutline(0.55);
+  return p.done();
+}
+
+/** The dark lighthouse lamp: a brass housing around cold, smoky glass. */
+function coldLampSprite(): HTMLCanvasElement {
+  const p = new Px(16, 18, K);
+  p.rect(3, 14, 10, 3, '#7a6a52');
+  p.rect(4, 5, 8, 9, '#5a6670');
+  p.ellipse(8, 9.5, 3, 3.5, (_x, _y, nx, ny) => (nx + ny < -0.6 ? '#a8b4bc' : '#6e7a84'));
+  for (const x of [4, 11.4]) p.rect(x, 5, 0.8, 9, '#c8a040');
+  p.tri(3, 5, 13, 5, 8, 1, '#c8a040');
+  p.light(0.14, 0.16);
+  p.softOutline(0.55);
+  return p.done();
+}
+
 const SCENERY: Record<string, () => HTMLCanvasElement> = {
+  snagged_pot: snaggedPotSprite,
+  barricade: barricadeSprite,
+  signpost: signpostSprite,
+  lamp_cold: coldLampSprite,
   tree: () => treeSprite(C.leaf, 30, 42, 3),
   oak: () => treeSprite(C.oakLeaf, 38, 50, 9),
   stump: stumpSprite,

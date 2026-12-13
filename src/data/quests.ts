@@ -209,4 +209,32 @@ export const QUESTS: Record<string, QuestDef> = {
       else g.message(`Marrowleaf banked: ${banked}/2`, 'quest');
     },
   },
+
+  // ─── Gullwind Port ───
+
+  tall_tales: {
+    id: 'tall_tales',
+    name: 'Tall Tales',
+    difficulty: 'Novice',
+    renown: 1,
+    completeStage: 100,
+    start: 'Talk to Sailor Brannick on the Gullwind quay, by the fishing pier.',
+    requirements: ['Fishing 10'],
+    rewards: ['1 Renown', '410 Fishing XP', 'A lobster pot (lobsters at Fishing 40)', '30 fishing bait'],
+    journal: {
+      0: 'Sailor Brannick tells stories on the Gullwind quay to anyone who stands still long enough.',
+      10: 'Brannick bet me I couldn\'t land <b>3 raw herring</b>. He lent me a <b>fishing rod</b> and some <b>bait</b>. I can bait-fish for herring at the fishing spots off the pier; each catch uses one bait, and Marisol sells more.',
+      20: 'Brannick swears a lobster as big as a rowboat, <b>Old Snapjaw</b>, stole his best pot. He says <b>Dunn</b> at the Salt & Lantern saw it happen.',
+      30: 'Dunn says Brannick tied the pot on badly and the tide took it. It is snagged at the <b>end of the south breakwater</b>.',
+      40: 'I pulled up Brannick\'s pot. No giant lobster in sight. I should take it back to <b>Brannick</b>.',
+      100: 'Brannick got his pot back and gave me his spare. Lobsters live between the breakwater rocks; I can catch them with the pot from Fishing 40.',
+    },
+    markers: {
+      0: { npc: 'brannick', map: 'mainland', label: 'Talk to Sailor Brannick' },
+      10: { x: 2, y: 69, map: 'mainland', label: 'Catch 3 raw herring' },
+      20: { npc: 'dunn', map: 'mainland', label: 'Ask Dunn about Snapjaw' },
+      30: { x: 2, y: 79, map: 'mainland', label: "Find Brannick's pot" },
+      40: { npc: 'brannick', map: 'mainland', label: 'Return the pot' },
+    },
+  },
 };

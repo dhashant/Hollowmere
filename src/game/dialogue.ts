@@ -3,7 +3,7 @@ import type { AttackMode } from './combat';
 import type { Npc } from './entities';
 
 export interface DialogueOption {
-  text: string;
+  text: string | ((g: Game) => string);
   next: string | null; // null ends the conversation
   if?: (g: Game) => boolean;
   /** Runs when chosen, after the conversation moves on (or ends). */
@@ -46,9 +46,10 @@ export interface QuestDef {
   completeStage: number;
   /**
    * Where to go at each stage, for the world map's quest markers: an NPC (tracked as they move)
-   * or a fixed tile. Stage 0 is where the quest starts.
+   * or a fixed tile, on map `map` (the home map, Saltmarrow, when left out). Stage 0 is where the
+   * quest starts.
    */
-  markers?: Record<number, { npc?: string; x?: number; y?: number; label: string }>;
+  markers?: Record<number, { npc?: string; x?: number; y?: number; map?: string; label: string }>;
   /** Reacts to things the player does (kills, crafting, offerings...) to advance stages. */
   onEvent?: (g: Game, ev: QuestEvent) => void;
 }

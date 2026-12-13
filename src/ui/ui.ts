@@ -6,6 +6,7 @@ import { runCommand } from '../game/debug';
 import { SELL_CONFIRM_COINS, type Game } from '../game/game';
 import { changeSign, compareGear } from '../game/gear';
 import { count } from '../game/inventory';
+import { shopBuys } from '../game/shop';
 import { SHOPS } from '../data/shops';
 import { SKILLS, SKILL_HOWTO, SKILL_NAMES, xpForLevel, type Skill } from '../game/skills';
 import { portraitUrl } from '../render/characters';
@@ -1167,7 +1168,12 @@ export class UI {
     const bag = [...new Set(g.player.inventory.filter((s) => s && s.id !== 'coins').map((s) => s!.id))];
     const shelf = g.shopShelf(shop.id);
     const tabs = h('div', 'btabs');
-    for (const [t, icon, label, n] of [['buy', 'coins', 'Buy', shelf.filter((x) => x.qty > 0).length], ['sell', 'tab:bag', 'Sell', bag.length]] as const) {
+    // A shop that buys nothing (the tavern) has no Sell tab; the Sell count is what this shop will take.
+    const buysAny = shop.buys === 'all' || shop.buys.length > 0;
+    if (!buysAny) this.shopTab = 'buy';
+    const sellN = bag.filter((id) => shopBuys(shop, item(id))).length;
+    for (const [t, icon, label, n] of [['buy', 'coins', 'Buy', shelf.filter((x) => x.qty > 0).length], ['sell', 'tab:bag', 'Sell', sellN]] as const) {
+      if (t === 'sell' && !buysAny) continue;
       const btn = h('button', this.shopTab === t ? 'on' : '', `<img src="${iconUrl(icon)}" alt=""><span>${label}</span><i>${n}</i>`);
       btn.addEventListener('click', () => { this.shopTab = t; this.renderShop(); });
       tabs.append(btn);
@@ -1228,7 +1234,7 @@ export class UI {
     jb.title = junk.items ? `Sell ${junk.items} junk item${junk.items === 1 ? '' : 's'} for ${fmt(junk.coins)} coins` : 'Long-press an item in your pack to mark it as junk';
     (jb as HTMLButtonElement).disabled = !junk.items;
     jb.addEventListener('click', () => this.confirmSale(junk.coins, 'all your junk', () => g.sellJunk()));
-    foot.append(jb);
+    if (buysAny) foot.append(jb);
     b.append(foot);
   }
 

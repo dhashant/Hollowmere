@@ -8,6 +8,29 @@ const has = (g: Game, id: string) => g.owned(id) > 0;
 const replace = (g: Game, id: string) => { if (!has(g, id)) g.giveItem(id); };
 const hasPickaxe = (g: Game) => has(g, 'bronze_pickaxe');
 
+/** Coins for each ferry crossing after the first (which Wren pays for). */
+export const FERRY_FARE = 10;
+const firstCrossing = (g: Game) => !g.player.flags.ferried;
+
+/** No fare for the first crossing, or to go back for your gravestone after dying on the far side. */
+const freeCrossing = (g: Game, to: string) => firstCrossing(g) || g.gravestoneAt?.area.map.id === to;
+
+/** Take Old Tamsin's ferry to (x, y) on map `to`, paying the fare unless the crossing is free. */
+function sail(g: Game, to: string, x: number, y: number, text: string) {
+  if (!freeCrossing(g, to)) {
+    if (count(g.player.inventory, 'coins') < FERRY_FARE) { g.message(`The crossing costs ${FERRY_FARE} coins.`, 'warn'); return; }
+    g.takeItem('coins', FERRY_FARE);
+  }
+  g.player.flags.ferried = true;
+  g.startTravel(to, x, y, text);
+}
+
+/** Where the ferry lands on each side. */
+export const FERRY_LANDING = { saltmarrow: { x: 58, y: 21 }, mainland: { x: 5, y: 62 } } as const;
+const toGullwind = (g: Game) => sail(g, 'mainland', FERRY_LANDING.mainland.x, FERRY_LANDING.mainland.y, 'Old Tamsin rows you east across the strait to Gullwind Port.');
+const toSaltmarrow = (g: Game) => sail(g, 'saltmarrow', FERRY_LANDING.saltmarrow.x, FERRY_LANDING.saltmarrow.y, 'Old Tamsin rows you back to Saltmarrow Isle.');
+const fareText = (g: Game, to: string) => (firstCrossing(g) ? 'free, Wren paid' : freeCrossing(g, to) ? 'free, for your gravestone' : `${FERRY_FARE} coins`);
+
 export const DIALOGUES: Record<string, DialogueDef> = {
   juno: {
     start: (g) => (g.player.flags.met_juno ? 'again' : 'intro'),
@@ -89,10 +112,27 @@ export const DIALOGUES: Record<string, DialogueDef> = {
   },
 
   tamsin: {
-    start: (g) => (g.questStage('washed_ashore') >= 100 ? 'ready' : 'early'),
+    start: (g) => (g.map.id === 'mainland' ? 'gullwind' : g.questStage('washed_ashore') >= 100 ? 'ready' : 'early'),
     nodes: {
       early: { speaker: 'npc', text: "Ferry's not running, dear. Storm's still churning. Go see Wren at the lighthouse if you need a hand." },
-      ready: { speaker: 'npc', text: "Wren vouched for you? Good. The storm's still too wild, though. Learn what the village can teach you while you wait; the mainland is no place for the clumsy. (The ferry sails in Phase 1.)" },
+      ready: {
+        speaker: 'npc', text: (g) => (firstCrossing(g)
+          ? "Wren vouched for you, and the storm's blown itself out. Gullwind Port, is it? Your first crossing's paid for. After that it's ten coins a trip."
+          : 'Back to Gullwind? Ten coins, same as always.'),
+        options: [
+          { text: (g) => `Take me to Gullwind (${fareText(g, 'mainland')}).`, next: null, action: toGullwind },
+          { text: 'What is Gullwind like?', next: 'about' },
+          { text: 'Not yet.', next: null },
+        ],
+      },
+      about: { speaker: 'npc', text: "Fish, gulls and gossip. Marisol pays fair for fish, Corra sells thread and needles, and Dunn pours a decent ale at the Salt & Lantern. Brindlewick's further east, past the bridge, if the bridge is standing.", next: 'ready' },
+      gullwind: {
+        speaker: 'npc', text: 'Had enough of the mainland already? Saltmarrow is ten coins away.',
+        options: [
+          { text: (g) => `Take me to Saltmarrow (${fareText(g, 'saltmarrow')}).`, next: null, action: toSaltmarrow },
+          { text: 'Not yet.', next: null },
+        ],
+      },
     },
   },
 
@@ -376,6 +416,204 @@ export const DIALOGUES: Record<string, DialogueDef> = {
         action: (g) => g.completeQuest('safe_keeping', () => { g.giveItem('coins', 50); g.addXp('foraging', 100); }),
       },
       after: { speaker: 'npc', text: 'Bank\'s open! Tap the chest any time. Tap an item in the bank to take it out; long-press for more choices.' },
+    },
+  },
+
+  // ─── Gullwind Port ───
+
+  brannick: {
+    start: (g) => {
+      const s = g.questStage('tall_tales');
+      if (s === 0) return 'intro';
+      if (s === 10) return count(g.player.inventory, 'raw_herring') >= 3 ? 'herring' : 'remind10';
+      if (s === 20) return 'remind20';
+      if (s === 30) return 'remind30';
+      if (s === 40) return count(g.player.inventory, 'brannicks_pot') > 0 ? 'finish' : 'remind40';
+      return 'after';
+    },
+    nodes: {
+      intro: {
+        speaker: 'npc', text: "Ahoy! Did I ever tell you about the herring I hooked off Gull Head? Long as an oar, it was. Towed me halfway to Saltmarrow before it tired.",
+        options: [
+          { text: 'That sounds like a tall tale.', next: 'bet' },
+          { text: 'Fascinating. Goodbye.', next: null },
+        ],
+      },
+      bet: {
+        speaker: 'npc', text: "Tall? Hah! I'll wager you can't land three herring of any size. Rod and bait, off the end of the quay.",
+        options: [
+          { text: "You're on.", next: 'accept', if: (g) => g.player.levels.fishing >= 10 },
+          { text: "You're on.", next: 'notyet', if: (g) => g.player.levels.fishing < 10 },
+          { text: 'Maybe later.', next: null },
+        ],
+      },
+      notyet: { speaker: 'npc', text: "Hold your horses. A herring won't look at you below Fishing level 10. Net some sardines first, then come and take my bet." },
+      accept: {
+        speaker: 'npc', text: "Ha! Here, take my old rod and a fistful of bait, so you can't blame the gear. Each catch eats one bait; Marisol sells more. Three raw herring, mind. No buying them.",
+        action: (g) => {
+          replace(g, 'fishing_rod');
+          const bait = count(g.player.inventory, 'fishing_bait');
+          if (bait < 20) g.giveItem('fishing_bait', 20 - bait);
+          g.setQuestStage('tall_tales', 10);
+        },
+      },
+      remind10: {
+        speaker: 'npc', text: (g) => `Three raw herring, rod and bait, off the quay. You've got ${count(g.player.inventory, 'raw_herring')} in your pack.`,
+        options: [
+          { text: 'Right.', next: null },
+          { text: 'I lost the rod.', next: 'rod', if: (g) => !has(g, 'fishing_rod') },
+        ],
+      },
+      rod: { speaker: 'npc', text: "Lost it? Here's another. My nephew makes them faster than I lose them.", action: (g) => replace(g, 'fishing_rod') },
+      herring: {
+        speaker: 'npc', text: "Three herring! Well. Fine. Maybe it was a small oar.",
+        action: (g) => { g.takeItem('raw_herring', 3); g.addXp('fishing', 60); g.setQuestStage('tall_tales', 20); },
+        next: 'snap1',
+      },
+      snap1: { speaker: 'npc', text: "But Old Snapjaw, now, that's no tall tale. A lobster as big as a rowboat. It snatched my best pot right off the line, rope and all.", next: 'snap2' },
+      snap2: { speaker: 'npc', text: "Don't believe me? Ask Dunn at the Salt & Lantern. He was there. He saw the whole thing." },
+      remind20: { speaker: 'npc', text: "Go on, ask Dunn at the Salt & Lantern. He'll tell you about Snapjaw." },
+      remind30: { speaker: 'npc', text: "A granny knot? Dunn said that? Hmph. Well, if my pot's on the breakwater, go and fetch it. The south breakwater, at the end of the stones." },
+      remind40: { speaker: 'npc', text: "No pot? Go back to the end of the south breakwater. If it fell back in, the rope will still be snagged there." },
+      finish: { speaker: 'npc', text: "My pot! And not one claw mark on it. Snapjaw must have let it go, out of respect.", next: 'finish2' },
+      finish2: {
+        speaker: 'npc', text: "Tell you what. My knees can't take the rocks any more. Here's my spare pot. Lobsters lurk between the breakwater rocks, once you've Fishing 40.",
+        action: (g) => g.completeQuest('tall_tales', () => {
+          g.takeItem('brannicks_pot', 1);
+          g.giveItem('lobster_pot');
+          g.giveItem('fishing_bait', 30);
+          g.addXp('fishing', 350);
+        }),
+      },
+      after: {
+        speaker: 'npc', text: (g) => g.rngPick([
+          "Did I tell you about the time I sailed through a whale? In one side, out the other. Bit dark in the middle.",
+          "Old Snapjaw's still out there. I've seen the bubbles.",
+          "The lighthouse on the north point used to shine all night. Then one winter, it didn't. Nobody talks about why.",
+        ]),
+        options: [
+          { text: 'I lost the lobster pot.', next: 'pot', if: (g) => !has(g, 'lobster_pot') },
+          { text: 'Goodbye.', next: null },
+        ],
+      },
+      pot: { speaker: 'npc', text: "Careless! Lucky I've another. Don't let Snapjaw have this one.", action: (g) => replace(g, 'lobster_pot') },
+    },
+  },
+
+  dunn: {
+    start: (g) => (g.questStage('tall_tales') === 20 ? 'tale' : 'menu'),
+    nodes: {
+      menu: {
+        speaker: 'npc', text: "Welcome to the Salt & Lantern. The ale's sweet, the fish is fresh and the gossip's free. The range in the back is yours if you've fish to cook.",
+        options: [
+          { text: "Let's see the menu.", next: null, action: (g) => g.openShop('tavern') },
+          { text: 'Heard any rumours?', next: 'rumour' },
+          { text: 'Just warming up.', next: null },
+        ],
+      },
+      rumour: {
+        speaker: 'npc', text: (g) => g.rngPick([
+          "Brannick's been telling folk about a giant lobster again. If he tells you, nod and buy him an ale.",
+          "The bridge to Brindlewick washed out in the storm. Their crews are at it, but you'll be ferrying fish for a while yet.",
+          "Tobiah, up in the crooked tower? Harmless. Mostly. Don't touch anything that hums.",
+          "Nell watches every crate that comes off a boat. Every crate except some, if you follow me.",
+          "There's trout where the brook runs into the sea, south of town. Fishing 20, mind, and a rod.",
+          "The old lighthouse on the north point has been dark for years. The keeper left in the night and never came back.",
+          "Dockhands carry their wages in their pockets. Not that I'm suggesting anything.",
+        ]),
+        next: 'menu',
+      },
+      tale: { speaker: 'npc', text: "Snapjaw? Ha! Brannick tied that pot on with a granny knot, and the tide took it. Nothing bigger than a crab was involved.", next: 'tale2' },
+      tale2: {
+        speaker: 'npc', text: "I saw a pot snagged on the end of the south breakwater this morning. Bet you a herring it's his.",
+        action: (g) => { g.setQuestStage('tall_tales', 30); g.message('Dunn says the pot is snagged at the end of the south breakwater.', 'quest'); },
+      },
+    },
+  },
+
+  nell: {
+    start: () => 'a',
+    nodes: {
+      a: {
+        speaker: 'npc', text: "Harbourmaster Nell. Every boat, crate and coin through Gullwind passes my desk. The bank chest's in my office, if you'd rather not carry your fortune about.",
+        options: [
+          { text: "What's in all the crates?", next: 'crates' },
+          { text: 'Why is the lighthouse dark?', next: 'light' },
+          { text: 'Goodbye.', next: null },
+        ],
+      },
+      crates: { speaker: 'npc', text: "Fish, rope, flour, nails. And none of your business. Some of them are none of mine either, which is what bothers me.", next: 'a' },
+      light: { speaker: 'npc', text: "Ask the Lantern Order. They built it, and they let it go dark. Ships have been finding the rocks ever since.", next: 'a' },
+    },
+  },
+
+  tobiah: {
+    start: () => 'a',
+    nodes: {
+      a: {
+        speaker: 'npc', text: "A visitor! Mind the cat. There is no cat. Mind it anyway.",
+        options: [
+          { text: 'Are you a wizard?', next: 'wiz' },
+          { text: 'Goodbye.', next: null },
+        ],
+      },
+      wiz: { speaker: 'npc', text: (g) => (g.player.levels.magic >= 10
+        ? "A hedge wizard, thank you. No towers of ivory, just this crooked one. You've a spark about you. When I've found my notes, I may have work for you."
+        : "A hedge wizard, thank you. Come back when your magic has a bit more spark. Magic 10, say. I may have work for you then.") },
+    },
+  },
+
+  marisol: {
+    start: () => 'a',
+    nodes: {
+      a: {
+        speaker: 'npc', text: "Fresh fish, rods and bait! And I pay better for fish than any pedlar, raw or cooked.",
+        options: [
+          { text: "Let's trade.", next: null, action: (g) => g.openShop('marisol') },
+          { text: 'Where are the fish?', next: 'where' },
+          { text: 'Goodbye.', next: null },
+        ],
+      },
+      where: { speaker: 'npc', text: "Net shrimp and sardines off the quay. A rod and bait brings up herring there too, from Fishing 10. Trout run where the brook meets the sea, south of town, from 20. Every catch eats one bait.", next: 'a' },
+    },
+  },
+
+  corra: {
+    start: () => 'a',
+    nodes: {
+      a: {
+        speaker: 'npc', text: "Thread, needles, knives, leather. Everything a ship forgets. I'll buy hides and leather too, at a fair price.",
+        options: [
+          { text: "Let's trade.", next: null, action: (g) => g.openShop('chandler') },
+          { text: 'Goodbye.', next: null },
+        ],
+      },
+    },
+  },
+
+  dockhand: {
+    start: (g) => g.rngPick(['a', 'b', 'c', 'd']),
+    nodes: {
+      a: { speaker: 'npc', text: "Can't stop, crates won't lift themselves. Well. Some of Tobiah's do." },
+      b: { speaker: 'npc', text: "Mind the gulls. They'll have the fish off your plate and the plate after it." },
+      c: { speaker: 'npc', text: "Tamsin's been rowing that ferry since my gran was a girl. Nobody knows how old she is. Nobody dares ask." },
+      d: { speaker: 'npc', text: "Pay day tomorrow. Not that I've got anything worth pinching till then." },
+    },
+  },
+
+  poppy: {
+    start: () => 'a',
+    nodes: {
+      a: { speaker: 'npc', text: "The gulls are my friends. That one's called Captain. That one's also called Captain. They all are, so nobody gets jealous." },
+    },
+  },
+
+  gullwinder: {
+    start: (g) => g.rngPick(['a', 'b', 'c']),
+    nodes: {
+      a: { speaker: 'npc', text: "Welcome to Gullwind. If it isn't fish, it smells of fish." },
+      b: { speaker: 'npc', text: "The road east goes to Brindlewick, once they've mended the bridge. Market, chapel, the lot. Very grand. Very far from the sea." },
+      c: { speaker: 'npc', text: "Marisol pays more for fish than anyone. Corra's for thread and leather. Dunn's for ale. That's all of Gullwind, really." },
     },
   },
 };

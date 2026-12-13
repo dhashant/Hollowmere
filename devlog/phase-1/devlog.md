@@ -13,7 +13,7 @@ Each session gets one entry here when it's built, and an audit report beside thi
 | S2 | M0 | Magic and Devotion tabs | 2026-12-13 | [audit-s2.md](audit-s2.md) |
 | S3 | M1 | Several maps and moving between them | 2026-12-13 | [audit-s3.md](audit-s3.md) |
 | S4 | M1 | Chunked ground rendering | 2026-12-13 | [audit-s4.md](audit-s4.md) |
-| S5 | M1 | Ferry and Gullwind Port | — | — |
+| S5 | M1 | Ferry and Gullwind Port | 2026-12-13 | [audit-s5.md](audit-s5.md) |
 | S6 | M2 | Brindlewick map and services | — | — |
 | S7 | M2 | Brindlewick quests and quest helpers | — | — |
 | S8 | M3 | Sewers and the boss framework | — | — |
@@ -403,3 +403,71 @@ milestone gear (60, 70, 80, 90, 99), and 9 × 3 dungeons, monsters and zones for
 - Tests: 111.
 - Files: src/data/maps/saltmarrow.ts, src/data/objects.ts, src/data/unlocks.ts, src/game/game.ts,
   tests/game.test.ts
+
+### 22:30 · S5: the ferry and Gullwind Port
+**Request:** commence S5.
+
+**Done:**
+- **The mainland map** (`mainland`, 176 × 128).
+  - Gullwind Port is built in full on the western headland.
+  - **Gull Water**, a tidal inlet, separates it from the rest. The bridge east is washed out
+    (barricade and signpost) until Brindlewick arrives in S6.
+  - Beyond the inlet, rough terrain for now: Mossgrove's trees, the river, the roads and Copperhill's
+    rock. The coast is a ragged rounded square.
+- **Gullwind:**
+  - a straight quay with the ferry pier and the fishing pier
+  - the harbourmaster's office (bank chest), the *Salt & Lantern* (range), Tobiah's tower,
+    Marisol's fish stall, Corra's chandlery and four cottages, all furnished
+  - the south breakwater, the brook mouth with a footbridge, the dark lighthouse on the north point,
+    and cliff trees
+- **People and creatures:** Nell, Brannick, Tobiah, Marisol, Dunn, Corra, four dockhands
+  (pickpocket at Thieving 5), Poppy and two locals, plus dock rats and seagulls (a new creature
+  sprite).
+- **The ferry:**
+  - Old Tamsin sails once *Washed Ashore* is done. The first crossing is free; after that it's
+    10 coins each way.
+  - The crossing is free when your gravestone is on the far side, since respawn stays on Saltmarrow
+    until S6.
+- **Fishing methods:**
+  - Objects can offer several gathering methods (`methods`).
+  - Harbour spots: Net (shrimp, sardines) or Bait (herring, 10).
+  - The brook mouth: trout (20). The breakwater rocks: lobster with a pot (40).
+  - A rod is a tool, and every catch uses one bait. Fishing stops with a message when the bait runs
+    out.
+- **Items:** raw and cooked herring, trout and lobster (with cooking recipes: herring 10, trout 20,
+  lobster 40), a fishing rod, bait, a lobster pot, Brannick's pot (quest item), thread and ale, each
+  with an icon.
+- **Shops:**
+  - Marisol buys fish at 60% (`trade: 'fish'`), Corra buys hides and leather (`trade: 'craft'`),
+    and the tavern sells ale and cooked fish.
+  - A shop that buys nothing has no Sell tab and no Sell junk button.
+  - The Sell tab now counts only what this shop will take.
+- ***Tall Tales*** (Fishing 10):
+  - Brannick bets you can't land 3 herring, and lends a rod and bait.
+  - Then the tale of Old Snapjaw: Dunn says the tide took the pot.
+  - You pull it up at the end of the breakwater, and Brannick gives you his spare lobster pot.
+- **Quest markers** carry their map, so a marker shows only on its own map. This also fixes
+  Saltmarrow markers that appeared at the wrong spots in the cellar.
+- **Dialogue options** can have text worked out from game state (used for the fare).
+- **Range:** cooks the first raw food you have the level for, not just the first raw food in the bag.
+- **Tests:** a new `tests/gullwind.test.ts` covers:
+  - the map: spawns walkable, every NPC reachable from the pier, the bridge impassable, every
+    fishing spot reachable
+  - the ferry: free first trip, then the fare, refused without coins, the free crossing to a
+    gravestone
+  - bait fishing: bait used, running out, needing a rod
+  - Marisol's prices against Juno's, what Corra and the tavern buy, selling and buying at Marisol
+  - *Tall Tales* from start to finish, and its Fishing 10 gate
+
+  The data test now checks fishing methods too. The ground step-time test judges the second-slowest
+  step, so one garbage-collection pause can't fail it. Tests: 125.
+- **Not yet:** the gull-feeding easter egg (M9), seagulls stealing food, and the smugglers' cove
+  (S18).
+- **Docs:** docs/08 (decisions on access, services and fares; 3.1 built; quest table; shops; S5
+  built), docs/05 (*Tall Tales*), CLAUDE.md.
+- Files: src/data/maps/mainland.ts (new), src/data/maps/index.ts, src/data/items.ts,
+  src/data/objects.ts, src/data/npcs.ts, src/data/dialogues.ts, src/data/quests.ts,
+  src/data/shops.ts, src/data/unlocks.ts, src/game/game.ts, src/game/entities.ts,
+  src/game/dialogue.ts, src/game/shop.ts, src/render/renderer.ts, src/render/sprites.ts,
+  src/render/icons.ts, src/ui/ui.ts, tests/gullwind.test.ts (new), tests/data.test.ts,
+  tests/ground.test.ts

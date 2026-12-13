@@ -15,6 +15,10 @@ export interface ArmourLook {
   style?: ArmourStyle;
 }
 
+export type ToolKind = 'axe' | 'pickaxe' | 'net' | 'rod' | 'pot';
+/** Specialist trades: a shop that lists one buys every item marked with it. */
+export type ItemTrade = 'fish' | 'craft';
+
 export interface ItemDef {
   id: string;
   name: string;
@@ -38,7 +42,9 @@ export interface ItemDef {
     look?: Partial<ArmourLook>;
   };
   food?: { heals: number };
-  tool?: { kind: 'axe' | 'pickaxe' | 'net'; power: number };
+  tool?: { kind: ToolKind; power: number };
+  /** The specialist trade that buys it, besides its bank category (fishmongers, chandlers). */
+  trade?: ItemTrade;
   offerXp?: number; // Devotion xp when offered at a shrine
 }
 
@@ -53,10 +59,17 @@ const defs: ItemDef[] = [
   { id: 'copper_ore', name: 'Copper ore', examine: 'A lump of copper.', icon: 'ore:copper', value: 4 },
   { id: 'tin_ore', name: 'Tin ore', examine: 'A lump of tin.', icon: 'ore:tin', value: 4 },
 
-  { id: 'raw_shrimp', name: 'Raw shrimp', examine: 'Wriggly. Needs cooking.', icon: 'fish:shrimp:raw', value: 3 },
-  { id: 'shrimp', name: 'Shrimp', examine: 'Small but tasty.', icon: 'fish:shrimp:cooked', value: 5, food: { heals: 3 } },
-  { id: 'raw_sardine', name: 'Raw sardine', examine: 'Needs cooking.', icon: 'fish:sardine:raw', value: 5 },
-  { id: 'sardine', name: 'Sardine', examine: 'Salty little fish.', icon: 'fish:sardine:cooked', value: 8, food: { heals: 4 } },
+  { id: 'raw_shrimp', name: 'Raw shrimp', examine: 'Wriggly. Needs cooking.', icon: 'fish:shrimp:raw', value: 3, trade: 'fish' },
+  { id: 'shrimp', name: 'Shrimp', examine: 'Small but tasty.', icon: 'fish:shrimp:cooked', value: 5, food: { heals: 3 }, trade: 'fish' },
+  { id: 'raw_sardine', name: 'Raw sardine', examine: 'Needs cooking.', icon: 'fish:sardine:raw', value: 5, trade: 'fish' },
+  { id: 'sardine', name: 'Sardine', examine: 'Salty little fish.', icon: 'fish:sardine:cooked', value: 8, food: { heals: 4 }, trade: 'fish' },
+  { id: 'raw_herring', name: 'Raw herring', examine: 'Silver and slippery. Needs cooking.', icon: 'fish:herring:raw', value: 8, trade: 'fish' },
+  { id: 'herring', name: 'Herring', examine: 'Smoky and rich.', icon: 'fish:herring:cooked', value: 12, food: { heals: 5 }, trade: 'fish' },
+  { id: 'raw_trout', name: 'Raw trout', examine: 'Speckled, with a pink stripe. Needs cooking.', icon: 'fish:trout:raw', value: 14, trade: 'fish' },
+  { id: 'trout', name: 'Trout', examine: 'Flaky and sweet.', icon: 'fish:trout:cooked', value: 20, food: { heals: 7 }, trade: 'fish' },
+  { id: 'raw_lobster', name: 'Raw lobster', examine: 'It is not happy about this. Needs cooking.', icon: 'lobster:raw', value: 40, trade: 'fish' },
+  { id: 'lobster', name: 'Lobster', examine: 'A feast in a shell.', icon: 'lobster:cooked', value: 60, food: { heals: 12 }, trade: 'fish' },
+  { id: 'ale', name: 'Salt & Lantern ale', examine: 'Dark, sweet and a little salty. Takes the chill off.', icon: 'ale', value: 3, food: { heals: 2 } },
   { id: 'raw_chicken', name: 'Raw chicken', examine: 'Cook it first!', icon: 'meat:raw', value: 2 },
   { id: 'cooked_chicken', name: 'Cooked chicken', examine: 'Smells great.', icon: 'meat:cooked', value: 5, food: { heals: 3 } },
   { id: 'marrowleaf', name: 'Marrowleaf', examine: 'A salty coastal herb. Alchemists will want this.', icon: 'herb:green', value: 8 },
@@ -68,6 +81,10 @@ const defs: ItemDef[] = [
   { id: 'bronze_pickaxe', name: 'Bronze pickaxe', examine: 'For mining rocks.', icon: 'pickaxe:bronze', value: 16,
     tool: { kind: 'pickaxe', power: 1 }, equip: { slot: 'weapon', bonuses: { atk: 3, str: 2 }, speed: 5 } },
   { id: 'small_net', name: 'Small fishing net', examine: 'For catching small fish.', icon: 'net', value: 5, tool: { kind: 'net', power: 1 } },
+  { id: 'fishing_rod', name: 'Fishing rod', examine: 'For bait fishing. Each catch uses up one bait.', icon: 'rod', value: 10, tool: { kind: 'rod', power: 1 } },
+  { id: 'fishing_bait', name: 'Fishing bait', examine: 'Squirming lugworms. Fish love them; nobody else does.', icon: 'bait', value: 1, stackable: true },
+  { id: 'lobster_pot', name: 'Lobster pot', examine: 'A wicker trap. Lobsters crawl in and can\'t work out how to leave.', icon: 'pot', value: 40, tool: { kind: 'pot', power: 1 } },
+  { id: 'brannicks_pot', name: "Brannick's pot", examine: 'Weedy, battered and very much not stolen by a giant lobster.', icon: 'pot', value: 0, tradeable: false },
 
   { id: 'bronze_dagger', name: 'Bronze dagger', examine: 'Short and sharp.', icon: 'dagger:bronze', value: 15,
     equip: { slot: 'weapon', bonuses: { atk: 4, str: 3 }, speed: 4 } },
@@ -96,6 +113,7 @@ const defs: ItemDef[] = [
   { id: 'hammer', name: 'Hammer', examine: 'For hitting hot metal on an anvil.', icon: 'hammer', value: 6 },
   { id: 'knife', name: 'Knife', examine: 'For whittling wood into shafts and bows.', icon: 'knife', value: 4 },
   { id: 'needle', name: 'Needle', examine: 'For stitching leather.', icon: 'needle', value: 2 },
+  { id: 'thread', name: 'Thread', examine: 'Strong waxed thread for stitching.', icon: 'thread', value: 1, stackable: true },
   { id: 'bronze_bar', name: 'Bronze bar', examine: 'Copper and tin, smelted together.', icon: 'bar:bronze', value: 12 },
   { id: 'bronze_arrowtips', name: 'Bronze arrowtips', examine: 'Fit them to headless arrows.', icon: 'tips:bronze', value: 1, stackable: true },
   { id: 'arrow_shaft', name: 'Arrow shaft', examine: 'Add feathers to make headless arrows.', icon: 'shaft', value: 1, stackable: true },
@@ -108,8 +126,8 @@ const defs: ItemDef[] = [
     equip: { slot: 'weapon', bonuses: { mag: 6, atk: 1, str: 1 }, speed: 5 } },
   { id: 'gale_glyph', name: 'Gale glyph', examine: 'A chip of slate carved with the sign of wind. Spells use it up.', icon: 'glyph:gale', value: 2, stackable: true },
   { id: 'tide_glyph', name: 'Tide glyph', examine: 'A chip of slate carved with the sign of water. Spells use it up.', icon: 'glyph:tide', value: 3, stackable: true },
-  { id: 'goat_hide', name: 'Goat hide', examine: 'Tan it on a tanning rack to make leather.', icon: 'hide', value: 3 },
-  { id: 'leather', name: 'Leather', examine: 'Tanned hide, ready to stitch with a needle.', icon: 'leather', value: 6 },
+  { id: 'goat_hide', name: 'Goat hide', examine: 'Tan it on a tanning rack to make leather.', icon: 'hide', value: 3, trade: 'craft' },
+  { id: 'leather', name: 'Leather', examine: 'Tanned hide, ready to stitch with a needle.', icon: 'leather', value: 6, trade: 'craft' },
   ...armourSet('iron', 'Iron', 10, 1.6, 3, 'Sturdy iron'),
   ...armourSet('steel', 'Steel', 20, 2.3, 8, 'Polished steel'),
   ...armourSet('cobalt', 'Cobalt', 30, 3.1, 20, 'Deep-blue cobalt, crested'),
@@ -144,7 +162,7 @@ export const ITEM_CATEGORIES = ['gear', 'ammo', 'food', 'materials', 'tools', 'm
 export type ItemCategory = (typeof ITEM_CATEGORIES)[number];
 
 export function itemCategory(d: ItemDef): ItemCategory {
-  if (d.tool || ['hammer', 'knife', 'needle'].includes(d.id)) return 'tools';
+  if (d.tool || ['hammer', 'knife', 'needle', 'thread', 'fishing_bait'].includes(d.id)) return 'tools';
   if (d.equip?.slot === 'ammo' || d.id.includes('arrow') || d.id.endsWith('_glyph')) return 'ammo';
   if (d.equip) return 'gear';
   if (d.food || d.id.startsWith('raw_') || d.id === 'burnt_food') return 'food';

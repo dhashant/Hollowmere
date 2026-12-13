@@ -1,5 +1,5 @@
 import type { Look, NpcDef } from '../data/npcs';
-import type { ObjectDef } from '../data/objects';
+import type { ObjectDef, ResourceDef } from '../data/objects';
 import type { EquipSlot } from '../data/items';
 import type { MeleeStyle } from './combat';
 import type { Inventory, Stack } from './inventory';
@@ -84,7 +84,7 @@ export type PlayerAction =
   | { type: 'use-on-npc'; itemId: string; npc: Npc };
 
 export type Activity =
-  | { type: 'gather'; obj: WorldObject; timer: number }
+  | { type: 'gather'; obj: WorldObject; res: ResourceDef; timer: number }
   | { type: 'cook'; obj: WorldObject; raw: string; timer: number }
   | { type: 'offer'; timer: number }
   | { type: 'make'; recipe: string; obj?: WorldObject; timer: number };

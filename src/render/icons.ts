@@ -1,5 +1,6 @@
 import type { ArmourLook, ArmourStyle, ItemDef } from '../data/items';
 import { C } from './palette';
+import { drawPot } from './sprites';
 import { Px, mix, shade, type HiCanvas } from './px';
 
 /**
@@ -138,7 +139,12 @@ function draw(key: string): HiCanvas {
         for (const x of [9, 10.5, 12]) p.line(x, 13.2, x - 1, 15, lo, 0.5); // legs
         p.dot(11.5, 5.5, '#2a1e18');
       } else {
-        const body = raw ? '#8aa8c4' : '#c08a52', back = raw ? '#5a7a9a' : '#8a5a30', belly = raw ? '#e4ecf2' : '#e8c890';
+        // raw colours per species: sardine blue, herring silver, trout olive with a pink stripe
+        const rawCol: Record<string, [string, string, string]> = {
+          herring: ['#b4c4d0', '#4a6a8a', '#f2f6f8'], trout: ['#a8a070', '#6a6a3e', '#f0e0c8'],
+        };
+        const [rb, rk, rl] = rawCol[a] ?? ['#8aa8c4', '#5a7a9a', '#e4ecf2'];
+        const body = raw ? rb : '#c08a52', back = raw ? rk : '#8a5a30', belly = raw ? rl : '#e8c890';
         p.tri(11.5, 8, 15, 4.5, 15, 11.5, back); // tail
         p.line(13, 6, 14.5, 8, shade(back, 0.2), 0.5); p.line(13, 10, 14.5, 8.5, shade(back, 0.2), 0.5);
         p.tri(5, 5.4, 9.5, 5.2, 7, 3, back); // dorsal fin
@@ -149,10 +155,52 @@ function draw(key: string): HiCanvas {
         });
         p.line(4, 6.2, 4.6, 9.5, shade(body, -0.3), 0.5); // gill
         p.dot(2.5, 7, '#ffffff'); p.dot(3, 7, '#1e1814'); p.dot(3, 7.5, '#1e1814');
+        if (a === 'trout') p.line(3.5, 8.2, 11.5, 8.2, raw ? '#e89a9a' : '#e8a070', 0.7); // the pink stripe (golden once cooked)
+        if (raw && a === 'trout') { for (const [x, y] of [[6, 6.4], [8.5, 6.8], [10, 6.2], [7.2, 5.8]] as const) p.dot(x, y, '#3a3a22'); }
         if (!raw) for (const x of [6, 8.5]) p.line(x, 5.5, x + 1.6, 10, '#6a3a1a', 0.5); // grill marks
       }
       break;
     }
+    case 'lobster': {
+      const sh = a === 'raw' ? '#4a6a8a' : '#d8503a', hi = shade(sh, 0.4), lo = shade(sh, -0.3);
+      const part = (x: number, y: number, rx: number, ry: number) => p.ellipse(x, y, rx, ry, (_x, _y, nx, ny) => (nx + ny < -0.5 ? hi : nx + ny > 0.6 ? lo : sh));
+      for (const [x, y] of [[9, 10.5], [10.5, 12], [12, 13.2]] as const) part(x, y, 1.8, 1.5); // tail segments
+      p.tri(12.5, 13.5, 15.5, 12.5, 14.5, 15.5, lo); // tail fan
+      part(7, 8, 3, 2.4); // body
+      part(3.2, 4, 2, 1.4); part(6.5, 2.8, 1.4, 2); // claws
+      p.line(4.5, 6, 5.5, 7, lo, 0.8); p.line(6.5, 4.5, 6.8, 6, lo, 0.8);
+      p.line(6, 6.5, 1, 9, lo, 0.4); p.line(7, 6.2, 2, 11, lo, 0.4); // feelers
+      p.dot(6, 7, '#1e1612');
+      break;
+    }
+    case 'rod':
+      p.line(2, 14.5, 13, 2, '#8a6444', 0.9); p.line(2, 14.5, 5, 11, '#4a3424', 1.4); // rod and grip
+      p.ellipse(5.5, 11.5, 1.3, 1.3, '#a8acb4'); // reel
+      for (let t = 0; t <= 1; t += 0.02) p.dot(13 + t * 1.5, 2 + t * 10 + Math.sin(t * 3) * 0.6, '#e8e4d8'); // line
+      p.ellipse(14.5, 12.5, 0.9, 1.1, '#d8503e'); p.dot(14.5, 11.9, '#ffffff'); // float
+      break;
+    case 'bait':
+      p.ellipse(8, 11, 5.5, 3.6, (_x, _y, nx, ny) => (nx + ny < -0.6 ? '#b49870' : ny > 0.5 ? '#6a5236' : '#8a6e4a')); // tin of earth
+      for (const [x0, y0, x1, y1] of [[4, 9, 8, 7], [8, 10, 12, 8.5], [6, 12, 10, 11]] as const) {
+        p.line(x0, y0, (x0 + x1) / 2, y0 - 1.5, '#e89a8a', 0.9); p.line((x0 + x1) / 2, y0 - 1.5, x1, y1, '#e89a8a', 0.9);
+      }
+      break;
+    case 'pot': {
+      drawPot(p, 8, 9, 1.1);
+      break;
+    }
+    case 'ale':
+      p.rect(4, 4, 7, 10, '#8a5a32'); p.rect(4, 4, 2, 10, '#a8784a'); p.rect(10, 4, 1, 10, '#6a4224');
+      for (const y of [6, 11]) p.rect(4, y, 7, 0.8, '#5a5a62');
+      p.ellipse(7.5, 4, 3.6, 1.6, '#f4ead0'); p.ellipse(6, 3, 1.6, 1.2, '#fff8e8'); // foam
+      p.line(11, 6, 13.5, 7, '#6a4224', 1); p.line(13.5, 7, 13.5, 11, '#6a4224', 1); p.line(13.5, 11, 11, 12, '#6a4224', 1); // handle
+      break;
+    case 'thread':
+      p.rect(5, 3, 6, 1.5, '#a8784a'); p.rect(5, 12.5, 6, 1.5, '#a8784a');
+      p.rect(5.5, 4.5, 5, 8, '#e8e0c8');
+      for (let y = 5; y < 12.5; y += 1) p.line(5.5, y, 10.5, y + 0.5, '#c8bc9c', 0.4);
+      for (let t = 0; t <= 1; t += 0.03) p.dot(10.5 + t * 4, 8 + Math.sin(t * 5) * 2, '#e8e0c8');
+      break;
     case 'meat': {
       const raw = a === 'raw';
       const body = raw ? '#d8787a' : '#a8642e';

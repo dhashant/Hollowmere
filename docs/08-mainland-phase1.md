@@ -27,6 +27,9 @@ with what is already built:
 | Gear tiers | 8 smithable tiers up to Emberforged at 70, plus boss uniques | **9 smithable tiers** worn at 1, 10, 20 … 80 (Smithing bands end at 99) and **9 drop-only tiers** at 15, 25 … 95. Every dungeon and boss can be beaten with the tier below the one it drops. Combat favours technique over gear ([03 · 1.1 and 3](03-combat-and-gear.md#3-gear-tiers)). Phase 1 adds Warbone, Rootwoven and Mirewrought | Asked for 2026-12-13 |
 | Dungeons and bosses | 5 dungeons and 3 bosses in Phase 1; one list of dungeons and bosses for the whole game | **A dungeon per style per drop tier** (27 in all) and **a boss per style per milestone** (60, 70, 80, 90, 99: 15 in all) ([04 · 0](04-mobs-dungeons-bosses-raids.md#0-content-matrix-a-dungeon-per-style-a-boss-per-milestone-decided-2026-12-13)). Phase 1 has 9 dungeons: Goblin Warren, Sewers and *Lighthouse Undercroft* (tier 1); Old Quarry Depths, Gnarlroot Hollow and *Wisp Hollows* (tier 2); *Kobold Warrens*, *Smugglers' Tunnel* and the Mire (tier 3). This adds S18 and S19 | Asked for 2026-12-13 |
 | Shard sets | Not planned | **7 Shard sets**, one per Shard boss, very rare (1/64–1/96 per kill, from pieces you don't have yet), 4 pieces each, dropping in the Path variant chosen at that Shard ([03 · 3](03-combat-and-gear.md#shard-sets-7-very-rare-from-the-shard-bosses)). Phase 1 adds **Thornheart** (Shard I, Old Gnarl) | Asked for 2026-12-13 |
+| Gullwind's access | One big map, all reachable | Gullwind sits on a headland cut off by **Gull Water**, a tidal inlet. The bridge east to Brindlewick is washed out until S6; the other regions are rough terrain until their sessions | Lets the mainland map grow one region per session |
+| Gullwind services | Shops only | Gullwind also has a **bank chest** (in the harbourmaster's office) and a **range** (in the Salt & Lantern), so fishing there works before Brindlewick exists | Playable on its own (M1) |
+| Ferry fare | 10 coins for the return trip | First crossing free (Wren pays); every later crossing 10 coins each way, but free to go back for a gravestone on the far side | Respawn stays on Saltmarrow until S6 |
 | Glyphs | From Inscription (Phase 2) | Sold in Gullwind once *Spellbound* is done; Sister Maren stays the free fallback | Magic needs a supply before Inscription exists |
 
 ---
@@ -111,6 +114,15 @@ secret.
 
 - **Secret:** the smugglers' tunnel from the cove to Mossgrove, an Agility shortcut opened by
   *Cargo of Secrets*.
+- **Built in S5:**
+  - the quay, ferry pier and fishing pier
+  - the harbourmaster's office (bank chest), the *Salt & Lantern* (range) and Tobiah's tower
+  - Marisol's fish stall and Corra's chandlery
+  - the south breakwater (lobsters), the brook mouth (trout) and the dark lighthouse
+  - NPCs: Nell, Brannick, Tobiah, Marisol, Dunn, Corra, 4 dockhands (Thieving 5), Poppy and two
+    locals; Tobiah and Nell have only dialogue until their quests (S17, S18)
+  - monsters: 3 dock rats and 5 seagulls
+  - **Not yet:** the gull-feeding easter egg (M9), seagulls stealing food, and the smugglers' cove
 
 ### 3.2 Brindlewick (main hub)
 
@@ -247,7 +259,7 @@ order. Every quest gives a permanent unlock, and requirements form a ladder.
 | 3 | *Flour Power* | Brindlewick | — | Windmill; pies (multi-bite food) | — |
 | 4 | *Rats in the Cellar* | Brindlewick | — | Brindlewick Sewers; Rat-King Grisk | — |
 | 5 | *A Hen's Tale* | Brindlewick | — | Running joke; chicken mask | — |
-| 6 | *Tall Tales* | Gullwind | — | Lobster pots; rod fishing | — |
+| 6 | *Tall Tales* | Gullwind | Fishing 10 | Lobster pots; rod fishing | — |
 | 7 | *Spellbound* | Gullwind (Tobiah) | Magic 10 | Bind spell; **glyph shop** | — |
 | 8 | *Lost in the Woods* | Mossgrove (Ilsa) | — | Ranger's lodge shop; oak bows | — |
 | 9 | *Clay & Kiln* | Brindlewick (Yara) | Crafting 10 | Pottery; jugs for Cooking | — |
@@ -357,9 +369,9 @@ Every item already has a `value` (its base price, in `src/data/items.ts`). The e
 | Shop | Where | Buys (rate) | Sells | Arrives in |
 |---|---|---|---|---|
 | **Juno the Pedlar** | Saltmarrow village green | Anything (general, 40%) | Bronze tools, feathers, shrimp, a fishing net | **Session 1**, before the mainland |
-| Fishmonger Marisol | Gullwind | Fish, raw or cooked (60%) | Rods, fly rod, bait, nets; eel trap later | S5 |
-| Crafting shop | Gullwind | Hides, leather, silk, gems (60%) | Thread, needles, moulds, cape dyes | S5 |
-| Salt & Lantern tavern | Gullwind | — | Food, ale | S5 |
+| Fishmonger Marisol | Gullwind | Fish, raw or cooked (60%) | Rods, fly rod, bait, nets; eel trap later | **S5** (nets, rods, bait, raw shrimp and sardines) |
+| Corra's chandlery (crafting) | Gullwind | Hides, leather, silk, gems (60%) | Thread, needles, moulds, cape dyes | **S5** (thread, needles, knives, hammers, leather, feathers) |
+| Salt & Lantern tavern | Gullwind | — (no Sell tab) | Food, ale | **S5** (ale, shrimp, herring, trout) |
 | General store | Brindlewick | Anything (40%) | Tools, tinderbox, buckets, jugs | S6 |
 | Hobb's Arms & Armour | Brindlewick | Metal weapons and armour (60%) | Bronze to steel gear | S6 |
 | Market stalls ×4 (baker, silk, gem, spice) | Brindlewick | Their own goods (60%) | Their own goods. Getting caught stealing from a stall means that stall won't trade with you for 2 minutes | S6 |
@@ -550,6 +562,16 @@ work starts.
 - *Tall Tales*, and lobster pots as its reward.
 - **Done when:** you can sail over, fish, sell fish to Marisol for more than the pedlar pays, buy a
   rod, and finish *Tall Tales*.
+- **Built 2026-12-13.**
+  - The `mainland` map (176 × 128). Gullwind is built in full on its headland ([3.1](#31-gullwind-port-arrival)).
+  - Old Tamsin sails both ways from Saltmarrow's dock and Gullwind's ferry pier.
+  - Fishing spots can offer several methods (`methods` on an object): the harbour spots take a
+    **Net** (shrimp, sardines) or **Bait** (herring, 10). The brook mouth gives trout (20), and the
+    breakwater rocks give lobster with a pot (40). Rods are tools; each catch uses one bait.
+  - New items: herring, trout and lobster (raw and cooked), fishing rod, bait, lobster pot, thread and
+    ale. Shops can buy by specialist trade (`trade: 'fish' | 'craft'` on items).
+  - *Tall Tales* runs: Brannick's bet (3 herring), Dunn, the pot on the breakwater, then a lobster pot.
+  - Quest markers carry the map they belong to.
 
 ### S6 · Brindlewick map and services
 - The hub map: bank, chapel altar, smithy, kitchen range, mill, farms.
