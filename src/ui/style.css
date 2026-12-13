@@ -79,6 +79,10 @@ h3 { color: var(--wood); }
 #mmwrap { position: relative; }
 #mapbtn { position: absolute; left: -4px; bottom: -4px; width: 30px; height: 30px; min-height: 0; padding: 0; border-radius: 50%;
   font-size: 17px; line-height: 1; display: flex; align-items: center; justify-content: center; border: 2px solid var(--wood); }
+/* Settings cog: off the tab bar, on the minimap (bottom right on desktop, top left on phones) */
+#cogbtn { position: absolute; right: -4px; bottom: -4px; width: 30px; height: 30px; min-height: 0; padding: 4px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; border: 2px solid var(--wood); }
+#cogbtn img { width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; }
 #worldmap { position: fixed; inset: 0; z-index: 40; background: #2a5a88; }
 #worldmap canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
 #worldmap .title { position: absolute; top: calc(8px + var(--safe-t)); left: calc(10px + var(--safe-l)); padding: 4px 12px;
@@ -273,13 +277,32 @@ ul.unlocks li.locked img { filter: grayscale(0.7); }
 .tag { flex: none; font-size: 9px; padding: 1px 5px; border-radius: 8px; background: rgba(120, 94, 52, 0.15); color: var(--muted); }
 .tag.here { background: rgba(108, 154, 74, 0.22); color: #4a7a30; }
 
-/* ── Combat tab: spells + blessings ── */
+/* ── Pill buttons (Combat styles, bank sorts) ── */
 .pills { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; margin-bottom: 4px; }
 .pills button { min-height: 34px; padding: 3px 5px; font-size: 11px; line-height: 1.15; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .pills button small { font-size: 9px; color: var(--muted); display: flex; align-items: center; gap: 1px; }
 .pills button small img { width: 12px; height: 12px; image-rendering: pixelated; }
 .pills button.locked { opacity: 0.5; }
 .pills button.on small { color: rgba(255, 255, 255, 0.85); }
+
+/* Magic and Devotion: a grid of ability tiles */
+.abilities { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; margin-bottom: 4px; }
+.ability { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px; min-height: 0; padding: 4px 3px 3px; border-radius: 10px; line-height: 1.15; }
+.ability img { width: 28px; height: 28px; image-rendering: pixelated; }
+.ability b { font-size: 11px; text-align: center; }
+.ability small { font-size: 9px; color: var(--muted); display: flex; align-items: center; justify-content: center; gap: 1px; text-align: center; min-height: 12px; }
+.ability small img { width: 12px; height: 12px; }
+.ability .casts { margin-left: 4px; font-weight: 700; color: var(--text); }
+.ability .casts.none { color: #c0503a; }
+.ability.on small, .ability.on .casts { color: rgba(255, 255, 255, 0.9); }
+.ability.on img { filter: drop-shadow(0 0 3px #fff6c0); }
+.ability.locked { opacity: 0.5; }
+.ability.locked img { filter: grayscale(0.8); }
+.ability .fav { position: absolute; right: 4px; top: 2px; font-style: normal; font-size: 11px; color: var(--gold); text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6); }
+.devbar .bar { position: relative; height: 18px; border-radius: 9px; background: #2e4a5a; border: 2px solid var(--wood); overflow: hidden; }
+.devbar .fill { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(180deg, #8ad0ee, #4a90c0); }
+.devbar .bar span { position: relative; display: block; text-align: center; font-size: 11px; line-height: 14px; color: #fff; text-shadow: 0 1px 1px rgba(20, 30, 40, 0.8); }
+#panel .toggle small { font-size: 9px; color: var(--muted); font-weight: 400; }
 .orb.dev.on { box-shadow: 0 0 0 2px #f2c84a, 0 0 8px rgba(242, 200, 74, 0.8); }
 #ctxmenu .mi { width: 18px; height: 18px; image-rendering: pixelated; vertical-align: middle; margin-right: 4px; }
 #ctxmenu .ok { color: var(--accent); font-size: 11px; }
@@ -335,7 +358,12 @@ ul.rw li::marker { color: var(--gold); }
   border: 2px solid rgba(255, 252, 240, 0.7); text-align: center; line-height: 1; padding: 4px; }
 #act.idle { background: rgba(255, 255, 255, 0.1); color: rgba(255, 255, 255, 0.6); border-color: rgba(255,252,240,0.35); }
 #act.down { transform: scale(0.92); }
-#ui.touch #chat { bottom: calc(var(--stick) + var(--gap) * 3 + var(--safe-b)); }
+/* With the joystick on, the chat is a short strip along the bottom, between the stick and the action
+ * button, so it never covers the middle of the screen. Tap it to expand. */
+#ui.touch #chat { left: calc(var(--gap) * 3 + var(--stick) + var(--safe-l)); right: calc(var(--gap) * 4 + var(--panel-wide-w) + var(--safe-r) + 68px);
+  width: auto; max-width: 440px; bottom: calc(var(--gap) * 2 + var(--safe-b)); max-height: 40px;
+  -webkit-mask-image: linear-gradient(transparent, #000 9px); mask-image: linear-gradient(transparent, #000 9px); }
+#ui.touch #chat.expanded { max-height: 60vh; -webkit-mask-image: none; mask-image: none; }
 #ui.talking #stick, #ui.talking #act { display: none; }
 
 /* ── Phones in landscape (short screens) ───────────────────────────────
@@ -346,7 +374,7 @@ ul.rw li::marker { color: var(--gold); }
   :root {
     --gap: 4px;
     --stick: min(112px, 30vh);
-    --tab: min(38px, calc((100vh - var(--safe-t) - var(--safe-b) - 30px) / 6));
+    --tab: min(38px, calc((100vh - var(--safe-t) - var(--safe-b) - 30px) / 8));
     --slot: min(38px, calc((100vh - var(--safe-t) - var(--safe-b) - 46px) / 7));
     --panel-wide-w: max(var(--panel-w), 232px);
     --tabs-w: calc(var(--tab) + 10px + var(--gap) + var(--safe-r));
@@ -362,6 +390,9 @@ ul.rw li::marker { color: var(--gold); }
   #hud { left: calc(var(--gap) + var(--safe-l)); right: auto; flex-direction: row-reverse; gap: 4px; }
   #minimap { width: 78px; height: 78px; border-width: 2px; }
   #mapbtn { width: 26px; height: 26px; font-size: 15px; left: -6px; bottom: -6px; }
+  #cogbtn { width: 26px; height: 26px; padding: 3px; right: auto; bottom: auto; left: -3px; top: -3px; }
+  .ability { padding: 3px 2px 2px; }
+  .ability img { width: 24px; height: 24px; }
   #orbs { gap: 3px; }
   .orb { width: 40px; height: 22px; font-size: 11px; border-width: 1px; }
 
@@ -373,11 +404,13 @@ ul.rw li::marker { color: var(--gold); }
 
   #tracker { top: calc(var(--gap) + var(--safe-t) + 86px); width: min(220px, 32vw);
     max-height: calc(100vh - var(--safe-t) - var(--safe-b) - 86px - 70px); padding: 4px 6px 5px; }
-  #ui.touch #tracker { max-height: calc(100vh - var(--safe-t) - var(--safe-b) - 86px - var(--stick) - 76px); }
+  #ui.touch #tracker { max-height: calc(100vh - var(--safe-t) - var(--safe-b) - 86px - var(--stick) - 24px); }
   #tracker .tn { font-size: 11px; }
   #tracker .ts { font-size: 10px; -webkit-line-clamp: 1; }
   #chat { width: min(340px, calc(100vw - var(--right) - var(--safe-l) - 90px)); max-height: 50px; font-size: 11px; padding: 3px 6px; }
   #chat.expanded { max-height: calc(100vh - 110px); }
+  #ui.touch #chat { right: calc(var(--right) + var(--gap) * 3 + 68px); max-height: 34px; padding: 2px 6px; }
+  #ui.touch #chat.expanded { max-height: calc(100vh - 60px); }
   #xpbar { top: calc(4px + var(--safe-t)); width: 220px; margin-left: -110px; padding: 3px 8px 4px 5px; }
   #xpbar img { width: 20px; height: 20px; }
   /* centre over the game view, not the whole screen (the right side holds the tabs and panel) */

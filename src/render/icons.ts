@@ -53,6 +53,7 @@ function draw(key: string): HiCanvas {
   if (kind === 'skill') return skillIcon(a);
   if (kind === 'slot') return slotIcon(a);
   if (kind === 'map') return mapIcon(a);
+  if (kind === 'bless') return blessIcon(a);
   const p = new Px(16, 16, K);
   const metal = C.metal[a] ?? C.metal.bronze;
   const trim = C.trim[a];
@@ -434,8 +435,44 @@ function draw(key: string): HiCanvas {
         p.ellipse(8, 8, 3, 3, (_x, _y, nx, ny) => (Math.hypot(nx, ny) > 0.66 ? '#7a7a84' : null));
       }
       break;
+    case 'spell':
+      if (a === 'gale_bolt') { // a gust curling into a spiral, with speed streaks behind it
+        for (let t = 0; t < Math.PI * 3.2; t += 0.04) {
+          const r = 0.6 + t * 0.62;
+          const x = 9.5 + Math.cos(t) * r, y = 7.5 + Math.sin(t) * r * 0.82;
+          p.ellipse(x, y, 0.75, 0.75, mix('#ffffff', '#7ab8e0', t / (Math.PI * 3.2)));
+        }
+        p.line(1, 11.5, 5.5, 11.5, '#b8dcf2', 0.7); p.line(2, 13.5, 7, 13.5, '#d8eefa', 0.6); p.line(1.5, 4, 4.5, 4, '#d8eefa', 0.5);
+      } else if (a === 'tide_bolt') { // a curling wave with a foam crest
+        p.ellipse(7.5, 8, 6, 6, (_x, _y, nx, ny) => (nx + ny < -0.7 ? '#9ad8fa' : nx + ny > 0.5 ? '#2a6ab0' : '#4a9ee0'));
+        p.ellipse(9.6, 10.2, 3.6, 3.4, null); // carve the hollow so the crest curls over it
+        p.rect(1, 12.4, 14, 2.8, '#3a8ad0'); p.rect(1, 12.4, 14, 0.8, '#7ac4f0'); // the sea it rises from
+        for (let t = Math.PI * 1.05; t < Math.PI * 2.15; t += 0.12) p.ellipse(7.5 + Math.cos(t) * 5.6, 8 + Math.sin(t) * 5.6, 0.9, 0.9, '#f4fbff'); // foam along the crest
+        p.ellipse(12.8, 8.6, 1, 1, '#f4fbff'); p.dot(11.5, 11, '#ffffff'); p.dot(3, 14, '#f4fbff');
+      } else { // any spell without its own picture: a softly glowing orb
+        p.ellipse(8, 8, 5, 5, (_x, _y, nx, ny) => (nx + ny < -0.6 ? '#ffffff' : Math.hypot(nx, ny) > 0.7 ? '#7a9ac0' : '#b8d0ea'));
+      }
+      break;
     default:
       p.rect(4, 4, 8, 8, '#ff00ff');
+  }
+  return finish(p);
+}
+
+/** Blessing pictures: most reuse the skill they boost; Clear Eye gets its own. */
+function blessIcon(id: string): HiCanvas {
+  const reuse: Record<string, string> = { thick_skin: 'skill:defence', burst_strength: 'skill:strength', rapid_recovery: 'skill:vitality' };
+  if (reuse[id]) return draw(reuse[id]);
+  const p = new Px(16, 16, K);
+  if (id === 'clear_eye') { // an open eye with rays above it
+    p.ellipse(8, 9, 6.6, 3.6, (_x, _y, _nx, ny) => (ny < -0.3 ? '#ffffff' : '#ece6d8'));
+    p.ellipse(8, 9, 2.8, 2.8, (_x, _y, nx, ny) => (nx + ny < -0.6 ? '#7ac0e8' : '#3a7ab0'));
+    p.ellipse(8, 9, 1.2, 1.2, '#1e2a3a');
+    p.dot(7, 8, '#ffffff');
+    p.line(1.6, 9, 8, 5.2, '#6a4a32', 0.5); p.line(8, 5.2, 14.4, 9, '#6a4a32', 0.5); // upper lid
+    for (const [x1, y1, x2, y2] of [[8, 1, 8, 3], [3.5, 2.4, 4.6, 4.2], [12.5, 2.4, 11.4, 4.2]] as const) p.line(x1, y1, x2, y2, '#f2c84a', 0.7);
+  } else {
+    p.ellipse(8, 8, 5, 5, '#f2c84a');
   }
   return finish(p);
 }

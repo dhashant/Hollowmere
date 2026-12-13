@@ -17,7 +17,7 @@ export const SPELLS: SpellDef[] = [
 export const SPELL: Record<string, SpellDef> = Object.fromEntries(SPELLS.map((s) => [s.id, s]));
 
 /**
- * Devotion blessings: toggled on in the Combat tab, they drain Devotion points while active.
+ * Devotion blessings: toggled on in the Devotion tab, they drain Devotion points while active.
  * Points come back by praying at a shrine.
  */
 export interface BlessingDef {

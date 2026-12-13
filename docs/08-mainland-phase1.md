@@ -423,6 +423,14 @@ adds 3 new spells and more blessings, so Combat would overflow.
   (`--tab`), but the formula divides by 6; it becomes 8. At 390 px tall that keeps tabs about 38 px,
   so nothing moves.
 - **Desktop:** the bottom bar has room for 8 tabs.
+- **Built in S2:** Combat holds styles and auto-retaliate only.
+  - **Magic** shows spell tiles with glyph cost and casts left.
+  - **Devotion** shows a points bar with the drain rate, and blessing tiles with a long-press
+    "favourite" option.
+  - A Favourites toggle switches favourite blessings together. Long-pressing the Devotion orb does
+    the same, and tapping the orb opens the tab.
+  - The Settings cog sits on the minimap: bottom right on desktop, top left on phones. Keys are
+    F1–F7, and phone tabs size for 8 slots.
 
 ---
 

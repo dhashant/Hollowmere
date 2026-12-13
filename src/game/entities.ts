@@ -131,6 +131,8 @@ export class Player extends Mob {
   flags: Record<string, boolean> = {};
   /** Item ids marked as junk: shops offer to sell all of them in one tap. */
   junk: string[] = [];
+  /** Blessings the Devotion tab and orb switch on and off together. */
+  favBlessings: string[] = [];
   appearance: Look = { skin: '#f8d6b8', hair: '#4a3426', hairStyle: 'spiky', eyes: '#3a2a1e', shirt: '#c8503a', legs: '#4a5a78', boots: '#5a3a24' };
 
   get hp() { return this.curHp; }

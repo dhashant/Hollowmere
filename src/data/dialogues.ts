@@ -268,8 +268,8 @@ export const DIALOGUES: Record<string, DialogueDef> = {
         speaker: 'npc',
         text: (g) => ({
           10: `Two bones, offered at the shrine. Chickens and rats will give you plenty. You've offered ${g.questVar('lanterns_light', 'bones')}.`,
-          20: 'Open your Combat tab and turn on Thick Skin. You will feel it.',
-          30: 'Choose Gale Bolt in your Combat tab, then attack a chicken. The spell flies on its own.',
+          20: 'Open your Devotion tab, the star, and turn on Thick Skin. You will feel it.',
+          30: 'Choose Gale Bolt in your Magic tab, then attack a chicken. The spell flies on its own.',
         } as Record<number, string>)[g.questStage('lanterns_light')] ?? 'The Lantern is patient.',
         options: [
           { text: 'I will.', next: null },
@@ -277,7 +277,7 @@ export const DIALOGUES: Record<string, DialogueDef> = {
         ],
       },
       staff: {
-        speaker: 'npc', text: 'I felt that. The Lantern likes you. Now, something louder: take this staff and these glyphs. Choose Gale Bolt in your Combat tab and try it on a chicken.',
+        speaker: 'npc', text: 'I felt that. The Lantern likes you. Now, something louder: take this staff and these glyphs. Choose Gale Bolt in your Magic tab and try it on a chicken.',
         action: (g) => { g.giveItem('driftwood_staff'); g.giveItem('gale_glyph', 30); g.giveItem('tide_glyph', 10); g.setQuestStage('lanterns_light', 30); },
       },
       refill: { speaker: 'npc', text: 'Here. Glyphs are only slate and patience. On the mainland, Inscription will let you carve your own.', action: (g) => { g.giveItem('gale_glyph', 30); g.giveItem('tide_glyph', 10); } },

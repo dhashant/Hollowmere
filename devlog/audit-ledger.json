@@ -7,6 +7,10 @@
     {
       "report": "devlog/phase-1/audit-s1.md",
       "date": "2026-12-13"
+    },
+    {
+      "report": "devlog/phase-1/audit-s2.md",
+      "date": "2026-12-13"
     }
   ],
   "files": {
@@ -56,9 +60,9 @@
       "audit": "devlog/phase-0.5/audit.md"
     },
     "src/data/dialogues.ts": {
-      "hash": "68e1efcd0eb2a26a",
+      "hash": "0a3b43055679e954",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s1.md"
+      "audit": "devlog/phase-1/audit-s2.md"
     },
     "src/data/items.ts": {
       "hash": "7fd36faaede343be",
@@ -66,9 +70,9 @@
       "audit": "devlog/phase-1/audit-s1.md"
     },
     "src/data/magic.ts": {
-      "hash": "fa2b4daf9369e267",
-      "depth": "partial",
-      "audit": "devlog/phase-0.5/audit.md"
+      "hash": "125413adfa8c3334",
+      "depth": "full",
+      "audit": "devlog/phase-1/audit-s2.md"
     },
     "src/data/maps/builder.ts": {
       "hash": "3912150c3ed597a1",
@@ -91,9 +95,9 @@
       "audit": "devlog/phase-0.5/audit.md"
     },
     "src/data/quests.ts": {
-      "hash": "5d3cacc94a64f683",
-      "depth": "automated",
-      "audit": "devlog/phase-0.5/audit.md"
+      "hash": "a0e8d0586c6a3aa1",
+      "depth": "full",
+      "audit": "devlog/phase-1/audit-s2.md"
     },
     "src/data/recipes.ts": {
       "hash": "a8256501c006948b",
@@ -126,14 +130,14 @@
       "audit": "devlog/phase-1/audit-s1.md"
     },
     "src/game/entities.ts": {
-      "hash": "1358c6330abc30af",
+      "hash": "dd397b52d3a34d2f",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s1.md"
+      "audit": "devlog/phase-1/audit-s2.md"
     },
     "src/game/game.ts": {
-      "hash": "b6af28ce3fdf798d",
+      "hash": "2acf2a5e2261e089",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s1.md"
+      "audit": "devlog/phase-1/audit-s2.md"
     },
     "src/game/inventory.ts": {
       "hash": "30fa3db510372f8e",
@@ -146,9 +150,9 @@
       "audit": "devlog/phase-0.5/audit.md"
     },
     "src/game/save.ts": {
-      "hash": "ccaaac16d997eccd",
+      "hash": "66efaa2e312b1661",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s1.md"
+      "audit": "devlog/phase-1/audit-s2.md"
     },
     "src/game/shop.ts": {
       "hash": "4203c4a9e57dd4aa",
@@ -156,9 +160,9 @@
       "audit": "devlog/phase-1/audit-s1.md"
     },
     "src/game/skills.ts": {
-      "hash": "c6befd6a3b1684bf",
+      "hash": "6958ed25abe4f33a",
       "depth": "full",
-      "audit": "devlog/phase-0.5/audit.md"
+      "audit": "devlog/phase-1/audit-s2.md"
     },
     "src/game/world.ts": {
       "hash": "7f2b7823308d9d1e",
@@ -166,9 +170,9 @@
       "audit": "devlog/phase-0.5/audit.md"
     },
     "src/main.ts": {
-      "hash": "eaa2324016632218",
+      "hash": "d20060390fa0a435",
       "depth": "full",
-      "audit": "devlog/phase-0.5/audit.md"
+      "audit": "devlog/phase-1/audit-s2.md"
     },
     "src/render/buildings.ts": {
       "hash": "d0e29b1b10d79f34",
@@ -181,9 +185,9 @@
       "audit": "devlog/phase-0.5/audit.md"
     },
     "src/render/icons.ts": {
-      "hash": "4ac9af56b760d740",
+      "hash": "6998d794a47e859a",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s1.md"
+      "audit": "devlog/phase-1/audit-s2.md"
     },
     "src/render/palette.ts": {
       "hash": "f9e04eb2232bc124",
@@ -226,14 +230,14 @@
       "audit": "devlog/phase-1/audit-s1.md"
     },
     "src/ui/style.css": {
-      "hash": "45ec2f4dcdf944f5",
+      "hash": "fc8fe7c714031be8",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s1.md"
+      "audit": "devlog/phase-1/audit-s2.md"
     },
     "src/ui/ui.ts": {
-      "hash": "c37922d60997e153",
+      "hash": "8f8e6d23ce540429",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s1.md"
+      "audit": "devlog/phase-1/audit-s2.md"
     },
     "tests/core.test.ts": {
       "hash": "d3ce84dc5ab82aa7",
@@ -241,14 +245,14 @@
       "audit": "devlog/phase-0.5/audit.md"
     },
     "tests/data.test.ts": {
-      "hash": "be3e5f085fcf2656",
+      "hash": "ec431ca48fc93633",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s1.md"
+      "audit": "devlog/phase-1/audit-s2.md"
     },
     "tests/game.test.ts": {
-      "hash": "64c664dee5d11227",
-      "depth": "partial",
-      "audit": "devlog/phase-0.5/audit.md"
+      "hash": "f975a7b2170c3ace",
+      "depth": "full",
+      "audit": "devlog/phase-1/audit-s2.md"
     },
     "tests/shop.test.ts": {
       "hash": "4378c5a7cae1e5ea",

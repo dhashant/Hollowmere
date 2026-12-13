@@ -1,5 +1,5 @@
 import { ITEM_CATEGORIES, item, itemCategory, type EquipSlot, type ItemCategory } from '../data/items';
-import { BLESSINGS, SPELLS } from '../data/magic';
+import { BLESSING, BLESSINGS, SPELL, SPELLS } from '../data/magic';
 import { QUESTS } from '../data/quests';
 import { SKILL_UNLOCKS } from '../data/unlocks';
 import { runCommand } from '../game/debug';
@@ -13,7 +13,9 @@ import { playerGear, type Renderer } from '../render/renderer';
 import { Controls } from './controls';
 import { bindPress, escapeHtml, fmt, h, isDragging, qtyLabel, stripTags } from './dom';
 
-export type Tab = 'inv' | 'equip' | 'skills' | 'combat' | 'quests' | 'settings';
+/** Panel tabs. Settings has no tab-bar button: the cog by the minimap opens it. */
+export const TABS = ['combat', 'skills', 'quests', 'inv', 'equip', 'magic', 'devotion', 'settings'] as const;
+export type Tab = (typeof TABS)[number];
 
 export interface MenuOption { label: string; run: () => void }
 
@@ -48,6 +50,7 @@ export class UI {
   readonly controls: Controls;
 
   private hover = h('div');
+  private cogBtn: HTMLElement | null = null;
   private orbHp = h('div', 'orb hp');
   private orbDev = h('div', 'orb dev');
   private orbRun = h('div', 'orb run');
@@ -101,6 +104,7 @@ export class UI {
   setJoystick(on: boolean) {
     this.root.classList.toggle('touch', on);
     localStorage.setItem(JOYSTICK_KEY, on ? '1' : '0');
+    this.seenMsgSeq = -1; // the chat shows fewer lines in joystick mode: redraw it
   }
 
   // ───────────────────────────── layout ─────────────────────────────
@@ -118,7 +122,12 @@ export class UI {
     mapBtn.id = 'mapbtn';
     mapBtn.title = 'World map (M)';
     mapBtn.addEventListener('click', (e) => { e.stopPropagation(); this.toggleWorldMap(true); });
-    mmWrap.append(this.minimap, mapBtn);
+    const cogBtn = h('button', '', `<img src="${iconUrl('tab:settings')}" alt="Settings">`) as HTMLButtonElement;
+    cogBtn.id = 'cogbtn';
+    cogBtn.title = 'Settings';
+    cogBtn.addEventListener('click', (e) => { e.stopPropagation(); this.selectTab('settings'); });
+    this.cogBtn = cogBtn;
+    mmWrap.append(this.minimap, mapBtn, cogBtn);
     hud.append(orbs, mmWrap);
     // Full-screen world map
     this.worldMap.id = 'worldmap';
@@ -154,7 +163,8 @@ export class UI {
 
     const tabs: [Tab, string, string][] = [
       ['combat', 'sword:steel', 'Combat'], ['skills', 'tab:skills', 'Skills'], ['quests', 'tab:quests', 'Quests'],
-      ['inv', 'tab:bag', 'Inventory'], ['equip', 'helm:steel', 'Equipment'], ['settings', 'tab:settings', 'Settings'],
+      ['inv', 'tab:bag', 'Inventory'], ['equip', 'helm:steel', 'Equipment'], ['magic', 'skill:magic', 'Magic'],
+      ['devotion', 'skill:devotion', 'Devotion'],
     ];
     for (const [id, icon, title] of tabs) {
       const b = h('button') as HTMLButtonElement;
@@ -167,7 +177,9 @@ export class UI {
 
     this.orbRun.addEventListener('click', () => { this.game.player.running = !this.game.player.running; this.orbCache = ''; });
     this.orbHp.addEventListener('click', () => this.game.message(`Hitpoints: ${this.game.player.hp}/${this.game.player.maxHp}`));
-    this.orbDev.addEventListener('click', () => this.selectTab('combat', true)); // blessings live in the Combat tab
+    // Devotion orb: tap opens the Devotion tab, long-press switches favourite blessings on or off.
+    bindPress(this.orbDev, () => this.selectTab('devotion', true), () => this.game.quickBless());
+    this.orbDev.title = 'Devotion (long-press: favourite blessings)';
     bindPress(this.minimap, (e) => {
       const t = this.renderer.minimapToTile(this.minimap, e.clientX, e.clientY);
       this.game.walkTo(t.x, t.y);
@@ -203,7 +215,7 @@ export class UI {
 
   private onKey(e: KeyboardEvent) {
     if (e.key === '`') { e.preventDefault(); this.toggleConsole(); return; }
-    const keyTabs: Record<string, Tab> = { F1: 'combat', F2: 'skills', F3: 'quests', F4: 'inv', F5: 'equip', F6: 'settings' };
+    const keyTabs: Record<string, Tab> = { F1: 'combat', F2: 'skills', F3: 'quests', F4: 'inv', F5: 'equip', F6: 'magic', F7: 'devotion' };
     if (keyTabs[e.key]) { e.preventDefault(); this.selectTab(keyTabs[e.key], true); return; }
     if (e.key === 'm' || e.key === 'M') { this.toggleWorldMap(); return; }
     if (e.key === 'Escape' && this.worldMapOpen) { this.toggleWorldMap(false); return; }
@@ -246,6 +258,7 @@ export class UI {
 
   private updateTabButtons() {
     for (const b of this.tabbar.querySelectorAll('button')) b.classList.toggle('on', this.panelOpen && b.dataset.tab === this.tab);
+    this.cogBtn?.classList.toggle('on', this.panelOpen && this.tab === 'settings');
     const wide = this.tab !== 'inv' && this.tab !== 'equip';
     this.panel.classList.toggle('closed', !this.panelOpen);
     this.panel.classList.toggle('wide', wide);
@@ -415,7 +428,8 @@ export class UI {
   private renderChat() {
     const msgs = this.game.messages;
     this.seenMsgSeq = this.game.messageSeq;
-    const n = this.chat.classList.contains('expanded') ? 60 : this.compact ? 3 : 7;
+    // Collapsed, show only what fits: 2 lines in the joystick strip, 3 on a phone, 7 on desktop.
+    const n = this.chat.classList.contains('expanded') ? 60 : this.joystickOn ? 2 : this.compact ? 3 : 7;
     this.chat.innerHTML = msgs.slice(-n).map((m) => `<div class="m ${m.kind}">${m.text}</div>`).join('');
     this.chat.scrollTop = this.chat.scrollHeight;
   }
@@ -437,6 +451,8 @@ export class UI {
       case 'skills': this.renderSkills(p); break;
       case 'combat': this.renderCombat(p); break;
       case 'quests': this.renderQuests(p); break;
+      case 'magic': this.renderMagic(p); break;
+      case 'devotion': this.renderDevotion(p); break;
       case 'settings': this.renderSettings(p); break;
     }
   }
@@ -645,38 +661,81 @@ export class UI {
     } else {
       style.append(h('p', 'small', g.attackMode === 'ranged'
         ? `Shooting trains Ranged. Arrows left: <b>${p.ammoQty}</b>`
-        : 'Casting trains Magic. Tap the spell again to go back to your weapon.'));
+        : `Casting <b>${p.spell ? SPELL[p.spell].name : ''}</b> trains Magic. Change or stop it in the Magic tab.`));
     }
     const ar = h('button', `toggle${p.autoRetaliate ? ' on' : ''}`, `<span>Auto retaliate</span><i>${p.autoRetaliate ? 'On' : 'Off'}</i>`);
     ar.addEventListener('click', () => { p.autoRetaliate = !p.autoRetaliate; g.touch(); });
     style.append(ar);
     root.append(style);
+  }
 
-    // Spells: choosing one makes every attack cast it.
-    const spellSec = h('div', 'jsec', '<h4>Spells <span class="small">· cast when attacking</span></h4>');
-    const spells = h('div', 'pills');
+  // ─── magic and devotion ───
+
+  /** A grid tile for a spell or blessing: icon, name and a small line; faded with its level when locked. */
+  private abilityTile(icon: string, name: string, line: string, opts: { on: boolean; locked: boolean; level: number; fav?: boolean }) {
+    const t = h('button', `ability${opts.on ? ' on' : ''}${opts.locked ? ' locked' : ''}`,
+      `<img src="${iconUrl(icon)}" alt=""><b>${name}</b><small>${opts.locked ? `Level ${opts.level}` : line}</small>${opts.fav ? '<i class="fav">★</i>' : ''}`);
+    return t;
+  }
+
+  private renderMagic(root: HTMLElement) {
+    const g = this.game;
+    const p = g.player;
+    this.panelHead(root, 'Magic', 'skill:magic', `Magic <b>${p.levels.magic}</b>`);
+    const sec = h('div', 'jsec', '<h4>Combat spells <span class="small">· tap to cast with every attack</span></h4>');
+    const grid = h('div', 'abilities');
     for (const sp of SPELLS) {
       const locked = p.levels.magic < sp.level;
+      const casts = g.castsLeft(sp.id);
       const cost = Object.entries(sp.glyphs).map(([id, q]) => `<img src="${iconUrl(item(id).icon)}" alt="">${q > 1 ? q : ''}`).join('');
-      const b = h('button', `${p.spell === sp.id ? 'on' : ''}${locked ? ' locked' : ''}`, `${sp.name} ${locked ? `<small>Lv ${sp.level}</small>` : `<small>${cost}</small>`}`);
-      b.addEventListener('click', () => g.setSpell(sp.id));
-      spells.append(b);
+      const tile = this.abilityTile(`spell:${sp.id}`, sp.name, `${cost}<span class="casts${casts ? '' : ' none'}">×${fmt(casts)}</span>`, { on: p.spell === sp.id, locked, level: sp.level });
+      tile.title = `${sp.name}: max hit ${sp.maxHit} · ${casts} cast${casts === 1 ? '' : 's'} left`;
+      bindPress(tile, () => g.setSpell(sp.id), (x, y) => this.openMenu(x, y, sp.name, [
+        { label: `${p.spell === sp.id ? 'Stop casting' : 'Cast'} <span class="itm">${sp.name}</span>`, run: () => g.setSpell(sp.id) },
+        { label: `Examine <span class="itm">${sp.name}</span>`, run: () => g.message(`${sp.name}: level ${sp.level}, max hit ${sp.maxHit}. Uses ${Object.entries(sp.glyphs).map(([id, q]) => `${q} ${item(id).name.toLowerCase()}`).join(' and ')} per cast.`) },
+      ]));
+      grid.append(tile);
     }
-    spellSec.append(spells);
-    root.append(spellSec);
+    sec.append(grid);
+    const active = p.spell ? SPELL[p.spell] : null;
+    sec.append(h('p', 'small', active
+      ? `Casting <b>${active.name}</b> (max hit ${active.maxHit}). Tap it again to fight with your weapon.`
+      : 'You are fighting with your weapon. Glyphs in your pack power spells; the number on each spell is how many casts they allow.'));
+    root.append(sec);
+    root.append(h('div', 'jsec', '<h4>Teleports</h4><p class="small">None learned yet. A teleport home arrives on the mainland.</p>'));
+  }
 
-    // Blessings
-    const blSec = h('div', 'jsec', `<h4>Blessings <span class="small">· ${p.devPoints}/${p.levels.devotion} points</span></h4>`);
-    const bl = h('div', 'pills');
+  private renderDevotion(root: HTMLElement) {
+    const g = this.game;
+    const p = g.player;
+    const max = Math.max(1, p.levels.devotion);
+    this.panelHead(root, 'Devotion', 'skill:devotion', `Devotion <b>${p.levels.devotion}</b>`);
+    const drain = g.blessingDrain;
+    const bar = h('div', 'jsec devbar',
+      `<div class="bar"><div class="fill" style="width:${Math.round((p.devPoints / max) * 100)}%"></div><span>${p.devPoints} / ${p.levels.devotion} points</span></div>`
+      + `<p class="small">${drain ? `Losing 1 point every ${fmt(Math.round((0.6 / drain) * 10) / 10)} s.` : 'No blessings active.'} Pray at a shrine to restore points.</p>`);
+    root.append(bar);
+
+    const sec = h('div', 'jsec', '<h4>Blessings <span class="small">· long-press to favourite</span></h4>');
+    const grid = h('div', 'abilities');
     for (const b of BLESSINGS) {
       const locked = p.levels.devotion < b.level;
-      const btn = h('button', `${p.blessings.includes(b.id) ? 'on' : ''}${locked ? ' locked' : ''}`, `${b.name} <small>${locked ? `Lv ${b.level}` : b.desc}</small>`);
-      btn.addEventListener('click', () => g.toggleBlessing(b.id));
-      bl.append(btn);
+      const fav = p.favBlessings.includes(b.id);
+      const tile = this.abilityTile(`bless:${b.id}`, b.name, b.desc, { on: p.blessings.includes(b.id), locked, level: b.level, fav });
+      tile.title = `${b.name}: ${b.desc} · 1 point every ${fmt(Math.round((0.6 / b.drain) * 10) / 10)} s`;
+      bindPress(tile, () => g.toggleBlessing(b.id), (x, y) => this.openMenu(x, y, b.name, [
+        { label: `${p.blessings.includes(b.id) ? 'Deactivate' : 'Activate'} <span class="itm">${b.name}</span>`, run: () => g.toggleBlessing(b.id) },
+        { label: `${fav ? 'Remove from' : 'Add to'} favourites`, run: () => g.toggleFavourite(b.id) },
+      ]));
+      grid.append(tile);
     }
-    blSec.append(bl);
-    blSec.append(h('p', 'small', 'Blessings drain Devotion points. Pray at a shrine to restore them.'));
-    root.append(blSec);
+    sec.append(grid);
+    const quick = h('button', `toggle${p.favBlessings.some((id) => p.blessings.includes(id)) ? ' on' : ''}`,
+      `<span>Favourites <small>(${p.favBlessings.length ? p.favBlessings.map((id) => BLESSING[id].name).join(', ') : 'none yet'})</small></span><i>${p.favBlessings.some((id) => p.blessings.includes(id)) ? 'On' : 'Off'}</i>`);
+    quick.title = 'Switch your favourite blessings on or off together (or long-press the Devotion orb)';
+    quick.addEventListener('click', () => g.quickBless());
+    sec.append(quick);
+    root.append(sec);
   }
 
   // ─── quests ───
@@ -826,7 +885,7 @@ export class UI {
     zoom.append(button('Zoom out', () => this.renderer.setZoom(-1)), button('Zoom in', () => this.renderer.setZoom(1)));
     ctl.append(zoom);
     ctl.append(h('p', 'small help',
-      'Joystick / WASD / arrows: move<br>Action button / E: use what you face<br>Tap: walk, or do the default action<br>Long-press / right-click: all options<br>F1–F6: tabs · ` : console'));
+      'Joystick / WASD / arrows: move<br>Action button / E: use what you face<br>Tap: walk, or do the default action<br>Long-press / right-click: all options<br>F1–F7: tabs · ` : console'));
     root.append(ctl);
 
     const more = h('div', 'jsec', '<h4>More</h4>');

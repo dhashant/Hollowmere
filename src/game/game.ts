@@ -304,6 +304,41 @@ export class Game {
     this.touch();
   }
 
+  /** How many times the player's glyphs (in the bag) let them cast a spell. */
+  castsLeft(id: string): number {
+    const inv = this.player.inventory;
+    return Math.min(...Object.entries(SPELL[id].glyphs).map(([g, q]) => Math.floor(count(inv, g) / q)));
+  }
+
+  /** Devotion points drained per tick by the active blessings. */
+  get blessingDrain(): number {
+    return this.player.blessings.reduce((s, id) => s + BLESSING[id].drain, 0);
+  }
+
+  /** Add or remove a blessing from the favourites that `quickBless` toggles together. */
+  toggleFavourite(id: string) {
+    const p = this.player;
+    if (!BLESSING[id]) return;
+    p.favBlessings = p.favBlessings.includes(id) ? p.favBlessings.filter((x) => x !== id) : [...p.favBlessings, id];
+    this.message(p.favBlessings.includes(id) ? `${BLESSING[id].name} added to your favourites.` : `${BLESSING[id].name} removed from your favourites.`);
+    this.touch();
+  }
+
+  /** Favourites on or off in one go: off if any are active, otherwise on (those your level allows). */
+  quickBless() {
+    const p = this.player;
+    if (!p.favBlessings.length) { this.message('Long-press a blessing in the Devotion tab to make it a favourite.'); return; }
+    if (p.favBlessings.some((id) => p.blessings.includes(id))) {
+      p.blessings = p.blessings.filter((id) => !p.favBlessings.includes(id));
+      this.touch();
+      return;
+    }
+    const usable = p.favBlessings.filter((id) => p.levels.devotion >= BLESSING[id].level);
+    if (!usable.length) { this.message('None of your favourite blessings are unlocked yet.', 'warn'); return; }
+    if (p.devPoints <= 0) { this.message('You have no Devotion points left. Pray at a shrine to restore them.', 'warn'); return; }
+    for (const id of usable) this.toggleBlessing(id);
+  }
+
   /** A level with active blessings applied: +5% means at least +1, so they help from level 1. */
   blessed(level: number, stat: 'atk' | 'str' | 'def'): number {
     const mult = this.player.blessings.reduce((m, id) => m * (BLESSING[id][stat] ?? 1), 1);
@@ -687,7 +722,7 @@ export class Game {
     if (t % regen === 0 && p.curHp < p.maxHp) { p.curHp++; this.touch(); }
     // Active blessings drain Devotion points.
     if (p.blessings.length) {
-      p.devDrain += p.blessings.reduce((s, id) => s + BLESSING[id].drain, 0);
+      p.devDrain += this.blessingDrain;
       while (p.devDrain >= 1 && p.devPoints > 0) { p.devDrain -= 1; p.devPoints--; this.touch(); }
       if (p.devPoints <= 0) {
         p.devPoints = 0;

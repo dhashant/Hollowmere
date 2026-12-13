@@ -9,7 +9,7 @@ import { charSprite, type Facing } from './render/characters';
 import { Renderer } from './render/renderer';
 import { escapeHtml } from './ui/dom';
 import { setupCanvasInput } from './ui/input';
-import { UI } from './ui/ui';
+import { TABS, type Tab, UI } from './ui/ui';
 
 const canvas = document.getElementById('game') as HTMLCanvasElement;
 const root = document.getElementById('ui') as HTMLElement;
@@ -68,7 +68,7 @@ const ui = new UI(root, game, renderer, {
 
 const params = new URLSearchParams(location.search);
 const devTab = params.get('tab');
-if (devTab) ui.selectTab(devTab as Parameters<typeof ui.selectTab>[0], true);
+if (devTab && (TABS as readonly string[]).includes(devTab)) ui.selectTab(devTab as Tab, true);
 if (params.has('touch')) ui.setJoystick(params.get('touch') === '1');
 if (params.get('journal')) ui.openJournal(params.get('journal')!);
 if (params.get('zoom')) renderer.setZoom(+params.get('zoom')!);

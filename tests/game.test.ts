@@ -5,6 +5,7 @@ import { Game } from '../src/game/game';
 import { add, count } from '../src/game/inventory';
 import { apply, cleanName, isSaveData, serialize } from '../src/game/save';
 import { findPath, neighbours8 } from '../src/game/pathfinding';
+import { xpForLevel } from '../src/game/skills';
 
 const newGame = () => new Game(buildSaltmarrow(), 42);
 const run = (g: Game, ticks: number, until?: () => boolean) => {
@@ -438,5 +439,73 @@ describe('audit regressions', () => {
     expect(g.messageSeq).toBe(before + 150);
     for (let i = 0; i < 80; i++) g.addXp('cooking', 1);
     expect(g.xpDrops.length).toBeLessThanOrEqual(50);
+  });
+});
+
+describe('Magic and Devotion tabs (S2)', () => {
+  it('counts casts left from the glyphs in the bag', () => {
+    const g = newGame();
+    expect(g.castsLeft('gale_bolt')).toBe(0);
+    g.giveItem('gale_glyph', 40);
+    g.giveItem('tide_glyph', 12);
+    expect(g.castsLeft('gale_bolt')).toBe(40);
+    expect(g.castsLeft('tide_bolt')).toBe(12); // needs one of each
+  });
+
+  it('sums the drain of active blessings', () => {
+    const g = newGame();
+    g.addXp('devotion', xpForLevel(10));
+    expect(g.blessingDrain).toBe(0);
+    g.toggleBlessing('thick_skin');
+    g.toggleBlessing('rapid_recovery');
+    expect(g.blessingDrain).toBeCloseTo(1 / 20 + 1 / 60);
+  });
+
+  it('switches favourite blessings on and off together, skipping locked ones', () => {
+    const g = newGame();
+    const p = g.player;
+    g.quickBless();
+    expect(p.blessings).toEqual([]);
+    g.toggleFavourite('thick_skin');
+    g.toggleFavourite('rapid_recovery'); // level 10: locked at Devotion 1
+    g.toggleFavourite('nope');
+    expect(p.favBlessings).toEqual(['thick_skin', 'rapid_recovery']);
+    g.quickBless();
+    expect(p.blessings).toEqual(['thick_skin']);
+    g.toggleBlessing('burst_strength'); // not a favourite (and locked): untouched either way
+    g.quickBless();
+    expect(p.blessings).toEqual([]);
+  });
+
+  it('quick blessings warn once when out of points, and when every favourite is locked', () => {
+    const g = newGame();
+    const p = g.player;
+    g.toggleFavourite('rapid_recovery');
+    const before = g.messageSeq;
+    g.quickBless();
+    expect(g.messageSeq - before).toBe(1);
+    expect(g.messages.at(-1)!.text).toContain('unlocked');
+    g.toggleFavourite('thick_skin');
+    g.toggleFavourite('rapid_recovery');
+    p.devPoints = 0;
+    const seq = g.messageSeq;
+    g.quickBless();
+    expect(g.messageSeq - seq).toBe(1);
+    expect(p.blessings).toEqual([]);
+  });
+
+  it('saves favourites; older and damaged saves get a clean list', () => {
+    const g = newGame();
+    g.toggleFavourite('clear_eye');
+    const data = JSON.parse(JSON.stringify(serialize(g)));
+    const g2 = newGame();
+    apply(g2, data);
+    expect(g2.player.favBlessings).toEqual(['clear_eye']);
+    data.player.favBlessings = ['clear_eye', 'clear_eye', 'nope', 5];
+    apply(g2, data);
+    expect(g2.player.favBlessings).toEqual(['clear_eye']);
+    delete data.player.favBlessings;
+    apply(g2, data);
+    expect(g2.player.favBlessings).toEqual([]);
   });
 });

@@ -31,7 +31,9 @@ npm run preview    # serve the build (service worker / offline mode active here)
 | Walk / default action | Tap | Left-click |
 | All options (Attack, Examine...) | Long-press | Right-click |
 | Toggle run | Tap the yellow orb | Same |
-| Tabs | Right-side buttons | F1–F6 |
+| Tabs | Right-side buttons | F1–F7 |
+| Settings | The cog on the minimap | Same |
+| Favourite blessings on/off | Long-press the blue orb | Right-click the blue orb |
 | Dialogue | Tap / tap an option | Space / 1–5 |
 | Developer console | Settings → Developer console | `` ` `` |
 

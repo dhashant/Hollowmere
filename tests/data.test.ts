@@ -158,6 +158,15 @@ describe('Saltmarrow map data', () => {
   });
 });
 
+describe('spells', () => {
+  it('every spell uses at least one real glyph (so casts left is a real number)', () => {
+    for (const sp of SPELLS) {
+      expect(Object.keys(sp.glyphs).length, sp.id).toBeGreaterThan(0);
+      for (const [id, q] of Object.entries(sp.glyphs)) { expect(isItem(id), `${sp.id} → ${id}`).toBe(true); expect(q).toBeGreaterThan(0); }
+    }
+  });
+});
+
 describe('shops and item values', () => {
   it('every shop has a real owner who points back at it, and stocks real items', () => {
     for (const [id, shop] of Object.entries(SHOPS)) {

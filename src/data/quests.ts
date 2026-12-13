@@ -126,16 +126,16 @@ export const QUESTS: Record<string, QuestDef> = {
     journal: {
       0: 'Sister Maren tends the little Lantern shrine on the village green.',
       10: 'Maren asked me to offer <b>2 bones</b> at the shrine. Anything I defeat drops bones; chickens and rats are easy. I can tap the shrine, or use the bones on it.',
-      20: 'The Lantern answered. Now I open the <b>Combat tab</b> and turn on the <b>Thick Skin</b> blessing. Blessings drain my Devotion points; praying at a shrine fills them up again.',
+      20: 'The Lantern answered. Now I open the <b>Devotion tab</b> and turn on the <b>Thick Skin</b> blessing. Blessings drain my Devotion points; praying at a shrine fills them up again.',
       25: 'My skin feels like bark! I should go back to Sister Maren.',
-      30: 'Maren gave me a <b>driftwood staff</b> and some <b>glyphs</b>. I choose <b>Gale Bolt</b> in the Combat tab, then defeat a <b>chicken</b> with magic. Each cast uses one gale glyph.',
+      30: 'Maren gave me a <b>driftwood staff</b> and some <b>glyphs</b>. I choose <b>Gale Bolt</b> in the Magic tab, then defeat a <b>chicken</b> with magic. Each cast uses one gale glyph.',
       40: 'My first spell worked! Back to Maren.',
       100: 'Maren taught me Devotion and Magic. New blessings and spells unlock as I level up; she will give me more glyphs if I run low.',
     },
     markers: {
       0: { npc: 'maren', label: 'Talk to Sister Maren' },
       10: { x: 34, y: 25, label: 'Offer 2 bones at the shrine' },
-      20: { npc: 'maren', label: 'Turn on Thick Skin (Combat tab)' },
+      20: { npc: 'maren', label: 'Turn on Thick Skin (Devotion tab)' },
       25: { npc: 'maren', label: 'Talk to Sister Maren' },
       30: { x: 15, y: 20, label: 'Defeat a chicken with Gale Bolt' },
       40: { npc: 'maren', label: 'Report to Sister Maren' },
@@ -145,7 +145,7 @@ export const QUESTS: Record<string, QuestDef> = {
       const s = g.questStage(id);
       if (ev.type === 'offer' && s === 10) {
         const n = g.incQuestVar(id, 'bones');
-        if (n >= 2) advance(g, id, 20, 'The shrine glows warmly. Open the Combat tab and turn on the Thick Skin blessing.');
+        if (n >= 2) advance(g, id, 20, 'The shrine glows warmly. Open the Devotion tab and turn on the Thick Skin blessing.');
       }
       if (ev.type === 'bless' && s === 20) advance(g, id, 25, 'You feel the Lantern\'s protection. Go back to Sister Maren.');
       if (ev.type === 'kill' && s === 30 && ev.mode === 'magic') advance(g, id, 40, 'Your first spell! Report back to Sister Maren.');

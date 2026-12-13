@@ -36,6 +36,8 @@ export interface SaveData {
     blessings?: string[];
     /** Item ids marked as junk (added in Phase 1). */
     junk?: string[];
+    /** Favourite blessings (added in Phase 1, S2). */
+    favBlessings?: string[];
   };
   /** What each shop holds, by shop id then item id (added in Phase 1). */
   shops?: Record<string, Record<string, number>>;
@@ -63,7 +65,7 @@ export function serialize(g: Game): SaveData {
       quests: { ...p.quests }, trackedQuests: [...p.trackedQuests], questVars: structuredClone(p.questVars), flags: { ...p.flags },
       appearance: { ...p.appearance },
       ammoQty: p.ammoQty, spell: p.spell, devPoints: p.devPoints, blessings: [...p.blessings],
-      junk: [...p.junk],
+      junk: [...p.junk], favBlessings: [...p.favBlessings],
     },
     shops: structuredClone(g.shopStock),
     gravestone: gs ? { x: gs.x, y: gs.y, items: gs.items ?? [], ticksLeft: (gs.expiresAt ?? 0) - g.tickCount } : undefined,
@@ -123,6 +125,7 @@ export function apply(g: Game, raw: SaveData) {
   p.spell = sp.spell && SPELL[sp.spell] ? sp.spell : null;
   p.devPoints = Math.min(p.levels.devotion, Math.max(0, sp.devPoints ?? p.levels.devotion));
   p.blessings = (sp.blessings ?? []).filter((b) => BLESSING[b]);
+  p.favBlessings = [...new Set(Array.isArray(sp.favBlessings) ? sp.favBlessings : [])].filter((b) => typeof b === 'string' && BLESSING[b]);
   p.junk = [...new Set(Array.isArray(sp.junk) ? sp.junk : [])].filter((id) => typeof id === 'string' && ITEMS[id] && sellable(ITEMS[id]));
   g.shopStock = cleanShops(data.shops);
   p.bank = sp.bank.map(validStack).filter((s): s is Stack => !!s);
