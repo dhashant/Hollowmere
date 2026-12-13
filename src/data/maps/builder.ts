@@ -26,6 +26,13 @@ export type LandmarkKind =
   | 'chickens' | 'combat' | 'agility' | 'wreck' | 'forage' | 'dock' | 'smithing' | 'crafting' | 'goats' | 'archery' | 'shop';
 export interface Landmark { x: number; y: number; kind: LandmarkKind; label: string }
 
+/**
+ * A way to another map. `object` links fire when the player uses the object on that tile (a trapdoor,
+ * a ladder); `step` links fire when the player walks onto the tile (a doorway, a cave mouth).
+ * The player arrives at (tx, ty) on map `to`.
+ */
+export interface MapLink { x: number; y: number; to: string; tx: number; ty: number; kind: 'object' | 'step'; text?: string }
+
 export interface MapData {
   id: string;
   name: string;
@@ -38,6 +45,11 @@ export interface MapData {
   landmarks: Landmark[];
   playerStart: { x: number; y: number };
   respawn: { x: number; y: number };
+  links: MapLink[];
+  /** Colour drawn beyond the map's edges (deep sea by default). */
+  backdrop?: string;
+  /** Underground: the renderer darkens everything away from the player. */
+  dark?: boolean;
 }
 
 export class MapBuilder {
@@ -46,6 +58,12 @@ export class MapBuilder {
   spawns: { x: number; y: number; npc: string }[] = [];
   buildings: Building[] = [];
   landmarks: Landmark[] = [];
+  links: MapLink[] = [];
+
+  /** A way to another map (see MapLink). */
+  link(x: number, y: number, to: string, tx: number, ty: number, kind: MapLink['kind'] = 'object', text?: string) {
+    this.links.push({ x, y, to, tx, ty, kind, text });
+  }
 
   landmark(x: number, y: number, kind: LandmarkKind, label: string) { this.landmarks.push({ x, y, kind, label }); }
 
@@ -150,11 +168,12 @@ export class MapBuilder {
     }
   }
 
-  build(id: string, name: string, playerStart: { x: number; y: number }, respawn: { x: number; y: number }): MapData {
+  build(id: string, name: string, playerStart: { x: number; y: number }, respawn: { x: number; y: number },
+    extra: { backdrop?: string; dark?: boolean } = {}): MapData {
     return {
       id, name, width: this.width, height: this.height, tiles: this.tiles,
       objects: [...this.objects].map(([k, oid]) => ({ x: k % this.width, y: Math.floor(k / this.width), id: oid })),
-      spawns: this.spawns, buildings: this.buildings, landmarks: this.landmarks, playerStart, respawn,
+      spawns: this.spawns, buildings: this.buildings, landmarks: this.landmarks, playerStart, respawn, links: this.links, ...extra,
     };
   }
 }

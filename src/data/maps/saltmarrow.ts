@@ -38,6 +38,8 @@ export function buildSaltmarrow(): MapData {
   m.line(24, 19, 27, 21, '=', 1, [...soft]);
   m.house(35, 12, 7, 6, 37, 'terracotta', true); // kitchen
   m.obj(38, 13, 'range');
+  m.obj(40, 15, 'trapdoor'); // down to the kitchen cellar
+  m.link(40, 15, 'saltmarrow_cellar', 2, 2, 'object', 'You climb down into the cellar.');
   m.obj(36, 13, 'barrel');
   m.obj(40, 13, 'barrel');
   m.line(37, 18, 35, 20, '=', 1, [...soft]);

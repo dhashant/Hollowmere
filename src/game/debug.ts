@@ -1,6 +1,7 @@
 import { ITEMS } from '../data/items';
 import { NPCS } from '../data/npcs';
 import { QUESTS } from '../data/quests';
+import { MAP_BUILDERS } from '../data/maps';
 import { SHOPS } from '../data/shops';
 import type { Game } from './game';
 import { Npc } from './entities';
@@ -12,7 +13,7 @@ export function runCommand(g: Game, line: string): string {
   const p = g.player;
   switch (cmd) {
     case 'help':
-      return 'Commands: tele x y · give id [qty] · setlvl skill lvl · xp skill n · heal · spawn npc · talk npc · bank · shop id · wear id · face dir · use itemA itemB · walk x y · act x y · pos · items · quest id stage';
+      return 'Commands: tele x y · give id [qty] · setlvl skill lvl · xp skill n · heal · spawn npc · talk npc · bank · shop id · goto map [x y] · wear id · face dir · use itemA itemB · walk x y · act x y · pos · items · quest id stage';
     case 'tele': {
       const x = +args[0], y = +args[1];
       if (!g.world.walkable(x, y)) return 'That tile is not walkable.';
@@ -59,6 +60,14 @@ export function runCommand(g: Game, line: string): string {
       g.bankOpen = true;
       g.touch();
       return 'Bank opened.';
+    case 'goto': {
+      if (!g.areaFor(args[0] ?? '')) return `Maps: ${Object.keys(MAP_BUILDERS).join(', ')}`;
+      const a = g.areaFor(args[0])!;
+      const x = args[1] === undefined ? a.map.playerStart.x : +args[1], y = args[2] === undefined ? a.map.playerStart.y : +args[2];
+      if (!Number.isFinite(x) || !Number.isFinite(y)) return 'Usage: goto map [x y]';
+      g.enterMap(args[0], x, y);
+      return `Now on ${a.map.name} at ${g.player.x},${g.player.y}.`;
+    }
     case 'shop':
       if (!SHOPS[args[0]]) return `Shops: ${Object.keys(SHOPS).join(', ')}`;
       g.openShop(args[0]);

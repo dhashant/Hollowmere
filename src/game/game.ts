@@ -2,7 +2,8 @@ import { AUTOSAVE_TICKS, GRAVESTONE_TICKS } from '../core/constants';
 import { mulberry32, type Rng } from '../core/rng';
 import { DIALOGUES } from '../data/dialogues';
 import { EQUIP_SLOTS, ITEMS, item, type EquipSlot } from '../data/items';
-import type { MapData } from '../data/maps/builder';
+import type { MapData, MapLink } from '../data/maps/builder';
+import { MAP_BUILDERS } from '../data/maps';
 import { NPCS, type DropTable } from '../data/npcs';
 import { BLESSING, SPELL } from '../data/magic';
 import { COOKING, OBJECTS } from '../data/objects';
@@ -31,11 +32,20 @@ export const SELL_CONFIRM_COINS = 500;
 /** Undisplayed XP drops kept at most (only reached when no UI is draining the queue, e.g. tests). */
 const MAX_XP_DROPS = 50;
 
+/** One map's live state. Only the current map ticks; the others catch up from their timestamps on return. */
+export interface Area { map: MapData; world: World; npcs: Npc[]; groundItems: GroundItem[] }
+
 export class Game {
-  readonly world: World;
   readonly player = new Player(0, 0);
-  readonly npcs: Npc[] = [];
-  groundItems: GroundItem[] = [];
+  /** Every map visited this session, by id. */
+  private areas = new Map<string, Area>();
+  private area: Area;
+  /** The map the game was created with (Saltmarrow): where the player respawns. */
+  readonly homeMap: string;
+  /** A trip to another map, which happens on the tick `at` (the UI fades out meanwhile). */
+  travel: { to: string; x: number; y: number; at: number } | null = null;
+  /** Counts map changes; the UI fades back in when it changes. */
+  mapSeq = 0;
   tickCount = 0;
   messages: GameMessage[] = [];
   /** Count of every message ever sent; the UI compares it to spot new ones, even once old ones scroll off. */
@@ -58,15 +68,11 @@ export class Game {
   rng: Rng;
   private groundUid = 1;
 
-  constructor(public map: MapData, seed = Date.now()) {
+  constructor(map: MapData, seed = Date.now()) {
     this.rng = mulberry32(seed);
-    this.world = new World(map);
-    for (const s of map.spawns) {
-      const def = NPCS[s.npc];
-      if (!def) throw new Error(`Unknown npc ${s.npc}`);
-      const pos = this.world.walkable(s.x, s.y) ? s : this.world.nearestFree(s.x, s.y);
-      this.npcs.push(new Npc(def, pos));
-    }
+    this.homeMap = map.id;
+    this.area = this.makeArea(map);
+    this.areas.set(map.id, this.area);
     const p = this.player;
     for (const s of SKILLS) p.xp[s] = 0;
     p.xp.vitality = xpForLevel(10);
@@ -75,6 +81,65 @@ export class Game {
     p.devPoints = p.levels.devotion;
     p.inventory = emptyInventory();
     this.teleport(map.playerStart.x, map.playerStart.y);
+  }
+
+  // ───────────────────────────── maps ─────────────────────────────
+
+  get map(): MapData { return this.area.map; }
+  get world(): World { return this.area.world; }
+  get npcs(): Npc[] { return this.area.npcs; }
+  get groundItems(): GroundItem[] { return this.area.groundItems; }
+  set groundItems(v: GroundItem[]) { this.area.groundItems = v; }
+
+  private makeArea(map: MapData): Area {
+    const world = new World(map);
+    const npcs: Npc[] = [];
+    for (const s of map.spawns) {
+      const def = NPCS[s.npc];
+      if (!def) throw new Error(`Unknown npc ${s.npc}`);
+      npcs.push(new Npc(def, world.walkable(s.x, s.y) ? s : world.nearestFree(s.x, s.y)));
+    }
+    return { map, world, npcs, groundItems: [] };
+  }
+
+  /** A map's state, built on first visit. Null for an unknown id. */
+  areaFor(id: string): Area | null {
+    let a = this.areas.get(id);
+    if (!a && MAP_BUILDERS[id]) { a = this.makeArea(MAP_BUILDERS[id]()); this.areas.set(id, a); }
+    return a ?? null;
+  }
+
+  /** Move to another map now (no fade). The player lands on (x, y), or the nearest free tile. */
+  enterMap(id: string, x: number, y: number): boolean {
+    const a = this.areaFor(id);
+    if (!a) return false;
+    for (const n of this.npcs) if (n.target === this.player) n.target = null;
+    this.cancelActions();
+    this.area = a;
+    this.travel = null;
+    this.projectiles = [];
+    this.pendingHits = [];
+    let pos = a.world.walkable(x, y) ? { x, y } : a.world.nearestFree(x, y);
+    if (!a.world.walkable(pos.x, pos.y)) pos = a.map.playerStart; // nowhere sensible nearby (off the map)
+    this.teleport(pos.x, pos.y);
+    this.mapSeq++;
+    this.touch();
+    return true;
+  }
+
+  /** Start a trip to another map: it happens next tick, so the screen has time to fade out. */
+  startTravel(to: string, x: number, y: number, text?: string) {
+    if (this.travel) return;
+    if (!this.areas.has(to) && !MAP_BUILDERS[to]) { this.message("That way doesn't lead anywhere yet.", 'warn'); return; }
+    this.cancelActions();
+    this.travel = { to, x, y, at: this.tickCount + 1 };
+    if (text) this.message(text);
+    this.touch();
+  }
+
+  /** The link of a kind on a tile of the current map, if any. */
+  linkAt(x: number, y: number, kind: MapLink['kind']): MapLink | undefined {
+    return this.map.links.find((l) => l.kind === kind && l.x === x && l.y === y);
   }
 
   // ───────────────────────────── helpers ─────────────────────────────
@@ -588,6 +653,7 @@ export class Game {
 
   /** Walk to a tile (clears any current action). */
   walkTo(x: number, y: number) {
+    if (this.travel) return;
     const p = this.player;
     this.cancelActions();
     const path = findPath(this.world.walkable, p, [{ x, y }], { closestFallback: true, target: { x, y } });
@@ -596,6 +662,7 @@ export class Game {
   }
 
   interact(action: PlayerAction) {
+    if (this.travel) return;
     this.cancelActions();
     this.player.action = action;
     this.player.destination = null;
@@ -631,6 +698,7 @@ export class Game {
     p.activity = null;
     p.combatTarget = null;
     p.path = [];
+    if (this.dialogue) this.dialogue.npc.talkingUntil = this.tickCount + 3; // free the NPC to wander again
     this.dialogue = null;
     this.bankOpen = false;
     this.shopOpen = null;
@@ -701,12 +769,17 @@ export class Game {
 
   tick() {
     this.tickCount++;
+    if (this.travel && this.tickCount >= this.travel.at) { const tr = this.travel; this.enterMap(tr.to, tr.x, tr.y); }
     const p = this.player;
     p.px = p.x; p.py = p.y;
     for (const n of this.npcs) { n.px = n.x; n.py = n.y; }
 
     this.landProjectiles();
-    this.processPlayer();
+    if (!this.travel) {
+      this.processPlayer();
+      const step = this.linkAt(p.x, p.y, 'step');
+      if (step) this.startTravel(step.to, step.tx, step.ty, step.text);
+    }
     for (const n of this.npcs) this.processNpc(n);
     this.processTimers();
     this.projectiles = this.projectiles.filter((pr) => pr.tick >= this.tickCount - 1);
@@ -734,12 +807,14 @@ export class Game {
     }
     if (p.attackCooldown > 0) p.attackCooldown--;
     if (t % RESTOCK_TICKS === 0) for (const [id, held] of Object.entries(this.shopStock)) restock(held, this.shopBase(id));
-    // Depleted objects respawn; gravestones expire.
-    for (const o of this.world.objects.values()) {
-      if (o.restoreAt && t >= o.restoreAt) { o.def = o.base; o.restoreAt = 0; }
-      if (o.expiresAt && t >= o.expiresAt) {
-        this.world.objects.delete(this.world.key(o.x, o.y));
-        this.message('Your gravestone has crumbled. Its contents are lost.', 'warn');
+    // Depleted objects respawn; gravestones expire (on every map, so a gravestone left behind still crumbles on time).
+    for (const a of this.areas.values()) {
+      for (const o of a.world.objects.values()) {
+        if (o.restoreAt && t >= o.restoreAt) { o.def = o.base; o.restoreAt = 0; }
+        if (o.expiresAt && t >= o.expiresAt) {
+          a.world.objects.delete(a.world.key(o.x, o.y));
+          this.message('Your gravestone has crumbled. Its contents are lost.', 'warn');
+        }
       }
     }
     this.groundItems = this.groundItems.filter((g) => g.expiresAt > t);
@@ -928,6 +1003,8 @@ export class Game {
   private objectOption(o: WorldObject, option: string) {
     const p = this.player;
     if (o.def.agility) { this.crossAgility(o); return; }
+    const link = this.linkAt(o.x, o.y, 'object');
+    if (link) { this.startTravel(link.to, link.tx, link.ty, link.text); return; }
     if (o.def.resource) { this.startGather(o); return; }
     switch (o.def.id) {
       case 'range': {
@@ -1446,8 +1523,9 @@ export class Game {
     p.equipment = {};
     for (const s of kept) add(p.inventory, s.id, s.qty);
 
-    // Replace any old gravestone.
-    for (const [k, o] of this.world.objects) if (o.def.id === 'gravestone') { this.world.objects.delete(k); this.message('Your previous gravestone has crumbled.', 'warn'); }
+    // Replace any old gravestone, on whichever map it was left.
+    const old = this.gravestoneAt;
+    if (old) { old.area.world.objects.delete(old.area.world.key(old.obj.x, old.obj.y)); this.message('Your previous gravestone has crumbled.', 'warn'); }
     if (lost.length) {
       const pos = this.world.nearestFree(p.x, p.y);
       const def = OBJECTS.gravestone;
@@ -1459,12 +1537,22 @@ export class Game {
     for (const n of this.npcs) if (n.target === p) n.target = null;
     p.curHp = p.maxHp;
     p.splats = [];
-    this.teleport(this.map.respawn.x, this.map.respawn.y);
+    // Respawn on the home map.
+    const home = this.areaFor(this.homeMap)!;
+    if (home === this.area) this.teleport(home.map.respawn.x, home.map.respawn.y);
+    else this.enterMap(this.homeMap, home.map.respawn.x, home.map.respawn.y);
     this.touch();
   }
 
-  get gravestone(): WorldObject | undefined {
-    for (const o of this.world.objects.values()) if (o.def.id === 'gravestone') return o;
+  /** The player's gravestone and the map it's on, wherever it is. */
+  get gravestoneAt(): { area: Area; obj: WorldObject } | undefined {
+    for (const area of this.areas.values()) for (const obj of area.world.objects.values()) if (obj.def.id === 'gravestone') return { area, obj };
     return undefined;
+  }
+
+  /** The gravestone on the current map, if there is one (for the map markers). */
+  get gravestone(): WorldObject | undefined {
+    const gs = this.gravestoneAt;
+    return gs?.area === this.area ? gs.obj : undefined;
   }
 }

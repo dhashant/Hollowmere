@@ -4,6 +4,7 @@ import { QUESTS } from '../data/quests';
 import { SKILL_UNLOCKS } from '../data/unlocks';
 import { runCommand } from '../game/debug';
 import { SELL_CONFIRM_COINS, type Game } from '../game/game';
+import { changeSign, compareGear } from '../game/gear';
 import { count } from '../game/inventory';
 import { SHOPS } from '../data/shops';
 import { SKILLS, SKILL_HOWTO, SKILL_NAMES, xpForLevel, type Skill } from '../game/skills';
@@ -51,6 +52,10 @@ export class UI {
 
   private hover = h('div');
   private cogBtn: HTMLElement | null = null;
+  /** Black overlay for moving between maps: fades out while a trip is pending, back in on arrival. */
+  private fade = h('div');
+  private wmTitle = h('div', 'title');
+  private seenMapSeq = -1;
   private orbHp = h('div', 'orb hp');
   private orbDev = h('div', 'orb dev');
   private orbRun = h('div', 'orb run');
@@ -136,8 +141,8 @@ export class UI {
     const wmClose = h('button', 'close', '✕') as HTMLButtonElement;
     wmClose.title = 'Close map';
     wmClose.addEventListener('click', () => this.toggleWorldMap(false));
-    const wmTitle = h('div', 'title', `${this.game.map.name} <small>· tap anywhere to walk there</small>`);
-    this.worldMap.append(wmCanvas, wmTitle, wmClose);
+    this.worldMap.append(wmCanvas, this.wmTitle, wmClose);
+    this.fade.id = 'fade';
     bindPress(wmCanvas, (e) => {
       const t = this.renderer.worldMapToTile(wmCanvas, e.clientX, e.clientY);
       if (t.x >= 0 && t.y >= 0 && t.x < this.game.world.width && t.y < this.game.world.height) this.game.walkTo(t.x, t.y);
@@ -159,7 +164,7 @@ export class UI {
     this.xpBar.id = 'xpbar';
     const rotate = h('div', '', '<div>Rotate your device to landscape to play Hollowmere.</div>');
     rotate.id = 'rotate';
-    r.append(this.hover, hud, this.tracker, this.chat, this.xpBar, this.xpdrops, this.panel, this.tabbar, this.dialogue, this.journal, this.guide, this.bank, this.shop, this.useHint, this.consoleEl, this.menuEl, this.worldMap, rotate);
+    r.append(this.hover, hud, this.tracker, this.chat, this.xpBar, this.xpdrops, this.panel, this.tabbar, this.dialogue, this.journal, this.guide, this.bank, this.shop, this.useHint, this.consoleEl, this.menuEl, this.worldMap, this.fade, rotate);
 
     const tabs: [Tab, string, string][] = [
       ['combat', 'sword:steel', 'Combat'], ['skills', 'tab:skills', 'Skills'], ['quests', 'tab:quests', 'Quests'],
@@ -269,10 +274,11 @@ export class UI {
 
   // ───────────────────────────── context menu ─────────────────────────────
 
-  openMenu(x: number, y: number, title: string, options: MenuOption[]) {
+  openMenu(x: number, y: number, title: string, options: MenuOption[], info = '') {
     const m = this.menuEl;
     m.innerHTML = '';
     m.append(h('div', 't', title));
+    if (info) m.append(h('div', 'info', info));
     for (const o of options) {
       const d = h('div', 'o', o.label);
       d.addEventListener('click', () => { this.closeMenu(); o.run(); });
@@ -329,6 +335,11 @@ export class UI {
       if (this.skillInfo) this.renderGuide();
     }
     if (g.choice) this.showChoice();
+    this.fade.classList.toggle('on', !!g.travel);
+    if (g.mapSeq !== this.seenMapSeq) {
+      this.seenMapSeq = g.mapSeq;
+      this.wmTitle.textContent = g.map.name;
+    }
     if (g.messageSeq !== this.seenMsgSeq) this.renderChat();
     const dKey = g.dialogue ? `${g.dialogue.npc.uid}:${g.dialogue.nodeId}` : '';
     if (dKey !== this.seenDialogue) { this.seenDialogue = dKey; this.renderDialogue(); }
@@ -457,11 +468,50 @@ export class UI {
     }
   }
 
+  // ─── comparing gear ───
+
+  /** Short stat names for the comparison chips. */
+  private static readonly SHORT: Record<string, string> = { atk: 'Atk', str: 'Str', def: 'Def', rng: 'Rng', rngStr: 'Arw', mag: 'Mag', speed: 'Spd', range: 'Reach' };
+
+  private gearChanges(id: string) {
+    const p = this.game.player;
+    const c = compareGear(p.equipment, p.levels, id);
+    if (!c) return null;
+    const worn = p.equipment[c.slot] === id;
+    const vs = worn ? 'worn' : c.replaces.length ? c.replaces.map((r) => item(r).name).join(' + ') : 'empty slot';
+    const delta = (s: (typeof c.changes)[number]) => {
+      const d = s.to - s.from;
+      const n = s.key === 'speed' ? `${fmt(Math.round(Math.abs(d) * 6) / 10)}s` : String(Math.abs(d));
+      return `${d > 0 ? '+' : d < 0 ? '−' : ''}${n}`;
+    };
+    return { c, worn, vs, delta };
+  }
+
+  /** Comparison block for an item's long-press menu: stat changes against what's worn now. '' if it can't be worn. */
+  private compareHtml(id: string): string {
+    const r = this.gearChanges(id);
+    if (!r) return '';
+    if (r.worn) return '<div class="vs">You are wearing one</div>';
+    const chips = r.c.changes.filter((s) => s.to !== s.from).map((s) =>
+      `<span class="${['down', 'same', 'up'][changeSign(s) + 1]}" title="${s.label}: ${s.from} → ${s.to}">${UI.SHORT[s.key]} ${r.delta(s)}</span>`);
+    const miss = r.c.missing.map((m) => `<span class="down">Needs ${SKILL_NAMES[m.skill]} ${m.level}</span>`);
+    return `<div class="vs">vs ${r.vs}</div><div class="chips">${[...chips, ...miss].join('') || '<span class="same">No change</span>'}</div>`;
+  }
+
+  /** The same comparison as plain text, for hover tooltips. */
+  private compareText(id: string): string {
+    const r = this.gearChanges(id);
+    if (!r || r.worn) return '';
+    const parts = r.c.changes.filter((s) => s.to !== s.from).map((s) => `${UI.SHORT[s.key]} ${r.delta(s)}`);
+    const miss = r.c.missing.map((m) => `needs ${SKILL_NAMES[m.skill]} ${m.level}`);
+    return ` · vs ${r.vs}: ${[...parts, ...miss].join(', ') || 'no change'}`;
+  }
+
   private itemSlot(id: string | null, qty: number, cls = 'slot') {
     const el = h('div', cls);
     if (id) {
       el.innerHTML = `<img class="px" src="${iconUrl(item(id).icon)}" alt="">${item(id).stackable || qty > 1 ? `<span class="q">${qtyLabel(qty)}</span>` : ''}`;
-      el.title = item(id).name;
+      el.title = item(id).name + this.compareText(id);
     }
     return el;
   }
@@ -537,9 +587,16 @@ export class UI {
     this.inventoryOptions(i)[0]?.run();
   }
 
+  /** Dev helper (?inspect=id): open the long-press menu of the first bag slot holding an item. */
+  inspectItem(id: string) {
+    const i = this.game.player.inventory.findIndex((s) => s?.id === id);
+    if (i >= 0) this.inventoryMenu(i, window.innerWidth * 0.4, window.innerHeight * 0.3);
+  }
+
   private inventoryMenu(i: number, x: number, y: number) {
     if (!this.game.player.inventory[i]) return;
-    this.openMenu(x, y, 'Choose option', this.inventoryOptions(i));
+    const s = this.game.player.inventory[i]!;
+    this.openMenu(x, y, item(s.id).name, this.inventoryOptions(i), this.compareHtml(s.id));
   }
 
   private renderEquipment(root: HTMLElement) {
@@ -579,13 +636,12 @@ export class UI {
       const frac = lvl >= 99 ? 1 : (p.xp[s] - cur) / (nxt - cur);
       const el = h('div', `skill${this.skillInfo === s ? ' sel' : ''}`,
         `<div class="top"><img src="${iconUrl(`skill:${s}`)}" alt="${SKILL_NAMES[s]}"><b>${lvl}</b></div><div class="bar"><i style="width:${Math.round(frac * 100)}%"></i></div>`);
-      el.title = SKILL_NAMES[s];
+      el.title = `${SKILL_NAMES[s]} · ${fmt(p.xp[s])} xp${lvl < 99 ? ` · ${fmt(nxt - p.xp[s])} to level ${lvl + 1}` : ''} (tap for the guide)`;
       el.addEventListener('click', () => this.openGuide(s));
       grid.append(el);
     }
     this.panelHead(root, 'Skills', 'tab:skills', `Total <b>${total}</b> · Combat <b>${this.game.combatLevel}</b>`);
     root.append(grid);
-    root.append(h('div', 'tip', 'Tap a skill for its guide: how to train it and what each level unlocks.'));
   }
 
   // ─── skill guide ───
@@ -646,24 +702,24 @@ export class UI {
     const g = this.game;
     const p = g.player;
     const w = p.equipment.weapon ? item(p.equipment.weapon).name : 'Unarmed';
-    const mode = { melee: 'Melee', ranged: 'Ranged', magic: 'Magic' }[g.attackMode];
     this.panelHead(root, 'Combat', 'skill:attack', `Combat <b>${g.combatLevel}</b>`);
-    const style = h('div', 'jsec', `<h4>${w} <span class="small">· ${mode}</span></h4>`);
+    const label = g.attackMode === 'magic' && p.spell ? SPELL[p.spell].name
+      : g.attackMode === 'ranged' ? `${w} <span class="small">· ${fmt(p.ammoQty)} arrows</span>` : w;
+    const style = h('div', 'jsec', `<h4>${label}</h4>`);
+    style.title = { melee: 'Your style picks which skill your hits train', ranged: 'Shooting trains Ranged', magic: 'Casting trains Magic (change it in the Magic tab)' }[g.attackMode];
     if (g.attackMode === 'melee') {
-      const styles: [typeof p.style, string, string][] = [['accurate', 'Accurate', 'Attack xp'], ['aggressive', 'Aggressive', 'Strength xp'], ['defensive', 'Defensive', 'Defence xp']];
+      const styles: [typeof p.style, string, string][] = [['accurate', 'Accurate', 'Trains Attack'], ['aggressive', 'Aggressive', 'Trains Strength'], ['defensive', 'Defensive', 'Trains Defence']];
       const row = h('div', 'pills c3');
-      for (const [id, label, xp] of styles) {
-        const b = h('button', p.style === id ? 'on' : '', `${label}<small>${xp}</small>`);
+      for (const [id, name, hint] of styles) {
+        const b = h('button', p.style === id ? 'on' : '', name);
+        b.title = hint;
         b.addEventListener('click', () => { p.style = id; g.touch(); });
         row.append(b);
       }
       style.append(row);
-    } else {
-      style.append(h('p', 'small', g.attackMode === 'ranged'
-        ? `Shooting trains Ranged. Arrows left: <b>${p.ammoQty}</b>`
-        : `Casting <b>${p.spell ? SPELL[p.spell].name : ''}</b> trains Magic. Change or stop it in the Magic tab.`));
     }
     const ar = h('button', `toggle${p.autoRetaliate ? ' on' : ''}`, `<span>Auto retaliate</span><i>${p.autoRetaliate ? 'On' : 'Off'}</i>`);
+    ar.title = 'Fight back automatically when attacked';
     ar.addEventListener('click', () => { p.autoRetaliate = !p.autoRetaliate; g.touch(); });
     style.append(ar);
     root.append(style);
@@ -682,27 +738,20 @@ export class UI {
     const g = this.game;
     const p = g.player;
     this.panelHead(root, 'Magic', 'skill:magic', `Magic <b>${p.levels.magic}</b>`);
-    const sec = h('div', 'jsec', '<h4>Combat spells <span class="small">· tap to cast with every attack</span></h4>');
     const grid = h('div', 'abilities');
     for (const sp of SPELLS) {
       const locked = p.levels.magic < sp.level;
       const casts = g.castsLeft(sp.id);
       const cost = Object.entries(sp.glyphs).map(([id, q]) => `<img src="${iconUrl(item(id).icon)}" alt="">${q > 1 ? q : ''}`).join('');
       const tile = this.abilityTile(`spell:${sp.id}`, sp.name, `${cost}<span class="casts${casts ? '' : ' none'}">×${fmt(casts)}</span>`, { on: p.spell === sp.id, locked, level: sp.level });
-      tile.title = `${sp.name}: max hit ${sp.maxHit} · ${casts} cast${casts === 1 ? '' : 's'} left`;
+      tile.title = `${sp.name}: max hit ${sp.maxHit} · ${casts} cast${casts === 1 ? '' : 's'} left · tap to cast it with every attack, again to stop`;
       bindPress(tile, () => g.setSpell(sp.id), (x, y) => this.openMenu(x, y, sp.name, [
         { label: `${p.spell === sp.id ? 'Stop casting' : 'Cast'} <span class="itm">${sp.name}</span>`, run: () => g.setSpell(sp.id) },
         { label: `Examine <span class="itm">${sp.name}</span>`, run: () => g.message(`${sp.name}: level ${sp.level}, max hit ${sp.maxHit}. Uses ${Object.entries(sp.glyphs).map(([id, q]) => `${q} ${item(id).name.toLowerCase()}`).join(' and ')} per cast.`) },
       ]));
       grid.append(tile);
     }
-    sec.append(grid);
-    const active = p.spell ? SPELL[p.spell] : null;
-    sec.append(h('p', 'small', active
-      ? `Casting <b>${active.name}</b> (max hit ${active.maxHit}). Tap it again to fight with your weapon.`
-      : 'You are fighting with your weapon. Glyphs in your pack power spells; the number on each spell is how many casts they allow.'));
-    root.append(sec);
-    root.append(h('div', 'jsec', '<h4>Teleports</h4><p class="small">None learned yet. A teleport home arrives on the mainland.</p>'));
+    root.append(grid);
   }
 
   private renderDevotion(root: HTMLElement) {
@@ -711,31 +760,29 @@ export class UI {
     const max = Math.max(1, p.levels.devotion);
     this.panelHead(root, 'Devotion', 'skill:devotion', `Devotion <b>${p.levels.devotion}</b>`);
     const drain = g.blessingDrain;
-    const bar = h('div', 'jsec devbar',
-      `<div class="bar"><div class="fill" style="width:${Math.round((p.devPoints / max) * 100)}%"></div><span>${p.devPoints} / ${p.levels.devotion} points</span></div>`
-      + `<p class="small">${drain ? `Losing 1 point every ${fmt(Math.round((0.6 / drain) * 10) / 10)} s.` : 'No blessings active.'} Pray at a shrine to restore points.</p>`);
+    const bar = h('div', 'devbar',
+      `<div class="bar"><div class="fill" style="width:${Math.round((p.devPoints / max) * 100)}%"></div><span>${p.devPoints} / ${p.levels.devotion}</span></div>`);
+    bar.title = `${drain ? `Losing 1 point every ${fmt(Math.round((0.6 / drain) * 10) / 10)} s. ` : ''}Pray at a shrine to restore points.`;
     root.append(bar);
 
-    const sec = h('div', 'jsec', '<h4>Blessings <span class="small">· long-press to favourite</span></h4>');
     const grid = h('div', 'abilities');
     for (const b of BLESSINGS) {
       const locked = p.levels.devotion < b.level;
       const fav = p.favBlessings.includes(b.id);
-      const tile = this.abilityTile(`bless:${b.id}`, b.name, b.desc, { on: p.blessings.includes(b.id), locked, level: b.level, fav });
-      tile.title = `${b.name}: ${b.desc} · 1 point every ${fmt(Math.round((0.6 / b.drain) * 10) / 10)} s`;
+      const tile = this.abilityTile(`bless:${b.id}`, b.name, '', { on: p.blessings.includes(b.id), locked, level: b.level, fav });
+      tile.title = `${b.name}: ${b.desc} · 1 point every ${fmt(Math.round((0.6 / b.drain) * 10) / 10)} s · long-press to favourite`;
       bindPress(tile, () => g.toggleBlessing(b.id), (x, y) => this.openMenu(x, y, b.name, [
         { label: `${p.blessings.includes(b.id) ? 'Deactivate' : 'Activate'} <span class="itm">${b.name}</span>`, run: () => g.toggleBlessing(b.id) },
         { label: `${fav ? 'Remove from' : 'Add to'} favourites`, run: () => g.toggleFavourite(b.id) },
       ]));
       grid.append(tile);
     }
-    sec.append(grid);
-    const quick = h('button', `toggle${p.favBlessings.some((id) => p.blessings.includes(id)) ? ' on' : ''}`,
-      `<span>Favourites <small>(${p.favBlessings.length ? p.favBlessings.map((id) => BLESSING[id].name).join(', ') : 'none yet'})</small></span><i>${p.favBlessings.some((id) => p.blessings.includes(id)) ? 'On' : 'Off'}</i>`);
-    quick.title = 'Switch your favourite blessings on or off together (or long-press the Devotion orb)';
+    root.append(grid);
+    const favOn = p.favBlessings.some((id) => p.blessings.includes(id));
+    const quick = h('button', `toggle${favOn ? ' on' : ''}`, `<span>★ Favourites</span><i>${favOn ? 'On' : 'Off'}</i>`);
+    quick.title = `${p.favBlessings.length ? p.favBlessings.map((id) => BLESSING[id].name).join(', ') : 'No favourites yet: long-press a blessing'}. Also: long-press the Devotion orb.`;
     quick.addEventListener('click', () => g.quickBless());
-    sec.append(quick);
-    root.append(sec);
+    root.append(quick);
   }
 
   // ─── quests ───
@@ -804,13 +851,13 @@ export class UI {
       const icon = ['○', '◐', '●'][st];
       const label = ['Not started', 'In progress', 'Complete'][st];
       const card = h('div', `qcard q-${st}${this.journalQuest === q.id ? ' sel' : ''}`,
-        `<span class="qi">${icon}</span><div class="qt"><div class="qn">${q.name}</div><div class="qm">${stars(q.difficulty)} · ${label}</div></div>`);
+        `<span class="qi">${icon}</span><div class="qt"><div class="qn">${q.name}</div><div class="qm">${stars(q.difficulty)}</div></div>`);
+      card.title = `${label} · ${q.difficulty} (tap for the journal)`;
       card.addEventListener('click', () => this.openJournal(q.id));
       if (st !== 2) card.append(this.trackButton(q.id));
       list.append(card);
     }
     root.append(list);
-    root.append(h('div', 'tip', 'Track a quest to keep its next step on screen. Gold marks on the map show where each quest starts. More quests arrive on the mainland in Phase 1.'));
   }
 
   openJournal(id: string) {
@@ -876,7 +923,11 @@ export class UI {
     file.addEventListener('change', () => { if (file.files?.[0]) this.cb.importSave(file.files[0]); });
     const saves = h('div', 'pills c3');
     saves.append(button('Save', () => this.cb.save()), button('Export', () => this.cb.exportSave()), button('Import', () => file.click()));
-    game.append(saves, file, h('p', 'small', 'The game also saves by itself every minute. Export makes a backup file.'));
+    const [saveB, exportB, importB] = [...saves.children] as HTMLElement[];
+    saveB.title = 'The game also saves by itself every minute';
+    exportB.title = 'Download a backup file';
+    importB.title = 'Load a backup file';
+    game.append(saves, file);
     root.append(game);
 
     const ctl = h('div', 'jsec', '<h4>Controls</h4>');
@@ -884,12 +935,11 @@ export class UI {
     const zoom = h('div', 'pills');
     zoom.append(button('Zoom out', () => this.renderer.setZoom(-1)), button('Zoom in', () => this.renderer.setZoom(1)));
     ctl.append(zoom);
-    ctl.append(h('p', 'small help',
-      'Joystick / WASD / arrows: move<br>Action button / E: use what you face<br>Tap: walk, or do the default action<br>Long-press / right-click: all options<br>F1–F7: tabs · ` : console'));
+    ctl.title = 'Joystick / WASD / arrows: move · Action button / E: use what you face · Tap: walk or do the default action · Long-press / right-click: all options · F1–F7: tabs · `: console';
     root.append(ctl);
 
     const more = h('div', 'jsec', '<h4>More</h4>');
-    more.append(h('p', 'small', '<b>iPhone:</b> Safari → Share → Add to Home Screen to play full-screen and offline.'));
+    more.title = 'iPhone: Safari → Share → Add to Home Screen to play full-screen and offline';
     const row = h('div', 'pills');
     row.append(button('Dev console', () => this.toggleConsole()), button('New game', () => { if (confirm('Delete your save and start over?')) this.cb.reset(); }, 'danger'));
     more.append(row);
@@ -1023,7 +1073,7 @@ export class UI {
       el.querySelector('.q')?.remove();
       el.insertAdjacentHTML('beforeend', `<span class="q">${qtyLabel(s.qty)}</span>`);
       if (this.bankView.sort === 'value') el.insertAdjacentHTML('beforeend', `<span class="v">${qtyLabel(d.value * s.qty)}</span>`);
-      el.title = `${d.name} ×${fmt(s.qty)} · ${fmt(d.value * s.qty)} coins`;
+      el.title = `${d.name} ×${fmt(s.qty)} · ${fmt(d.value * s.qty)} coins${this.compareText(s.id)}`;
       const name = `<span class="itm">${d.name}</span>`;
       bindPress(el, () => g.withdraw(i, this.withdrawQty), (x, y) => this.openMenu(x, y, `${d.name} ×${fmt(s.qty)}`, [
         { label: `Withdraw-1 ${name}`, run: () => g.withdraw(i, 1) },
@@ -1031,7 +1081,7 @@ export class UI {
         { label: `Withdraw-10 ${name}`, run: () => g.withdraw(i, 10) },
         { label: `Withdraw-All ${name}`, run: () => g.withdraw(i, Infinity) },
         { label: `Examine ${name}`, run: () => g.examineItem(s.id) },
-      ]), canDrag ? {
+      ], this.compareHtml(s.id)), canDrag ? {
         icon: iconUrl(d.icon),
         drop: (x, y) => {
           const t = document.elementFromPoint(x, y)?.closest<HTMLElement>('#bank [data-bank]');
@@ -1121,14 +1171,14 @@ export class UI {
         el.querySelector('.q')?.remove();
         el.insertAdjacentHTML('beforeend', `<span class="q">${qtyLabel(x.qty)}</span><span class="v">${qtyLabel(x.price)}</span>`);
         if (x.qty <= 0) el.classList.add('out');
-        el.title = `${d.name} · ${fmt(x.price)} coins each${x.qty <= 0 ? ' · sold out' : ''}`;
+        el.title = `${d.name} · ${fmt(x.price)} coins each${x.qty <= 0 ? ' · sold out' : ''}${this.compareText(x.id)}`;
         const name = `<span class="itm">${d.name}</span>`;
         bindPress(el, () => g.buy(x.id, this.shopQty), (px, py) => this.openMenu(px, py, `${d.name} · ${fmt(x.price)} coins`, [
           { label: `Buy-1 ${name}`, run: () => g.buy(x.id, 1) },
           { label: `Buy-5 ${name}`, run: () => g.buy(x.id, 5) },
           { label: `Buy-10 ${name}`, run: () => g.buy(x.id, 10) },
           { label: `Examine ${name}`, run: () => g.examineItem(x.id) },
-        ]));
+        ], this.compareHtml(x.id)));
         grid.append(el);
       }
     } else {
@@ -1144,7 +1194,7 @@ export class UI {
         el.title = takes ? `${d.name} · shop pays ${fmt(each)} coins` : `${d.name} · ${d.tradeable === false ? "can't be sold" : "this shop doesn't buy it"}`;
         bindPress(el, () => this.sellItem(id, this.shopQty), (px, py) => {
           const i = g.player.inventory.findIndex((s) => s?.id === id);
-          if (i >= 0) this.openMenu(px, py, d.name, this.inventoryOptions(i));
+          if (i >= 0) this.openMenu(px, py, d.name, this.inventoryOptions(i), this.compareHtml(id));
         });
         grid.append(el);
       }

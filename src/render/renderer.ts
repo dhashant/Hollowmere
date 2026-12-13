@@ -4,7 +4,7 @@ import { item } from '../data/items';
 import { QUESTS } from '../data/quests';
 import { type Npc, Player, type Mob } from '../game/entities';
 import type { Game } from '../game/game';
-import type { Building } from '../data/maps/builder';
+import type { Building, MapData } from '../data/maps/builder';
 import { buildingArt, doorLeaf, type BuildingArt } from './buildings';
 import { charSprite, type Gear } from './characters';
 import { armourLook, iconCanvas, weaponLook } from './icons';
@@ -44,19 +44,34 @@ export class Renderer {
   private doors: { x: number; y: number; orient: 'h' | 'v' }[] = [];
   private clouds = buildCloudTexture();
   /** Houses seen from outside; `alpha` fades to 0 while the player is inside. */
-  private buildings: { b: Building; art: BuildingArt; alpha: number }[];
+  private buildings: { b: Building; art: BuildingArt; alpha: number }[] = [];
   private lastFrame = 0;
+  /** The map the cached art below belongs to; when the game moves to another map, it's rebuilt. */
+  private loadedMap: MapData | null = null;
+  /** Pre-rendered ground per map id, so going back and forth doesn't redraw it. */
+  private groundCache = new Map<string, HTMLCanvasElement[]>();
 
   constructor(public canvas: HTMLCanvasElement, public game: Game) {
     this.ctx = canvas.getContext('2d', { alpha: false })!;
-    this.buildings = (game.map.buildings ?? []).map((b) => ({ b, art: buildingArt(b), alpha: 1 }));
-    this.ground = renderGround(game.world);
-    const w = game.world;
+    this.ground = [];
+    this.loadMap();
+    this.resize();
+  }
+
+  /** Build (or fetch) the art for the game's current map: ground, houses, doors, and the minimap image. */
+  private loadMap() {
+    const { map, world: w } = this.game;
+    this.loadedMap = map;
+    let ground = this.groundCache.get(map.id);
+    if (!ground) { ground = renderGround(w); this.groundCache.set(map.id, ground); }
+    this.ground = ground;
+    this.buildings = (map.buildings ?? []).map((b) => ({ b, art: buildingArt(b), alpha: 1 }));
+    this.doors = [];
     for (let y = 0; y < w.height; y++) for (let x = 0; x < w.width; x++) {
       if (w.tile(x, y) !== 'D') continue;
       this.doors.push({ x, y, orient: w.tile(x - 1, y) === '#' || w.tile(x + 1, y) === '#' ? 'h' : 'v' });
     }
-    this.resize();
+    this.mapArt = null;
   }
 
   /**
@@ -126,6 +141,7 @@ export class Renderer {
 
   render(now: number, t: number) {
     const { ctx, game } = this;
+    if (game.map !== this.loadedMap) this.loadMap();
     const p = game.player;
     const dpr = Math.min(window.devicePixelRatio || 1, 3);
     if (Math.floor(this.canvas.clientWidth * dpr) !== this.canvas.width || Math.floor(this.canvas.clientHeight * dpr) !== this.canvas.height) this.resize();
@@ -137,8 +153,8 @@ export class Renderer {
     this.camX = pp.x + TILE / 2 - visibleW / 2;
     this.camY = pp.y + TILE / 2 - viewH / 2;
 
-    // Background sea, then ground.
-    ctx.fillStyle = C.waterDeep;
+    // Background (deep sea, or the map's own backdrop), then ground.
+    ctx.fillStyle = game.map.backdrop ?? C.waterDeep;
     ctx.fillRect(0, 0, W, H);
     const ground = this.ground[Math.floor(now / TICK_MS) % 2];
     const sx0 = Math.max(0, Math.floor(this.camX / TILE) * TILE);
@@ -203,7 +219,8 @@ export class Renderer {
     list.sort((a, b) => a.y - b.y || a.x - b.x);
     for (const d of list) d.draw();
     this.drawProjectiles(t);
-    this.drawAtmosphere(now);
+    if (game.map.dark) this.drawLanternLight(pp, now);
+    else this.drawAtmosphere(now);
 
     // Overlays: HP bars and hit splats
     for (const n of game.npcs) if (!n.dead && inView(n.x, n.y)) this.drawCombatOverlay(n, this.mobPos(n, t));
@@ -242,6 +259,20 @@ export class Renderer {
     ctx.beginPath();
     ctx.ellipse(this.sx(wx + TILE / 2), this.sy(wy + TILE - 2), (w / 2) * this.scale, h * this.scale, 0, 0, Math.PI * 2);
     ctx.fill();
+  }
+
+  /** Underground: darkness everywhere except a warm, gently flickering pool of light around the player. */
+  private drawLanternLight(pp: { x: number; y: number }, now: number) {
+    const { ctx } = this;
+    const W = this.canvas.width, H = this.canvas.height;
+    const cx = this.sx(pp.x + TILE / 2), cy = this.sy(pp.y + TILE / 2);
+    const r = (TILE * 4.2 + Math.sin(now / 310) * 0.6 + Math.sin(now / 127) * 0.3) * this.scale;
+    const g = ctx.createRadialGradient(cx, cy, r * 0.15, cx, cy, r * 1.6);
+    g.addColorStop(0, 'rgba(255, 196, 120, 0.10)');
+    g.addColorStop(0.45, 'rgba(40, 26, 14, 0.18)');
+    g.addColorStop(1, 'rgba(14, 10, 8, 0.78)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
   }
 
   /**
@@ -589,7 +620,7 @@ export class Renderer {
     const s = Math.min(W / ww, H / wh);
     const ox = (W - ww * s) / 2, oy = (H - wh * s) / 2;
     this.worldMapView = { s, ox, oy, dpr };
-    ctx.fillStyle = C.waterDeep;
+    ctx.fillStyle = this.game.map.backdrop ?? C.waterDeep;
     ctx.fillRect(0, 0, W, H);
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
@@ -694,7 +725,7 @@ export class Renderer {
     const k = size / span;
     const p = this.game.player;
     const cx = p.px + (p.x - p.px) * t + 0.5, cy = p.py + (p.y - p.py) * t + 0.5;
-    ctx.fillStyle = C.waterDeep;
+    ctx.fillStyle = this.game.map.backdrop ?? C.waterDeep;
     ctx.fillRect(0, 0, size, size);
     const art = this.mapImage();
     ctx.imageSmoothingEnabled = true;

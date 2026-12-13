@@ -18,7 +18,7 @@ describe('Saltmarrow map', () => {
     const g = newGame();
     const start = g.map.playerStart;
     expect(g.world.walkable(start.x, start.y)).toBe(true);
-    const targets = ['bank_booth', 'range', 'shrine', 'wreck', 'copper_rock', 'tin_rock', 'fishing_spot', 'tree'];
+    const targets = ['bank_booth', 'range', 'shrine', 'wreck', 'copper_rock', 'tin_rock', 'fishing_spot', 'tree', 'trapdoor'];
     for (const id of targets) {
       const o = [...g.world.objects.values()].find((x) => x.def.id === id)!;
       expect(o, id).toBeTruthy();

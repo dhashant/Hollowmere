@@ -73,6 +73,7 @@ if (params.has('touch')) ui.setJoystick(params.get('touch') === '1');
 if (params.get('journal')) ui.openJournal(params.get('journal')!);
 if (params.get('zoom')) renderer.setZoom(+params.get('zoom')!);
 if (params.get('map') === '1') ui.toggleWorldMap(true);
+if (params.get('inspect')) ui.inspectItem(params.get('inspect')!);
 if (params.get('guide')) ui.openGuide(params.get('guide') as Parameters<typeof ui.openGuide>[0]);
 // Dev helper: ?sprites=1 lays out the player's walk frames (still, step 1, step 2) in each direction.
 if (params.get('sprites') === '1') {

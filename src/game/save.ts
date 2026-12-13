@@ -1,5 +1,5 @@
 import { QUESTS } from '../data/quests';
-import { SAVE_KEY, SAVE_VERSION } from '../core/constants';
+import { GRAVESTONE_TICKS, SAVE_KEY, SAVE_VERSION } from '../core/constants';
 import { EQUIP_SLOTS, ITEMS, type EquipSlot } from '../data/items';
 import { BLESSING, SPELL } from '../data/magic';
 import { OBJECTS } from '../data/objects';
@@ -41,7 +41,10 @@ export interface SaveData {
   };
   /** What each shop holds, by shop id then item id (added in Phase 1). */
   shops?: Record<string, Record<string, number>>;
-  gravestone?: { x: number; y: number; items: Stack[]; ticksLeft: number };
+  /** Id of the map the player is on (added in Phase 1, S3; older saves are on Saltmarrow). */
+  map?: string;
+  /** `map` was added in S3; older gravestones are on Saltmarrow. */
+  gravestone?: { x: number; y: number; items: Stack[]; ticksLeft: number; map?: string };
 }
 
 /** Upgrades older save formats. Add a case per version bump. */
@@ -52,11 +55,12 @@ function migrate(data: SaveData): SaveData {
 
 export function serialize(g: Game): SaveData {
   const p = g.player;
-  const gs = g.gravestone;
+  const gs = g.gravestoneAt;
   return {
     version: SAVE_VERSION,
     savedAt: Date.now(),
     tick: g.tickCount,
+    map: g.map.id,
     player: {
       name: p.name, x: p.x, y: p.y, hp: p.curHp, xp: { ...p.xp },
       inventory: p.inventory.map((s) => (s ? { ...s } : null)),
@@ -68,7 +72,7 @@ export function serialize(g: Game): SaveData {
       junk: [...p.junk], favBlessings: [...p.favBlessings],
     },
     shops: structuredClone(g.shopStock),
-    gravestone: gs ? { x: gs.x, y: gs.y, items: gs.items ?? [], ticksLeft: (gs.expiresAt ?? 0) - g.tickCount } : undefined,
+    gravestone: gs ? { x: gs.obj.x, y: gs.obj.y, items: gs.obj.items ?? [], ticksLeft: (gs.obj.expiresAt ?? 0) - g.tickCount, map: gs.area.map.id } : undefined,
   };
 }
 
@@ -142,16 +146,21 @@ export function apply(g: Game, raw: SaveData) {
   // Only a look the player chose is restored (there is no character creator yet), so older saves
   // pick up art-style changes to the default look.
   if (sp.appearance && sp.appearance.custom === true && typeof sp.appearance.hairStyle === 'string') Object.assign(p.appearance, sp.appearance);
-  const pos = g.world.walkable(sp.x, sp.y) ? { x: sp.x, y: sp.y } : g.map.respawn;
-  g.teleport(pos.x, pos.y);
+  // The map the player was on: unknown ids (and saves from before S3) mean the home map.
+  const mapId = typeof data.map === 'string' && g.areaFor(data.map) ? data.map : g.homeMap;
+  const here = g.areaFor(mapId)!;
+  const x = num(sp.x, -1, -1, 100_000), y = num(sp.y, -1, -1, 100_000);
+  if (here.world.walkable(x, y)) g.enterMap(mapId, x, y);
+  else { const home = g.areaFor(g.homeMap)!; g.enterMap(g.homeMap, home.map.respawn.x, home.map.respawn.y); }
   p.curHp = num(sp.hp, p.maxHp, 1, p.maxHp);
   if (data.gravestone && data.gravestone.ticksLeft > 0) {
     const gs = data.gravestone;
-    const at = g.world.nearestFree(gs.x, gs.y);
+    const area = (typeof gs.map === 'string' && g.areaFor(gs.map)) || g.areaFor(g.homeMap)!;
+    const at = area.world.nearestFree(num(gs.x, 0, 0, area.world.width - 1), num(gs.y, 0, 0, area.world.height - 1));
     const def = OBJECTS.gravestone;
-    g.world.objects.set(g.world.key(at.x, at.y), {
+    area.world.objects.set(area.world.key(at.x, at.y), {
       x: at.x, y: at.y, def, base: def, restoreAt: 0,
-      items: gs.items.map(validStack).filter((s): s is Stack => !!s), expiresAt: g.tickCount + gs.ticksLeft,
+      items: (Array.isArray(gs.items) ? gs.items : []).map(validStack).filter((s): s is Stack => !!s), expiresAt: g.tickCount + num(gs.ticksLeft, 1, 1, GRAVESTONE_TICKS),
     });
   }
   g.touch();

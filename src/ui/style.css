@@ -83,6 +83,16 @@ h3 { color: var(--wood); }
 #cogbtn { position: absolute; right: -4px; bottom: -4px; width: 30px; height: 30px; min-height: 0; padding: 4px; border-radius: 50%;
   display: flex; align-items: center; justify-content: center; border: 2px solid var(--wood); }
 #cogbtn img { width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; }
+/* Gear comparison inside long-press menus */
+#ctxmenu .info { padding: 4px 10px 6px; border-bottom: 1px solid var(--well-edge); font-size: 11px; }
+#ctxmenu .info .vs { color: var(--muted); margin-bottom: 3px; }
+#ctxmenu .info .chips { display: flex; flex-wrap: wrap; gap: 3px; }
+#ctxmenu .info .chips span { padding: 1px 6px; border-radius: 8px; font-weight: 700; background: var(--well); }
+#ctxmenu .info .up { color: #3f8a2c; background: rgba(110, 180, 80, 0.18); }
+#ctxmenu .info .down { color: #b8452e; background: rgba(210, 90, 60, 0.15); }
+#ctxmenu .info .same { color: var(--muted); }
+#fade { position: fixed; inset: 0; z-index: 35; background: #0c0a08; opacity: 0; pointer-events: none; transition: opacity 0.28s ease; }
+#fade.on { opacity: 1; }
 #worldmap { position: fixed; inset: 0; z-index: 40; background: #2a5a88; }
 #worldmap canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
 #worldmap .title { position: absolute; top: calc(8px + var(--safe-t)); left: calc(10px + var(--safe-l)); padding: 4px 12px;
@@ -165,7 +175,6 @@ button.track { flex: none; min-height: 0; padding: 2px 8px; font-size: 10px; bor
 .phead .pt { font-size: 14px; font-weight: 700; color: var(--wood); }
 .phead .pm { margin-left: auto; font-size: 11px; color: var(--muted); background: var(--well); border-radius: 10px; padding: 1px 8px; white-space: nowrap; }
 .phead .pm b, .modal header .jm b { color: var(--gold); }
-.tip { margin-top: 6px; font-size: 11px; font-weight: 500; color: var(--muted); text-align: center; }
 #panel .jsec { padding: 5px 7px; margin-bottom: 5px; }
 #panel .jsec h4 { margin-bottom: 5px; }
 #panel .jsec p.small { margin: 4px 0 0; }
@@ -299,10 +308,10 @@ ul.unlocks li.locked img { filter: grayscale(0.7); }
 .ability.locked { opacity: 0.5; }
 .ability.locked img { filter: grayscale(0.8); }
 .ability .fav { position: absolute; right: 4px; top: 2px; font-style: normal; font-size: 11px; color: var(--gold); text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6); }
+.devbar { margin-bottom: 5px; }
 .devbar .bar { position: relative; height: 18px; border-radius: 9px; background: #2e4a5a; border: 2px solid var(--wood); overflow: hidden; }
 .devbar .fill { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(180deg, #8ad0ee, #4a90c0); }
 .devbar .bar span { position: relative; display: block; text-align: center; font-size: 11px; line-height: 14px; color: #fff; text-shadow: 0 1px 1px rgba(20, 30, 40, 0.8); }
-#panel .toggle small { font-size: 9px; color: var(--muted); font-weight: 400; }
 .orb.dev.on { box-shadow: 0 0 0 2px #f2c84a, 0 0 8px rgba(242, 200, 74, 0.8); }
 #ctxmenu .mi { width: 18px; height: 18px; image-rendering: pixelated; vertical-align: middle; margin-right: 4px; }
 #ctxmenu .ok { color: var(--accent); font-size: 11px; }

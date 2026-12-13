@@ -332,6 +332,37 @@ function crateSprite(): HTMLCanvasElement {
   return p.done();
 }
 
+/** An open hatch in the floor: the lid propped up behind a dark square with the top of a ladder showing. */
+function trapdoorSprite(): HTMLCanvasElement {
+  const p = new Px(16, 16, K);
+  p.rect(2.5, 7.5, 11, 7.5, C.plank[1]); // frame
+  p.rect(3.5, 8.5, 9, 5.5, '#1e1610'); // the hole
+  p.rect(3.5, 8.5, 9, 1, '#2e2218');
+  for (const x of [5.5, 10]) p.rect(x, 9.5, 1, 4.5, C.plank[1]); // ladder rails
+  for (const y of [10.5, 12.5]) p.rect(5.5, y, 5.5, 0.8, C.plank[0]);
+  // the lid, swung up and leaning back
+  p.tri(3, 7.5, 13, 7.5, 12, 1.5, C.plank[0]);
+  p.tri(3, 7.5, 12, 1.5, 4, 1.5, C.plank[0]);
+  for (const x of [5.3, 7.8, 10.3]) p.line(x, 7.2, x + 0.4, 1.8, C.plank[1], 0.4);
+  p.rect(3.6, 1.5, 8.6, 0.8, C.plank[2]);
+  p.ellipse(8, 4.6, 1.2, 1, null); p.ellipse(8, 4.6, 1.3, 1.1, (_x, _y, nx, ny) => (Math.hypot(nx, ny) > 0.55 ? '#5a5a64' : null)); // iron ring
+  p.light(0.14, 0.16);
+  p.softOutline(0.55);
+  return p.done();
+}
+
+/** A wooden ladder leaning on the cellar wall, with daylight from the hatch above. */
+function ladderSprite(): HTMLCanvasElement {
+  const p = new Px(16, 24, K);
+  p.rect(3, 0, 10, 3, '#f4e2b0'); // light from the open hatch
+  p.rect(3, 2.4, 10, 0.6, '#d8c08a');
+  for (const x of [4, 11]) { p.rect(x, 0.5, 1.6, 23, C.plank[1]); p.rect(x, 0.5, 0.6, 23, C.plank[2]); }
+  for (let y = 4; y < 23; y += 3.2) { p.rect(5.6, y, 5.4, 1.2, C.plank[0]); p.rect(5.6, y + 0.9, 5.4, 0.3, C.plank[1]); }
+  p.light(0.14, 0.16);
+  p.softOutline(0.55);
+  return p.done();
+}
+
 function gravestoneSprite(): HTMLCanvasElement {
   const p = new Px(16, 16, K);
   p.rect(4, 5, 8, 10, C.stone[2]);
@@ -399,6 +430,8 @@ const SCENERY: Record<string, () => HTMLCanvasElement> = {
   wreck: wreckSprite,
   barrel: barrelSprite,
   crate: crateSprite,
+  trapdoor: trapdoorSprite,
+  ladder: ladderSprite,
   gravestone: gravestoneSprite,
   furnace: furnaceSprite,
   anvil: anvilSprite,

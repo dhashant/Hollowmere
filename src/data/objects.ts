@@ -77,6 +77,9 @@ const defs: ObjectDef[] = [
   { id: 'wreck', name: 'Shipwreck', examine: 'Your ship. Or what is left of it.', sprite: 'wreck', blocks: true, actions: ['Search'] },
   { id: 'barrel', name: 'Barrel', examine: 'Smells of old fish.', sprite: 'barrel', blocks: true, actions: [] },
   { id: 'crate', name: 'Crate', examine: 'Nailed shut.', sprite: 'crate', blocks: true, actions: [] },
+  // Ways between maps: the destination is a link on the map (see MapLink in maps/builder.ts).
+  { id: 'trapdoor', name: 'Trapdoor', examine: 'A hatch in the floor. Cool air rises from below.', sprite: 'trapdoor', blocks: true, actions: ['Climb-down'] },
+  { id: 'ladder_up', name: 'Ladder', examine: 'It leads back up to the kitchen.', sprite: 'ladder', blocks: true, actions: ['Climb-up'] },
   { id: 'gravestone', name: 'Gravestone', examine: 'Your belongings rest here. Hurry.', sprite: 'gravestone', blocks: true, actions: ['Loot'] },
 ];
 

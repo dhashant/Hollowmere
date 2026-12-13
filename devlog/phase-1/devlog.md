@@ -1,6 +1,6 @@
 # Phase 1 · Economy, new tabs and the mainland — developer log
 
-In progress (S1 committed in `e17a33f`; S2 built 2026-12-13, uncommitted). Times are local (AEDT, UTC+11). The plan and the session list are in
+In progress (S1 `e17a33f`, S2 `57c0d03`; S3 built 2026-12-13, uncommitted). Times are local (AEDT, UTC+11). The plan and the session list are in
 [docs/08-mainland-phase1.md](../../docs/08-mainland-phase1.md#10-development-sessions).
 [Back to the index](../README.md).
 
@@ -11,7 +11,7 @@ Each session gets one entry here when it's built, and an audit report beside thi
 |---|---|---|---|---|
 | S1 | M0 | Economy core and Juno the Pedlar | 2026-12-13 | [audit-s1.md](audit-s1.md) |
 | S2 | M0 | Magic and Devotion tabs | 2026-12-13 | [audit-s2.md](audit-s2.md) |
-| S3 | M1 | Several maps and moving between them | — | — |
+| S3 | M1 | Several maps and moving between them | 2026-12-13 | [audit-s3.md](audit-s3.md) |
 | S4 | M1 | Chunked ground rendering | — | — |
 | S5 | M1 | Ferry and Gullwind Port | — | — |
 | S6 | M2 | Brindlewick map and services | — | — |
@@ -171,3 +171,71 @@ screen, maybe shorter and between the joystick and action button" (sent during S
 - Tests: 86. Ledger stamped.
 - Files: src/game/game.ts, tests/game.test.ts, tests/data.test.ts, devlog/phase-1/audit-s2.md (new),
   devlog/audit-ledger.json
+
+## S3 · 2026-12-13
+
+### 19:20 · Several maps, leaner panels, gear comparison
+**Request:** "commence S3, theres too much text in our tab menus, remove it all and replace with
+hints on hover or long press if we neeed (i dont think we do) and I want a comparison when seeing a
+new item against the one that equipped."
+
+**Done:**
+- **Several maps (S3 / system 1):**
+  - `data/maps/index.ts` lists every map by id (`MAP_BUILDERS`).
+  - `MapData` gains `links`, `backdrop` and `dark`. `MapBuilder.link()` adds a link.
+  - `Game` keeps one `Area` per visited map (world, NPCs, ground items). `world`, `npcs`, `map` and
+    `groundItems` are now getters for the current one.
+  - Only the current map ticks. Others catch up from their timestamps; gravestones expire on every
+    map.
+  - `startTravel` waits one tick and ignores input meanwhile. `enterMap` moves at once.
+  - `object` links fire when used; `step` links fire when walked onto.
+- **Test map:** a trapdoor in the Saltmarrow kitchen leads to the *Kitchen cellar*.
+  - It's a stone room with a ladder back up, crates, barrels and two giant rats.
+  - It has a dark backdrop and a flickering lantern-light pool around the player instead of
+    cloud shadows.
+  - New sprites: trapdoor and ladder.
+  - The minimap and world map use the map's backdrop and title.
+- **Fade:** a black overlay fades out while a trip is pending and back in on arrival.
+- **Death:** a gravestone stays on the map where you died, and you respawn on the home map.
+- **Save:**
+  - The save stores `map`, and `gravestone.map`.
+  - Older saves, unknown maps and positions off the map load on Saltmarrow.
+  - The gravestone timer from a save is clamped.
+- **Dev:**
+  - Console `goto map [x y]`.
+  - `?inspect=<itemId>` opens an item's long-press menu, for screenshots.
+- **Leaner panels:** the explanations now live in hover tooltips.
+  - **Combat:** a weapon line (with an arrow count, or the spell name) and style buttons without
+    sub-labels.
+  - **Skills:** no tip line. Each tile's tooltip shows xp and xp to the next level.
+  - **Quests:** stars only, no tip line. Status and difficulty are in the tooltip.
+  - **Magic:** the spell grid only.
+  - **Devotion:** the points bar and tiles (names only), plus "★ Favourites".
+  - **Settings:** buttons only.
+- **Gear comparison:** `game/gear.ts` compares an item with what's worn.
+  - It works out what the item replaces (a bow also counts the shield) and the change in each stat,
+    attack delay and range.
+  - It lists any level the item needs.
+  - The long-press menus in the bag, the shop's Buy tab and the bank show "vs Bronze sword" with
+    green and red chips ("Atk +4", "Needs Attack 10").
+  - Hover tooltips on those slots show the same in text.
+- Tests: 101 (+10 in `tests/maps.test.ts`, +5 in `tests/gear.test.ts`).
+- Files: src/game/game.ts, src/game/save.ts, src/game/debug.ts, src/game/gear.ts (new),
+  src/data/maps/builder.ts, src/data/maps/saltmarrow.ts, src/data/maps/cellar.ts (new),
+  src/data/maps/index.ts (new), src/data/objects.ts, src/render/renderer.ts, src/render/sprites.ts,
+  src/ui/ui.ts, src/ui/style.css, src/main.ts, tests/maps.test.ts (new), tests/gear.test.ts (new),
+  CLAUDE.md, docs/08-mainland-phase1.md
+
+### 19:45 · S3 audit
+**Request:** audit after the session build, covering only what `npm run audit:scope` lists.
+
+**Done:**
+- Audited the 16 files listed (11 changed, 5 new). The report is [audit-s3.md](audit-s3.md).
+- Fixed a bug older than S3: walking away mid-conversation (or changing maps) left that NPC frozen
+  for about 100 minutes. `cancelActions` now releases the NPC.
+- On screen: the cellar's plank corner drew as a wall block, so the floor is all stone; the minimap
+  and world map now use the map's backdrop; the Devotion bar has spacing.
+- Added the trapdoor to the reachability test.
+- Tests: 101. Ledger stamped.
+- Files: src/game/game.ts, src/data/maps/cellar.ts, src/render/renderer.ts, src/ui/style.css,
+  tests/maps.test.ts, tests/game.test.ts, devlog/phase-1/audit-s3.md (new), devlog/audit-ledger.json

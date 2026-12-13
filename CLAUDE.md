@@ -49,10 +49,12 @@ Before reporting a change as done, run `npm run check`. It must pass with no err
 src/
   core/      constants (TILE = 16, tick = 0.6 s, SAVE_KEY), seeded RNG
   data/      content as data: items, npcs, objects, quests, dialogues, recipes, magic,
-             unlocks (skill guides), maps/ (builder + saltmarrow)
+             unlocks (skill guides), shops, maps/ (builder, index = every map by id,
+             saltmarrow, cellar)
   game/      simulation with no DOM, so tests can run it headless:
              game.ts (tick loop and every action), entities, combat, skills (XP curve),
-             inventory, pathfinding, dialogue, world, save, debug (console commands)
+             inventory, pathfinding, dialogue, world, save, shop (pricing), gear (comparing
+             items with what's worn), debug (console commands)
   render/    procedural art and the canvas renderer:
              px.ts (pixel canvas helper), palette, tiles, buildings, characters,
              sprites (scenery, creatures, weapon overlays), icons, renderer.ts
@@ -60,7 +62,8 @@ src/
              dom.ts (element helpers, escaping, tap / long-press / drag), controls (joystick,
              keys), input (canvas taps → game actions), style.css
 tests/       core.test.ts (math, pathfinding, UI text helpers), data.test.ts (cross-references
-             between content files), game.test.ts (headless gameplay and regressions)
+             between content files), game.test.ts (headless gameplay and regressions),
+             shop.test.ts, gear.test.ts, maps.test.ts (moving between maps)
 docs/        design docs 00–08
 devlog/      developer log per phase, audit reports, audit-ledger.json
 public/      manifest, service worker (sw.js), app icons
@@ -85,6 +88,16 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
   optional in the save type and give older saves a sensible default on load (see `trackedQuests`).
   UI preferences use their own keys (`hollowmere.joystick`, `hollowmere.bankview`,
   `hollowmere.tracker.folded`).
+- **Maps.** Every map is listed in `data/maps/index.ts` (`MAP_BUILDERS`) and is built on first visit.
+  - `Game` keeps one `Area` per visited map (world, NPCs, ground items). Only the current map ticks.
+    The others catch up from their tick timestamps on return.
+  - Ways between maps are `MapLink`s: `object` links (a trapdoor or ladder you use) or `step` links
+    (a tile you walk onto).
+  - `startTravel` moves the player on the next tick so the UI can fade (`travel` and `mapSeq`).
+    `enterMap` moves at once.
+  - The save stores `map`. The player respawns on `homeMap`.
+- **Panels stay lean.** Tab panels show controls, icons and numbers, not explanations. Hints go in
+  `title` tooltips.
 - **Equipment.** `equip.twoHanded` items (bows) cannot be worn with a shield. `equip()` swaps the
   clashing item into the bag, or refuses if the bag is full.
 
@@ -126,7 +139,7 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
 **Developer console.**
 - Open it with `` ` `` or from Settings.
 - Commands: `help`, `tele x y`, `give id [n]`, `setlvl skill n`, `xp skill n`, `heal`, `spawn id`,
-  `talk npc`, `bank`, `shop id`, `wear id`, `face dir`, `use`, `walk x y`, `act x y`, `pos`, `items`, `quest`.
+  `talk npc`, `bank`, `shop id`, `goto map [x y]`, `wear id`, `face dir`, `use`, `walk x y`, `act x y`, `pos`, `items`, `quest`.
 
 **URL parameters** (combine freely):
 
@@ -140,6 +153,7 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
 | `?map=1` | Open the full-screen map |
 | `?zoom=n` | Set the camera zoom |
 | `?bankfill=1` | Fill the bank with test items |
+| `?inspect=<itemId>` | Open the long-press menu (with the gear comparison) of that item in the bag |
 | `?sprites=1` | Show the player's walk frames (rows down/up/left/right, columns frame 0–2) |
 
 **Screenshots.**

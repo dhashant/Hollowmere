@@ -513,6 +513,14 @@ work starts.
 - Save format change: older saves load into Saltmarrow.
 - A small test map to prove it works.
 - **Done when:** you can walk into a test cellar and back, and save and load on either side.
+- **Built:**
+  - The kitchen trapdoor on Saltmarrow leads to a dark *Kitchen cellar*, lit like a lantern, with a
+    ladder back up and two rats.
+  - Links are `object` (use it) or `step` (walk onto it), with a short fade.
+  - Each map keeps its own state.
+  - The save stores the map; older saves, unknown maps and bad positions load on Saltmarrow.
+  - A gravestone stays on the map where you died, and you respawn at home.
+  - The ferry and building interiors reuse the same links when their maps arrive (S5).
 
 ### S4 · Chunked ground rendering (system 2)
 - Draw the ground in 32 × 32-tile chunks only when they come into view, with an LRU cache. The world
