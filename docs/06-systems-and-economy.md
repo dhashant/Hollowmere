@@ -8,7 +8,7 @@
   Return to collect it free, or pay a scaling fee at the respawn point to retrieve it remotely.
 - **Boss rooms:** items go to a reclaim NPC outside the lair (a fee scales with value). Bosses
   shouldn't feel like a gear-loss trap.
-- **Hazard zones (Blightlands):** gravestone lasts 5 minutes and has no remote retrieval. This is
+- **Hazard zones (the Greying):** gravestone lasts 5 minutes and has no remote retrieval. This is
   where the real risk lives.
 - **Hardcore mode** (optional, set at character creation): one life. If you die you become a normal character.
 

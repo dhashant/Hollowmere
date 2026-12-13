@@ -102,7 +102,7 @@ const defs: ItemDef[] = [
   { id: 'lobster_pot', name: 'Lobster pot', examine: 'A wicker trap. Lobsters crawl in and can\'t work out how to leave.', icon: 'pot', value: 40, tool: { kind: 'pot', power: 1 } },
   { id: 'blight_sample', name: 'Grey stalk', examine: 'A wheat stalk rotted grey from the root up. It smells of wet bark.', icon: 'stalk:grey', value: 0, tradeable: false },
   { id: 'hen_charm', name: 'Hen-speak charm', examine: "Wynne's charm of feathers and bone. Chickens make a lot more sense now. Mostly.", icon: 'charm:hen', value: 0, tradeable: false },
-  { id: 'grisk_crown', name: "Grisk's crown", examine: 'A drain cover, bent into a crown and polished with great love.', icon: 'crown', value: 0, tradeable: false,
+  { id: 'grisk_crown', name: "Grisk's crown", examine: 'A drain cover, bent into a crown and polished with great love. A chip of strange glass is set in the front, warm to the touch.', icon: 'crown', value: 0, tradeable: false,
     equip: { slot: 'head', bonuses: { def: 1 }, look: { color: '#8a8a82', trim: '#d8b048', style: 'crowned' } } },
   { id: 'chicken_mask', name: 'Chicken mask', examine: 'Lord Bertram would like it known that he finds this in poor taste.', icon: 'mask:chicken', value: 0, tradeable: false,
     equip: { slot: 'head', bonuses: {}, look: { color: '#f4eee2', trim: '#d84a32', style: 'chicken' } } },

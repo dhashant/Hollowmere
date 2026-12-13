@@ -16,13 +16,14 @@
 | [05-quests.md](05-quests.md) | Main story + ~50 side quests |
 | [06-systems-and-economy.md](06-systems-and-economy.md) | Death, banking, shops, saves, UI |
 | [07-story-branching.md](07-story-branching.md) | Paths, factions, branching quests, endings, choice-linked gear |
+| [lore/](lore/README.md) | **Spoilers.** The full history, lore, peoples and quest trees |
 
 ---
 
 ## 1. Vision
 
-You wash up on a small island with nothing. Hundreds of hours later you stand in the ruins of the
-Sundered Citadel wearing gear you earned piece by piece: from bosses, from long skilling sessions,
+You wash up on a small island with nothing. Hundreds of hours later you stand in a drowned city
+beneath the mere, wearing gear you earned piece by piece: from bosses, from long skilling sessions,
 and from quests that opened up the world.
 
 **Pillars**
@@ -90,12 +91,12 @@ There are no external art sources. All sprites are **generic pixel art generated
 
 | Band | Combat level | Skill levels | Regions | Content |
 |---|---|---|---|---|
-| **Early** | 3–40 | 1–40 | Saltmarrow Isle, Brindlewick, Mossgrove, Copperhill, Gullwind, Fenwick Bog | 9 style dungeons (Skarg, Old Gnarl and the Bogmother among their bosses), 20 quests, Shard I |
-| **Mid** | 40–75 | 40–70 | Highmoor, Greywater, Deepforge, Sunscar, Frostspine, Thornwild | 9 style dungeons, 6 milestone bosses (60, 70; Raid I holds the 70s), 17 quests, Shards II–IV |
-| **Late** | 75–99 | 70–99 | Blightlands, Drowned Archipelago, Cinderpeak, Lumenwood | 9 style dungeons, 9 milestone bosses (80, 90, 99; Raid II holds the 99s), 13 quests, Shards V–VII |
+| **Early** | 3–40 | 1–40 | Saltmarrow Isle, Brindlewick, Mossgrove, Copperhill, Gullwind, Fenwick Bog | 9 style dungeons (Skarg, Old Gnarl and the Bogmother among their bosses), main chapters 1–5, skill-tree tiers 1–3, 6 side quests, Shard I |
+| **Mid** | 40–75 | 40–70 | Highmoor, Greywater, Deepforge, Sunscar, Frostspine, Thornwild | 9 style dungeons, 6 milestone bosses (60, 70; Raid I holds the 70s), main chapters 6–9, tree tiers 4–5, Shards II–IV |
+| **Late** | 75–99 | 70–99 | the Greying, Drowned Archipelago, Cinderpeak, Lumenwood | 9 style dungeons, 9 milestone bosses (80, 90, 99; Raid II holds the 99s), main chapters 10–12, tree tiers 6–7 and Mastery, Shards V–VII |
 | **Endgame** | 99s | 99s | All | Hard-mode raids, boss rematches, collection log, homestead |
 
-The main story ties all three bands together. The **seven Crown Shards** are held by seven major
+The main story ties all three bands together. The **seven Shards of the Choirglass** are held by seven major
 bosses. Collecting them unlocks the final raid.
 
 ---
@@ -125,7 +126,8 @@ Each phase ends with something playable from a fresh save.
   Thornheart, from Old Gnarl
 - 9 style dungeons (3 tiers × melee, ranged, magic) with their dungeon bosses, including Skarg, Old
   Gnarl and the Bogmother
-- 20 quests: main story chapters 1–3 + 17 side quests
+- Quests: main story chapters 1–5, tiers 1–3 of every skill tree (where its region exists), 6 side
+  quests ([lore/04 §8](lore/04-quests.md#8-what-phase-1-builds))
 - Banking, shops, death and gravestones, music system
 
 **Done when:** a new player has 8–12 hours of content and a first boss kill that feels earned.
@@ -137,15 +139,15 @@ Each phase ends with something playable from a fresh save.
   and Frostbound (65) from 9 style dungeons, milestone bosses at 60 and 70 (6), Shard sets II–IV,
   weapon arts (special attacks)
 - 7 dungeons, 6 bosses, **Raid I: Crypt of the Sunken Crown**
-- 17 quests (main chapters 4–7 + 13 side), Slaying contracts, fast travel network
+- Main chapters 6–9, skill-tree tiers 4–5, Slaying contracts, fast travel network
 
 ### Phase 3: Late game
-- Regions: Blightlands, Drowned Archipelago, Cinderpeak, Lumenwood
-- Smithable Rimesteel (70) and Emberforged (80); drop tiers Thornscale (75), Blightward (85) and
+- Regions: the Greying, Drowned Archipelago, Cinderpeak, Lumenwood
+- Smithable Rimesteel (70) and Emberforged (80); drop tiers Thornscale (75), Greyward (85) and
   Starfallen (95) from 9 style dungeons; milestone bosses at 80, 90 and 99 (9), ending with the
-  Hollow-forged gear; Shard sets V–VII
-- **The Crucible** (wave arena), **Raid II: The Sundered Citadel** (finale)
-- 13 quests (main chapters 8–12 + 8 side, ending)
+  Awakened Heartwell gear; Shard sets V–VII
+- **The Crucible** (wave arena), **Raid II: Auren Below** (finale)
+- Main chapters 10–12 (the ending), skill-tree tiers 6–7 and the Mastery quests
 
 ### Phase 4: Endgame and polish
 - Hard-mode raids and bosses, collection log, achievement diaries per region
@@ -160,7 +162,7 @@ Each phase ends with something playable from a fresh save.
 |---|---|
 | Regions | 17 |
 | Skills | 22 (+1 in Phase 4) |
-| Quests | ~50 (12 main + ~38 side) |
+| Quests | ~130: 12 main chapters, 112 skill-tree quests (14 trees × 8), and side quests |
 | Dungeons | 17 |
 | Bosses | 13 + raid bosses |
 | Raids | 2 (+ hard modes) |

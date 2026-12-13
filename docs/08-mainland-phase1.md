@@ -25,13 +25,14 @@ with what is already built:
 | *The Unfinished Map* | Unlocks the world map | The world map already exists. The mainland's world map is **fogged** where you haven't been (8-tile cells, saved). The quest sends you to **8 places you can reach now** (Gullwind and Brindlewick), and Fen then charts the whole mainland: no fog, and the badges of the regions beyond the gates | Keeps the quest worth doing; the other hubs don't exist yet |
 | Skills in Phase 1 | 14 | All 22 already exist. Foraging, Agility and Thieving get light mainland content; Alchemy, Inscription, Hunting, Slaying and Farming wait for Phase 2 (their guides already say so) | Matches the game |
 | Gear tiers | 8 smithable tiers up to Emberforged at 70, plus boss uniques | **9 smithable tiers** worn at 1, 10, 20 … 80 (Smithing bands end at 99) and **9 drop-only tiers** at 15, 25 … 95. Every dungeon and boss can be beaten with the tier below the one it drops. Combat favours technique over gear ([03 · 1.1 and 3](03-combat-and-gear.md#3-gear-tiers)). Phase 1 adds Warbone, Rootwoven and Mirewrought | Asked for 2026-12-13 |
-| Dungeons and bosses | 5 dungeons and 3 bosses in Phase 1; one list of dungeons and bosses for the whole game | **A dungeon per style per drop tier** (27 in all) and **a boss per style per milestone** (60, 70, 80, 90, 99: 15 in all) ([04 · 0](04-mobs-dungeons-bosses-raids.md#0-content-matrix-a-dungeon-per-style-a-boss-per-milestone-decided-2026-12-13)). Phase 1 has 9 dungeons: Goblin Warren, Sewers and *Lighthouse Undercroft* (tier 1); Old Quarry Depths, Gnarlroot Hollow and *Wisp Hollows* (tier 2); *Kobold Warrens*, *Smugglers' Tunnel* and the Mire (tier 3). This adds S18 and S19 | Asked for 2026-12-13 |
+| Dungeons and bosses | 5 dungeons and 3 bosses in Phase 1; one list of dungeons and bosses for the whole game | **A dungeon per style per drop tier** (27 in all) and **a boss per style per milestone** (60, 70, 80, 90, 99: 15 in all) ([04 · 0](04-mobs-dungeons-bosses-raids.md#0-content-matrix-a-dungeon-per-style-a-boss-per-milestone-decided-2026-12-13)). Phase 1 has 9 dungeons: Goblin Warren, Sewers and *Lighthouse Undercroft* (tier 1); Old Quarry Depths, Gnarlroot Hollow and *Wisp Hollows* (tier 2); *Kobold Warrens*, *Smugglers' Tunnel* and the Mire (tier 3). This adds S20 and S21 | Asked for 2026-12-13 |
 | Shard sets | Not planned | **7 Shard sets**, one per Shard boss, very rare (1/64–1/96 per kill, from pieces you don't have yet), 4 pieces each, dropping in the Path variant chosen at that Shard ([03 · 3](03-combat-and-gear.md#shard-sets-7-very-rare-from-the-shard-bosses)). Phase 1 adds **Thornheart** (Shard I, Old Gnarl) | Asked for 2026-12-13 |
 | Gullwind's access | One big map, all reachable | Gullwind sits on a headland cut off by **Gull Water**, a tidal inlet. The bridge east to Brindlewick was washed out until S6 (now open); the other regions sit behind Brindlewick's **fence**, with closed gates on the roads north, east and south, until their sessions | Lets the mainland map grow one region per session |
 | Gullwind services | Shops only | Gullwind also has a **bank chest** (in the harbourmaster's office) and a **range** (in the Salt & Lantern), so fishing there works before Brindlewick exists | Playable on its own (M1) |
 | Ferry fare | 10 coins for the return trip | First crossing free (Wren pays); every later crossing 10 coins each way, but free to go back for a gravestone on the far side | Respawn stayed on Saltmarrow until S6 |
 | Respawn | Brindlewick | You respawn on Saltmarrow until you first walk into Brindlewick; from then on at Brindlewick's chapel. **Gravedigger Moss** fetches a gravestone from anywhere for max(10, 5% of its value) coins, paid from the bag, then the bank; the items go to the bank | A new player who dies on the ferry's far side isn't sent somewhere they've never been |
-| First boss's tier | Grisk drops Warbone (the Sewers are the tier 1 ranged dungeon) | Until Warbone exists (S13), Grisk drops **iron** helm and platelegs as stand-ins. The simulator checks him against iron (the tier below Warbone) and, stricter, bronze. The careless check reruns with Warbone in S13 | Warbone pieces aren't designed yet |
+| First boss's tier | Grisk drops Warbone (the Sewers are the tier 1 ranged dungeon) | Until Warbone exists (S15), Grisk drops **iron** helm and platelegs as stand-ins. The simulator checks him against iron (the tier below Warbone) and, stricter, bronze. The careless check reruns with Warbone in S13 | Warbone pieces aren't designed yet |
+| Lore and quests | The *Starfall Chronicle* backstory; ~19 Phase 1 quests | **New lore** ([lore/](lore/README.md), spoilers): magic went quiet in the Hush, 412 years ago. **14 skill trees** of 8 quests each, chained by difficulty ([05](05-quests.md)), main chapters gated by tree tiers, and best-in-slot gear in some slots from quests. Phase 1 builds main chapters 3–5, tiers 1–3 and 6 side quests ([section 4](#4-quests)) | Asked for 2026-12-14: deeper quest trees, every skill with a tree, harder as they go |
 | Map size | One 176 × 128 map | **288 × 240**: the towns are a small part of it. Gullwind and Brindlewick keep their layout, 64 rows further south (`TOWN_OY`, `data/maps/layout.ts`; old saves are moved on load). Brindlewick is ringed by **outskirts** (meadows, copses, a stream, south meadows to the Sunscar border) inside its fence, with gates north, east and south. Beyond them the regions are wild ground, with trees, rocks and water from noise, until their sessions | Playtest 2026-12-14: the towns were most of the map and the land looked laid out by hand |
 | Glyphs | From Inscription (Phase 2) | Sold in Gullwind once *Spellbound* is done; Sister Maren stays the free fallback | Magic needs a supply before Inscription exists |
 
@@ -109,9 +110,9 @@ secret.
 
   | NPC | Role |
   |---|---|
-  | Harbourmaster Nell | Gives *Cargo of Secrets* |
+  | Harbourmaster Nell | Gives *Cargo of Secrets* (Light Fingers T2) |
   | Sailor Brannick | Gives *Tall Tales* |
-  | Hedge wizard Tobiah | Gives *Spellbound*; runs the glyph shop |
+  | Hedge wizard Tobiah | Gives *Spellbound* (Glyph T1); runs the glyph shop |
   | Fishmonger Marisol | Shop: buys fish, sells bait and rods |
   | Tavern keeper Dunn | Rumours (hints for every early quest) |
   | Dockhands ×4 | Pickpocket targets (Thieving 5) |
@@ -125,7 +126,7 @@ secret.
   - Marisol's fish stall and Corra's chandlery
   - the south breakwater (lobsters), the brook mouth (trout) and the dark lighthouse
   - NPCs: Nell, Brannick, Tobiah, Marisol, Dunn, Corra, 4 dockhands (Thieving 5), Poppy and two
-    locals; Tobiah and Nell have only dialogue until their quests (S17, S18)
+    locals; Tobiah and Nell have only dialogue until their quests (S10, S19)
   - monsters: 3 dock rats and 5 seagulls
   - **Not yet:** the gull-feeding easter egg (M9), seagulls stealing food, and the smugglers' cove
 
@@ -153,11 +154,11 @@ secret.
   | Innkeeper Pell | Gives *Rats in the Cellar* |
   | Farmer Odo | Gives *A Hen's Tale* |
   | Smith Hobb | Gives *Hammer Time*; runs the armour shop |
-  | Herbalist Wynne | Gives *Toil and Trouble* |
+  | Herbalist Wynne | Gives *Weeds and Wonders* (Root & Remedy T1) and *Bandages* (Winter Healers T1) |
   | Gravedigger Moss | Gives *Ghosts of Brindlewick* |
-  | Potter Yara | Gives *Clay & Kiln* |
+  | Potter Yara | Hosts *Clear as Glass* (Hide & Glass T3) |
   | Cartographer Fen | Gives *The Unfinished Map* |
-  | Militia sergeant Cord | Gives *Warchief's Toll* |
+  | Militia sergeant Cord | Gives *Warchief's Toll*, *Militia Drill* and *Cord's Warning* |
   | Banker | |
   | General-store keeper | |
   | Stall-holders ×4 | Thieving stalls (Thieving 5–20) |
@@ -182,13 +183,14 @@ secret.
 
 ### 3.3 Mossgrove Woods
 
-**Purpose:** the woodcutting and fletching heartland, and the first real combat zone. Ends with
-the first Shard.
+**Purpose:** the woodcutting and fletching heartland, and the first real combat zone. Main
+chapters 3 and 5 happen here, and chapter 5 ends with the first Shard.
 
 - **Places:**
   - woodcutters' camp (axe shop, log-to-plank service)
   - Ranger Ilsa's lodge (bow shop after *Lost in the Woods*)
-  - the Elder Stump (a big landmark)
+  - the Elder Stump (a big landmark; main chapter 3)
+  - a singing stone (Glyph T3)
   - Goblin Warren entrance
   - spider glade
   - wolf ridge (north)
@@ -205,14 +207,14 @@ the first Shard.
   | Thornling | 14 | Weak to fire (hint for Ember Bolt) |
   | Goblin archer | 10 | Ranged, inside the Warren |
 
-- **NPCs:** Ranger Ilsa, Woodcutter Garth (missing at first), a goblin deserter called Nikk (part
-  of a *Warchief's Toll* choice), and the camp cook.
+- **NPCs:** Ranger Ilsa, Woodcutter Garth (missing at first), Thessaly (a Hollin healer), a goblin
+  deserter called Nikk (part of a *Warchief's Toll* choice), and the camp cook.
 - **Dungeons:** Goblin Warren (boss Skarg) and Gnarlroot Hollow (boss Old Gnarl, Shard I).
 
 ### 3.4 Copperhill & the Old Quarry
 
-**Purpose:** the mining and smithing climb from iron to steel to cobalt. The first story choice
-with real consequences (*The Copper Crisis*).
+**Purpose:** the mining and smithing climb from iron to steel to cobalt. Main chapter 4, and the
+first story choice with real consequences (*The Company Way*).
 
 - **Places:**
   - terraced mining village
@@ -233,7 +235,8 @@ with real consequences (*The Copper Crisis*).
   | Cobalt (in the Quarry Depths) | 40 | Cobalt: 1 cobalt + 4 coal |
 
 - **Monsters:** kobolds (11), rock beetles (15, high defence, "use crush"), bandits (18) on the road.
-- **NPCs:** Foreman Duggan (*The Copper Crisis*), Thane Brumli (Phase 2 hook), a kobold envoy called
+- **NPCs:** Foreman Duggan of the Delving Company and Granna Tump of the Burrowen (*The Company
+  Way*), Thane Brumli (Phase 2 hook), a kobold envoy called
   Snik, an ore merchant (buys ore and bars), and miners ×5.
 - **Dungeon:** Old Quarry Depths (10–30). Its collapse puzzle reveals the Deepforge gate (sealed until
   Phase 2).
@@ -245,7 +248,7 @@ Bogmother.
 
 - **Places:**
   - a sinking village of stilt houses (Fenwick)
-  - the hag's hut
+  - the hut of Mother Reed, the "bog hag"
   - lantern posts that push back the mist
   - the Mire entrance
 - **Resources:** marsh herbs (Foraging 25); eels (Fishing 30, needs an eel trap); bog iron
@@ -255,12 +258,12 @@ Bogmother.
   | Monster | Level | Notes |
   |---|---|---|
   | Bog toad | 26 | Ranged, poison |
-  | Marsh hag | 32 | Ranged |
+  | Bog lurker | 32 | Ranged |
   | Drowned dead | 35 | |
   | Will-o'-wisp | 38 | Magic only: melee and arrows pass through |
 
 - **New mechanics:**
-  - **Poison:** damage over time, cured by antipoison from *Toil and Trouble*.
+  - **Poison:** damage over time, cured by antipoison from *Toil and Trouble* (Root & Remedy T3).
   - **Mist:** reduces how far you can see, unless you light lantern posts with a tinderbox.
 - **Dungeon:** Bogmother's Mire (28–45, boss the Bogmother).
 
@@ -268,35 +271,48 @@ Bogmother.
 
 ## 4. Quests
 
-The 17 early side quests and main chapters 2–3 from [05-quests.md](05-quests.md), in a suggested
-order. Every quest gives a permanent unlock, and requirements form a ladder.
+The full stories are in [lore/04-quests.md](lore/04-quests.md) (spoilers). Phase 1 builds:
+- main chapters 3–5
+- tiers 1–3 of every skill tree whose region exists (32 new quests)
+- 6 side quests
 
-| # | Quest | Where | Requirements | Teaches / unlocks | Branch → gear |
-|---|---|---|---|---|---|
-| 1 | *The Unfinished Map* | Brindlewick (Fen) | — | Visit 8 places in Gullwind and Brindlewick; Fen charts the mainland (no fog, every region's badge) | — |
-| 2 | **The Lantern's Call** (ch.2) | Brindlewick (Aldous) | Washed Ashore | Main story; chapel services (praying at the chapel altar heals fully) | — |
-| 3 | *Flour Power* | Brindlewick | Cooking 5 | Windmill; pies (multi-bite food) | — |
-| 4 | *Rats in the Cellar* | Brindlewick | — | Brindlewick Sewers; Rat-King Grisk | — |
-| 5 | *A Hen's Tale* | Brindlewick | — | Running joke; chicken mask | — |
-| 6 | *Tall Tales* | Gullwind | Fishing 10 | Lobster pots; rod fishing | — |
-| 7 | *Spellbound* | Gullwind (Tobiah) | Magic 10 | Bind spell; **glyph shop** | — |
-| 8 | *Lost in the Woods* | Mossgrove (Ilsa) | — | Ranger's lodge shop; oak bows | — |
-| 9 | *Clay & Kiln* | Brindlewick (Yara) | Crafting 10 | Pottery; jugs for Cooking | — |
-| 10 | *The Copper Crisis* | Copperhill | Mining 10 | Mine access | Miners → Hobb's steel discount · Kobolds → Kobold Warrens, mine-bombs |
-| 11 | *Hammer Time* | Brindlewick (Hobb) | Smithing 15 | Anvil "make X" amounts | — |
-| 12 | *Ghosts of Brindlewick* | Brindlewick | — | Ghost-speak amulet | — |
-| 13 | *Cargo of Secrets* | Gullwind (Nell) | Thieving 10 | Smugglers' tunnel | Turn in → Crown rep · Join → black-market contact |
-| 14 | *Warchief's Toll* | Brindlewick militia | Combat 20 | Goblin Warren; **Skarg** | Kill → Skarg's Cleaver · Depose → Nikk's Shiv, Warren trading post |
-| 15 | *Wolf at the Door* | Mossgrove (Ilsa) | Ranged 20, #8 | Ranger boots (+run energy) | — |
-| 16 | **Roots of Rot** (ch.3) | Brindlewick → Mossgrove | Ch.2, Woodcutting 20 | Gnarlroot Hollow; **Old Gnarl**; Shard I; chapel altar | Path choice → Shard variant and Gnarl's bow variant |
-| 17 | *Toil and Trouble* | Brindlewick (Wynne) | Cooking 20 | Antipoison; Fenwick map | Kill → accuracy charm · Bargain → *Hagbound Charm*, Bogmother one phase shorter |
-| 18 | *The Lighthouse Keeper* | Saltmarrow (Wren) | Ch.2 | Lighthouse teleport; late-game hook | — |
-| 19 | *The Bogmother* | Lantern Order | Combat 35, Ch.3 | Bogmother's Mire; **Ward from Ranged** scroll | — |
+Each quest's difficulty follows the ladder in [05](05-quests.md#the-difficulty-ladder).
 
-**Pacing target:** quests 1–9 in the first 2–3 hours (combat 5–15). Quests 10–15 in hours 3–7
-(combat 15–28). Quests 16–19 in hours 7–12 (combat 28–40).
+**Main story**
 
----
+| Ch | Where | Needs | Label | Session |
+|---|---|---|---|---|
+| 1–2 | Saltmarrow, Brindlewick | Built | Novice | — |
+| 3 | Mossgrove | Bough & Bow T2 or Root & Remedy T2 | Adept | S12 |
+| 4 | Copperhill | The Deep T2 | Adept | S14 |
+| 5 | Gnarlroot Hollow | Combat 30, any one T3. Old Gnarl, Shard I, the first Path choice | Veteran | S16 |
+
+**Skill-tree tiers.** Built tiers are marked ✓.
+
+| Tree | T1 (Novice) | T2 (Novice) | T3 (Adept) |
+|---|---|---|---|
+| The Deep | ✓ *Ore and Anvil* | *The Copper Seam* (S13) | *The Company Way* (S14) |
+| Tide & Hearth | ✓ *Mending Ways* | ✓ *Tall Tales* | *First One Back* (S19) |
+| Hide & Glass | *Wick and Wax* (S10) | *Tracks in the Moss* (S12) | *Clear as Glass* (S19) |
+| Root & Remedy | *Weeds and Wonders* (S10) | *Take What's Given* (S12) | *Toil and Trouble* (S17) |
+| Bough & Bow | ✓ *Feathers and Flight* | *The Woodcutters' Camp* (S12) | *The Sleeping Grove* (S16) |
+| Glyph | *Spellbound* (S10) | *Scratch and Catch* (S12) | *The Unreadable Stones* (S19) |
+| The Field | ✓ *Flour Power* | *Harvest Give* (S10) | *Seeds Through the Dark* (S19) |
+| Courier's Road | ✓ *The Unfinished Map* | *Lamp Roads* (S10) | *Dark-Winter Runners* (S19) |
+| Light Fingers | *Cord's Warning* (S10) | *Cargo of Secrets* (S19) | *The Cache* (S19) |
+| The Vigil | ✓ *The Lantern's Light* | *Hesper's Candle* (S10) | Phase 2 (needs every faith's shrine) |
+| Glass War Schools | *Militia Drill* (S10) | *The Old Forms* (S15) | *The Hill Fort* (S15) |
+| Winter Healers | *Bandages* (S10) | *Dark-Winter Remedies* (S19) | *Fever in Fenwick* (S17) |
+| Straight Shot | ✓ *Feathers and Flight* | *Lost in the Woods* (S12) | *Wolf at the Door* (S12) |
+| Shard Hunt | ✓ *Rats in the Cellar* | *What Grisk Ate* (S10) | *The Bold Beasts* (S19) |
+
+**Side quests:** *A Hen's Tale* (built), *Hammer Time* (S14), *Ghosts of Brindlewick* (S19),
+*Warchief's Toll* (S15), *The Lighthouse Keeper* (S20), *The Bogmother* (S18).
+
+**Pacing target:**
+- Tiers 1–2 and chapter 3 in the first 3 hours (combat 5–15).
+- Chapter 4, the T3s of the towns and Mossgrove, and *Warchief's Toll* in hours 3–8 (combat 15–30).
+- Chapter 5, Fenwick and the Bogmother in hours 8–12 (combat 28–40).
 
 ## 5. Gear, items and resources to add
 
@@ -305,7 +321,7 @@ order. Every quest gives a permanent unlock, and requirements form a ladder.
 | Melee gear | Iron (10), steel (20) and cobalt (30) daggers, swords, scimitars and maces. The armour sets already exist; they need smithing recipes and drops |
 | Ranged | Oak shortbow (Fletching 20 / Ranged 20), willow shortbow (35/30); iron and steel arrows; studded leather (Crafting 30) |
 | Magic | Stone Bolt (9), Ember Bolt (13), Bind (20); stone and ember glyphs; apprentice robes (Magic 10) |
-| Boss uniques | Skarg's Cleaver or Nikk's Shiv; Old Gnarl's bow (path variants); Hagbound Charm; Bogmother's veil (magic defence) |
+| Boss uniques | Skarg's Cleaver or Nikk's Shiv; Old Gnarl's bow (path variants); the Reed charm; Bogmother's veil (magic defence) |
 | Drop-only tiers | **Warbone** (15), **Rootwoven** (25) and **Mirewrought** (35). Each has 3 style dungeons; each dungeon drops its own style's pieces, with a technique effect. None can be made |
 | Food | Herring (5 HP), trout (7), salmon (9), lobster (12), pies (2 bites × 6), stews |
 | Resources | Iron, coal, silver, clay, gems; willow logs; cowhide, spider silk; mushrooms and marsh herbs |
@@ -343,6 +359,8 @@ The mainland needs these before content work starts. They are listed in build or
    triggers (needed for *The Unfinished Map*).
 9. **Ambience.** Region names shown when you enter a region, and a music system with one
    procedurally generated calm track per region. All sound is generated in code, like the art.
+10. **Quest trees.** Tier quests as data (tree, tier, label, needs), a tree view in the journal,
+    XP lamps, a lore journal, and tests for the web ([05 §4](05-quests.md#4-quest-system-implementation-notes)).
 
 ---
 
@@ -364,7 +382,7 @@ Every item already has a `value` (its base price, in `src/data/items.ts`). The e
 | **Can't be sold** | New flag `tradeable: false` for quest items and story keys. Boss uniques sell for 10% (as in [06](06-systems-and-economy.md)), so the chase stays personal |
 | **Teacher tools** | Saltmarrow teachers only replace a tool you don't own anywhere (bag, bank or worn), so free tools can't be sold for profit |
 | **Rounding** | Prices are whole coins, minimum 1, except items worth 0 (burnt food), which shops take for nothing to clear your bag |
-| **Reputation** | Story choices change prices: *The Copper Crisis* (miners) gives 15% off at Hobb's; *Cargo of Secrets* (join) opens a black market; *Warchief's Toll* (depose) opens the Warren trading post |
+| **Reputation** | Story choices change prices: *The Company Way* (Company side) gives 15% off at Hobb's; *Cargo of Secrets* (join) opens a black market; *Warchief's Toll* (depose) opens the Warren trading post |
 
 ### 7.2 Making selling quick
 
@@ -394,13 +412,13 @@ Every item already has a `value` (its base price, in `src/data/items.ts`). The e
 | General store | Brindlewick | Anything (40%) | Tools, tinderbox, buckets, jugs | **S6** |
 | Hobb's Arms & Armour | Brindlewick | Metal weapons and armour (60%) | Bronze to steel gear | **S6** |
 | Market stalls ×4 (baker, silk, gem, spice) | Brindlewick | Their own goods (60%) | Their own goods. Getting caught stealing from a stall means that stall won't trade with you for 2 minutes | **S6** |
-| Woodcutters' camp | Mossgrove | Logs and planks (60%) | Iron and steel axes; turns logs into planks for a fee | S9 |
-| Ranger Ilsa's lodge | Mossgrove | Bows, arrows, feathers, pelts (60%) | Oak and willow bows, arrows (after *Lost in the Woods*) | S10 |
-| Ore merchant | Copperhill | Ore and bars (60%) | Pickaxes; coal at a premium | S11 |
-| Tobiah's glyphs | Gullwind | Glyphs (60%) | Gale, tide, stone and ember glyphs (after *Spellbound*) | S17 |
-| Black market (branch) | Smugglers' cove | Stolen goods (80%) | Lockpicks, smuggled oddities | S17 |
-| Warren trading post (branch) | Goblin Warren | Bones at 3× (goblins love them) | Goblin trinkets | S13 |
-| Stilt-house trader | Fenwick | Marsh herbs, eels (60%) | Antipoison, lantern oil | S15 |
+| Woodcutters' camp | Mossgrove | Logs and planks (60%) | Iron and steel axes; turns logs into planks for a fee | S11 |
+| Ranger Ilsa's lodge | Mossgrove | Bows, arrows, feathers, pelts (60%) | Oak and willow bows, arrows (after *Lost in the Woods*) | S12 |
+| Ore merchant | Copperhill | Ore and bars (60%) | Pickaxes; coal at a premium | S13 |
+| Tobiah's glyphs | Gullwind | Glyphs (60%) | Gale, tide, stone and ember glyphs (after *Spellbound*) | S10 |
+| Black market (branch) | Smugglers' cove | Stolen goods (80%) | Lockpicks, smuggled oddities | S19 |
+| Warren trading post (branch) | Goblin Warren | Bones at 3× (goblins love them) | Goblin trinkets | S15 |
+| Stilt-house trader | Fenwick | Marsh herbs, eels (60%) | Antipoison, lantern oil | S17 |
 
 ### 7.4 Coin sources and sinks
 
@@ -479,18 +497,18 @@ Each milestone is playable from a fresh save.
 | **M1: Ferry & Gullwind** | Systems 1–2; Gullwind map, its NPCs and shops; *Tall Tales* | Sail over, fish, sell, buy a rod |
 | **M2: Brindlewick hub** | Brindlewick, farms, chapel, smithy; *The Lantern's Call*, *Flour Power*, *A Hen's Tale*, *The Unfinished Map*; respawn point | A home base with 4 quests |
 | **M3: Sewers** | First dungeon map; Rat-King Grisk; *Rats in the Cellar*; system 6 basics | First dungeon and mini-boss |
-| **M4: Mossgrove** | Woods, monsters, lodge; *Lost in the Woods*, *Wolf at the Door*; oak and willow, oak bows | The woodcutting/fletching loop and real combat |
-| **M5: Copperhill** | Village, mines, iron/coal/steel, Old Quarry Depths; *The Copper Crisis*, *Hammer Time* | The smithing climb to steel; first branching choice |
-| **M6: Goblin Warren** | Warren dungeon, Skarg, alarm gongs; *Warchief's Toll* (both branches) | First real boss and gear branch |
-| **M7: Gnarlroot & Shard I** | *Roots of Rot*, Old Gnarl, path choice, Shard I | The story's first big payoff |
-| **M8: Fenwick Bog** | Bog, poison, mist, wisps, Mire, the Bogmother; *Toil and Trouble*, *The Bogmother* | The end of Phase 1 |
-| **M9: Polish** | *Spellbound*, *Clay & Kiln*, *Ghosts*, *Cargo of Secrets*, *The Lighthouse Keeper*; balance pass, music | Phase 1 complete: 8–12 hours |
-
+| **M3b: Quest trees** | The quest-tree system, the built quests retold, the town tier-1 and tier-2 quests | Every skill has somewhere to start |
+| **M4: Mossgrove** | Woods, monsters, lodge, singing stone; Mossgrove's tier quests; main chapter 3; oak and willow, oak bows | The woodcutting/fletching loop, real combat, the story moves on |
+| **M5: Copperhill** | Village, mines, iron/coal/steel, Old Quarry Depths; *The Copper Seam*, *The Company Way*, *Hammer Time*; main chapter 4 | The smithing climb to steel; first branching choice |
+| **M6: Goblin Warren** | Warren dungeon, Skarg, alarm gongs; *Warchief's Toll* (both branches); *The Old Forms*, *The Hill Fort* | First real boss and gear branch |
+| **M7: Gnarlroot & Shard I** | Main chapter 5, Old Gnarl, the Path choice, Shard I; *The Sleeping Grove* | The story's first big payoff |
+| **M8: Fenwick Bog** | Bog, poison, mist, wisps, Mire, the Bogmother; *Toil and Trouble*, *Fever in Fenwick*, *The Bogmother* | The Phase 1 story arc complete |
+| **M9: Polish** | The remaining tier-3 quests, *Ghosts*, *The Lighthouse Keeper*, the four new style dungeons; balance pass, music | Phase 1 complete: 10–14 hours |
 ---
 
 ## 10. Development sessions
 
-The milestones split into **20 sessions**. Each one is about one sitting and ends with something you
+The milestones split into **22 sessions**. Each one is about one sitting and ends with something you
 can play.
 
 **Every session ends with:**
@@ -509,12 +527,13 @@ work starts.
 | S3–S5 | M1 | Several maps, chunked rendering, Gullwind |
 | S6–S7 | M2 | Brindlewick |
 | S8 | M3 | Sewers and the boss framework |
-| S9–S10 | M4 | Mossgrove |
-| S11–S12 | M5 | Copperhill |
-| S13 | M6 | Goblin Warren |
-| S14 | M7 | Gnarlroot and Shard I |
-| S15–S16 | M8 | Fenwick Bog |
-| S17–S20 | M9 | Remaining quests, the four new style dungeons, balance, music |
+| S9–S10 | M3b | Quest trees, town tier quests |
+| S11–S12 | M4 | Mossgrove |
+| S13–S14 | M5 | Copperhill |
+| S15 | M6 | Goblin Warren |
+| S16 | M7 | Gnarlroot and Shard I |
+| S17–S18 | M8 | Fenwick Bog |
+| S19–S22 | M9 | Remaining tier quests, the four new style dungeons, balance, music |
 
 ### S1 · Economy core + Saltmarrow pedlar
 - **Data and logic:**
@@ -663,94 +682,124 @@ work starts.
   - **Fight simulator** (`game/bossSim.ts`, `tests/boss.test.ts`): skilled bot 100/100 in iron and
     in bronze (about 4.4 minutes); careless bot 0/100 in iron.
 
-### S9 · Smarter monsters (system 5) + Mossgrove map
+### S9 · Quest trees (system 10) and the built quests retold
+- **Tree data.** Each tier quest names its tree, tier, difficulty label and needs. A tree view in
+  the journal shows each tree's tiers, what each needs, and what's done.
+- **Tests:** the web has no cycles; every tier can be reached; labels never drop along a chain or
+  below a needed tier.
+- **XP lamps** (choose a skill when used), the **lore journal** (text-set fragments), and the
+  waking-stage flag (Faint).
+- **The built quests take their tree places**, with the small dialogue changes listed in
+  [lore/04 §7](lore/04-quests.md#7-quests-already-built). Grisk's crown carries its glass chip.
+- **Done when:** the journal shows all 14 trees, the built quests count as their tiers, and the
+  data tests pass.
+
+### S10 · Town tier quests (Brindlewick, Gullwind, Saltmarrow) → **M3b**
+- Tier 1: *Wick and Wax*, *Weeds and Wonders*, *Spellbound* (Bind, Tobiah's glyph shop), *Cord's
+  Warning*, *Militia Drill*, *Bandages*.
+- Tier 2: *Harvest Give*, *Lamp Roads*, *Hesper's Candle*, *What Grisk Ate* (Slaying tasks begin).
+- **Done when:** every skill tree has a startable quest, and each new quest's fights pass the
+  simulator at its label.
+
+### S11 · Smarter monsters (system 5) + Mossgrove map
 - Ranged and magic attackers, wander areas, packs.
-- The woods map: camp, lodge, Elder Stump, spider glade, wolf ridge.
+- The woods map: camp, lodge, Elder Stump, spider glade, wolf ridge, a singing stone.
 - Goblins, spiders, wolves and thornlings.
 - Woodcutters' camp shop and the log-to-plank service.
 - **Done when:** fighting through Mossgrove at combat 5–15 feels fair, and monsters keep to their
   areas.
 
-### S10 · Mossgrove quests and tool tiers (system 4) → **M4**
+### S12 · Mossgrove quests, tool tiers (system 4) and main chapter 3 → **M4**
 - Iron and steel axes and pickaxes speed up gathering. Oak and willow trees.
 - Oak and willow shortbows, iron and steel arrows.
-- *Lost in the Woods* (opens Ilsa's shop), *Wolf at the Door*.
+- *The Woodcutters' Camp*, *Lost in the Woods* (opens Ilsa's shop), *Tracks in the Moss*, *Take
+  What's Given*, *Scratch and Catch*, *Wolf at the Door* (T3).
+- Main chapter 3 at the Elder Stump.
 - **Done when:** the woodcutting → fletching → selling loop pays for the next axe in about 30–60
-  minutes.
+  minutes, and chapter 3 can be finished.
 
-### S11 · Copperhill and the smithing climb
+### S13 · Copperhill and the smithing climb
 - The village map, the forge cluster, the kobold mine.
 - Iron, coal, silver, clay and gems. Recipes for iron, steel and cobalt weapons and armour, on the
   Smithing bands from [03 · 3](03-combat-and-gear.md#3-gear-tiers) (iron 12–23, steel 23–34, cobalt 34–45).
 - Ore merchant. Kobolds and rock beetles. Bandits on the east road.
+- *The Copper Seam* (The Deep T2).
 - **Done when:** you can smith steel gear, and selling bars beats selling ore.
 
-### S12 · Old Quarry Depths and the first branch → **M5**
+### S14 · Old Quarry Depths, the first branch and main chapter 4 → **M5**
 - The quarry dungeon with its collapse puzzle and the sealed Deepforge gate.
-- *The Copper Crisis*, with both branches. The miners branch gives the discount at Hobb's.
+- *The Company Way* (The Deep T3), with both branches. The Company side gives the discount at
+  Hobb's and opens the Kobold Warrens; the Burrowen side gives kobold trade. The ore box (first
+  quality-of-life reward).
 - *Hammer Time* ("make X" amounts at the anvil).
-- **Done when:** both branches can be finished, and their consequences show (a price change, or
-  access to the Kobold Warrens).
+- Main chapter 4.
+- **Done when:** both branches can be finished and their consequences show, and chapter 4 can be
+  finished.
 
-### S13 · Goblin Warren and Skarg → **M6**
+### S15 · Goblin Warren and Skarg → **M6**
 - The Warren map, goblin archers and alarm gongs.
 - Skarg, *Warchief's Toll*, with both branches: Skarg's Cleaver, or Nikk's Shiv plus the Warren
   trading post.
+- *The Old Forms* and *The Hill Fort* (Glass War Schools T2–T3).
 - The **Warbone** tier drops from the war-band and Skarg.
 - **Done when:** the first real boss can be beaten in iron gear (simulator), and each branch gives
   a different weapon.
 
-### S14 · Gnarlroot Hollow and Shard I → **M7**
-- Gnarlroot dungeon, Old Gnarl, *Roots of Rot* (ch. 3).
-- The Path choice UI, Shard I, the variants of Gnarl's bow, the chapel altar reward.
+### S16 · Gnarlroot Hollow, Shard I and main chapter 5 → **M7**
+- Gnarlroot dungeon, Old Gnarl, main chapter 5.
+- The Path choice UI (Draw, Seal, Mend), Shard I, the variants of Gnarl's bow.
+- *The Sleeping Grove* (Bough & Bow T3).
 - The **Rootwoven** tier drops in the Hollow.
 - The **Thornheart** Shard set (helm, body, legs, gloves) in its three Path variants. It drops only on
   repeat kills: 1/64, from pieces you don't have yet, with bad-luck protection.
 - **Done when:** each Path choice is saved and decides which bow and Thornheart variants drop, and
   Old Gnarl passes the simulator in steel gear.
 
-### S15 · Fenwick Bog mechanics
+### S17 · Fenwick Bog mechanics
 - The bog map and stilt village. Poison and antipoison.
 - Mist that lantern posts push back. Wisps that only magic can hurt.
-- Bog toads, marsh hags, the drowned dead. Eel traps and bog iron.
-- The stilt-house trader. *Toil and Trouble*, with both branches.
+- Bog toads, bog lurkers, the drowned dead. Eel traps and bog iron.
+- The stilt-house trader. *Toil and Trouble* (Root & Remedy T3), with both branches; *Fever in
+  Fenwick* (Winter Healers T3).
 - **Done when:** the bog is dangerous but readable, and antipoison can be bought or made.
 
-### S16 · The Mire and the Bogmother → **M8**
-- The Mire dungeon. The Bogmother fight (one phase shorter with the *Hagbound Charm*).
+### S18 · The Mire and the Bogmother → **M8**
+- The Mire dungeon. The Bogmother fight (one phase shorter with the Reed charm).
 - *The Bogmother* quest, with the Ward from Ranged scroll.
 - The **Mirewrought** tier drops in the Mire.
 - **Done when:** the Phase 1 story arc can be completed from start to finish, and the Bogmother
   passes the simulator in cobalt gear.
 
-### S17 · Remaining quests and branch shops
-- *Spellbound* (Bind, Tobiah's glyph shop), *Clay & Kiln*, *Ghosts of Brindlewick*.
-- *Cargo of Secrets* and *The Lighthouse Keeper* move to S18, with their dungeons.
+### S19 · Remaining tier quests and branch shops
+- Tier 3: *First One Back*, *Clear as Glass* (pottery and glassblowing), *Seeds Through the
+  Dark*, *Dark-Winter Runners*, *The Unreadable Stones*, *The Bold Beasts*, *The Cache*.
+- Tier 2: *Cargo of Secrets* (black market), *Dark-Winter Remedies*.
+- Side: *Ghosts of Brindlewick*.
 - The Journal hub tab, with the Collection log.
-- **Done when:** all 19 quests are in, and every shop in section 7.3 exists.
+- **Done when:** every Phase 1 tier quest is in, and every shop in section 7.3 exists.
 
-### S18 · Lighthouse Undercroft and Smugglers' Tunnel (style dungeons)
+### S20 · Lighthouse Undercroft and Smugglers' Tunnel (style dungeons)
 - *Lighthouse Undercroft*: the tier 1 **magic** dungeon, under Gullwind's lighthouse, with the
   Gullwind cliffs zone. Comes with *The Lighthouse Keeper*.
-- *Smugglers' Tunnel*: the tier 3 **ranged** dungeon, with the Gullwind coves zone. Comes with
-  *Cargo of Secrets* (black market).
+- *Smugglers' Tunnel*: the tier 3 **ranged** dungeon, with the Gullwind coves zone (after *Cargo of
+  Secrets*).
 - Each gets a dungeon boss, and its style's Warbone or Mirewrought pieces.
 - **Done when:** both dungeons pass the fight simulator with the tier below, and drop only their
   own style's pieces.
 
-### S19 · Wisp Hollows and Kobold Warrens (style dungeons)
+### S21 · Wisp Hollows and Kobold Warrens (style dungeons)
 - *Wisp Hollows*: the tier 2 **magic** dungeon, on the edge of Fenwick.
-- *Kobold Warrens*: the tier 3 **melee** dungeon, behind the Copperhill mine (the miners' branch of
-  *The Copper Crisis* opens it).
+- *Kobold Warrens*: the tier 3 **melee** dungeon, behind the Copperhill mine (the Company side of
+  *The Company Way* opens it; the Burrowen side opens it by the kobolds' invitation).
 - Old Quarry Depths gets its dungeon boss, *Foreman Brask*, as the tier 2 melee dungeon.
 - **Done when:** all 9 Phase 1 style dungeons exist, and each passes the simulator.
 
-### S20 · Balance, ambience, full playthrough → **M9**
+### S22 · Balance, ambience, full playthrough → **M9**
 - Region name banners. Procedurally generated music, one calm track per region.
 - An economy and XP balance pass against the coin-per-hour targets, and a combat pass: tier gaps of
-  about 8–10%, and every Phase 1 boss rechecked with the simulator.
+  about 8–10%, and every Phase 1 boss and quest fight rechecked with the simulator.
 - A full fresh-save playthrough using the console speed-ups, then fixes.
-- **Done when:** Phase 1 is complete (8–12 hours), and the docs and devlog are updated.
+- **Done when:** Phase 1 is complete (10–14 hours), and the docs and devlog are updated.
 
 ---
 

@@ -76,7 +76,7 @@ way up.
 | 4 | Cobalt | 30 | 34–45 | Cobalt + coal | Copperhill / Deepforge |
 | 5 | Verdite | 40 | 45–56 | Verdite + 2 coal | Deepforge |
 | 6 | Orichalcum | 50 | 56–67 | Orichalcum + 3 coal | Deepforge |
-| 7 | Duskiron | 60 | 67–78 | Duskiron + 4 coal | Blightlands ore |
+| 7 | Duskiron | 60 | 67–78 | Duskiron + 4 coal | Greying ore |
 | 8 | Rimesteel | 70 | 78–89 | Rime ore + 4 coal | Frostspine ore |
 | 9 | Emberforged | 80 | 89–99 | Emberite + drake scale | Cinderpeak; Great Forge only |
 
@@ -99,19 +99,19 @@ rewards good technique** (section 1.1), not from bigger numbers.
 | 5 | Tidecarved | 55 | Orichalcum (50) | 2 |
 | 6 | Frostbound | 65 | Duskiron (60) | 2 |
 | 7 | Thornscale | 75 | Rimesteel (70) | 3 |
-| 8 | Blightward | 85 | Emberforged (80) | 3 |
-| 9 | Starfallen | 95 | Blightward (85), or Emberforged with excellent play | 3 |
+| 8 | Greyward | 85 | Emberforged (80) | 3 |
+| 9 | Starfallen | 95 | Greyward (85), or Emberforged with excellent play | 3 |
 
 #### Milestone gear (boss-only)
 
 Five milestones, at levels **60, 70, 80, 90 and 99**, each with **one boss per style**: 15 bosses
 ([04 · 0.2](04-mobs-dungeons-bosses-raids.md#02-milestone-bosses-15)). A milestone boss drops its
 style's weapon and signature pieces, which are the best for that level. It can be beaten with the
-drop-only tier 5 levels below it. At 99 this is the Hollow-forged gear from Raid II.
+drop-only tier 5 levels below it. At 99 this is the Awakened Heartwell gear from Raid II.
 
 #### Shard sets (7, very rare, from the Shard bosses)
 
-The Crown broke into **seven Shards**, and each Shard boss grew strong on one of them. Each of
+The Choirglass broke into **seven Shards**, and each Shard boss grew strong on one of them. Each of
 those bosses also drops a **Shard set**: four armour pieces carrying a trace of its Shard's power.
 There are seven sets, one per Shard, and they are the rarest drops outside the raids.
 
@@ -121,7 +121,7 @@ There are seven sets, one per Shard, and they are the rarest drops outside the r
 | II | Sand-Tyrant Ashur | **Sandcrown** | Dominion: curses and command | 60 | 2 |
 | III | Frost Matriarch Ysolde | **Rimeveil** | Stillness: freezing and slowing time | 65 | 2 |
 | IV | Kragmaw the Rock Wyrm | **Stoneborn** | Endurance: weight and stone | 60 | 2 |
-| V | The Pale Warden | **Palelight** | Light and death: the border between them | 80 | 3 |
+| V | The Pale Cantor | **Palelight** | Light and death: the border between them | 80 | 3 |
 | VI | The Drowned King | **Tidecaller** | Tides: ebb and flow | 80 | 3 |
 | VII | Vorthax the Ember Drake | **Emberheart** | Flame: fury and renewal | 80 | 3 |
 
@@ -137,9 +137,9 @@ There are seven sets, one per Shard, and they are the rarest drops outside the r
 - **Path variants.** As with the boss uniques
   ([07 · 1](07-story-branching.md#how-the-choice-links-to-gear)), the set drops in the variant of the
   Path you chose at **that Shard**:
-  - ☀ **Radiant** leans to healing and protection.
-  - ⚒ **Ironbound** leans to steady damage and damage reduction.
-  - ◈ **Hollow** leans to burst damage and lifesteal, with a drawback.
+  - ✦ **Draw** leans to burst damage and lifesteal, with a drawback.
+  - ◆ **Seal** leans to steady damage and damage reduction.
+  - ❀ **Mend** leans to healing, sustain and Devotion efficiency.
   - Each piece also counts toward the Path set bonus by Affinity (07 · 1, point 3).
 - **Rarity.**
   - The story kill never drops a piece; only repeat kills of the boss do.
@@ -147,7 +147,7 @@ There are seven sets, one per Shard, and they are the rarest drops outside the r
     you don't have yet, so a full set takes about 256 kills early, and about 384 late.
   - Bad-luck protection applies as for other uniques. Duplicates (after re-attuning) turn into
     Shard Dust.
-  - The rates are first guesses, to be tuned in the Phase 1 balance pass (S20).
+  - The rates are first guesses, to be tuned in the Phase 1 balance pass (S22).
 - **Difficulty rule.** Unchanged: each Shard boss is beaten with the tier below its own drops. A
   Shard set is a reward for mastering a boss, never a requirement.
 
@@ -207,13 +207,13 @@ Example enchanted items: *Ring of Returning* (teleport), *Amulet of the Wayfarer
 | Matriarch's Fang | Weapon (65 Atk) | Frost Matriarch Ysolde | Stab weapon, freezes on art |
 | Kragmaw Plate | Body (65 Def) | Kragmaw | Best tank body pre-raid |
 | Serpent Priest's Mask | Head | Iksha | Venom on all attacks |
-| **Crown-bearer set** (mid raid) | 3-piece | Raid I | Set bonus: +Shard power (story-linked) |
-| Pale Warden's Lantern | Off-hand | Pale Warden | Light radius + undead damage +20% |
+| **Choirglass set** (mid raid) | 3-piece | Raid I | Set bonus: +Shard power (story-linked) |
+| Pale Cantor's Lantern | Off-hand | Pale Cantor | Light radius + undead damage +20% |
 | Trident of Tides | Staff (80 Mag) | Drowned King | Built-in spell, charged with glyphs |
 | Vorthax Scale Shield | Shield (80 Def) | Vorthax | Fire immunity, defence |
-| Crucible Cape | Cape | The Crucible wave 30 | Best melee cape |
-| **Hollow-forged weapons** | 99 | Raid II | Hollow Blade (melee), Riftbow (ranged), Starfall Staff (magic) |
-| **Sundered armour** | 99 | Raid II | Best armour sets per style (the Hollow-forged tier) |
+| Crucible Cape | Cape | The Crucible wave 30 | Best melee cape until the quest Cloak of the Five Voices ([lore/04 §5](lore/04-quests.md#5-best-in-slot-gear-from-quests)) |
+| **Awakened quest weapons** | 99 | Raid II | Heartwell cores that awaken the chapter 11 quest weapons (Heartwell blade, Gale-strung bow, Lament staff) to their 99 form |
+| **Auren armour** | 99 | Raid II | Best armour sets per style (the Auren tier) |
 
 Drop rates: boss uniques 1/64–1/256; Shard set pieces 1/64 (Shards I–IV) or 1/96 (V–VII), from
 pieces you don't have yet; raid uniques ~1/25 per completion, weighted by points.

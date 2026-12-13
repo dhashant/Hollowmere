@@ -714,3 +714,179 @@ half of town lags; the towns take up too much of the map, so make the land aroun
   tests/gullwind.test.ts, tests/quests-s7.test.ts, tests/ground.test.ts, CLAUDE.md,
   docs/08-mainland-phase1.md, devlog/README.md
 - Audit: [audit-s8c.md](audit-s8c.md).
+
+### 10:30 · Lore rework, step 1: history
+
+Asked: rebuild the lore and quests, in the order history → lore → races → quests, with deeper
+quest trees (finishing one unlocks the next, harder one) and a quest tree for every skill, which can
+intertwine. The designer wants to play the story unspoiled, so they steer each step from
+spoiler-free outlines. Chosen: start the lore fresh; core idea "magic went quiet"; warm tone with
+sorrow underneath; myth to now in five eras.
+
+- New folder `docs/lore/` (marked as spoilers), with an index of the four steps.
+- `docs/lore/01-history.md`: five eras, a timeline, belief versus truth, the three Paths, a history
+  seed for each of the 22 skills, and how the built content fits.
+- The old backstory in docs/01, 05 and 07 is replaced by this folder. Those docs are rewritten
+  once steps 2–4 are agreed.
+- No code changes.
+- Files: docs/lore/README.md (new), docs/lore/01-history.md (new)
+
+### 10:55 · Lore rework, step 2: lore
+
+Asked: the next lore step. Chosen from spoiler-free options: factions in quiet tension, magic rare
+but growing through the story, several faiths, and all four kinds of side lore (legends, old texts,
+ruins, everyday culture).
+
+- `docs/lore/02-lore.md` covers:
+  - how the world changes as the story goes on, in three stages
+  - the rules of magic and prayer
+  - seven factions
+  - five faiths and the doubters
+  - local legends for every region
+  - seven sets of collectible texts
+  - kinds of ruins
+  - festivals, sayings, food and the calendar
+  - proposed renames for two regions
+  - gameplay hooks for later sessions (proposals only)
+- `docs/lore/README.md` marks step 2 written.
+- No code changes.
+- Files: docs/lore/02-lore.md (new), docs/lore/README.md
+
+### 11:15 · Lore rework, step 3: races
+
+Asked: the races step. Chosen from spoiler-free options: a storybook mix of humans and original
+folk, six peoples, the player human, and old grudges kept mostly polite.
+
+- `docs/lore/03-races.md` gives each of the six peoples:
+  - looks, character and society
+  - its part in the history
+  - its grudge
+  - a secret
+  - naming style
+
+  It also has a table of how each people sees the others, how the old docs' factions map onto the
+  new peoples, art notes for the character renderer, and quest seeds for step 4.
+- `docs/lore/README.md` marks step 3 written.
+- No code changes.
+- Files: docs/lore/03-races.md (new), docs/lore/README.md
+
+### 11:45 · Lore rework, step 4: quests, with best-in-slot gear from quests
+
+Asked: the quest step, and partway through, "make some best in slot gear gated behind quests
+too". Chosen from spoiler-free options: 7+ tiers per tree, trees paired and crossing, main
+chapters gated by tree tiers, and rewards of every kind. The designer added quality-of-life rewards
+such as automation and quick travel.
+
+- `docs/lore/04-quests.md` covers:
+  - **Main story.** 12 chapters, each with its gates and waking stage, and three endings.
+  - **Skill trees.** 14 trees cover the 22 skills, each with 7 tiers and a Mastery quest
+    (levels 1, 10, 25, 40, 55, 70, 85, 99): 112 quests. Each tier lists its needs, story and
+    rewards.
+  - **Crossing.** A map of which tiers need which other tiers and chapters (checked by hand for
+    cycles; a data test will check it when built).
+  - **Quest gear.** Best-in-slot gear from quests, with rules:
+    - It covers the hands, feet, neck, ring, cape, ammo and skilling-tool slots.
+    - Quest weapons come only from the final chapters, each in a Path variant.
+    - None of it is ever needed to beat a boss.
+  - **Quality-of-life rewards.** Automation is capped and runs on game ticks, never the wall
+    clock.
+  - **Built quests.** Where each built quest fits, with the dialogue changes needed.
+  - **Phase 1's share.** Main chapters 3–5, the T1–T3 tiers for each region, and the tree view.
+- `docs/lore/README.md` marks step 4 written.
+- No code changes.
+- Files: docs/lore/04-quests.md (new), docs/lore/README.md
+
+### 12:30 · Quest difficulty ladder; audit and update of the existing quests and lore
+
+Asked: make sure quest difficulty scales (harder as it goes), then audit the existing quests and
+lore and update them to the new lore.
+
+- **Difficulty ladder.** Every tier has a label: Novice, Novice, Adept, Veteran, Veteran, Master,
+  Legend, and Grandmaster for Mastery. Each label sets:
+  - the quest's length
+  - its fights
+  - its puzzles
+  - the cost of failing
+
+  It comes with rules: levels are a floor, not the difficulty; quest fights pass the fight
+  simulator; new mechanics come at T1–T3; labels never drop along a chain. Main chapters use the
+  same labels. The full ladder is in `docs/lore/04-quests.md`, and a spoiler-free version in docs/05.
+- **Quest doc fixes** (`docs/lore/04-quests.md`):
+  - Two quests shared a name. One is renamed (*The Copper Seam*).
+  - Old Phase 1 side quests are folded into tiers:
+    - *The Copper Crisis* → *The Company Way*
+    - *Clay & Kiln* → *Clear as Glass*
+    - *Toil and Trouble* → Root & Remedy T3, reworked so the "hag" is not a villain
+    - *Wolf at the Door* → Straight Shot T3
+    - *Cargo of Secrets* → Light Fingers T2
+  - New section: side quests outside the trees.
+  - The Phase 1 share is made concrete: 32 tier quests, 3 chapters, 6 side quests.
+- **In-game text updated to the new lore:**
+  - The "mark on your hand" (Wren, Aldous, the *Lantern's Call* journal) is now a hum and a leaning
+    altar flame.
+  - Gullwind's lighthouse went dark the night of the storm, not years ago (Saltmarrow and Gullwind
+    folk, Brannick, Aldous).
+  - Maren mentions Hesper.
+  - Grisk's crown has its glass chip.
+  - New lines: Brannick's bell under the sea; Fen's pre-Hush maps.
+  - Unlock text: "Duskiron (the Greying)", alchemy "Rot ward".
+  - A test title.
+- **Design docs updated to the new lore,** spoiler-free outside `docs/lore/`:
+  - **00:** index row for lore/, vision, quest counts by band and phase.
+  - **01:**
+    - new spoiler-free premise, peoples and factions
+    - the map and regions: the Greying, Hollowmere, Auren Below, the Burrowen halls, the Hollin's
+      Lumenwood, bog lurkers
+    - the travel network now comes from tree rewards
+  - **02, 03, 04, 06:** terms renamed:
+    - the Pale Cantor and the Grey Cathedral
+    - Greyward
+    - the Lady of the Mere
+    - the Raid II wings
+    - awakened quest weapons and Auren armour
+    - Draw, Seal and Mend Path leanings
+    - the Crucible cape now best until the quest cloak
+  - **05:** rewritten: three kinds of quests, the rules, the ladder, 12 chapters by gate and label,
+    14 trees, rewards and quest best-in-slot, side quests, implementation notes.
+  - **07:** rewritten:
+    - the Draw, Seal and Mend Paths, with renamed unique variants
+    - seven factions plus five peoples' standing
+    - the quests with choices, three endings, implementation notes
+  - **08:**
+    - a §1 decision row
+    - region NPCs and quests
+    - §4 rewritten as the Phase 1 quest table
+    - system 10 (quest trees)
+    - milestones with M3b
+    - sessions renumbered: S9 quest trees, S10 town tier quests, then Mossgrove … S22, with shop
+      and cross-reference session numbers fixed
+- Tests: 171, all passing.
+- Files: src/data/dialogues.ts, src/data/items.ts, src/data/quests.ts, src/data/unlocks.ts,
+  tests/quests-s7.test.ts, docs/00-overview.md, docs/01-world-and-map.md, docs/02-skills.md,
+  docs/03-combat-and-gear.md, docs/04-mobs-dungeons-bosses-raids.md, docs/05-quests.md,
+  docs/06-systems-and-economy.md, docs/07-story-branching.md, docs/08-mainland-phase1.md,
+  docs/lore/04-quests.md
+- Audit: [audit-s8d.md](audit-s8d.md).
+
+### 12:50 · Quests must never feel like chores
+
+Asked: keep in mind that quests should not feel like chores; they should be diverse, inventive,
+fun, challenging and puzzling.
+
+- `docs/lore/04-quests.md` §9 adds:
+  - **The fun checklist.** Every quest needs a signature moment, a puzzle or twist, a different
+    main verb from its neighbours, the skill used as the tool, no padding, a mark on the world, a
+    real way to fail, and characters with life.
+  - **Banned patterns:** kill N, bring N, talk chains, slow escorts, hidden items with no clue.
+  - **The palette:** 11 kinds of challenge. Each tree must use at least five.
+  - **The tutorials:** they stay simple, with one small surprise each when retold in S9.
+- **Errand-like tiers rewritten** as puzzles or set-pieces (21 of them), for example:
+  - deliveries became a fuse race
+  - shrine visits became rites read from carvings
+  - first aid became a triage puzzle
+  - fletching became wind-range testing
+- **Empty stories written** for the nine tier and Mastery quests that had none.
+- `docs/05-quests.md` gains rule 7, spoiler-free.
+- Saved as a standing rule for future sessions.
+- No code changes.
+- Files: docs/lore/04-quests.md, docs/05-quests.md

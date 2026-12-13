@@ -91,7 +91,7 @@ export const SKILL_UNLOCKS: Record<Skill, Unlock[]> = {
     { level: 40, text: 'Cobalt; the Deepforge' },
     { level: 55, text: 'Verdite' },
     { level: 65, text: 'Orichalcum' },
-    { level: 75, text: 'Duskiron (Blightlands)' },
+    { level: 75, text: 'Duskiron (the Greying)' },
     { level: 85, text: 'Emberite (Cinderpeak)' },
   ],
   fishing: [
@@ -185,7 +185,7 @@ export const SKILL_UNLOCKS: Record<Skill, Unlock[]> = {
     { level: 1, text: 'Weak strength potion (marrowleaf)', icon: 'herb:green' },
     { level: 10, text: 'Antipoison' },
     { level: 25, text: 'Restore potion' },
-    { level: 40, text: 'Blight ward' },
+    { level: 40, text: 'Rot ward' },
     { level: 60, text: 'Super combat potions' },
     { level: 80, text: 'Raid potions' },
   ],

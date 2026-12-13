@@ -33,8 +33,8 @@ Names in *italics* are new and still to be designed in their phase. The others a
 | 4 Gravewrought | 45 | Highmoor Catacombs (Bone Abbot) · Highmoor barrows | *Thornwild Canopy* · Thornwild outskirts | *Drowned Library* · Greywater shores | 2 |
 | 5 Tidecarved | 55 | Deepforge Under-halls · Deepforge deep roads | Sunken Temple · Greywater islets | Tomb of Ashur · Sunscar dunes | 2 |
 | 6 Frostbound | 65 | Rimeholt Ice Caves (Ysolde) · Frostspine passes | Overgrown Ziggurat (Iksha) · Thornwild heart | *Mirage Halls* · Deep Sunscar | 2 |
-| 7 Thornscale | 75 | Heart of Cinderpeak · Cinderpeak slopes | Rotting Cathedral · Blightlands fringe | Abyssal Reef · Drowned Archipelago | 3 |
-| 8 Blightward | 85 | *Blightlands Trenches* · Blightlands core | *Stormbreak Spire* · Highmoor peaks | *Lumenwood Hollows* · Lumenwood | 3 |
+| 7 Thornscale | 75 | Heart of Cinderpeak · Cinderpeak slopes | Grey Cathedral · Greying fringe | Abyssal Reef · Drowned Archipelago | 3 |
+| 8 Greyward | 85 | *Greying Trenches* · Greying core | *Stormbreak Spire* · Highmoor peaks | *Lumenwood Hollows* · Lumenwood | 3 |
 | 9 Starfallen | 95 | *The Ashen Vault* · Cinderpeak caldera | *The Wreck Maze* · outer Archipelago | Verdant Labyrinth · Lumenwood heart | 3 |
 
 The Contract Spire (Slaying) stays outside the matrix.
@@ -45,15 +45,15 @@ The Contract Spire (Slaying) stays outside the matrix.
 |---|---|---|---|---|---|
 | 60 | Kragmaw the Rock Wyrm | Mother of Eels | Sand-Tyrant Ashur | the tier-5 dungeons (55) | 2 |
 | 70 | Sir Ardent, the Last Oathkeeper | *The Crypt Huntmaster* | *The Sunken Archivist* | Raid I wings, one per style (65) | 2 |
-| 80 | Vorthax the Ember Drake | The Pale Warden | The Drowned King | the tier-7 dungeons (75) | 3 |
+| 80 | Vorthax the Ember Drake | The Pale Cantor | The Drowned King | the tier-7 dungeons (75) | 3 |
 | 90 | Cinder Colossus (the Crucible) | *Skyrender, the Storm Roc* | *The Thousand-Eyed Bloom* | the tier-8 dungeons (85) | 3 |
-| 99 | The Hollow King, blade form | The Hollow King, bow form | The Hollow King, star form | Raid II (95) | 3 |
+| 99 | The Lady of the Mere, blade form | The Lady of the Mere, bow form | The Lady of the Mere, star form | Raid II (95) | 3 |
 
 - **Raid I** splits its last rooms into three style wings. Each wing ends in its 70 boss and drops a
-  Crown-bearer set for that style.
-- **Raid II** ends with the Hollow King, whose form follows the style you bring. Each form drops that
-  style's Hollow-forged gear (Hollow Blade, Riftbow, Starfall Staff, and the Sundered armour).
-- **Shard bosses.** Old Gnarl, Ashur, Ysolde, Kragmaw, the Pale Warden, the Drowned King and
+  Choirglass set for that style.
+- **Raid II** ends with the Lady of the Mere, whose form follows the style you bring. Each form drops that
+  style's Awakened Heartwell gear (the Heartwell blade, the Gale-strung bow and the Lament staff, awakened, and the Auren armour).
+- **Shard bosses.** Old Gnarl, Ashur, Ysolde, Kragmaw, the Pale Cantor, the Drowned King and
   Vorthax each guard a Shard. Besides their unique and tier drops, each drops its very rare
   **Shard set** ([03 · 3](03-combat-and-gear.md#shard-sets-7-very-rare-from-the-shard-bosses)), in the
   Path variant you chose at that Shard.
@@ -118,10 +118,10 @@ The level is the monster's combat level. Weakness is the style that hits it best
 
 | Monster | Lvl | Where | Weakness | Notable drops |
 |---|---|---|---|---|
-| Blight hound | 105 | Blightlands | Ranged | Duskiron ore, blight cores |
-| Hollowed soldier | 118 | Blightlands / Citadel outskirts | Crush | Duskiron gear |
-| Pale acolyte | 125 | Rotting Cathedral | Ranged | Glyphs, relics |
-| Plague abomination *(Slaying 80)* | 150 | Rotting Cathedral | Magic | **Rare: Rotfang dagger** |
+| Ashen hound | 105 | the Greying | Ranged | Duskiron ore, grey cores |
+| Greyed soldier | 118 | the Greying / the mere's shore | Crush | Duskiron gear |
+| Pale acolyte | 125 | Grey Cathedral | Ranged | Glyphs, relics |
+| Plague abomination *(Slaying 80)* | 150 | Grey Cathedral | Magic | **Rare: Rotfang dagger** |
 | Tidebound cultist | 110 | Archipelago | Melee | Coins, Tide glyphs |
 | Abyssal crab | 120 | Abyssal Reef | Crush | Crab shell (Crafting) |
 | Storm drake | 140 | Archipelago peaks | Stab | **Storm drake hide** |
@@ -129,7 +129,7 @@ The level is the monster's combat level. Weakness is the style that hits it best
 | Fire elemental | 130 | Cinderpeak | Tide magic | Ember glyphs, emberite |
 | Magma golem | 145 | Heart of Cinderpeak | Crush | Emberite ore |
 | Lumen sentinel | 155 | Verdant Labyrinth | Varies (shifts) | Spiritwood, starbloom seeds |
-| Void spawn *(Slaying 92)* | 190 | Blightlands rifts | Soul magic | **Rare: Rift shard** |
+| Raw echo *(Slaying 92)* | 190 | Greying rifts | Song magic | **Rare: Song shard** |
 
 The bottom row in each band is a **Slaying-exclusive monster**. It drops a top-tier item that's
 competitive with boss uniques, so Slaying is a real alternative progression path.
@@ -155,7 +155,7 @@ Every dungeon has: a themed tileset and music track, at least 1 Agility or Thiev
 | 10 | Rimeholt Ice Caves | Frostspine | 55–80 | **Frost Matriarch Ysolde** (Shard III) | Sliding-ice puzzles, cold meter |
 | 11 | Overgrown Ziggurat | Thornwild | 65–90 | **Iksha the Serpent Priest** | Venom; vine growth blocks paths over time |
 | 12 | The Contract Spire | Highmoor | 40–150 | Slaying-only tower (10 floors) | One floor per Slaying tier |
-| 13 | Rotting Cathedral | Blightlands | 100–130 | **The Pale Warden** (Shard V) | Blight meter; consecrated zones |
+| 13 | Grey Cathedral | the Greying | 100–130 | **The Pale Cantor** (Shard V) | Greying meter; consecrated zones |
 | 14 | Abyssal Reef | Archipelago | 110–140 | **The Drowned King** (Shard VI) | Oxygen; air bubbles |
 | 15 | Heart of Cinderpeak | Cinderpeak | 120–160 | **Vorthax the Ember Drake** (Shard VII) | Lava flows shift; fire-resistance gear |
 | 16 | Verdant Labyrinth | Lumenwood | 130–170 | Shifting rooms; Lumen trial | Layout is procedurally assembled from hand-made rooms each run |
@@ -222,8 +222,8 @@ Design rules:
 
 ### Late
 
-**The Pale Warden** (lvl 290): Rotting Cathedral, **Shard V**
-- Darkness: light radius shrinks, and you carry a lantern. Blight stacks. Splits into three
+**The Pale Cantor** (lvl 290): Grey Cathedral, **Shard V**
+- Darkness: light radius shrinks, and you carry a lantern. The Greying stacks (colour drains from the screen). Splits into three
   reflections; only the real one casts a shadow.
 - **Teaches:** observation under pressure.
 
@@ -250,7 +250,7 @@ More points means a higher unique chance at the end chest.
 
 ### Raid I: Crypt of the Sunken Crown (rec. combat 75+, after Shard IV)
 
-Beneath Highmoor, the old royal crypt where Malrec's knights were entombed.
+Beneath Highmoor, the old royal crypt where the crown's founding knights were entombed.
 
 | Room | Type | Content |
 |---|---|---|
@@ -260,27 +260,27 @@ Beneath Highmoor, the old royal crypt where Malrec's knights were entombed.
 | 4. The Ossuary | Combat | Bone Colossus (mini-boss), crush plates |
 | 5. Crown Chapel | Boss | **Sir Ardent, the Last Oathkeeper**: melee/magic hybrid, sigil mechanics; at 30% he calls ghost knights |
 
-**Uniques:** Crown-bearer set (helm, body, legs), Oathkeeper's Blade, Sigil Shield, Devotion scroll
+**Uniques:** Choirglass set (helm, body, legs), Oathkeeper's Blade, Sigil Shield, Devotion scroll
 (*Lantern's Grace* blessing), pet *Little Ardent*.
 
-**Story:** you learn the truth of Malrec's crime here, which sets up the late game.
+**Story:** you learn what the crown's founders hid, which sets up the late game.
 
-### Raid II: The Sundered Citadel (rec. combat 110+, all 7 Shards)
+### Raid II: Auren Below (rec. combat 110+, all 7 Shards)
 
-The finale. Each wing is based on one of the corrupted powers, and they get stronger with each
-Shard you've reforged.
+The finale: the drowned city under Hollowmere, down to the Heartwell. Its wings get harder with
+each Shard set into the remade Choirglass.
 
 | Wing | Content |
 |---|---|
-| 1. The Breach | Fight through Hollowed legions; plant Shard beacons to hold ground |
-| 2. The Throneless Court | **The Hollow Courtiers**: three bosses fought together, each mirroring an earlier boss mechanic |
-| 3. The Library of Ash | Puzzle: rebuild a burned prophecy from fragments (lore payoff) |
-| 4. The Sundered Bridge | Gauntlet across a collapsing bridge while the Void Wyrm strafes |
-| 5. The Crown Room | **The Hollow King (Malrec)**: 4 phases, one per combat style plus a final "Hollow" phase where Shards orbit the arena and you must reforge the Crown under fire |
+| 1. The Drowned Streets | Fight through the city's drowned echoes; plant Choirglass beacons to hold air and light |
+| 2. The Wellwrights' Court | **The Gilded Three**: three bosses fought together, each mirroring an earlier boss mechanic |
+| 3. The Library of Light | Puzzle: rebuild the city's last records from fragments (lore payoff) |
+| 4. The Heartwell Stair | Gauntlet down a collapsing shaft while raw Song lashes the walls |
+| 5. The Heartwell | **The Lady of the Mere**: 4 phases, one per combat style, then a final phase that follows your Path ([lore/04 §2](lore/04-quests.md#2-the-main-story-the-listeners-song)) |
 
-**Uniques:** Hollow Blade, Riftbow, Starfall Staff, Sundered armour sets (3 styles × 3 pieces),
-Soulbind blessing scroll, *Shardling* pet, cosmetic *Crown of Stars* (the Hard Mode finale).
+**Uniques:** the Heartwell blade, the Gale-strung bow and the Lament staff, awakened, Auren armour sets (3 styles × 3 pieces),
+the *Heartsong* blessing scroll, *Shardling* pet, cosmetic *Mere-light circlet* (the Hard Mode finale).
 
 ### Hard modes (Phase 4)
-- **Crypt — Penitent Mode** and **Citadel — Hollow Mode**: more mechanics, timers and better drop
+- **Crypt — Penitent Mode** and **Auren — Deep Mode**: more mechanics, timers and better drop
   weighting. Cosmetic recolours of uniques.

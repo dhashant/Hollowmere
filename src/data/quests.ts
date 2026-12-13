@@ -251,7 +251,7 @@ export const QUESTS: Record<string, QuestDef> = {
     requirements: ['Washed Ashore'],
     rewards: ['2 Renown', '400 Devotion XP', '150 coins', 'Chapel services: praying at the chapel altar also heals you fully'],
     journal: {
-      0: 'Brother Aldous keeps the Lantern Order chapel in Brindlewick. He might know what the mark on my hand means.',
+      0: 'Brother Aldous keeps the Lantern Order chapel in Brindlewick. He might know why I hum when I work.',
       10: 'Aldous says the Lantern marks those it needs. First he wants to know why the crops around Brindlewick are wilting. I should ask the people who work the land: <b>Miller Bess</b> at the windmill, <b>Farmer Odo</b> south of the river and <b>Herbalist Wynne</b> in her herb cottage.',
       20: 'Everyone says the rot is worst at the <b>top of the wheat field</b>, on the side nearest the northern woods. I should take a sample of the grey wheat.',
       30: 'I have a grey, rotten stalk. It smells of wet bark. I should bring it to <b>Brother Aldous</b>.',

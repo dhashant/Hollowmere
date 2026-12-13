@@ -1,129 +1,200 @@
 # Quests
 
-**~50 quests:** 12 main story chapters (*The Starfall Chronicle*) plus 38 side quests.
-Completing quests gives **Renown**. Some content needs a Renown total (e.g. the Champions' Hall
-needs 100 Renown, and the final raid needs all main chapters).
+> Spoiler-free. Every quest's story, choices and twists are in
+> [lore/04-quests.md](lore/04-quests.md) (spoilers). This page gives the structure and the rules.
+> Reworked 2026-12-14; it replaces the old *Starfall Chronicle* plan.
 
-> **Branching:** many quests below have choices that change factions, gear variants and later
-> quests. The full list of choices and consequences is in [07-story-branching.md](07-story-branching.md).
-> Every main chapter that awards a Shard includes a **Path choice** (Radiant / Ironbound / Hollow).
+There are about 130 quests, in three kinds:
+
+| Kind | How many | What it is |
+|---|---|---|
+| **Main story** | 12 chapters | The story of the realm. Later chapters need skill-tree quests done |
+| **Skill trees** | 14 trees × 8 quests = 112 | A chain of quests for every skill. Each one unlocks the next, harder one |
+| **Side quests** | About 6 per band | Quests tied to a place, not a skill |
+
+Completing quests gives **Renown**. Some content needs a Renown total; for example, the Champions'
+Hall needs 100.
+
+> **Branching:** many quests have choices that change factions, gear variants and later quests.
+> The mechanics are in [07-story-branching.md](07-story-branching.md).
 
 ## Quest design rules
 
-1. **Every quest unlocks something** permanent: an area, shortcut, spell, blessing, item ability,
-   shop, travel route or boss. XP lamps alone are not enough.
-2. **Mix the verbs.** Each quest has at least 2 of: combat, puzzle, skill check, exploration,
-   dialogue choice, stealth.
-3. **Requirements read as a ladder.** Skill requirements hint at what to train next.
-4. **Reuse the world.** Quests send you back through earlier areas with new eyes (new dialogue,
-   changed NPCs, revealed secrets).
-5. **Memorable characters.** Every quest giver gets a personality and a running joke or a payoff
+1. **Every quest unlocks something** permanent: an area, shortcut, method, spell, blessing, item,
+   shop, travel route or boss. An XP lamp alone is not enough.
+2. **Mix the verbs.** Each quest has at least two of these: combat, puzzle, skill check,
+   exploration, dialogue choice, stealth.
+3. **Each quest is a whole small story**, never a list of errands.
+4. **Reuse the world.** Quests send you back through earlier areas with new eyes: new dialogue,
+   changed NPCs, revealed secrets.
+5. **Memorable characters.** Every quest giver gets a personality, and a running joke or a payoff
    in a later quest.
-6. **Difficulty labels:** Novice / Adept / Veteran / Master / Legend.
+6. **Harder as it goes on.** Every quest has a difficulty label from the ladder below, and each
+   quest in a chain is harder than the one before it.
+7. **Never a chore.** Quests are diverse, inventive, fun, challenging and puzzling. Asked for
+   2026-12-14.
+   - **The checklist.** Every quest needs:
+     - a signature moment the player will remember
+     - a puzzle or a twist
+     - a different main activity from its neighbours in the chain
+     - the skill used as the tool that solves the problem
+     - something that changes in the world
+   - **Banned as a whole quest** (fine as one small step):
+     - kill N
+     - bring N
+     - walk to A and talk, then walk to B and talk
+     - a slow escort
+     - a hidden item with no clue
+   - **Variety.** Each tree uses at least five kinds of challenge from this palette:
+     - deduction
+     - riddles and codes
+     - spatial puzzles
+     - timing
+     - crafting as a puzzle
+     - chases and races
+     - stealth and social
+     - set-piece fights with a rule
+     - sensing and Listening
+     - management under pressure
+     - choices with weight
+   - The full checklist is in [lore/04 §9](lore/04-quests.md#9-rules-for-writing-a-quest).
+
+### The difficulty ladder
+
+A quest is harder in five ways at once: it is longer, its fights are tougher, its puzzles are
+deeper, it asks more of other skills, and failing it costs more.
+
+| Tier | Level | Label | Length | Fights | If you fail |
+|---|---|---|---|---|---|
+| T1 | 1 | Novice | 3–5 steps, 5–10 min | None, or weak creatures | Nothing is lost |
+| T2 | 10 | Novice | 5–7 steps, 10–20 min | Up to combat 15 | Nothing is lost |
+| T3 | 25 | Adept | 6–9 steps, 20–30 min | A mini-boss near combat 25–30 | Death is possible; quest items are kept |
+| T4 | 40 | Veteran | 8–12 steps, 30–45 min | A boss-style fight near combat 40 | A failed section restarts |
+| T5 | 55 | Veteran | 10–14 steps, 45–60 min | A phased fight near combat 55 | Consumables needed; failure costs materials |
+| T6 | 70 | Master | 12–16 steps, 1–1.5 h | A full boss near combat 70 | A crafted quest item can be lost |
+| T7 | 85 | Legend | 15–20 steps, 1.5–2 h | A boss that tests the tree's own skill mid-fight | As T6; the final test has a retry cooldown |
+| ★ | 99 | Grandmaster | A capstone challenge | Optional | Retry freely |
+
+- **Levels are a floor, not the difficulty.** A level-55 quest is hard *for a level-55 player*.
+- **Quest fights pass the fight simulator.** A skilled bot in the usual gear for that level wins at
+  least 95% of runs. From T4 up, a careless bot loses most runs.
+- **New mechanics come early.** T1–T3 teach mechanics; from T4 up, quests combine what has already
+  been taught.
+- **Main chapters use the same labels:**
+
+  | Chapters | Label |
+  |---|---|
+  | 1–2 | Novice |
+  | 3–4 | Adept |
+  | 5–6 | Veteran |
+  | 7–9 | Master |
+  | 10–11 | Legend |
+  | 12 | The final raid |
 
 ---
 
-## 1. Main story: *The Starfall Chronicle* (12 chapters)
+## 1. Main story (12 chapters)
 
-| # | Chapter | Band | Requirements | Summary | Unlocks |
-|---|---|---|---|---|---|
-| 1 | **Washed Ashore** | Early | — | Tutorial on Saltmarrow Isle. The lighthouse keeper Wren notices the mark on your hand. Learn the basics, repair a boat, sail to Gullwind | Mainland, home teleport |
-| 2 | **The Lantern's Call** | Early | Ch.1 | Brother Aldous of the Lantern Order studies your mark. Investigate wilting crops around Brindlewick; trace the blight to Mossgrove | Lantern chapel services |
-| 3 | **Roots of Rot** | Early | Ch.2, Woodcutting 20, a tinderbox | Enter Gnarlroot Hollow and defeat **Old Gnarl**; claim **Shard I** without being corrupted | Shard I (passive +1 to all stats), Devotion skill unlocked |
-| 4 | **The Crown Remembered** | Mid | Ch.3, combat 40 | Travel to Highmoor. The royal archivist denies the Crown ever existed. Break into the library with Lantern Order help and find the first Sundering record | Highmoor library, Raid I hint |
-| 5 | **Sands of the Tyrant** | Mid | Ch.4, Thieving 35, Agility 30 | Join a Qal'Sera caravan; heist the Tomb of Ashur map; defeat **Ashur** | Shard II, Desert caravan |
-| 6 | **The Frozen Heart** | Mid | Ch.4, Hunting 40, Ranged 45 | The Rimeholt Wardens track a frost-corrupted Matriarch; defeat **Ysolde** | Shard III, eagle glider |
-| 7 | **Beneath the Mountain** | Mid | Ch.5–6, *Hammer and Hearth*, Mining 50 | The clans' deep-forge has woken a wyrm; defeat **Kragmaw** | Shard IV, Great Forge, **Raid I** opens |
-| 8 | **Oathbreaker** | Late | Ch.7, Raid I completion | The Crypt revealed Malrec's crime. Confront the king of Aldmere; a choice: expose the crown or keep the secret (changes Highmoor dialogue and one reward) | Blightlands access, Blight wards |
-| 9 | **The Pale Light** | Late | Ch.8, Devotion 70 | Into the Rotting Cathedral; defeat **the Pale Warden** | Shard V, *Lantern's Grace* upgrade |
-| 10 | **What the Tide Took** | Late | Ch.8, Fishing 70, Agility 65 | Sail to the Archipelago, infiltrate the Tidebound, defeat **the Drowned King** | Shard VI, underwater breathing charm |
-| 11 | **Heart of Fire** | Late | Ch.9–10, Smithing 80 | Forge an Emberward with the Deepforge clans; defeat **Vorthax** | Shard VII, Emberforged smithing |
-| 12 | **The Sundered Crown** | Late | All 7 Shards, Lumenwood access | Reforge the Crown with the Lumen Kin, then lead the assault on **the Sundered Citadel** (Raid II); defeat **the Hollow King** | Ending, Crown of Stars, post-game |
-
----
-
-## 2. Side quests: Early game (17)
-
-| Quest | Giver / region | Difficulty | Requirements | Hook | Reward / unlock |
-|---|---|---|---|---|---|
-| **Flour Power** | Miller Bess, Brindlewick | Novice | Cooking 5 | The windmill's sails are jammed and the bakery is out of bread | Windmill use, Cooking XP |
-| **Rats in the Cellar** | Innkeeper Pell | Novice | — | Rats keep stealing ale; the trail leads into the sewers | Sewers deep area, Rat-King Grisk fight |
-| **A Hen's Tale** | Farmer Odo | Novice | — | A chicken claims (through a translator charm) to be a cursed nobleman | Chicken-mask cosmetic, a running joke all game |
-| **Lost in the Woods** | Ranger Ilsa, Mossgrove | Novice | — | Find a missing woodcutter; spider nest | Ranger's lodge shop, Fletching XP |
-| **Warchief's Toll** | Brindlewick militia | Adept | Combat 20 | Goblins tax the road; storm the Goblin Warren | **Skarg** fight, Warren shortcut |
-| **The Copper Crisis** | Foreman Duggan, Copperhill | Novice | Mining 10 | Kobolds have taken the mine; negotiate or fight | Mine access, kobold trade (choice-based) |
-| **Hammer Time** | Smith Hobb | Novice | Smithing 15 | Deliver a commissioned iron set; it gets stolen en route | Hobb's discount, anvil hotkeys |
-| **Cargo of Secrets** | Harbourmaster Nell, Gullwind | Adept | Thieving→stealth tutorial | Find the smugglers' cove and their hidden tunnel | Smugglers' tunnel shortcut |
-| **Tall Tales** | Sailor Brannick | Novice | Fishing 10 | Fact-check Brannick's sea stories: win his bet with 3 herring, then learn what really took his pot ("Old Snapjaw") | Lobster pots, Fishing XP |
-| **The Lighthouse Keeper** | Wren (Saltmarrow) | Adept | Ch.2 | The lighthouse lamp keeps going out; something under the isle | Lighthouse teleport, hook for late quest |
-| **Toil and Trouble** | Brindlewick herbalist | Adept | Cooking 20 | A marsh hag is poisoning the river | Antipoison recipe, Fenwick map |
-| **The Bogmother** | Lantern Order | Veteran | Combat 35, Ch.3 | The bog is swallowing a village; descend into the Mire | **Bogmother** fight, Ward from Ranged scroll |
-| **Ghosts of Brindlewick** | Gravedigger Moss | Adept | — | Mourning spirits in the graveyard; solve their unfinished business | Ghost-speak amulet (used in 3 later quests) |
-| **Clay & Kiln** | Potter Yara | Novice | Crafting 10 | Rebuild the potter's kiln | Pottery wheel, Crafting XP |
-| **The Unfinished Map** | Cartographer Fen | Novice | — | Visit 8 places in Gullwind and Brindlewick | **The mainland charted**: no fog on the world map, every region's badge (Phase 1, S7) |
-| **Wolf at the Door** | Ranger Ilsa | Adept | Ranged 20, Lost in the Woods | An alpha wolf terrorises the lodge | Ranger boots (+run) |
-| **Spellbound** | Hedge wizard Pip, Gullwind | Novice | Magic 10 | Pip's experiment turned his apprentice into a frog | Bind spell, first glyph shop |
-
-## 3. Side quests: Mid game (13)
-
-| Quest | Giver / region | Difficulty | Requirements | Hook | Reward / unlock |
-|---|---|---|---|---|---|
-| **Hammer and Hearth** | Thane Brumli, Copperhill | Adept | Mining 40, Smithing 40, Old Quarry | Reunite the scattered clan; reopen the Deepforge gate | **Deepforge Halls**, mine cart |
-| **Bones of the Abbot** | Highmoor cathedral | Veteran | Devotion 40, combat 50 | The catacombs' undead are organised by someone | **Bone Abbot** fight, Ward from Melee |
-| **Sand in the Gears** | Caravan master Zahra | Adept | Thieving 25 | Bandits attack the trade caravan; find the inside man | Brindlewick ↔ Qal'Sera caravan |
-| **The Thousand Coin Heist** | Qal'Sera fence | Veteran | Thieving 50, Agility 45 | A heist with planning, crew choice and execution | Thieves' den, rogue outfit |
-| **Wings of the Warden** | Rimeholt | Adept | Hunting 35 | Raise an eagle chick from egg | Eagle glider travel |
-| **Below Still Water** | Greywater fishers | Veteran | Fishing 45, Agility 40 | Fish are vanishing; a temple under the lake | Sunken Temple, **Mother of Eels** |
-| **A Guild of One's Own** | Guilds, Highmoor | Novice–Adept | Varies | 4 short entry quests (Warriors', Archers', Arcanists', Crafters') | Guild access, guild shops |
-| **The Mercenary Ledger** | Captain Rook, Highmoor | Adept | Combat 60 | Recruit and train your first companion | **Mercenary companions** (for raids) |
-| **Slayer's Oath** | Captain Vey | Novice | Combat 40 | Learn the Slaying craft; first contract | Slaying skill, Contract Spire |
-| **Into the Thornwild** | Explorer Doriane | Veteran | Agility 45, Woodcutting 50 | Lost expedition in the jungle | Thornwild paths, machete |
-| **The Serpent's Coil** | Thornwild tribe | Master | Into the Thornwild, combat 85 | A priest of serpents is sacrificing villagers | **Iksha** fight, venom immunity charm |
-| **Seeds of Change** | Farmer Gildas | Adept | Farming 30, Foraging 30 | Restore blighted farmland | Herb patches, compost recipes |
-| **The Ley Lines** | Arcanists' Guild | Adept | Magic 40, Inscription 30 | Map and repair three Ley Altars | Ley altars (Inscription), waystone network |
-
-## 4. Side quests: Late game (8)
-
-| Quest | Giver / region | Difficulty | Requirements | Hook | Reward / unlock |
-|---|---|---|---|---|---|
-| **The Lantern Beneath the Leaves** | Doriane + the Lumen Kin | Master | Ch.8, Magic 70, Agility 65 | Find the hidden forest-city and earn its trust | **Lumenwood**, Lumen spellbook |
-| **What Lies Below the Light** | Wren (Saltmarrow) | Master | The Lighthouse Keeper, Ch.9 | Open the cave under the lighthouse: the original Crown vault | Hidden mini-boss, lore, ring of Wren |
-| **Blight and Bone** | Blightlands outpost | Veteran | Alchemy 70 | Brew stronger Blight wards for the outpost | Blight ward (lasts ×2) |
-| **Drakehide** | Rimeholt hunter | Master | Hunting 75, Crafting 75 | Track and tan a storm drake | Storm drake hide crafting |
-| **The Crucible Trials** | Cinderpeak forgemaster | Master | combat 100 | Prove yourself in three trial waves | **The Crucible** opens |
-| **Echoes of a King** | Ghost of a herald (needs ghost-speak amulet) | Master | Ch.8 | Piece together Malrec's last days | Story choice affects the final raid dialogue; +1 raid unique roll |
-| **The Last Recipe** | Brindlewick innkeeper Pell | Veteran | Cooking 85 | Pell's grandmother's legendary stew, ingredients from 6 regions | Glimmerfin stew (best food) |
-| **A Hen's Tale II: Fowl Play** | Farmer Odo | Legend | All Ch.1–11 | The cursed chicken nobleman finally gets his body back… mostly | Joke payoff, unique cosmetic |
+| Ch | Band | Where | Needs (besides the previous chapter) | Label |
+|---|---|---|---|---|
+| 1 | Early | Saltmarrow | — (built: *Washed Ashore*) | Novice |
+| 2 | Early | Brindlewick | — (built: *The Lantern's Call*) | Novice |
+| 3 | Early | Mossgrove | One tree at T2 | Adept |
+| 4 | Early | Copperhill | The Deep T2 | Adept |
+| 5 | Early | Gnarlroot Hollow | Combat 30, any one T3. Shard I and the first Path choice | Veteran |
+| 6 | Mid | Fenwick and Hollowmere's shore | Any three T3 | Veteran |
+| 7 | Mid | Highmoor | Light Fingers T4 **or** Vigil T4 | Master |
+| 8 | Mid | Deepforge Halls | The Deep T4 | Master |
+| 9 | Mid | Frostspine and Greywater | Any two T5. Shards II–IV | Master |
+| 10 | Late | The Greying | Any three T5. Shards V–VI | Legend |
+| 11 | Late | Deepforge, then the mere | Four specific T6s. Shard VII and the final Path commitment | Legend |
+| 12 | Late | Auren Below (Raid II) | Combat 85 | Raid |
 
 ---
 
-## 5. Example quest script: *Roots of Rot* (main ch.3)
+## 2. Skill trees (14)
 
-**Start:** Brother Aldous in the Brindlewick chapel.
-**Requirements:** *The Lantern's Call*; Woodcutting 20; able to defeat a level 45 boss.
+Paired skills share a tree, as in the Skills tab. Each tree has seven tiers (levels 1, 10, 25, 40,
+55, 70 and 85) and a Mastery quest at 99. In a shared tree the second skill needs a few levels less.
 
-1. Aldous gives you a **Lantern of Seeing**. Use it at 3 wilted fields → each shows a vine trail
-   leading north.
-2. Follow the trails to the **Elder Stump** in Mossgrove. Examining it shows roots going underground.
-3. Ranger Ilsa warns you about thornlings and teaches that **fire** works on them (hint toward Ember Bolt / tinderbox).
-4. Chop through 3 root walls (Woodcutting 20) to open Gnarlroot Hollow.
-5. Inside: a short dungeon with 2 sapling puzzle rooms (light braziers in order shown by the vine
-   glow), and treant mobs.
-6. **Boss: Old Gnarl.** Mid-fight dialogue line when HP hits 50%: *"It whispers… so hungry… take it, then!"*
-7. After the kill, a Shard rises. Picking it up starts a cutscene. The mark flares and the Shard
-   doesn't corrupt you. A voice: *"Seven… Find the rest before He does."*
-8. Return to Aldous. He's shaken; he introduces the Order's founder and Devotion.
+| Tree | Skills | Hosted by |
+|---|---|---|
+| The Deep | Mining › Smithing | Burrowen and Kindling smiths; Brann |
+| Tide & Hearth | Fishing › Cooking | Gullwind's fishers and cooks; the Selkin |
+| Hide & Glass | Hunting › Crafting | Corra, Ranger Ilsa, a Kindling glassblower, a Skerrow hunter |
+| Root & Remedy | Foraging › Alchemy | Wynne, a Hollin healer, a woman of Fenwick |
+| Bough & Bow | Woodcutting › Fletching | Ash, the woodcutters' camp, the Hollin, a Skerrow fletcher |
+| The Glyph Tree | Magic + Inscription | Tobiah, and others |
+| The Field | Farming | Miller Bess, Farmer Odo |
+| The Courier's Road | Agility | Cartographer Fen, couriers |
+| Light Fingers | Thieving | Sergeant Cord, smugglers, desert caravaneers |
+| The Vigil | Devotion | Sister Maren, Brother Aldous, the Lantern Order |
+| The Glass War Schools | Attack, Strength, Defence | Sergeant Cord, a Highmoor master, Burrowen shield-sisters |
+| The Winter Healers | Vitality | Wynne, the Order's infirmary |
+| Straight Shot | Ranged | Ash, Ranger Ilsa, the Rimeholt Wardens |
+| The Shard Hunt | Slaying | Innkeeper Pell, Tobiah, a Shard-hunter |
 
-**Rewards:** 1 Renown · Shard I · Devotion skill unlocked · 2,500 Woodcutting XP · Gnarlwood seed ·
-Mossgrove music track "Roots".
+- **Crossing.** From T4 up, most tiers also need a tier of another tree or a main chapter, so the
+  trees form a web. A data test checks that the web has no cycles and that every tier can be
+  reached.
+- **Built quests** are the early tiers: *Ore and Anvil*, *Mending Ways*, *Tall Tales*,
+  *Feathers and Flight*, *The Lantern's Light*, *Flour Power*, *The Unfinished Map* and *Rats in the
+  Cellar*.
+
+### Rewards
+
+Each tier gives at least two of:
+- a new method: a spot, recipe, area or action
+- a tool or gear
+- a lore piece: fragments of collectible old texts
+- an XP lamp
+- quality of life: automation, quick travel or storage
+- faction standing
+
+Quality-of-life automation builds up from the game's tick count while you're away, up to a cap.
+It never runs from the wall clock.
+
+**Best-in-slot gear from quests.** It covers these slots:
+- hands, feet, neck, ring, cape and ammo
+- the best tool in each gathering and making skill
+
+Boss drops stay best for head, body, legs, shield and weapon. The only best-in-slot quest weapons
+come from the last chapters, in a Path variant, and Raid II awakens them to their 99 form. No quest
+gear is ever needed to beat a boss.
 
 ---
 
-## 6. Quest system (implementation notes)
+## 3. Side quests
 
-- Each quest is a **data file** with stages: `{ id, stage, journalText, conditions, onEnter actions }`.
-- Dialogue nodes check quest stages, skills, items and flags; actions set stages, give items or XP,
+| Band | Quests |
+|---|---|
+| Early (Phase 1) | *A Hen's Tale* (built), *Hammer Time*, *Ghosts of Brindlewick*, *Warchief's Toll*, *The Lighthouse Keeper*, *The Bogmother* |
+| Mid and late | Designed with each region |
+
+Some older side quests became skill-tree tiers:
+
+| Old side quest | Now |
+|---|---|
+| *The Copper Crisis* | The Deep T3 |
+| *Clay & Kiln* | Hide & Glass T3 |
+| *Toil and Trouble* | Root & Remedy T3 |
+| *Lost in the Woods* | Straight Shot T2 |
+| *Wolf at the Door* | Straight Shot T3 |
+| *Cargo of Secrets* | Light Fingers T2 |
+| *Spellbound* | Glyph T1 |
+
+---
+
+## 4. Quest system (implementation notes)
+
+- **Quests are data**, with stages and tasks (visit, talk, bring), as built in S7.
+- **Tree data.** Each tier quest names its tree, tier, difficulty label and needs (skill levels,
+  other tiers, chapters).
+- **Dialogue** checks quest stages, skills, items and flags. Actions set stages, give items or XP,
   spawn NPCs or teleport.
-- **Quest journal** writes in-character text that updates by stage (crossed-out completed steps).
-- **Quest helper** setting (optional): highlights the next objective on the minimap.
-- Flags are global: they let NPCs comment on things you've done in other quests (world reactivity).
+- **Quest journal.** In-character text that updates by stage. A tree view shows each tree's tiers
+  and what each tier needs.
+- **Tracker and markers** show the next step on the map (built).
+- **Flags are global**, so NPCs can comment on what you did in other quests.
+- **Tests:** the tree web has no cycles; every tier can be reached; each tier's label is at least
+  that of the tier before it and of every tier it needs.

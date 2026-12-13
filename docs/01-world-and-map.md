@@ -2,30 +2,42 @@
 
 ## 1. Lore in brief
 
-Three hundred years ago the realm of **Hollowmere** was held together by the **Astral Crown**, a
-relic that kept the **Hollow** sealed beneath the world. The Hollow is a hunger without form.
+> Spoiler-free. The full history, secrets included, is in [lore/](lore/README.md).
 
-King **Malrec of Aldmere** wanted the Crown's power for himself and tried to wear it. The Crown broke
-into **seven Shards** in an event now called **the Sundering**. The capital fell into ruin and became
-the **Sundered Citadel**. Malrec was hollowed out and became the **Hollow King**. Each Shard flew
-across the realm and corrupted whatever claimed it. That is why seven ordinary creatures and people
-grew into monsters.
+Long ago, magic in Hollowmere was everywhere: lamps that never needed oil, ploughs that walked,
+ships that sailed against the wind. Then, within one lifetime, it went quiet. That time is called
+**the Hush**, and the years are still counted from it. It is now **412 AH**.
 
-Today the seal is weakening. Blight is spreading in the east, the dead are restless under Highmoor,
-and the sea is rising in the west. You are shipwrecked on Saltmarrow Isle with a strange mark on your
-hand: you can **hold a Shard without being corrupted**.
+What followed was a long, hard dark. People rebuilt everything by hand: forges, mills, ferries,
+markets. They took pride in crafts their ancestors had forgotten. Today's world is modest and warm.
+Magic survives only as fiddly hedge-craft (glyphs) and as the quiet prayers of the Lantern Order.
 
-**Factions**
+Lately, small strange things have been happening. You wake on Saltmarrow Isle after a shipwreck,
+on the night the old Gullwind light went dark, and you can't remember the voyage.
 
-| Faction | Where | Role |
+**Peoples.** Humans live alongside five other peoples, each touched by a different part of the
+world:
+
+| People | At a glance | Homeland |
 |---|---|---|
-| Kingdom of Aldmere | Highmoor | Ruling crown, distrustful, keeps Malrec's crime secret |
-| The Lantern Order | Brindlewick → Highmoor | Scholars and monks; Devotion trainers; main story guides |
-| Deepforge Clans | Deepforge Halls | Dwarf-like smiths; Smithing and Mining masters |
-| Qal'Sera Caravaneers | Sunscar | Traders and thieves; Thieving and Alchemy |
-| Rimeholt Wardens | Frostspine | Hunters and rangers; Hunting and Ranged |
-| The Tidebound | Drowned Archipelago | Half-drowned cultists who serve the Drowned King |
-| Lumen Kin | Lumenwood | Ancient reclusive forest folk; Magic and Inscription endgame |
+| Humans | The most numerous; you are one | Everywhere |
+| Burrowen | Small, round, badger-like miners and smiths | Deepforge Halls, Copperhill |
+| Hollin | Tall, slow, bark-skinned forest folk | Lumenwood |
+| Selkin | Sleek, seal-like sailors and fishers | The coasts, the Drowned Archipelago |
+| Kindlings | Small, quick, fire-touched cooks and glassblowers | Cinderpeak, the Halls |
+| Skerrow | Tall, bird-like archers and messengers | The Frostspine peaks |
+
+**Factions** (as they present themselves):
+
+| Faction | Where | Public face |
+|---|---|---|
+| The Crown of Aldmere | Highmoor | A steady kingdom that rebuilt the roads |
+| The Lantern Order | Brindlewick, Highmoor | Schools for the crafts, healers, keepers of books; Devotion |
+| The Delving Company | Copperhill | Miners and engineers: progress |
+| The Hands | Every market town | The craft guilds |
+| The Stillwater Watch | Hollowmere's shores | Wardens who keep people off the mere |
+| The Listening | Hidden | Cranks who sit by old stones and hum |
+| The Glassrunners | Ports | Smugglers |
 
 ---
 
@@ -39,11 +51,11 @@ layers are separate maps, linked by entrances.
      ~                    ▲▲▲ FROSTSPINE MTNS ▲▲▲            ▲ CINDERPEAK ▲    ~
      ~   ° ° °               Rimeholt  · Ice Caves             (volcano)       ~
      ~  DROWNED            ▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲               ░░░░░░░░░░       ~
-     ~  ARCHIPELAGO      .......................          ░ BLIGHTLANDS ░      ~
-     ~   ° Abyssal      GREYWATER    ┌─────────┐        ░  Rotting      ░       ~
-     ~     Reef °       LAKES        │HIGHMOOR │  ════  ░  Cathedral  ☠ ░       ~
-     ~   °    °         Sunken       │(capital)│        ░░░  SUNDERED ░░░        ~
-     ~                  Temple       └─────────┘          ░  CITADEL ░          ~
+     ~  ARCHIPELAGO      .......................          ░ THE GREYING ░      ~
+     ~   ° Abyssal      GREYWATER    ┌─────────┐        ░  Grey         ░       ~
+     ~     Reef °       LAKES        │HIGHMOOR │  ════  ░  Cathedral    ░       ~
+     ~   °    °         Sunken       │(capital)│        ░░░ HOLLOWMERE░░░        ~
+     ~                  Temple       └─────────┘          ░  the mere░          ~
      ~ ════════ GULLWIND ......  ↓ Deepforge Halls ↓    ░░░░░░░░░░             ~
      ~          PORT    MOSSGROVE   (under Copperhill)   FENWICK                ~
      ~   ⛵              WOODS        COPPERHILL           BOG                   ~
@@ -84,7 +96,7 @@ Thick forest north of Brindlewick, with a woodcutters' camp and a ranger's lodge
 - **Resources:** normal, oak and willow trees; trout and salmon stream; mushrooms (Foraging, later).
 - **Monsters:** forest spiders, wolves, goblins, thornlings (living brambles).
 - **Dungeon:** Goblin Warren (boss: Skarg the Warchief); Gnarlroot Hollow (boss: Old Gnarl, Shard I).
-- **Landmark:** a huge dead tree, the Elder Stump, where the Shard fell.
+- **Landmark:** the Elder Stump, the oldest tree in the woods. People say it speaks once a century.
 
 #### 4. Copperhill & the Old Quarry
 Hills to the east with mining villages.
@@ -102,7 +114,7 @@ A coastal trade town where the ferry arrives.
 
 #### 6. Fenwick Bog
 A misty marsh to the east, the early-game "danger" zone.
-- **Monsters:** bog toads, marsh hags, drowned dead, will-o'-wisps (magic-only).
+- **Monsters:** bog toads, bog lurkers, drowned dead, will-o'-wisps (magic-only).
 - **Dungeon/boss:** the Bogmother's Mire.
 - **Feeling:** first area with poison, dim lighting and real risk.
 
@@ -122,7 +134,8 @@ A lake country of fishing villages, standing stones and a flooded temple.
 - **Dungeon:** the Sunken Temple (water spirits, eel-men; boss: Mother of Eels).
 
 #### 9. Deepforge Halls
-An underground dwarf-like city under Copperhill. Gated by the quest *Hammer and Hearth*.
+The Burrowen's underground halls under Copperhill, shared with the Kindlings. Opens in main
+chapter 8; the minecart comes from The Deep tree (T5).
 - **Resources:** cobalt, verdite and orichalcum rock; the Great Forge (smithing bonus).
 - **Dungeon:** the Under-halls (boss: Kragmaw the Rock Wyrm, Shard IV).
 
@@ -146,11 +159,13 @@ A dense south-east jungle with vine-choked paths. Needs a machete and Agility sh
 
 ### LATE GAME (combat 75–99)
 
-#### 13. The Blightlands
-An eastern wasteland seeping out of the Sundered Citadel. It is a **hazard zone**: Blight builds up
-over time and you need wards or potions to stay. Better loot, higher risk.
-- **Dungeon:** the Rotting Cathedral (boss: the Pale Warden, Shard V).
-- **Raid II entrance:** the Sundered Citadel.
+#### 13. The Greying
+Eastern lands where the last old magic died hardest, drained of colour. It is a **hazard zone**:
+the Greying builds up over time, and you need wards or potions to stay. Better loot, higher risk.
+Tended ground slowly gets its colour back.
+- **Dungeon:** the Grey Cathedral (boss: the Pale Cantor, Shard V).
+- **Borders:** the shores of Hollowmere, a vast, still lake with white tower tops standing out of
+  it (the Raid II entrance).
 
 #### 14. The Drowned Archipelago
 Islands half-sunk in the western sea. You reach it by charter ship from Gullwind.
@@ -164,14 +179,14 @@ A volcano in the north-east, with lava rivers and fire elementals.
 - **Arena:** **The Crucible**, a 30-wave survival arena.
 
 #### 16. Lumenwood
-A hidden, glowing forest-city of the Lumen Kin, deep in Thornwild. Gated by the quest *The Lantern
-Beneath the Leaves*.
+A hidden, glowing forest of the Hollin, deep in Thornwild, where no tree may be cut. Opened by the
+Hollin's homeland quests.
 - **Resources:** spiritwood trees, starbloom herbs, and the best fishing (glimmerfin).
 - **Dungeon:** the Verdant Labyrinth, a puzzle and combat dungeon that shifts each run.
 - **Services:** the best Magic, Inscription and Alchemy trainers.
 
-#### 17. The Sundered Citadel (raid)
-The ruined old capital at the heart of the Blight. Final raid.
+#### 17. Auren Below (raid)
+The drowned city under Hollowmere. The final raid.
 
 ---
 
@@ -182,13 +197,17 @@ The ruined old capital at the heart of the Blight. Final raid.
 | Walking/running | Start | Run energy drains and recovers with the Agility level |
 | Ferry: Saltmarrow ↔ Gullwind | Tutorial | Free |
 | Charter ships (Gullwind hub) | Quests | To the Archipelago and the Highmoor docks |
-| Waystones (teleport network) | Find and attune each one | ~14 stones, needs a teleport glyph or free 1/day rest |
+| Waystone glyphs | Glyph tree T4 | Teleports to the hubs |
+| Singing stones | Late main story | Fast travel between stones once they sing |
+| Selkin coast ferries | Tide & Hearth T4 | Along the coasts |
+| Fairy rings | Root & Remedy T5 | Between mushroom rings |
 | Teleport spells | Magic + Inscription | Home spell to Brindlewick at level 1, 20-minute cooldown |
 | Teleport tablets | Inscription | Consumable |
 | Agility shortcuts | Agility level | About 40 in the world; they reward the skill |
-| Mine cart (Copperhill ↔ Deepforge) | *Hammer and Hearth* | |
-| Caravan (Brindlewick ↔ Qal'Sera) | *Sand in the Gears* | |
-| Glider/eagle (Rimeholt ↔ Highmoor) | *Wings of the Warden* | |
+| Minecart (Copperhill ↔ Deepforge) | The Deep T5 | |
+| Caravan (Brindlewick ↔ Qal'Sera) | Light Fingers T4 | |
+| Glider lines (between the peaks) | Courier's Road T6 | |
+| Task teleports | Shard Hunt T5 | To the current Slaying task's area |
 
 ## 5. Density checklist (apply to every 64×64 chunk)
 

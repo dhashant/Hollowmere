@@ -61,7 +61,7 @@ describe("The Lantern's Call (main chapter 2)", () => {
     expect(g.questStage('lanterns_call')).toBe(0);
   });
 
-  it('runs from the mark on your hand to the flame leaning north', () => {
+  it('runs from the leaning altar flame to the flame leaning north', () => {
     const g = inBrindlewick();
     talk(g, 'aldous', "I'll help");
     expect(g.questStage('lanterns_call')).toBe(10);

@@ -62,7 +62,7 @@ export const DIALOGUES: Record<string, DialogueDef> = {
     nodes: {
       intro: { speaker: 'npc', text: "Well, look what the tide dragged in. You're the one from that wreck on the south beach? Lucky to be breathing.", next: 'intro2' },
       intro2: { speaker: 'player', text: "Where am I? I can't remember much since the storm.", next: 'intro3' },
-      intro3: { speaker: 'npc', text: "Saltmarrow Isle. I'm Wren; I keep the light. Hold on, what's that on your hand? That mark...", next: 'intro4' },
+      intro3: { speaker: 'npc', text: "Saltmarrow Isle. I'm Wren; I keep the light. Odd thing: you were humming when we pulled you out. Out cold, and humming.", next: 'intro4' },
       intro4: { speaker: 'npc', text: "Never mind. Old stories. Make yourself useful first. The lamp needs fuel, and you look half-starved.", next: 'intro5' },
       intro5: {
         speaker: 'npc', text: 'Bring me 3 logs and a cooked shrimp: one for the lamp, one for your belly. Trees grow north of the village, shrimp gather by the east dock.',
@@ -95,7 +95,7 @@ export const DIALOGUES: Record<string, DialogueDef> = {
         action: (g) => { g.giveItem('bronze_sword'); g.giveItem('wooden_shield'); },
       },
       remind2: { speaker: 'npc', text: (g) => `The rats live in the burrows on the south-west coast. You've killed ${g.questVar('washed_ashore', 'rats')} of 3.` },
-      finish: { speaker: 'npc', text: 'The ropes are safe, and you held your own. Whatever that mark on your hand is, you\'re tougher than you look.', next: 'finish2' },
+      finish: { speaker: 'npc', text: 'The ropes are safe, and you held your own. You hummed the whole time, you know. You\'re tougher than you look.', next: 'finish2' },
       finish2: {
         speaker: 'npc', text: "Old Tamsin at the east dock runs the ferry to Gullwind. Once this storm calms, she'll take you. Here's a little coin for the trip.",
         action: (g) => g.completeQuest('washed_ashore', () => { g.giveItem('coins', 100); g.addXp('fishing', 150); g.addXp('woodcutting', 150); }),
@@ -103,7 +103,7 @@ export const DIALOGUES: Record<string, DialogueDef> = {
       },
       finish3: { speaker: 'npc', text: "Until then, learn what you can. Brann at the forge, Ash by the chicken pen, Sister Maren at the shrine, Orla the net-mender and Pip at the bank all have something to teach. Look for the gold marks on your map." },
       after: {
-        speaker: 'npc', text: "Keep an eye on that mark of yours. The old stories say... no. Not yet. Have you met everyone in the village?",
+        speaker: 'npc', text: "Keep listening to that hum of yours. The old stories say... no. Not yet. Have you met everyone in the village?",
         options: [
           { text: 'Who should I talk to?', next: 'who' },
           { text: 'Goodbye.', next: null },
@@ -152,7 +152,7 @@ export const DIALOGUES: Record<string, DialogueDef> = {
       a: { speaker: 'npc', text: 'Bank chest is in the slate-roofed house. Stash your things there before you go poking at goblins.' },
       b: { speaker: 'npc', text: 'Goblins in the east woods have been bolder lately. Something has them stirred up. Don\'t go there until you can handle rats easily.' },
       c: { speaker: 'npc', text: 'Sister Maren keeps the Lantern shrine on the green. Offer bones there and the Lantern will look after you.' },
-      d: { speaker: 'npc', text: 'Another wreck... third this season. The sea\'s been angry ever since the light out east went dark.' },
+      d: { speaker: 'npc', text: 'Another wreck. The light out east went dark the night of that storm, and ships can\'t find the channel without it.' },
       e: { speaker: 'npc', text: 'If you\'re stuck, long-press anything. Everything on this island has more than one use.' },
       f: { speaker: 'npc', text: 'Those stepping stones over the creek save a long walk, if you keep your balance. Good for the legs, too.' },
     },
@@ -287,7 +287,7 @@ export const DIALOGUES: Record<string, DialogueDef> = {
         ],
       },
       aboutDev: {
-        speaker: 'npc', text: 'Devotion grows when you offer bones at a shrine. In return the Lantern grants blessings: small strengths at first, and later, wards against whole kinds of harm. Blessings use up your Devotion points; pray at a shrine to restore them.',
+        speaker: 'npc', text: 'Our founder Hesper kept a vigil with a candle she made herself, and we keep it still. Devotion grows when you offer bones at a shrine. In return the Lantern grants blessings: small strengths at first, and later, wards against whole kinds of harm. Blessings use up your Devotion points; pray at a shrine to restore them.',
         options: [
           { text: 'Teach me.', next: 't1' },
           { text: 'What is Magic?', next: 'aboutMag' },
@@ -491,7 +491,8 @@ export const DIALOGUES: Record<string, DialogueDef> = {
         speaker: 'npc', text: (g) => g.rngPick([
           "Did I tell you about the time I sailed through a whale? In one side, out the other. Bit dark in the middle.",
           "Old Snapjaw's still out there. I've seen the bubbles.",
-          "The lighthouse on the north point used to shine all night. Then one winter, it didn't. Nobody talks about why.",
+          "Low tide off Saltmarrow's north rocks, you can hear a bell ringing under the water. A glass bell, by the sound. I've heard it, sober.",
+          "The lighthouse on the north point shone every night for four hundred years. The night of that storm, it went out. Nobody can light it again.",
         ]),
         options: [
           { text: 'I lost the lobster pot.', next: 'pot', if: (g) => !has(g, 'lobster_pot') },
@@ -520,7 +521,7 @@ export const DIALOGUES: Record<string, DialogueDef> = {
           "Tobiah, up in the crooked tower? Harmless. Mostly. Don't touch anything that hums.",
           "Nell watches every crate that comes off a boat. Every crate except some, if you follow me.",
           "There's trout where the brook runs into the sea, south of town. Fishing 20, mind, and a rod.",
-          "The old lighthouse on the north point has been dark for years. The keeper left in the night and never came back.",
+          "The old lighthouse went dark the night of the big storm. Oil won't light it. Tobiah went up for a look and came down very quiet.",
           "Dockhands carry their wages in their pockets. Not that I'm suggesting anything.",
         ]),
         next: 'menu',
@@ -545,7 +546,7 @@ export const DIALOGUES: Record<string, DialogueDef> = {
         ],
       },
       crates: { speaker: 'npc', text: "Fish, rope, flour, nails. And none of your business. Some of them are none of mine either, which is what bothers me.", next: 'a' },
-      light: { speaker: 'npc', text: "Ask the Lantern Order. They built it, and they let it go dark. Ships have been finding the rocks ever since.", next: 'a' },
+      light: { speaker: 'npc', text: "Ask the Lantern Order. They've kept it burning four hundred years, and now not even they can light it. Ships have been finding the rocks ever since.", next: 'a' },
     },
   },
 
@@ -640,9 +641,9 @@ export const DIALOGUES: Record<string, DialogueDef> = {
           { text: 'Goodbye.', next: null },
         ],
       },
-      order: { speaker: 'npc', text: "We keep the old lights burning, the ones that hold back the dark. Fewer each year, I'm sorry to say. The lighthouse at Gullwind was one of ours.", next: 'a' },
+      order: { speaker: 'npc', text: "We keep the old lights burning, the ones that hold back the dark. Fewer each year, I'm sorry to say. The Gullwind light was the oldest of ours, and it went out the night of the storm. No oil will light it.", next: 'a' },
       altar: { speaker: 'npc', text: (g) => (g.questStage('lanterns_call') >= 100 ? 'Of course. Offer your bones there, or pray, and the Lantern will mend your body as well as your spirit.' : 'Of course. Offer your bones there and the Lantern will hear you, or simply pray to restore your strength of spirit.'), next: 'a' },
-      intro: { speaker: 'npc', text: 'Welcome, traveller. Wait. Your hand, may I see it? ...That mark. The Lantern has touched you. It touches very few, and never without a reason.', next: 'intro2' },
+      intro: { speaker: 'npc', text: 'Welcome, traveller. Wait. Look at the altar flame: it\'s leaning towards you. It does that for very few, and never without a reason.', next: 'intro2' },
       intro2: {
         speaker: 'npc', text: "And I think I know the reason. Brindlewick's crops are wilting, grey at the root, and no farmer here can say why. Will you help me find out?",
         options: [
@@ -886,7 +887,10 @@ export const DIALOGUES: Record<string, DialogueDef> = {
         speaker: 'npc', text: 'There. And the rest I can fill in from my old surveys, from before the gates were barred. Your map shows the whole mainland now, beyond the gates too.',
         action: (g) => g.completeQuest('unfinished_map', () => { g.player.flags.charted_mainland = true; g.giveItem('coins', 200); }),
       },
-      after: { speaker: 'npc', text: "Mossgrove, Copperhill, Fenwick: they're all on the map now, even if Cord won't let you near them yet." },
+      after: { speaker: 'npc', text: (g) => g.rngPick([
+        "Mossgrove, Copperhill, Fenwick: they're all on the map now, even if Cord won't let you near them yet.",
+        "The really old maps, from before the Hush, show a green valley in the north where the mere is now. Mapmakers copying mistakes, I expect. I expect.",
+      ]) },
     },
   },
 

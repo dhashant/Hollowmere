@@ -65,8 +65,8 @@ where `Melee = Attack + Strength`. Range 3–126.
 | **Cooking** | Food (heal values scale with tier), pies and stews (multi-bite), burn chance falls with level |
 | **Fletching** | Bows, arrows, bolts, crossbow stocks, staves (unstrung) |
 | **Crafting** | Leather and drake-hide armour, jewelry (rings and amulets, enchanted later), pottery, glass, battlestaves |
-| **Alchemy** | Potions: stat boosts, antipoison, restore, Blight ward, raid potions |
-| **Inscription** | **Glyphs** (magic ammo) from ley shards at Ley Altars, teleport tablets, scrolls |
+| **Alchemy** | Potions: stat boosts, antipoison, restore, Rot ward, raid potions |
+| **Inscription** | **Glyphs** (magic ammo) from echo stones gathered at singing stones, teleport tablets, scrolls |
 
 ### Support (4)
 
@@ -88,7 +88,7 @@ where `Melee = Attack + Strength`. Range 3–126.
 Every 5–10 levels should unlock *something*. This is a sample; the full tables live in data files.
 
 **Mining:** 1 copper/tin · 10 iron · 20 coal · 30 cobalt · 40 Deepforge access · 42 verdite · 52 orichalcum ·
-60 deep gem veins in the Old Quarry Depths · 64 duskiron (Blightlands) · 75 rime ore (Frostspine) · 86 emberite (Cinderpeak) · 99 cape: +10% ore yield
+60 deep gem veins in the Old Quarry Depths · 64 duskiron (the Greying) · 75 rime ore (Frostspine) · 86 emberite (Cinderpeak) · 99 cape: +10% ore yield
 
 **Agility:** 1 Brindlewick course · 10 river stepping-stones shortcut · 25 Highmoor rooftops ·
 40 Thornwild vines · 52 Frostspine climb · 60 Archipelago reef course · 75 Lumenwood canopy ·

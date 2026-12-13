@@ -43,6 +43,10 @@
     {
       "report": "devlog/phase-1/audit-s8c.md",
       "date": "2026-12-13"
+    },
+    {
+      "report": "devlog/phase-1/audit-s8d.md",
+      "date": "2026-12-13"
     }
   ],
   "files": {
@@ -92,14 +96,14 @@
       "audit": "devlog/phase-0.5/audit.md"
     },
     "src/data/dialogues.ts": {
-      "hash": "d2f1a21cfde5d7ca",
+      "hash": "b80afc1ef3ad6980",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s8c.md"
+      "audit": "devlog/phase-1/audit-s8d.md"
     },
     "src/data/items.ts": {
-      "hash": "34092c162289e6f2",
+      "hash": "1d8cd16712e4ccf5",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s8.md"
+      "audit": "devlog/phase-1/audit-s8d.md"
     },
     "src/data/magic.ts": {
       "hash": "125413adfa8c3334",
@@ -162,9 +166,9 @@
       "audit": "devlog/phase-1/audit-s8c.md"
     },
     "src/data/quests.ts": {
-      "hash": "3e2ca44e436b83bf",
+      "hash": "3ee4ed1a14e7c031",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s8c.md"
+      "audit": "devlog/phase-1/audit-s8d.md"
     },
     "src/data/recipes.ts": {
       "hash": "8e6d5adf73a34079",
@@ -177,9 +181,9 @@
       "audit": "devlog/phase-1/audit-s6.md"
     },
     "src/data/unlocks.ts": {
-      "hash": "5e6cac3db2fa2a03",
+      "hash": "10679adde03fdc25",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s5.md"
+      "audit": "devlog/phase-1/audit-s8d.md"
     },
     "src/game/bossSim.ts": {
       "hash": "f7cb013ac2f4a4ed",
@@ -372,9 +376,9 @@
       "audit": "devlog/phase-1/audit-s3.md"
     },
     "tests/quests-s7.test.ts": {
-      "hash": "881430f2980c2b6e",
+      "hash": "1938a86deefcf612",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s8c.md"
+      "audit": "devlog/phase-1/audit-s8d.md"
     },
     "tests/sewers.test.ts": {
       "hash": "abdd5e204efb9591",
