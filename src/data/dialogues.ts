@@ -620,7 +620,15 @@ export const DIALOGUES: Record<string, DialogueDef> = {
   // ─── Brindlewick ───
 
   aldous: {
-    start: () => 'a',
+    start: (g) => {
+      const s = g.questStage('lanterns_call');
+      if (s === 0) return g.questStage('washed_ashore') >= 100 ? 'intro' : 'a';
+      if (s === 10 || s === 20) return 'remind';
+      if (s === 30) return g.canHandIn('lanterns_call') ? 'sample' : 'nosample';
+      if (s === 40) return 'remind40';
+      if (s === 50) return 'finish';
+      return 'a';
+    },
     nodes: {
       a: {
         speaker: 'npc', text: "Welcome to the Lantern Order's chapel, traveller. Rest here a while. Should you fall anywhere near, the Lantern will lead you back to this door.",
@@ -631,14 +639,86 @@ export const DIALOGUES: Record<string, DialogueDef> = {
         ],
       },
       order: { speaker: 'npc', text: "We keep the old lights burning, the ones that hold back the dark. Fewer each year, I'm sorry to say. The lighthouse at Gullwind was one of ours.", next: 'a' },
-      altar: { speaker: 'npc', text: 'Of course. Offer your bones there and the Lantern will hear you, or simply pray to restore your strength of spirit.', next: 'a' },
+      altar: { speaker: 'npc', text: (g) => (g.questStage('lanterns_call') >= 100 ? 'Of course. Offer your bones there, or pray, and the Lantern will mend your body as well as your spirit.' : 'Of course. Offer your bones there and the Lantern will hear you, or simply pray to restore your strength of spirit.'), next: 'a' },
+      intro: { speaker: 'npc', text: 'Welcome, traveller. Wait. Your hand, may I see it? ...That mark. The Lantern has touched you. It touches very few, and never without a reason.', next: 'intro2' },
+      intro2: {
+        speaker: 'npc', text: "And I think I know the reason. Brindlewick's crops are wilting, grey at the root, and no farmer here can say why. Will you help me find out?",
+        options: [
+          { text: "I'll help.", next: 'accept' },
+          { text: 'Not now.', next: null },
+        ],
+      },
+      accept: {
+        speaker: 'npc', text: 'Bless you. Ask those who work the land: Miller Bess at the windmill, Farmer Odo over the river, and Wynne the herbalist. They see more from out there than I do from in here.',
+        action: (g) => g.setQuestStage('lanterns_call', 10),
+      },
+      remind: {
+        speaker: 'npc', text: (g) => (g.questStage('lanterns_call') === 10
+          ? 'Have you spoken to Bess, Odo and Wynne? They work the land. They will know where the rot began.'
+          : 'The top of the wheat field, nearest the woods? Then bring me a stalk of the grey wheat. Carefully.'),
+      },
+      nosample: { speaker: 'npc', text: 'No stalk? The grey wheat is at the top of the field beside the windmill. Bring me one.' },
+      sample: { speaker: 'npc', text: 'Let me see. Hold it to the altar flame with me...', action: (g) => { g.handIn('lanterns_call'); }, next: 'sample2' },
+      sample2: { speaker: 'npc', text: "Grey fire. That's no wheat sickness; it's the rot of something old. The Lantern can tell us more. Offer bones at the altar, and watch the flame." },
+      remind40: { speaker: 'npc', text: 'Offer bones at the altar and watch the flame. The Lantern will show us where the rot comes from.' },
+      finish: { speaker: 'npc', text: 'North. The flame leaned north, to Mossgrove. Something under those trees is rotting, and it is old, and it is spreading.', next: 'finish2' },
+      finish2: {
+        speaker: 'npc', text: "Sergeant Cord won't open the north gate yet, and I won't send you in alone. When he does, follow the rot. Until then the altar is yours: pray there, and the Lantern will mend you.",
+        action: (g) => g.completeQuest('lanterns_call', () => { g.addXp('devotion', 400); g.giveItem('coins', 150); }),
+      },
     },
   },
 
   bess: {
-    start: () => 'a',
+    start: (g) => {
+      if (g.questStage('lanterns_call') === 10 && !g.questVar('lanterns_call', 't_bess')) return 'blight';
+      const s = g.questStage('flour_power');
+      if (s === 0) return 'intro';
+      if (s === 10) return 'remind10';
+      if (s === 20) return g.canHandIn('flour_power') ? 'grain' : 'remind20';
+      if (s === 30) return 'remind30';
+      if (s === 40) return g.canHandIn('flour_power') ? 'pie' : 'remind40';
+      return 'after';
+    },
     nodes: {
-      a: { speaker: 'npc', text: "Mind the sails, love, they don't stop for anyone. Wheat from the field there, flour from the mill, bread for the whole village. When the mill behaves, that is." },
+      blight: { speaker: 'npc', text: 'Grey wheat? Aye, at the top of my field, nearest the woods. Started a month back. It smells like a wet log, not like wheat at all.' },
+      intro: {
+        speaker: 'npc', text: "Hear that grinding? That's my brake. Rusted solid, and the sails jammed half a turn. No flour, no bread, and the baker's stall is selling yesterday's crusts.",
+        options: [
+          { text: 'Can I help?', next: 'ask', if: (g) => g.player.levels.cooking >= 5 },
+          { text: 'Can I help?', next: 'notyet', if: (g) => g.player.levels.cooking < 5 },
+          { text: 'Good luck with it.', next: null },
+        ],
+      },
+      notyet: { speaker: 'npc', text: "Kind of you. But after the mill, I'll want someone who can bake. Get your Cooking to 5 and come back, love." },
+      ask: {
+        speaker: 'npc', text: "Bless you. Climb up and give the brake a few good knocks with a hammer. Gus sells them at the general store if you haven't one.",
+        action: (g) => g.setQuestStage('flour_power', 10),
+      },
+      remind10: { speaker: 'npc', text: 'A hammer, the brake, a few good knocks. Use the windmill; the ladder is round the back.' },
+      remind20: { speaker: 'npc', text: (g) => `Six grain, love. You've got ${count(g.player.inventory, 'grain')}. The wheat field is right beside the mill.` },
+      grain: {
+        speaker: 'npc', text: "Lovely, plump stuff. Give it here... There! Flour. Take a couple of sacks, and let's see if you can bake.",
+        action: (g) => { if (g.handIn('flour_power')) g.giveItem('flour', 2); },
+        next: 'grain2',
+      },
+      grain2: { speaker: 'npc', text: "Use flour on raw beef and you've a pie. The cows over the river will oblige, the poor dears. Then bake it on a range; the Goose has one. Bring me your first." },
+      remind30: {
+        speaker: 'npc', text: 'Flour on raw beef, then onto a range. Bring me your first pie.',
+        options: [
+          { text: 'Right.', next: null },
+          { text: "I'm out of flour.", next: 'flour', if: (g) => g.owned('flour') === 0 && g.owned('raw_pie') === 0 },
+        ],
+      },
+      flour: { speaker: 'npc', text: "The mill's yours to use now that it's turning. Pick some wheat and grind it yourself; it's good for you." },
+      remind40: { speaker: 'npc', text: "Where's my pie? Don't tell me you ate it." },
+      pie: {
+        speaker: 'npc', text: "Ooh, golden. Mmf. Oh, half of it's gone already, sorry. Pies take two bites, you see. The bakery is saved!",
+        action: (g) => {
+          if (g.handIn('flour_power')) g.completeQuest('flour_power', () => { g.addXp('cooking', 350); g.addXp('foraging', 150); g.giveItem('flour', 5); });
+        },
+      },
+      after: { speaker: 'npc', text: "The sails haven't stopped since. Grind your grain whenever you like, love, and save me a slice." },
     },
   },
 
@@ -650,9 +730,38 @@ export const DIALOGUES: Record<string, DialogueDef> = {
   },
 
   odo: {
-    start: () => 'a',
+    start: (g) => {
+      if (g.questStage('lanterns_call') === 10 && !g.questVar('lanterns_call', 't_odo')) return 'blight';
+      const s = g.questStage('hens_tale');
+      if (s === 0) return 'intro';
+      if (s < 40) return 'remind';
+      if (s === 40) return 'finish';
+      return 'after';
+    },
     nodes: {
-      a: { speaker: 'npc', text: "You haven't seen a hen, have you? Brown, bossy, answers to Duchess? No? Well. The cows are south past the river, if you need hides. They don't bite. Much." },
+      blight: { speaker: 'npc', text: "The grey rot? Not on my side of the river, thank the Lantern. Bess has it bad, at the top of her field, up by the woods." },
+      intro: {
+        speaker: 'npc', text: "You haven't seen a hen, have you? White, bossy, answers to Duchess? She's off again. Third time this month.",
+        options: [
+          { text: "I'll look for her.", next: 'accept' },
+          { text: 'Sorry, no.', next: null },
+        ],
+      },
+      accept: { speaker: 'npc', text: 'You would? She likes the graveyard, for some reason. Sits on the headstones like she owns them.', action: (g) => g.setQuestStage('hens_tale', 10) },
+      remind: {
+        speaker: 'npc', text: (g) => {
+          const s = g.questStage('hens_tale');
+          if (s === 10) return 'Try the graveyard, over the river by the windmill. Follow the clucking.';
+          if (s === 20) return 'Clucked at you, did she? She does that. Wynne the herbalist reckons she can talk to beasts. Try her.';
+          return "A charm, eh? Well, go on then. Talk to her. I'll be here, not believing it.";
+        },
+      },
+      finish: { speaker: 'npc', text: 'A baron. Lord Bertram Quill. My hen.', next: 'finish2' },
+      finish2: {
+        speaker: 'npc', text: "Well, baron or not, she lays an egg every morning, and she's not getting out of that. Here: the wife made this for the harvest fair. Seems fitting.",
+        action: (g) => g.completeQuest('hens_tale', () => { g.giveItem('chicken_mask'); g.giveItem('coins', 100); }),
+      },
+      after: { speaker: 'npc', text: "Lord Bertram's back in the coop. Still bossy. Still laying." },
     },
   },
 
@@ -670,9 +779,22 @@ export const DIALOGUES: Record<string, DialogueDef> = {
   },
 
   wynne: {
-    start: () => 'a',
+    start: (g) => {
+      if (g.questStage('lanterns_call') === 10 && !g.questVar('lanterns_call', 't_wynne')) return 'blight';
+      const h = g.questStage('hens_tale');
+      if (h === 20) return g.canHandIn('hens_tale') ? 'charm' : 'hen';
+      if (h >= 30 && !has(g, 'hen_charm')) return 'lost';
+      return 'a';
+    },
     nodes: {
       a: { speaker: 'npc', text: "Mind where you step, those are my marrowleaf beds. Herbs for this, herbs for that. If you ever find yourself out in Fenwick, you'll want something for poison. Ask me then." },
+      blight: { speaker: 'npc', text: "Grey at the root, smelling of wet bark? That's no wheat sickness. That's tree-rot, the old kind. It's coming from the woods, mark me." },
+      hen: { speaker: 'npc', text: (g) => `A hen that talks? Ha! Everything talks, if you listen properly. I'll make you a charm for it: 5 feathers and a bone. You've ${Math.min(5, count(g.player.inventory, 'feather'))} feathers and ${Math.min(1, count(g.player.inventory, 'bones'))} bone.` },
+      charm: {
+        speaker: 'npc', text: "Feathers... and a nice bone. A knot here, a mutter there. Keep this in your pack and the hen will make sense. Or more sense, anyway.",
+        action: (g) => { if (g.handIn('hens_tale')) g.giveItem('hen_charm'); },
+      },
+      lost: { speaker: 'npc', text: "Lost the charm? Tsk. Here's another. I made two; I know what adventurers are like.", action: (g) => replace(g, 'hen_charm') },
     },
   },
 
@@ -698,9 +820,61 @@ export const DIALOGUES: Record<string, DialogueDef> = {
   },
 
   fen: {
-    start: () => 'a',
+    start: (g) => {
+      const s = g.questStage('unfinished_map');
+      if (s === 0) return 'intro';
+      if (s === 10) return 'remind';
+      if (s === 20) return 'finish';
+      return 'after';
+    },
     nodes: {
-      a: { speaker: 'npc', text: "Half my map of the mainland is blank, and the other half is wrong. Gullwind, Brindlewick, I've got those. Past the gates? Guesswork. One day I'll pay someone to walk it all for me." },
+      intro: {
+        speaker: 'npc', text: "Half my map of the mainland is blank, and the other half is wrong. Gullwind, Brindlewick, I've got those. Roughly. One day I'll pay someone to walk it all for me.",
+        options: [
+          { text: 'I could walk it for you.', next: 'accept' },
+          { text: 'Good luck with that.', next: null },
+        ],
+      },
+      accept: {
+        speaker: 'npc', text: "Would you? Splendid! Eight places I need checked, from the Gullwind lighthouse to our own north gate. Your world map will mark them. Any order; just get close to each.",
+        action: (g) => g.setQuestStage('unfinished_map', 10),
+      },
+      remind: { speaker: 'npc', text: (g) => `Still walking? That's ${8 - g.placesLeft('unfinished_map').length} of 8 checked. The marks on your world map show the rest.` },
+      finish: { speaker: 'npc', text: "All eight! Let me see. The breakwater's longer than I had it, and the brook bends the other way. Hold still while I ink.", next: 'finish2' },
+      finish2: {
+        speaker: 'npc', text: 'There. And the rest I can fill in from my old surveys, from before the gates were barred. Your map shows the whole mainland now, beyond the gates too.',
+        action: (g) => g.completeQuest('unfinished_map', () => { g.player.flags.charted_mainland = true; g.giveItem('coins', 200); }),
+      },
+      after: { speaker: 'npc', text: "Mossgrove, Copperhill, Fenwick: they're all on the map now, even if Cord won't let you near them yet." },
+    },
+  },
+
+  duchess: {
+    start: (g) => {
+      if (count(g.player.inventory, 'hen_charm') === 0) return 'cluck';
+      const s = g.questStage('hens_tale');
+      if (s === 30) return 'reveal';
+      if (s === 40) return 'remind';
+      return 'chat';
+    },
+    nodes: {
+      cluck: { speaker: 'npc', text: 'Bwaak! Bwk bwk bwk... BWAAAK! Bwk.' },
+      reveal: { speaker: 'npc', text: 'At last! Someone with sense! Listen to me, peasant. I am Lord Bertram Quill, Baron of the Lesser Wolds!', next: 'reveal2' },
+      reveal2: { speaker: 'npc', text: 'A hedge witch in the bog wanted paying for a love philtre. I... forgot. And now I lay eggs. EGGS.', next: 'reveal3' },
+      reveal3: {
+        speaker: 'npc', text: 'Tell that farmer to stop calling me Duchess. And to stop taking my eggs. They are baronial eggs.',
+        action: (g) => g.setQuestStage('hens_tale', 40),
+      },
+      remind: { speaker: 'npc', text: 'Well? Have you told the farmer? I am a baron. A BARON. Bwk.' },
+      chat: {
+        speaker: 'npc', text: (g) => g.rngPick([
+          'The farmer has named the rooster "Duke". It is not funny. It is a little funny.',
+          'One day I shall return to the Lesser Wolds, and I shall never look at an egg again.',
+          'If you meet a hedge witch in Fenwick, tell her Lord Bertram is very, very sorry. And has coins. Somewhere.',
+          'Do not stare at the mask. I know what you are wearing. I am a hen, not a fool.',
+          'Grain again. Always grain. A baron dines on pheasant, you know. Oh. Oh dear.',
+        ]),
+      },
     },
   },
 

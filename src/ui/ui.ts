@@ -814,11 +814,21 @@ export class UI {
     return k === undefined ? q.start : q.journal[k];
   }
 
+  /** One line of progress for a quest's current task ("Grain 3/6", "Places 5/8"), or ''. */
+  private taskLine(id: string): string {
+    const t = this.game.questTask(id);
+    if (!t) return '';
+    const parts = this.game.taskProgress(id);
+    if (t.kind === 'bring') return parts.map((p) => `${p.have >= p.need ? '✓ ' : ''}${p.label} ${p.have}/${p.need}`).join(' · ');
+    const done = parts.filter((p) => p.have >= p.need).length;
+    return `${t.kind === 'visit' ? 'Places' : 'Talked to'} ${done}/${parts.length}`;
+  }
+
   /** On-screen tracker (top left): the pinned quests and what to do next in each. */
   private renderTracker() {
     const g = this.game;
     const ids = g.player.trackedQuests.filter((id) => QUESTS[id]);
-    const key = `${this.trackerFolded}|${ids.map((id) => `${id}:${g.questStage(id)}`).join(',')}`;
+    const key = `${this.trackerFolded}|${ids.map((id) => `${id}:${g.questStage(id)}:${this.taskLine(id)}`).join(',')}`;
     if (key === this.trackerKey) return;
     this.trackerKey = key;
     const t = this.tracker;
@@ -835,7 +845,8 @@ export class UI {
     t.append(head);
     if (this.trackerFolded) return;
     for (const id of ids) {
-      const row = h('div', 'tq', `<div class="tn">${QUESTS[id].name}</div><div class="ts">${this.questStep(id)}</div>`);
+      const prog = this.taskLine(id);
+      const row = h('div', 'tq', `<div class="tn">${QUESTS[id].name}</div>${prog ? `<div class="tp">${prog}</div>` : ''}<div class="ts">${this.questStep(id)}</div>`);
       row.title = 'Open the journal';
       row.addEventListener('click', () => this.openJournal(id));
       t.append(row);
@@ -911,9 +922,16 @@ export class UI {
       const steps = Object.keys(q.journal).map(Number).filter((k) => k > 0 && k <= stage).sort((a, b) => a - b);
       const log = h('div', 'jsec', '<h4>Journal</h4>');
       const ol = h('ol', 'steps');
+      const parts = g.taskProgress(id);
       steps.forEach((k, i) => {
         const current = i === steps.length - 1 && st !== 2;
-        ol.append(h('li', current ? 'cur' : 'done', `<span class="mk">${current ? '▶' : '✓'}</span><span>${q.journal[k]}</span>`));
+        const li = h('li', current ? 'cur' : 'done', `<span class="mk">${current ? '▶' : '✓'}</span><span>${q.journal[k]}</span>`);
+        if (current && parts.length) {
+          // The task's checklist under the current step.
+          const ul = h('ul', 'tasks', parts.map((p) => `<li class="${p.have >= p.need ? 'ok' : ''}"><i>${p.have >= p.need ? '✓' : '○'}</i>${p.label}${p.need > 1 ? ` <b>${p.have}/${p.need}</b>` : ''}</li>`).join(''));
+          li.lastElementChild!.append(ul);
+        }
+        ol.append(li);
       });
       log.append(ol);
       body.append(log);

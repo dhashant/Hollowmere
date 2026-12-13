@@ -11,7 +11,7 @@ import { QUESTS } from '../data/quests';
 import { RECIPE, recipesAt, recipesForPair, type Recipe } from '../data/recipes';
 import { SHOPS } from '../data/shops';
 import { ZERO_BONUSES, addBonuses, meleeXp, rollMagic, rollMelee, rollRanged, type AttackMode, type Bonuses, type Combatant } from './combat';
-import type { ActiveDialogue, DialogueNode, DialogueOption, QuestEvent } from './dialogue';
+import type { ActiveDialogue, DialogueNode, DialogueOption, QuestEvent, QuestPlace, QuestTask } from './dialogue';
 import { Npc, Player, type GroundItem, type Mob, type PlayerAction, type Projectile, type WorldObject } from './entities';
 import { add, count, emptyInventory, freeSlots, hasRoomFor, remove, type Stack } from './inventory';
 import { canStep, chebyshev, findPath, isCardinalAdjacent, neighbours4, neighbours8, type Pt } from './pathfinding';
@@ -37,6 +37,11 @@ export interface Area { map: MapData; world: World; npcs: Npc[]; groundItems: Gr
 
 /** How long a market stall refuses to trade after catching you stealing (2 minutes). */
 export const STALL_BAN_TICKS = 200;
+
+/** Fog of war on the world map is kept in square cells of this many tiles. */
+export const FOG_CELL = 8;
+/** Tiles around the player that count as seen. */
+const SIGHT = 10;
 
 /** Chance of burning food at the level it can first be cooked. */
 export const BURN_START = 1 / 3;
@@ -269,6 +274,134 @@ export class Game {
   emit(ev: QuestEvent) {
     for (const q of Object.values(QUESTS)) q.onEvent?.(this, ev);
   }
+  setQuestVar(id: string, key: string, v: number) {
+    this.player.questVars[id] ??= {};
+    this.player.questVars[id][key] = v;
+  }
+
+  // ─── quest helpers: visit, talk and bring tasks (docs/08 system 8) ───
+
+  /** The task at a quest's current stage, if it has one. */
+  questTask(id: string): QuestTask | undefined { return QUESTS[id]?.tasks?.[this.questStage(id)]; }
+
+  /** The parts of a quest's current task: what each is, how many you have and how many it needs. */
+  taskProgress(id: string): { label: string; have: number; need: number }[] {
+    const t = this.questTask(id);
+    if (!t) return [];
+    if (t.kind === 'visit') return t.places.map((pl) => ({ label: pl.label, have: this.questVar(id, `v_${pl.id}`) ? 1 : 0, need: 1 }));
+    if (t.kind === 'talk') return t.npcs.map((n) => ({ label: NPCS[n]?.name ?? n, have: this.questVar(id, `t_${n}`) ? 1 : 0, need: 1 }));
+    return Object.entries(t.items).map(([it, n]) => ({ label: item(it).name, have: Math.min(n, count(this.player.inventory, it)), need: n }));
+  }
+
+  /** Places a quest's visit task still wants you to go to. */
+  placesLeft(id: string): QuestPlace[] {
+    const t = this.questTask(id);
+    return t?.kind === 'visit' ? t.places.filter((pl) => !this.questVar(id, `v_${pl.id}`)) : [];
+  }
+
+  /** NPCs a quest's talk task still wants you to talk to. */
+  talksLeft(id: string): string[] {
+    const t = this.questTask(id);
+    return t?.kind === 'talk' ? t.npcs.filter((n) => !this.questVar(id, `t_${n}`)) : [];
+  }
+
+  /** Quests started and not finished. */
+  private activeQuests() {
+    return Object.values(QUESTS).filter((q) => { const s = this.questStage(q.id); return s > 0 && s < q.completeStage; });
+  }
+
+  /** Visit tasks: tick off any place the player has come near. */
+  private checkVisits() {
+    const p = this.player;
+    for (const q of this.activeQuests()) {
+      const t = this.questTask(q.id);
+      if (t?.kind !== 'visit') continue;
+      for (const pl of this.placesLeft(q.id)) {
+        if ((pl.map ?? this.homeMap) !== this.map.id || chebyshev(p, pl) > (pl.r ?? 3)) continue;
+        this.setQuestVar(q.id, `v_${pl.id}`, 1);
+        const left = this.placesLeft(q.id).length;
+        if (left === 0) { this.setQuestStage(q.id, t.next); this.message(t.done, 'quest'); break; }
+        this.message(`${pl.label}: visited (${t.places.length - left}/${t.places.length}).`, 'quest');
+        this.touch();
+      }
+    }
+  }
+
+  /** Quests whose talk task moved on during the current conversation (reported when it ends). */
+  private talkedFor = new Set<string>();
+
+  /** Talk tasks: note who the player is talking to. The stage moves on when the conversation ends. */
+  private noteTalk(npcId: string) {
+    for (const q of this.activeQuests()) {
+      const t = this.questTask(q.id);
+      if (t?.kind !== 'talk' || !t.npcs.includes(npcId) || this.questVar(q.id, `t_${npcId}`)) continue;
+      this.setQuestVar(q.id, `t_${npcId}`, 1);
+      this.talkedFor.add(q.id);
+    }
+  }
+
+  private finishTalks() {
+    for (const id of this.talkedFor) {
+      const t = this.questTask(id);
+      if (t?.kind !== 'talk') continue;
+      const n = t.npcs.filter((npc) => this.questVar(id, `t_${npc}`)).length;
+      if (n >= t.npcs.length) { this.setQuestStage(id, t.next); this.message(t.done, 'quest'); }
+      else this.message(`${QUESTS[id].name}: talked to ${n}/${t.npcs.length}.`, 'quest');
+    }
+    this.talkedFor.clear();
+  }
+
+  /** Whether the items for a quest's bring task are all in the bag. */
+  canHandIn(id: string) {
+    const t = this.questTask(id);
+    return t?.kind === 'bring' && Object.entries(t.items).every(([it, n]) => count(this.player.inventory, it) >= n);
+  }
+
+  /**
+   * Hand over a bring task's items and move the quest on. Returns false if something is missing.
+   * A final hand-in (`next` is the quest's last stage) leaves the stage alone: the dialogue then
+   * calls `completeQuest`, which gives the rewards.
+   */
+  handIn(id: string): boolean {
+    const t = this.questTask(id);
+    if (t?.kind !== 'bring' || !this.canHandIn(id)) return false;
+    for (const [it, n] of Object.entries(t.items)) this.takeItem(it, n);
+    if (t.next < QUESTS[id].completeStage) this.setQuestStage(id, t.next);
+    if (t.done) this.message(t.done, 'quest');
+    return true;
+  }
+
+  // ─── exploration (the world map's fog) ───
+
+  /** Mark the fog cells around the player as seen, on maps with fog. */
+  private explore() {
+    const m = this.map, p = this.player;
+    if (!m.fog) return;
+    const cw = Math.ceil(m.width / FOG_CELL), ch = Math.ceil(m.height / FOG_CELL);
+    let cells = p.explored[m.id];
+    if (cells?.length !== cw * ch) { // first visit, or a save packed to a whole number of hex digits
+      const fresh = new Uint8Array(cw * ch);
+      if (cells) fresh.set(cells.subarray(0, fresh.length));
+      cells = p.explored[m.id] = fresh;
+    }
+    const cx0 = Math.max(0, Math.floor((p.x - SIGHT) / FOG_CELL)), cx1 = Math.min(cw - 1, Math.floor((p.x + SIGHT) / FOG_CELL));
+    const cy0 = Math.max(0, Math.floor((p.y - SIGHT) / FOG_CELL)), cy1 = Math.min(ch - 1, Math.floor((p.y + SIGHT) / FOG_CELL));
+    for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) cells[cy * cw + cx] = 1;
+  }
+
+  /** Whether the whole of a map is charted (no fog): maps without fog, or charted by Fen. */
+  charted(mapId = this.map.id) {
+    return !this.areaFor(mapId)?.map.fog || !!this.player.flags[`charted_${mapId}`];
+  }
+
+  /** Whether the player has seen this tile of the current map (for the world map's fog). */
+  seen(x: number, y: number) {
+    if (this.charted()) return true;
+    const cells = this.player.explored[this.map.id];
+    const cw = Math.ceil(this.map.width / FOG_CELL);
+    return !!cells?.[Math.floor(y / FOG_CELL) * cw + Math.floor(x / FOG_CELL)];
+  }
+
   get renown() {
     return Object.values(QUESTS).reduce((n, q) => n + (this.questStage(q.id) >= q.completeStage ? q.renown : 0), 0);
   }
@@ -430,8 +563,8 @@ export class Game {
     const s = p.inventory[slotIndex];
     if (!s || !item(s.id).food) return;
     if (this.tickCount < p.eatCooldownUntil) return;
-    const heals = item(s.id).food!.heals;
-    p.inventory[slotIndex] = null;
+    const { heals, becomes } = item(s.id).food!;
+    p.inventory[slotIndex] = becomes ? { id: becomes, qty: 1 } : null;
     const before = p.curHp;
     p.curHp = Math.min(p.maxHp, p.curHp + heals);
     p.eatCooldownUntil = this.tickCount + 3;
@@ -725,6 +858,7 @@ export class Game {
     p.path = [];
     if (this.dialogue) this.dialogue.npc.talkingUntil = this.tickCount + 3; // free the NPC to wander again
     this.dialogue = null;
+    this.finishTalks();
     this.bankOpen = false;
     this.shopOpen = null;
     this.choice = null;
@@ -745,6 +879,7 @@ export class Game {
     npc.face(this.player);
     this.player.face(npc);
     this.showNode({ def, npc, nodeId: def.start(this, npc) });
+    this.noteTalk(npc.def.id);
   }
 
   private showNode(d: ActiveDialogue) {
@@ -789,6 +924,7 @@ export class Game {
   endDialogue() {
     if (this.dialogue) this.dialogue.npc.talkingUntil = this.tickCount + 3;
     this.dialogue = null;
+    this.finishTalks();
     this.touch();
   }
 
@@ -805,6 +941,8 @@ export class Game {
     if (!this.travel) {
       this.processPlayer();
       this.checkHomeArea();
+      this.explore();
+      this.checkVisits();
       const step = this.linkAt(p.x, p.y, 'step');
       if (step) this.startTravel(step.to, step.tx, step.ty, step.text);
     }
@@ -1082,13 +1220,37 @@ export class Game {
       case 'signpost':
         this.message(o.def.examine);
         return;
+      case 'windmill': { // Flour Power: hammer the seized brake free, then the millstones are yours
+        const st = this.questStage('flour_power');
+        if (st === 10) {
+          if (count(p.inventory, 'hammer') === 0) { this.message('The brake is rusted fast. A few good knocks with a hammer might free it.', 'warn'); return; }
+          p.face(o);
+          p.lastActionTick = this.tickCount;
+          this.setQuestStage('flour_power', 20);
+          this.message('You climb the ladder and hammer the seized brake. With a groan, the sails begin to turn! Tell Bess.', 'quest');
+          return;
+        }
+        if (st < 30) { this.message(st === 0 ? "The sails are jammed and the door's locked. Miller Bess will know what's wrong." : 'Bess wants grain for the bakery before anyone else uses the millstones.'); return; }
+        this.openStation(o);
+        return;
+      }
+      case 'blighted_wheat': { // The Lantern's Call: a sample of the grey rot for Aldous
+        const st = this.questStage('lanterns_call');
+        if (st === 20 || (st === 30 && this.owned('blight_sample') === 0)) {
+          if (freeSlots(p.inventory) === 0) { this.message('You need a free space in your pack.', 'warn'); return; }
+          this.giveItem('blight_sample');
+          if (st === 20) this.setQuestStage('lanterns_call', 30);
+          this.message('You pull up a grey stalk. The root crumbles like wet bark. Brother Aldous should see this.', 'quest');
+        } else this.message('Grey, rotten wheat. It smells of wet bark, not of wheat at all.');
+        return;
+      }
       case 'bank_booth':
         this.openBank();
         return;
       case 'shrine':
       case 'altar':
-        if (option === 'Pray' || count(p.inventory, 'bones') === 0) { this.pray(); return; }
-        p.activity = { type: 'offer', timer: 0 };
+        if (option === 'Pray' || count(p.inventory, 'bones') === 0) { this.pray(o.def.id); return; }
+        p.activity = { type: 'offer', timer: 0, at: o.def.id };
         return;
       case 'furnace':
       case 'anvil':
@@ -1119,20 +1281,25 @@ export class Game {
   }
 
   private useItemOnObject(itemId: string, o: WorldObject) {
+    // The mill is Bess's until Flour Power gets it turning (a hammer on it fixes the brake).
+    if (o.def.id === 'windmill' && this.questStage('flour_power') < 30) { this.objectOption(o, 'Grind'); return; }
     if (o.def.id === 'range' && COOKING.some((c) => c.raw === itemId)) { this.startCook(o, itemId); return; }
-    if ((o.def.id === 'shrine' || o.def.id === 'altar') && itemId === 'bones') { this.player.activity = { type: 'offer', timer: 0 }; return; }
+    if ((o.def.id === 'shrine' || o.def.id === 'altar') && itemId === 'bones') { this.player.activity = { type: 'offer', timer: 0, at: o.def.id }; return; }
     const station = o.def.id as Recipe['station'];
     const rs = recipesAt(station).filter((r) => itemId in r.inputs || r.tool === itemId);
     if (rs.length) { this.offerRecipes(o.def.name, rs, o); return; }
     this.message('Nothing interesting happens.');
   }
 
-  private pray() {
+  /** Pray at a shrine or altar. After *The Lantern's Call*, the chapel altar also heals you fully. */
+  private pray(at = 'shrine') {
     const p = this.player;
-    if (p.devPoints >= p.levels.devotion) { this.message('Your Devotion points are already full.'); return; }
+    const heal = at === 'altar' && this.questStage('lanterns_call') >= 100 && p.curHp < p.maxHp;
+    if (p.devPoints >= p.levels.devotion && !heal) { this.message('Your Devotion points are already full.'); return; }
     p.devPoints = p.levels.devotion;
     p.devDrain = 0;
-    this.message('You kneel at the shrine. Your Devotion points are restored.');
+    if (heal) p.curHp = p.maxHp;
+    this.message(heal ? 'You kneel at the altar. The Lantern restores your Devotion and heals your wounds.' : `You kneel at the ${at}. Your Devotion points are restored.`);
     this.touch();
   }
 
@@ -1151,7 +1318,7 @@ export class Game {
     const rs = recipesAt(o.def.id as Recipe['station']);
     if (o.def.id === 'anvil' && count(this.player.inventory, 'hammer') === 0) { this.message('You need a hammer to work the metal. Brann the Smith can lend you one.', 'warn'); return; }
     if (!rs.some((r) => this.canMake(r) > 0)) {
-      const need = { furnace: 'You need copper ore and tin ore to smelt a bronze bar.', anvil: 'You need some bronze bars to smith.', tanning_rack: 'You have no hides to tan.' }[o.def.id];
+      const need = { furnace: 'You need copper ore and tin ore to smelt a bronze bar.', anvil: 'You need some bronze bars to smith.', tanning_rack: 'You have no hides to tan.', windmill: 'You need grain to grind. Pick some in the wheat field.' }[o.def.id];
       this.message(need ?? 'You have nothing to make here.', 'warn');
       return;
     }
@@ -1303,6 +1470,7 @@ export class Game {
         add(p.inventory, c.cooked, 1);
         this.addXp('cooking', c.xp);
         this.message(`You cook the ${item(c.cooked).name.toLowerCase()}.`);
+        this.emit({ type: 'make', item: c.cooked, qty: 1 });
       }
       this.touch();
       if (count(p.inventory, c.raw) === 0) p.activity = null;
@@ -1316,7 +1484,7 @@ export class Game {
       remove(p.inventory, 'bones', 1);
       this.addXp('devotion', item('bones').offerXp ?? 0);
       this.message('The Lantern accepts your offering.');
-      this.emit({ type: 'offer' });
+      this.emit({ type: 'offer', at: act.at });
       this.touch();
       return;
     }

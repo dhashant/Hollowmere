@@ -666,13 +666,17 @@ function windmillSprite(): HTMLCanvasElement {
 }
 
 /** A clump of ripe wheat, or its stubble once picked. */
-function wheatSprite(cut: boolean): HTMLCanvasElement {
+/** Wheat: golden, cut to stubble, or rotted grey and drooping (The Lantern's Call). */
+function wheatSprite(cut: boolean, blight = false): HTMLCanvasElement {
   const p = new Px(16, 18, K);
   for (let i = 0; i < 7; i++) {
-    const x = 2.5 + i * 1.9, top = cut ? 13 : 3 + (i % 3);
-    p.line(x, 17, x + (i % 2 ? 0.6 : -0.6), top, cut ? '#c8a860' : '#d8b450', 0.6);
-    if (!cut) p.ellipse(x + (i % 2 ? 0.6 : -0.6), top, 0.9, 2, (_x, _y, nx) => (nx < 0 ? '#f6d878' : '#d8a840'));
+    const x = 2.5 + i * 1.9, top = cut ? 13 : blight ? 6 + (i % 3) * 1.5 : 3 + (i % 3);
+    const lean = blight ? (i % 2 ? 1.6 : -1.4) : i % 2 ? 0.6 : -0.6;
+    p.line(x, 17, x + lean, top, cut ? '#c8a860' : blight ? '#8e8c7e' : '#d8b450', 0.6);
+    if (blight) p.ellipse(x + lean * 1.3, top + 1, 1.3, 1, (_x, _y, nx) => (nx < 0 ? '#b2b0a2' : '#7e7c72')); // heads hanging
+    else if (!cut) p.ellipse(x + lean, top, 0.9, 2, (_x, _y, nx) => (nx < 0 ? '#f6d878' : '#d8a840'));
   }
+  if (blight) for (const [x, y] of [[4, 16.5], [9, 16.8], [12.5, 16.4]] as const) p.ellipse(x, y, 1.6, 0.8, '#5e6a4c'); // mould at the roots
   p.softOutline(0.45);
   return p.done();
 }
@@ -731,6 +735,7 @@ const SCENERY: Record<string, () => HTMLCanvasElement> = {
   windmill: windmillSprite,
   wheat: () => wheatSprite(false),
   wheat_cut: () => wheatSprite(true),
+  wheat_blight: () => wheatSprite(false, true),
   tombstone: tombstoneSprite,
   sewer_grate: sewerGrateSprite,
   gate: gateSprite,

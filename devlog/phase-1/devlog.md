@@ -15,7 +15,7 @@ Each session gets one entry here when it's built, and an audit report beside thi
 | S4 | M1 | Chunked ground rendering | 2026-12-13 | [audit-s4.md](audit-s4.md) |
 | S5 | M1 | Ferry and Gullwind Port | 2026-12-13 | [audit-s5.md](audit-s5.md) |
 | S6 | M2 | Brindlewick map and services | 2026-12-13 | [audit-s6.md](audit-s6.md) |
-| S7 | M2 | Brindlewick quests and quest helpers | — | — |
+| S7 | M2 | Brindlewick quests and quest helpers | 2026-12-13 | [audit-s7.md](audit-s7.md) |
 | S8 | M3 | Sewers and the boss framework | — | — |
 | S9 | M4 | Smarter monsters and the Mossgrove map | — | — |
 | S10 | M4 | Mossgrove quests and tool tiers | — | — |
@@ -510,3 +510,41 @@ milestone gear (60, 70, 80, 90, 99), and 9 × 3 dungeons, monsters and zones for
   src/data/recipes.ts, src/data/shops.ts, src/game/game.ts, src/game/dialogue.ts,
   src/render/sprites.ts, src/render/icons.ts, tests/brindlewick.test.ts (new),
   tests/gullwind.test.ts
+
+### 23:45 · S7: Brindlewick's quests and the quest helpers → M2
+**Request:** commence S7 (the user asked whether it holds the first boss: no, Rat-King Grisk is S8;
+they will playtest up to the boss).
+- **Quest helpers (system 8):** `tasks` per stage in `QuestDef`:
+  - *visit*: places with a radius (default 3); `checkVisits` ticks them off each tick
+  - *talk*: NPCs to talk to; noted when a conversation starts, the stage moves on when it ends
+    (`finishTalks`, also on cancel)
+  - *bring*: items in the bag; dialogue calls `g.canHandIn` / `g.handIn`
+  - `taskProgress`, `placesLeft`; the tracker shows a progress line, the journal a checklist under
+    the current step, and the world map and minimap mark every place still to visit and every
+    person still to talk to (identical markers from two quests are shown once)
+  - a final hand-in points at the last stage, and the dialogue's `completeQuest` gives the rewards
+- **World-map fog:** maps with `fog` (the mainland) are hazed where you haven't been, in 8-tile
+  cells revealed within 10 tiles of you, kept in `player.explored` and saved as hex. Landmarks in
+  the fog are hidden. Fen's reward sets `charted_mainland`. New landmarks for Mossgrove Woods,
+  Copperhill and Fenwick Bog appear once charted.
+- **Quests:** *The Lantern's Call* (main chapter 2), *Flour Power* (Cooking 5), *A Hen's Tale*,
+  *The Unfinished Map*; stages and rewards are in docs/08 S7. Aldous, Bess, Odo, Wynne and Fen got
+  quest dialogue; Duchess (a hen) is new in the graveyard; 3 grey wheat plants at the top of the
+  field.
+- **Systems:** food can leave something behind (`food.becomes`: meat pie → half a meat pie);
+  cooking emits a `make` event; offerings say where (`offer.at`); praying at the chapel altar heals
+  after *The Lantern's Call*; the windmill is a station (grain → flour) once *Flour Power* opens it.
+- **Items and art:** flour, uncooked pie, meat pie, half a meat pie, grey stalk, hen-speak charm,
+  chicken mask (a `chicken` helm style: comb, beak and wattle on the map sprite and portrait), each
+  with an icon; grey wheat sprite. Checked in screenshots.
+- **Tests:** new `tests/quests-s7.test.ts` (13): each quest start to finish, requirements, lost
+  items replaced, the pie's two bites, the 8 places reachable and visited in any order, fog revealed
+  and saved, fog packing. The data test now checks every task's NPCs, items, maps and next stage.
+  Tests: 149.
+- **Docs:** docs/08 (§1 the map decision, quest table, S7 built), docs/05, CLAUDE.md.
+- Files: src/data/quests.ts, src/data/dialogues.ts, src/data/items.ts, src/data/npcs.ts,
+  src/data/objects.ts, src/data/recipes.ts, src/data/maps/brindlewick.ts, src/data/maps/mainland.ts,
+  src/data/maps/builder.ts, src/game/game.ts, src/game/dialogue.ts, src/game/entities.ts,
+  src/game/save.ts, src/render/renderer.ts, src/render/characters.ts, src/render/icons.ts,
+  src/render/sprites.ts, src/ui/ui.ts, src/ui/style.css, tests/quests-s7.test.ts (new),
+  tests/data.test.ts

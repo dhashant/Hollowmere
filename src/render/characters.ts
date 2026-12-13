@@ -186,6 +186,10 @@ function drawSprite(look: Look, dir: 'down' | 'up' | 'side', frame: 0 | 1 | 2, g
       const horn = Hm.trim ?? '#efe6d0';
       if (side) p.tri(5, 5, 8, 4, 2, -1, horn);
       else { p.tri(1, 6, 4, 4, -1, -1, horn); p.tri(12, 4, 15, 6, 17, -1, shade(horn, -0.15)); }
+    } else if (Hm.style === 'chicken') { // a floppy red comb along the crown
+      for (const [x, y] of (side ? [[6, 1.9], [8.4, 1.3], [10.6, 2]] : [[5.6, 2], [8, 1.3], [10.4, 2]]) as [number, number][]) {
+        p.ellipse(x, y, 1.35, 1.6, (_x, _y, nx) => (nx < 0 ? accent : shade(accent, -0.18)));
+      }
     }
   }
 
@@ -243,6 +247,13 @@ function drawSprite(look: Look, dir: 'down' | 'up' | 'side', frame: 0 | 1 | 2, g
     if (!look.monster) p.ellipse(12.5, 11.5, 0.8, 0.5, BLUSH);
     if (look.beard) p.rect(9, 11, 5, 2, hair);
     else p.dot(12.5, 12, shade(skin, -0.35));
+  }
+
+  // The chicken mask's beak and wattle go over the face.
+  if (Hm?.style === 'chicken') {
+    const beak = '#f0b430', wattle = Hm.trim ?? '#d84a32';
+    if (dir === 'down') { p.tri(6.4, 10.6, 9.6, 10.6, 8, 12.9, beak); p.dot(7.4, 10.9, shade(beak, 0.35)); p.ellipse(8, 13.4, 0.7, 0.8, wattle); }
+    else if (side) { p.tri(12.6, 9.6, 12.6, 11.6, 15.6, 10.8, beak); p.ellipse(12.8, 12.6, 0.6, 0.8, wattle); }
   }
 
   // fine finishing: hair strands and sheen, cloth folds, a cheek highlight
@@ -357,6 +368,7 @@ function drawPortrait(look: Look, gear: Gear): HTMLCanvasElement {
       const accent = H.trim ?? '#c8402c';
       if (H.style === 'plumed') p.ellipse(24, 3, 4, 4.5, (x) => (x > 25 ? shade(accent, -0.2) : accent));
       else if (H.style === 'crowned') for (const x of [14, 24, 34]) p.tri(x - 4, 8, x + 4, 8, x, -1, accent);
+      else if (H.style === 'chicken') for (const [x, y] of [[17, 5], [24, 3], [31, 5]] as const) p.ellipse(x, y, 4, 4.6, (px) => (px > x + 1 ? shade(accent, -0.2) : accent));
       else if (H.style === 'horned') {
         const horn = H.trim ?? '#efe6d0';
         p.tri(6, 14, 13, 8, -2, -2, horn); p.tri(35, 8, 42, 14, 50, -2, shade(horn, -0.15));
@@ -403,6 +415,11 @@ function drawPortrait(look: Look, gear: Gear): HTMLCanvasElement {
       const half = 14 * Math.sqrt(Math.max(0, 1 - ((y - 29) / 10.5) ** 2));
       if (Math.abs(x + 0.5 - 24) <= half) p.set(x, y, x > 31 ? shade(look.hair, -0.22) : look.hair);
     }
+  }
+
+  if (gear.helm?.style === 'chicken') { // beak and wattle over the nose and mouth
+    p.tri(19.5, 30, 28.5, 30, 24, 36.5, '#f0b430'); p.line(20.5, 30.6, 23.5, 30.6, '#fbe090', 0.8);
+    p.ellipse(24, 38.6, 1.8, 2.3, gear.helm.trim ?? '#d84a32');
   }
 
   p.light(0.1, 0.1);

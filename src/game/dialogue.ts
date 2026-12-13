@@ -50,6 +50,11 @@ export interface QuestDef {
    * quest starts.
    */
   markers?: Record<number, { npc?: string; x?: number; y?: number; map?: string; label: string }>;
+  /**
+   * Quest helpers: the task to finish at a stage, worked out by the game (visits and talks) or handed
+   * in through dialogue (`g.handIn`). The tracker and journal show its progress.
+   */
+  tasks?: Record<number, QuestTask>;
   /** Reacts to things the player does (kills, crafting, offerings...) to advance stages. */
   onEvent?: (g: Game, ev: QuestEvent) => void;
 }
@@ -57,6 +62,21 @@ export interface QuestDef {
 export type QuestEvent =
   | { type: 'kill'; npc: string; mode: AttackMode }
   | { type: 'make'; item: string; qty: number }
-  | { type: 'offer' }
+  | { type: 'offer'; at: string }
   | { type: 'bless'; id: string }
   | { type: 'deposit'; item: string };
+
+/** A place to walk to: within `r` tiles (default 3) of (x, y) on map `map` (the home map if left out). */
+export interface QuestPlace { id: string; x: number; y: number; map?: string; r?: number; label: string }
+
+/**
+ * What a stage asks for. `next` is the stage it moves to when done, with `done` as the chat message.
+ * - visit: walk near every place (any order)
+ * - talk: talk to every NPC listed (any order); the stage moves on when the last talk ends
+ * - bring: have these items in the bag, then hand them to `to` in dialogue (`g.handIn`)
+ *   (a final hand-in has `next` = the last stage, and the dialogue calls `completeQuest`)
+ */
+export type QuestTask =
+  | { kind: 'visit'; places: QuestPlace[]; next: number; done: string }
+  | { kind: 'talk'; npcs: string[]; next: number; done: string }
+  | { kind: 'bring'; items: Record<string, number>; to: string; next: number; done?: string };

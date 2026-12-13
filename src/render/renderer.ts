@@ -3,7 +3,7 @@ import { hash2 } from '../core/rng';
 import { item } from '../data/items';
 import { QUESTS } from '../data/quests';
 import { type Npc, Player, type Mob } from '../game/entities';
-import type { Game } from '../game/game';
+import { FOG_CELL, type Game } from '../game/game';
 import type { Building, MapData } from '../data/maps/builder';
 import { buildingArt, doorLeaf, type BuildingArt } from './buildings';
 import { charSprite, type Gear } from './characters';
@@ -16,6 +16,9 @@ import { creature, door, scenery, shieldOverlay, weaponOverlay } from './sprites
 interface Drawable { y: number; x: number; draw: () => void }
 
 /** Worn gear drawn on the player's sprite and portrait. */
+/** Fog pixels per fog cell on the world map (more = softer edges). */
+const FOG_RES = 4;
+
 export function playerGear(game: Game): Gear {
   const eq = game.player.equipment;
   const look = (id?: string) => (id ? armourLook(item(id)) : undefined);
@@ -616,7 +619,18 @@ export class Renderer {
     const out: { x: number; y: number; label: string }[] = [];
     for (const q of Object.values(QUESTS)) {
       const st = this.game.questStage(q.id);
-      if (st >= q.completeStage || !q.markers) continue;
+      if (st >= q.completeStage) continue;
+      // Visit and talk tasks mark every place or person still to go to, instead of the stage's marker.
+      const places = this.game.placesLeft(q.id), people = this.game.talksLeft(q.id);
+      if (places.length || people.length) {
+        for (const pl of places) if ((pl.map ?? this.game.homeMap) === this.game.map.id) out.push({ x: pl.x, y: pl.y, label: pl.label });
+        for (const id of people) {
+          const n = this.game.npcs.find((n) => n.def.id === id && !n.dead);
+          if (n) out.push({ x: n.x, y: n.y, label: `Talk to ${n.def.name}` });
+        }
+        continue;
+      }
+      if (!q.markers) continue;
       const key = Object.keys(q.markers).map(Number).filter((k) => k <= st).sort((a, b) => b - a)[0];
       const m = key === undefined ? undefined : q.markers[key];
       if (!m || (m.map ?? this.game.homeMap) !== this.game.map.id) continue;
@@ -624,10 +638,57 @@ export class Renderer {
       if (m.npc) { const n = this.game.npcs.find((n) => n.def.id === m.npc && !n.dead); if (n) { x = n.x; y = n.y; } }
       if (x !== undefined && y !== undefined) out.push({ x, y, label: m.label });
     }
-    return out;
+    // Two quests can send you to the same person for the same reason (a talk task and a quest start): show one marker.
+    return out.filter((m, i) => out.findIndex((o) => o.x === m.x && o.y === m.y && o.label === m.label) === i);
   }
 
   private worldMapView = { s: 1, ox: 0, oy: 0, dpr: 1 };
+  private fog: { key: string; img: HTMLCanvasElement } | null = null;
+
+  /**
+   * The world map's fog over places the player hasn't seen: a soft parchment haze, drawn at
+   * FOG_RES pixels per fog cell, blurred so its edges fade, and stretched over the map.
+   */
+  private fogImage(): HTMLCanvasElement {
+    const g = this.game, m = g.map;
+    const cells = g.player.explored[m.id];
+    const cw = Math.ceil(m.width / FOG_CELL), ch = Math.ceil(m.height / FOG_CELL);
+    let seen = 0;
+    if (cells) for (let i = 0; i < cells.length; i++) seen += cells[i];
+    const key = `${m.id}:${seen}`;
+    if (this.fog?.key === key) return this.fog.img;
+    const R = FOG_RES, W = cw * R, H = ch * R;
+    // 1 where unseen, then two box-blur passes so the haze thins out towards seen ground.
+    let a = new Float32Array(W * H);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) a[y * W + x] = cells?.[Math.floor(y / R) * cw + Math.floor(x / R)] ? 0 : 1;
+    for (let pass = 0; pass < 2; pass++) {
+      const b = new Float32Array(W * H);
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        let sum = 0;
+        for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+          const xx = x + dx, yy = y + dy;
+          sum += xx < 0 || yy < 0 || xx >= W || yy >= H ? 1 : a[yy * W + xx]; // off the map counts as fog
+        }
+        b[y * W + x] = sum / 25;
+      }
+      a = b;
+    }
+    const c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    const ctx = c.getContext('2d')!;
+    const img = ctx.createImageData(W, H);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x, o = i * 4;
+      // Cloudy parchment: some low-frequency light and shade, so it reads as mist, not a flat sheet.
+      const cloud = Math.sin(x * 0.21 + Math.sin(y * 0.13) * 2) * Math.cos(y * 0.17 + Math.sin(x * 0.09) * 2);
+      const l = 226 + cloud * 12;
+      img.data[o] = l + 6; img.data[o + 1] = l; img.data[o + 2] = l - 22;
+      img.data[o + 3] = Math.round(Math.min(1, a[i] * 1.15) * 238);
+    }
+    ctx.putImageData(img, 0, 0);
+    this.fog = { key, img: c };
+    return c;
+  }
 
   /** Full-screen map of the whole island, with labelled landmarks, quest markers and you. */
   drawWorldMap(cv: HTMLCanvasElement, now: number) {
@@ -647,6 +708,7 @@ export class Renderer {
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(this.ground.mapImage, ox, oy, ww * s, wh * s);
     ctx.drawImage(this.mapOverlay(), ox, oy, ww * s, wh * s);
+    if (!this.game.charted()) ctx.drawImage(this.fogImage(), ox, oy, ww * s, wh * s);
     ctx.imageSmoothingEnabled = false;
     // blend the painted sea into the plain background at the map's edges
     const fade = 40 * dpr;
@@ -694,7 +756,7 @@ export class Renderer {
       ctx.fillText(text, tx, ty);
     };
     const badgeRect = (x: number, y: number): Rect => ({ x0: x - bs / 2, y0: y - bs / 2, x1: x + bs / 2, y1: y + bs / 2 });
-    const landmarks = (this.game.map.landmarks ?? []).map((l) => ({ l, pos: at(l.x, l.y) }));
+    const landmarks = (this.game.map.landmarks ?? []).filter((l) => this.game.seen(l.x, l.y)).map((l) => ({ l, pos: at(l.x, l.y) }));
     const quests = this.questMarkers().map((q) => ({ q, pos: at(q.x, q.y) }));
     ctx.imageSmoothingEnabled = true;
     for (const { l, pos: [x, y] } of landmarks) {
@@ -773,7 +835,7 @@ export class Renderer {
       ctx.drawImage(iconCanvas(key), Math.round(bx - 11), Math.round(by - 11), 22, 22);
       ctx.imageSmoothingEnabled = false;
     };
-    for (const l of this.game.map.landmarks ?? []) badge(l.x, l.y, `map:${l.kind}`);
+    for (const l of this.game.map.landmarks ?? []) if (this.game.seen(l.x, l.y)) badge(l.x, l.y, `map:${l.kind}`);
     for (const q of this.questMarkers()) badge(q.x, q.y, 'map:quest');
     ctx.fillStyle = '#fff';
     ctx.fillRect(size / 2 - 2, size / 2 - 2, 4, 4);

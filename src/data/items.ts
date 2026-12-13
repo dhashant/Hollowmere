@@ -5,7 +5,7 @@ export const EQUIP_SLOTS = ['head', 'cape', 'neck', 'ammo', 'weapon', 'body', 's
 export type EquipSlot = (typeof EQUIP_SLOTS)[number];
 
 /** How worn gear shows on the character sprite. */
-export type ArmourStyle = 'plate' | 'leather' | 'robe' | 'plumed' | 'crowned' | 'horned';
+export type ArmourStyle = 'plate' | 'leather' | 'robe' | 'plumed' | 'crowned' | 'horned' | 'chicken';
 export interface ArmourLook {
   color: string;
   /** Edging, plume and emblem colour (higher tiers). */
@@ -41,7 +41,8 @@ export interface ItemDef {
     /** Overrides the look derived from the icon's material (e.g. for boss uniques). */
     look?: Partial<ArmourLook>;
   };
-  food?: { heals: number };
+  /** `becomes`: what's left after a bite (a pie eaten in two halves). */
+  food?: { heals: number; becomes?: string };
   tool?: { kind: ToolKind; power: number };
   /** The specialist trade that buys it, besides its bank category (fishmongers, chandlers). */
   trade?: ItemTrade;
@@ -76,6 +77,10 @@ const defs: ItemDef[] = [
   { id: 'bread', name: 'Bread', examine: 'Still warm from the oven.', icon: 'bread', value: 6, food: { heals: 4 }, trade: 'bakery' },
   { id: 'cake', name: 'Honey cake', examine: 'Sticky, golden and gone too soon.', icon: 'cake', value: 14, food: { heals: 6 }, trade: 'bakery' },
   { id: 'grain', name: 'Grain', examine: 'A sheaf of wheat. The mill turns it into flour.', icon: 'grain', value: 2, trade: 'bakery' },
+  { id: 'flour', name: 'Flour', examine: 'A little sack of flour from the Brindlewick mill.', icon: 'flour', value: 5, trade: 'bakery' },
+  { id: 'raw_pie', name: 'Uncooked pie', examine: 'Beef in a flour crust. It wants a hot range.', icon: 'pie:raw', value: 10 },
+  { id: 'meat_pie', name: 'Meat pie', examine: 'Two good bites of hot beef pie.', icon: 'pie:whole', value: 30, food: { heals: 7, becomes: 'half_meat_pie' }, trade: 'bakery' },
+  { id: 'half_meat_pie', name: 'Half a meat pie', examine: "One bite left. Don't drop it.", icon: 'pie:half', value: 14, food: { heals: 7 }, trade: 'bakery' },
   { id: 'ale', name: 'Salt & Lantern ale', examine: 'Dark, sweet and a little salty. Takes the chill off.', icon: 'ale', value: 3, food: { heals: 2 } },
   { id: 'raw_chicken', name: 'Raw chicken', examine: 'Cook it first!', icon: 'meat:raw', value: 2 },
   { id: 'cooked_chicken', name: 'Cooked chicken', examine: 'Smells great.', icon: 'meat:cooked', value: 5, food: { heals: 3 } },
@@ -95,6 +100,10 @@ const defs: ItemDef[] = [
   { id: 'bucket', name: 'Bucket', examine: 'An empty wooden bucket.', icon: 'bucket', value: 2 },
   { id: 'jug', name: 'Jug', examine: 'An empty clay jug.', icon: 'jug', value: 3 },
   { id: 'lobster_pot', name: 'Lobster pot', examine: 'A wicker trap. Lobsters crawl in and can\'t work out how to leave.', icon: 'pot', value: 40, tool: { kind: 'pot', power: 1 } },
+  { id: 'blight_sample', name: 'Grey stalk', examine: 'A wheat stalk rotted grey from the root up. It smells of wet bark.', icon: 'stalk:grey', value: 0, tradeable: false },
+  { id: 'hen_charm', name: 'Hen-speak charm', examine: "Wynne's charm of feathers and bone. Chickens make a lot more sense now. Mostly.", icon: 'charm:hen', value: 0, tradeable: false },
+  { id: 'chicken_mask', name: 'Chicken mask', examine: 'Lord Bertram would like it known that he finds this in poor taste.', icon: 'mask:chicken', value: 0, tradeable: false,
+    equip: { slot: 'head', bonuses: {}, look: { color: '#f4eee2', trim: '#d84a32', style: 'chicken' } } },
   { id: 'brannicks_pot', name: "Brannick's pot", examine: 'Weedy, battered and very much not stolen by a giant lobster.', icon: 'pot', value: 0, tradeable: false },
 
   { id: 'bronze_dagger', trade: 'metal', name: 'Bronze dagger', examine: 'Short and sharp.', icon: 'dagger:bronze', value: 15,
@@ -182,7 +191,7 @@ export function itemCategory(d: ItemDef): ItemCategory {
   if (d.equip?.slot === 'ammo' || d.id.includes('arrow') || d.id.endsWith('_glyph')) return 'ammo';
   if (d.equip) return 'gear';
   if (d.food || d.id.startsWith('raw_') || d.id === 'burnt_food') return 'food';
-  if (/_ore$|logs$|_bar$|hide$|^leather$|^marrowleaf$|^feather$|^bones$|^silk$|^spice$|^grain$|^sapphire$|^emerald$/.test(d.id)) return 'materials';
+  if (/_ore$|logs$|_bar$|hide$|^leather$|^marrowleaf$|^feather$|^bones$|^silk$|^spice$|^grain$|^sapphire$|^emerald$|^flour$/.test(d.id)) return 'materials';
   return 'misc';
 }
 

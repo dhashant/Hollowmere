@@ -55,6 +55,8 @@ export interface MapData {
    * `respawn` point instead of on the home map.
    */
   homeArea?: { x: number; y: number; w: number; h: number; name: string };
+  /** The world map is fogged where the player hasn't been, until the map is charted (*The Unfinished Map*). */
+  fog?: boolean;
 }
 
 export class MapBuilder {
@@ -174,7 +176,7 @@ export class MapBuilder {
   }
 
   build(id: string, name: string, playerStart: { x: number; y: number }, respawn: { x: number; y: number },
-    extra: { backdrop?: string; dark?: boolean; homeArea?: MapData['homeArea'] } = {}): MapData {
+    extra: { backdrop?: string; dark?: boolean; homeArea?: MapData['homeArea']; fog?: boolean } = {}): MapData {
     return {
       id, name, width: this.width, height: this.height, tiles: this.tiles,
       objects: [...this.objects].map(([k, oid]) => ({ x: k % this.width, y: Math.floor(k / this.width), id: oid })),

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DIALOGUES } from '../src/data/dialogues';
 import { ITEMS } from '../src/data/items';
 import { BLESSINGS, SPELLS } from '../src/data/magic';
+import { MAP_BUILDERS } from '../src/data/maps';
 import { buildSaltmarrow } from '../src/data/maps/saltmarrow';
 import { type DropTable, NPCS } from '../src/data/npcs';
 import { COOKING, OBJECTS } from '../src/data/objects';
@@ -119,6 +120,22 @@ describe('quests', () => {
       for (const [stage, m] of Object.entries(q.markers ?? {})) {
         if (m.npc) expect(m.npc in NPCS, `${q.id} marker ${stage} → ${m.npc}`).toBe(true);
         else expect(m.x !== undefined && m.y !== undefined, `${q.id} marker ${stage} needs an npc or x/y`).toBe(true);
+      }
+    }
+  });
+
+  it('tasks name real NPCs, items and maps, and move to a stage the journal knows', () => {
+    for (const q of Object.values(QUESTS)) {
+      for (const [stage, t] of Object.entries(q.tasks ?? {})) {
+        const at = `${q.id} task ${stage}`;
+        expect(q.journal[t.next], `${at} → stage ${t.next} has no journal entry`).toBeTruthy();
+        expect(t.next, at).toBeGreaterThan(Number(stage));
+        if (t.kind === 'talk') for (const n of t.npcs) expect(NPCS[n]?.dialogue, `${at} → ${n} must exist and talk`).toBeTruthy();
+        if (t.kind === 'bring') {
+          for (const id of Object.keys(t.items)) expect(id in ITEMS, `${at} → ${id}`).toBe(true);
+          expect(t.to in NPCS, `${at} → ${t.to}`).toBe(true);
+        }
+        if (t.kind === 'visit') for (const pl of t.places) expect(!pl.map || pl.map in MAP_BUILDERS, `${at} → map ${pl.map}`).toBe(true);
       }
     }
   });

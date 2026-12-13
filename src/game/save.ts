@@ -38,6 +38,8 @@ export interface SaveData {
     junk?: string[];
     /** Favourite blessings (added in Phase 1, S2). */
     favBlessings?: string[];
+    /** World-map fog per map, 4 cells to a hex digit (added in Phase 1, S7; older saves start fogged). */
+    explored?: Record<string, string>;
   };
   /** What each shop holds, by shop id then item id (added in Phase 1). */
   shops?: Record<string, Record<string, number>>;
@@ -66,7 +68,7 @@ export function serialize(g: Game): SaveData {
       inventory: p.inventory.map((s) => (s ? { ...s } : null)),
       equipment: { ...p.equipment }, bank: p.bank.map((s) => ({ ...s })),
       style: p.style, autoRetaliate: p.autoRetaliate, running: p.running, runEnergy: p.runEnergy,
-      quests: { ...p.quests }, trackedQuests: [...p.trackedQuests], questVars: structuredClone(p.questVars), flags: { ...p.flags },
+      quests: { ...p.quests }, trackedQuests: [...p.trackedQuests], questVars: structuredClone(p.questVars), flags: { ...p.flags }, explored: packExplored(p.explored),
       appearance: { ...p.appearance },
       ammoQty: p.ammoQty, spell: p.spell, devPoints: p.devPoints, blessings: [...p.blessings],
       junk: [...p.junk], favBlessings: [...p.favBlessings],
@@ -143,6 +145,7 @@ export function apply(g: Game, raw: SaveData) {
     .filter((id) => QUESTS[id]);
   p.questVars = structuredClone(sp.questVars ?? {});
   p.flags = { ...sp.flags };
+  p.explored = unpackExplored(sp.explored);
   // Only a look the player chose is restored (there is no character creator yet), so older saves
   // pick up art-style changes to the default look.
   if (sp.appearance && sp.appearance.custom === true && typeof sp.appearance.hairStyle === 'string') Object.assign(p.appearance, sp.appearance);
@@ -192,4 +195,28 @@ export function loadFromStorage(slot = 0): SaveData | null {
 
 export function clearStorage(slot = 0) {
   localStorage.removeItem(`${SAVE_KEY}.${slot}`);
+}
+
+/** Fog cells (0 or 1 each) as hex, 4 cells to a digit. */
+export function packExplored(ex: Record<string, Uint8Array>): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [id, cells] of Object.entries(ex)) {
+    let hex = '';
+    for (let i = 0; i < cells.length; i += 4) hex += ((cells[i] ? 1 : 0) | (cells[i + 1] ? 2 : 0) | (cells[i + 2] ? 4 : 0) | (cells[i + 3] ? 8 : 0)).toString(16);
+    out[id] = hex;
+  }
+  return out;
+}
+
+/** Reads packed fog back, ignoring anything malformed. The game resizes a map's cells if they don't fit. */
+export function unpackExplored(raw: unknown): Record<string, Uint8Array> {
+  const out: Record<string, Uint8Array> = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (const [id, hex] of Object.entries(raw as Record<string, unknown>)) {
+    if (typeof hex !== 'string' || !/^[0-9a-f]{0,8192}$/.test(hex)) continue;
+    const cells = new Uint8Array(hex.length * 4);
+    for (let i = 0; i < hex.length; i++) { const v = parseInt(hex[i], 16); for (let b = 0; b < 4; b++) cells[i * 4 + b] = (v >> b) & 1; }
+    out[id] = cells;
+  }
+  return out;
 }

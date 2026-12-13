@@ -205,6 +205,10 @@ const defs: NpcDef[] = [
     combat: { level: 2, hp: 4, atk: 2, str: 2, def: 1, bonuses: { atk: 0, str: 0, def: 0 }, speed: 4, respawnTicks: 25,
       drops: { always: [{ item: 'bones' }], main: [{ weight: 5, drop: null }, { weight: 3, drop: { item: 'coins', min: 1, max: 6 } }, { weight: 2, drop: { item: 'rat_tail' } }, { weight: 1, drop: { item: 'grain' } }] } },
   },
+  {
+    // A Hen's Tale: Farmer Odo's runaway hen, who insists she is a cursed baron. Not for eating.
+    id: 'duchess', name: 'Duchess', examine: 'A white hen with an air of faded grandeur.', sprite: 'chicken', wander: 2, dialogue: 'duchess',
+  },
   person('aldous', 'Brother Aldous', 'A Lantern Order brother, round-faced and kind, with ink on his fingers.', 'aldous',
     { skin: SKIN.fair, hair: '#8a7a6a', hairStyle: 'none', eyes: '#4a3a2a', shirt: '#e8dcb8', legs: '#c8b88a', boots: '#7a5a3a', beard: true }),
   person('bess', 'Miller Bess', 'Dusted head to toe in flour, and proud of it.', 'bess',

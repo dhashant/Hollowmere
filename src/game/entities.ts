@@ -86,7 +86,7 @@ export type PlayerAction =
 export type Activity =
   | { type: 'gather'; obj: WorldObject; res: ResourceDef; timer: number }
   | { type: 'cook'; obj: WorldObject; raw: string; timer: number }
-  | { type: 'offer'; timer: number }
+  | { type: 'offer'; timer: number; at: string }
   | { type: 'make'; recipe: string; obj?: WorldObject; timer: number };
 
 /** An arrow or spell in flight; it lands (and the hit splat appears) one tick after it was fired. */
@@ -129,6 +129,8 @@ export class Player extends Mob {
   trackedQuests: string[] = [];
   questVars: Record<string, Record<string, number>> = {};
   flags: Record<string, boolean> = {};
+  /** World-map fog: per map id, one byte per FOG_CELL square, 1 once seen. */
+  explored: Record<string, Uint8Array> = {};
   /** Item ids marked as junk: shops offer to sell all of them in one tap. */
   junk: string[] = [];
   /** Blessings the Devotion tab and orb switch on and off together. */

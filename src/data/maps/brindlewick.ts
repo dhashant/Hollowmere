@@ -93,6 +93,7 @@ export function buildBrindlewick(m: MapBuilder, riverY: (x: number) => number) {
   m.fence(56, 66, 8, 9, [{ x: 63, y: 70 }]); // the graveyard
   for (const [x, y] of [[58, 68], [60, 68], [58, 71], [60, 71], [62, 68], [58, 73], [61, 73]] as const) m.obj(x, y, 'tombstone');
   m.spawn(62, 71, 'moss');
+  m.spawn(59, 70, 'duchess'); // A Hen's Tale: Odo's runaway hen
   m.obj(67, 72, 'sewer_grate');
   m.house(70, 65, 6, 5, 72, 'slate'); // militia post
   m.obj(71, 66, 'crate'); m.obj(74, 66, 'barrel');
@@ -106,6 +107,7 @@ export function buildBrindlewick(m: MapBuilder, riverY: (x: number) => number) {
   m.spawn(67, 75, 'bess');
   m.fence(73, 71, 15, Math.max(5, riverY(80) - 72), [{ x: 73, y: 73 }]); // the wheat field
   for (let y = 72; y < riverY(80) - 2; y++) for (let x = 74 + (y % 2); x < 87; x += 2) m.obj(x, y, 'wheat');
+  for (const [x, y] of [[84, 72], [86, 72], [85, 73]] as const) m.obj(x, y, 'blighted_wheat'); // The Lantern's Call
 
   // ── south of the river: Odo's farm ──
   m.house(54, 90, 7, 5, 57, 'thatch', true);

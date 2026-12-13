@@ -19,7 +19,7 @@ export interface Recipe {
   /** Needed in the inventory but not used up. */
   tool?: string;
   /** Object this is made at; none means use one item on another. */
-  station?: 'furnace' | 'anvil' | 'tanning_rack';
+  station?: 'furnace' | 'anvil' | 'tanning_rack' | 'windmill';
   /** Make up to this many at once (arrows: 15 per action). */
   batch?: number;
   /** Ticks per make. */
@@ -60,6 +60,11 @@ export const RECIPES: Recipe[] = [
     station: 'tanning_rack', ticks: 3, verb: 'You scrape and tan the hide into leather.' },
   { id: 'leather_cow', label: 'Leather (cowhide)', skill: 'crafting', level: 1, xp: 4, inputs: { cowhide: 1 }, output: 'leather', qty: 1,
     station: 'tanning_rack', ticks: 3, verb: 'You scrape and tan the cowhide into leather.' },
+  // Baking (Flour Power): grain is ground at the windmill, then the pie is baked on a range.
+  { id: 'flour', label: 'Flour', skill: 'cooking', level: 1, xp: 2, inputs: { grain: 1 }, output: 'flour', qty: 1,
+    station: 'windmill', ticks: 2, verb: 'The millstones grind your grain into flour.' },
+  { id: 'raw_pie', label: 'Uncooked pie', skill: 'cooking', level: 1, xp: 8, inputs: { flour: 1, raw_beef: 1 }, output: 'raw_pie', qty: 1,
+    ticks: 2, verb: 'You wrap the beef in a flour crust.' },
   { id: 'leather_gloves', label: 'Leather gloves', skill: 'crafting', level: 1, xp: 14, inputs: { leather: 1 }, output: 'leather_gloves', qty: 1,
     tool: 'needle', ticks: 3, verb: 'You stitch a pair of leather gloves.' },
   { id: 'leather_boots', label: 'Leather boots', skill: 'crafting', level: 5, xp: 16, inputs: { leather: 1 }, output: 'leather_boots', qty: 1,

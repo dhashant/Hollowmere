@@ -22,7 +22,7 @@ with what is already built:
 | Economy | Shops in the outline, no rules | Full selling rules, saturation pricing and junk selling ([section 7](#7-economy)); a pedlar on Saltmarrow so selling starts before the mainland | Nowhere to sell items yet |
 | Tabs | Spells and blessings in Combat | Separate Magic and Devotion tabs, Settings moved to a cog ([section 8](#8-interface-growth-more-tabs)) | Room for Phase 1 spells and blessings |
 | Hedge wizard "Pip" (*Spellbound*) | Pip in Gullwind | Rename him **Tobiah**; Pip is now Saltmarrow's banker | Avoids two Pips |
-| *The Unfinished Map* | Unlocks the world map | The world map already exists. The quest now **reveals the fog** over each region and adds its landmark badges | Keeps the quest worth doing |
+| *The Unfinished Map* | Unlocks the world map | The world map already exists. The mainland's world map is **fogged** where you haven't been (8-tile cells, saved). The quest sends you to **8 places you can reach now** (Gullwind and Brindlewick), and Fen then charts the whole mainland: no fog, and the badges of the regions beyond the gates | Keeps the quest worth doing; the other hubs don't exist yet |
 | Skills in Phase 1 | 14 | All 22 already exist. Foraging, Agility and Thieving get light mainland content; Alchemy, Inscription, Hunting, Slaying and Farming wait for Phase 2 (their guides already say so) | Matches the game |
 | Gear tiers | 8 smithable tiers up to Emberforged at 70, plus boss uniques | **9 smithable tiers** worn at 1, 10, 20 … 80 (Smithing bands end at 99) and **9 drop-only tiers** at 15, 25 … 95. Every dungeon and boss can be beaten with the tier below the one it drops. Combat favours technique over gear ([03 · 1.1 and 3](03-combat-and-gear.md#3-gear-tiers)). Phase 1 adds Warbone, Rootwoven and Mirewrought | Asked for 2026-12-13 |
 | Dungeons and bosses | 5 dungeons and 3 bosses in Phase 1; one list of dungeons and bosses for the whole game | **A dungeon per style per drop tier** (27 in all) and **a boss per style per milestone** (60, 70, 80, 90, 99: 15 in all) ([04 · 0](04-mobs-dungeons-bosses-raids.md#0-content-matrix-a-dungeon-per-style-a-boss-per-milestone-decided-2026-12-13)). Phase 1 has 9 dungeons: Goblin Warren, Sewers and *Lighthouse Undercroft* (tier 1); Old Quarry Depths, Gnarlroot Hollow and *Wisp Hollows* (tier 2); *Kobold Warrens*, *Smugglers' Tunnel* and the Mire (tier 3). This adds S18 and S19 | Asked for 2026-12-13 |
@@ -269,9 +269,9 @@ order. Every quest gives a permanent unlock, and requirements form a ladder.
 
 | # | Quest | Where | Requirements | Teaches / unlocks | Branch → gear |
 |---|---|---|---|---|---|
-| 1 | *The Unfinished Map* | Brindlewick (Fen) | — | Visit the 8 hubs; reveals each region's fog and badges | — |
-| 2 | **The Lantern's Call** (ch.2) | Brindlewick (Aldous) | Washed Ashore | Main story; chapel services | — |
-| 3 | *Flour Power* | Brindlewick | — | Windmill; pies (multi-bite food) | — |
+| 1 | *The Unfinished Map* | Brindlewick (Fen) | — | Visit 8 places in Gullwind and Brindlewick; Fen charts the mainland (no fog, every region's badge) | — |
+| 2 | **The Lantern's Call** (ch.2) | Brindlewick (Aldous) | Washed Ashore | Main story; chapel services (praying at the chapel altar heals fully) | — |
+| 3 | *Flour Power* | Brindlewick | Cooking 5 | Windmill; pies (multi-bite food) | — |
 | 4 | *Rats in the Cellar* | Brindlewick | — | Brindlewick Sewers; Rat-King Grisk | — |
 | 5 | *A Hen's Tale* | Brindlewick | — | Running joke; chicken mask | — |
 | 6 | *Tall Tales* | Gullwind | Fishing 10 | Lobster pots; rod fishing | — |
@@ -612,6 +612,23 @@ work starts.
 - *The Lantern's Call* (ch. 2), *Flour Power* (pies), *A Hen's Tale*, *The Unfinished Map* (fog
   reveal on the world map).
 - **Done when:** all 4 quests can be completed from a fresh save, with tracker and journal support.
+- **Built 2026-12-13.**
+  - **Quest helpers:** a quest stage can declare a task (`tasks` in `quests.ts`): *visit* places
+    (ticked off when you come within a few tiles), *talk* to people (counted when the talk ends),
+    or *bring* items (handed in through dialogue with `g.handIn`). The tracker shows a progress line
+    ("Grain 3/6", "Places 5/8"), the journal a checklist, and the map marks every place still to
+    visit.
+  - ***The Lantern's Call*:** Aldous reads your mark; ask Bess, Odo and Wynne about the wilting
+    crops; take a grey stalk from the top of the wheat field; bring it to Aldous; offer bones at the
+    chapel altar; the flame leans north to Mossgrove. Reward: 2 Renown, Devotion XP, coins, and the
+    altar heals you when you pray.
+  - ***Flour Power*** (Cooking 5): hammer the windmill's brake free, bring Bess 6 grain, bake a
+    meat pie (flour on raw beef, then a range) and bring it to her. The windmill grinds grain into
+    flour afterwards. A meat pie takes two bites (`food.becomes`).
+  - ***A Hen's Tale*:** find Duchess in the graveyard, bring Wynne 5 feathers and a bone for a
+    hen-speak charm, hear out Lord Bertram Quill, tell Odo. Reward: a chicken mask (a head item with
+    its own look) and the charm, with which Duchess always has something to say.
+  - ***The Unfinished Map*:** the fog and the 8 places in [section 1](#1-decisions-that-change-the-older-docs).
 
 ### S8 · Sewers and the boss framework (system 6) → **M3**
 - The first dungeon map. A boss framework with phases, telegraphed tiles and lines spoken mid-fight.

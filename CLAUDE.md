@@ -68,7 +68,8 @@ tests/       core.test.ts (math, pathfinding, UI text helpers), data.test.ts (cr
              between content files), game.test.ts (headless gameplay and regressions),
              shop.test.ts, gear.test.ts, maps.test.ts (moving between maps), gullwind.test.ts
              (ferry, bait fishing, Gullwind shops, Tall Tales), brindlewick.test.ts (respawn,
-             gravestone fee, stalls and theft, fly fishing, altar), ground.test.ts
+             gravestone fee, stalls and theft, fly fishing, altar), quests-s7.test.ts (the four
+             Brindlewick quests, world-map fog), ground.test.ts
              (chunks match a whole-map paint pixel for pixel)
 docs/        design docs 00–08
 devlog/      developer log per phase, audit reports, audit-ledger.json
@@ -82,6 +83,9 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
   interpolates between ticks. Gameplay rules belong in `src/game`, never in the renderer or UI.
 - **Content is data.** Add items, NPCs, objects, quests, dialogue and recipes in `src/data`. Quests
   have stages; `setQuestStage` also pins newly started quests to the on-screen tracker.
+  A stage can declare a task (`tasks`): *visit* places, *talk* to NPCs, or *bring* items (handed in
+  with `g.handIn` from dialogue). The game ticks visits and talks off; the tracker, journal and map
+  show progress.
   `tests/data.test.ts` checks that every id one file uses exists in another, so run the tests after
   adding content.
 - **Game → UI queues.** The game appends messages (`messageSeq` counts them) and XP drops
@@ -107,6 +111,8 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
     `dialogues.ts`, with `FERRY_LANDING` and `FERRY_FARE`).
   - Quest markers name their map (`markers[stage].map`, Saltmarrow when left out); a marker shows
     only on its own map.
+  - Maps with `fog` (the mainland) fog the world map where the player hasn't been
+    (`player.explored`, 8-tile cells, saved as hex) until `flags.charted_<map>` is set.
 - **Gathering methods.** An object's `resource` is its first action. Extra actions with their own
   yields go in `methods` (a fishing spot you can Net or Bait). A `bait` item is used up per catch.
 - **Specialist shops** buy bank categories and/or item trades (`trade` on items: fish, craft, metal, bakery, …).

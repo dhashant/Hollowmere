@@ -46,7 +46,7 @@ needs 100 Renown, and the final raid needs all main chapters).
 
 | Quest | Giver / region | Difficulty | Requirements | Hook | Reward / unlock |
 |---|---|---|---|---|---|
-| **Flour Power** | Miller Bess, Brindlewick | Novice | — | The windmill's sails are jammed and the bakery is out of bread | Windmill use, Cooking XP |
+| **Flour Power** | Miller Bess, Brindlewick | Novice | Cooking 5 | The windmill's sails are jammed and the bakery is out of bread | Windmill use, Cooking XP |
 | **Rats in the Cellar** | Innkeeper Pell | Novice | — | Rats keep stealing ale; the trail leads into the sewers | Sewers deep area, Rat-King Grisk fight |
 | **A Hen's Tale** | Farmer Odo | Novice | — | A chicken claims (through a translator charm) to be a cursed nobleman | Chicken-mask cosmetic, a running joke all game |
 | **Lost in the Woods** | Ranger Ilsa, Mossgrove | Novice | — | Find a missing woodcutter; spider nest | Ranger's lodge shop, Fletching XP |
@@ -60,7 +60,7 @@ needs 100 Renown, and the final raid needs all main chapters).
 | **The Bogmother** | Lantern Order | Veteran | Combat 35, Ch.3 | The bog is swallowing a village; descend into the Mire | **Bogmother** fight, Ward from Ranged scroll |
 | **Ghosts of Brindlewick** | Gravedigger Moss | Adept | — | Mourning spirits in the graveyard; solve their unfinished business | Ghost-speak amulet (used in 3 later quests) |
 | **Clay & Kiln** | Potter Yara | Novice | Crafting 10 | Rebuild the potter's kiln | Pottery wheel, Crafting XP |
-| **The Unfinished Map** | Cartographer Fen | Novice | — | Visit 8 landmarks across the early regions | **World map unlocked**, minimap markers |
+| **The Unfinished Map** | Cartographer Fen | Novice | — | Visit 8 places in Gullwind and Brindlewick | **The mainland charted**: no fog on the world map, every region's badge (Phase 1, S7) |
 | **Wolf at the Door** | Ranger Ilsa | Adept | Ranged 20, Lost in the Woods | An alpha wolf terrorises the lodge | Ranger boots (+run) |
 | **Spellbound** | Hedge wizard Pip, Gullwind | Novice | Magic 10 | Pip's experiment turned his apprentice into a frog | Bind spell, first glyph shop |
 

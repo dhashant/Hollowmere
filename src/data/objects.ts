@@ -146,13 +146,14 @@ const defs: ObjectDef[] = [
   stall('spice_stall', 'Spice stall', 'Your nose tingles from three paces away.', 'spice', 15, 36, { always: [{ item: 'spice' }] }),
   stall('gem_stall', 'Gem stall', 'Rough stones that glint when the light finds them.', 'gems', 20, 54,
     { main: [{ weight: 6, drop: { item: 'sapphire' } }, { weight: 1, drop: { item: 'emerald' } }] }),
+  { id: 'blighted_wheat', name: 'Grey wheat', examine: 'Wheat rotted grey from the root up.', sprite: 'wheat_blight', blocks: false, actions: ['Take-sample'] },
   {
     id: 'wheat', name: 'Wheat', examine: 'Golden and ready to pick.', sprite: 'wheat', blocks: false, actions: ['Pick'],
     resource: { skill: 'foraging', tool: 'none', yields: [{ item: 'grain', level: 1, xp: 6 }], interval: 3, successLow: 0.7, successHigh: 1,
       depleteChance: 1, depletedAs: 'wheat_cut', respawnTicks: 60, verb: 'You start picking wheat.' },
   },
   { id: 'wheat_cut', name: 'Stubble', examine: 'Someone has picked this clean. It will grow back.', sprite: 'wheat_cut', blocks: false, actions: [] },
-  { id: 'windmill', name: 'Windmill', examine: 'Its sails creak round and round. Miller Bess grinds the village\'s flour here.', sprite: 'windmill', blocks: true, actions: [] },
+  { id: 'windmill', name: 'Windmill', examine: 'Its sails creak round and round. Miller Bess grinds the village\'s flour here.', sprite: 'windmill', blocks: true, actions: ['Grind'] },
   { id: 'tombstone', name: 'Tombstone', examine: 'The name has worn away.', sprite: 'tombstone', blocks: true, actions: [] },
   { id: 'sewer_grate', name: 'Sewer grate', examine: 'Rusted shut. Something down there is squeaking.', sprite: 'sewer_grate', blocks: false, flat: true, actions: [] },
   { id: 'gate_closed', name: 'Gate', examine: 'Barred shut. The militia guard it.', sprite: 'gate', blocks: true, actions: [] },
@@ -171,5 +172,6 @@ export const COOKING: CookDef[] = [
   { raw: 'raw_trout', cooked: 'trout', level: 20, xp: 70, stopBurn: 50 },
   { raw: 'raw_beef', cooked: 'cooked_beef', level: 1, xp: 30, stopBurn: 25 },
   { raw: 'raw_salmon', cooked: 'salmon', level: 30, xp: 90, stopBurn: 58 },
+  { raw: 'raw_pie', cooked: 'meat_pie', level: 5, xp: 60, stopBurn: 38 },
   { raw: 'raw_lobster', cooked: 'lobster', level: 40, xp: 120, stopBurn: 70 },
 ];

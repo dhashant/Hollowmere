@@ -237,4 +237,143 @@ export const QUESTS: Record<string, QuestDef> = {
       40: { npc: 'brannick', map: 'mainland', label: 'Return the pot' },
     },
   },
+
+  // ─── Brindlewick ───
+
+  lanterns_call: {
+    id: 'lanterns_call',
+    name: "The Lantern's Call",
+    difficulty: 'Novice',
+    renown: 2,
+    completeStage: 100,
+    start: 'Talk to Brother Aldous in the Lantern Order chapel, east of the Brindlewick market.',
+    requirements: ['Washed Ashore'],
+    rewards: ['2 Renown', '400 Devotion XP', '150 coins', 'Chapel services: praying at the chapel altar also heals you fully'],
+    journal: {
+      0: 'Brother Aldous keeps the Lantern Order chapel in Brindlewick. He might know what the mark on my hand means.',
+      10: 'Aldous says the Lantern marks those it needs. First he wants to know why the crops around Brindlewick are wilting. I should ask the people who work the land: <b>Miller Bess</b> at the windmill, <b>Farmer Odo</b> south of the river and <b>Herbalist Wynne</b> in her herb cottage.',
+      20: 'Everyone says the rot is worst at the <b>top of the wheat field</b>, on the side nearest the northern woods. I should take a sample of the grey wheat.',
+      30: 'I have a grey, rotten stalk. It smells of wet bark. I should bring it to <b>Brother Aldous</b>.',
+      40: 'Aldous held the stalk to the altar flame and it burned grey. He wants the Lantern to read it: I should <b>offer bones at the chapel altar</b>.',
+      50: 'The altar flame leaned north while I prayed. I should tell <b>Aldous</b>.',
+      100: 'The rot comes from Mossgrove Woods to the north, from something old and rotting under the trees. When Sergeant Cord opens the north gate, Aldous wants me to follow it. Until then the chapel altar heals me whenever I pray there.',
+    },
+    markers: {
+      0: { npc: 'aldous', map: 'mainland', label: 'Talk to Brother Aldous' },
+      20: { x: 85, y: 72, map: 'mainland', label: 'Take a sample of the grey wheat' },
+      30: { npc: 'aldous', map: 'mainland', label: 'Bring the grey stalk to Aldous' },
+      40: { x: 79, y: 44, map: 'mainland', label: 'Offer bones at the chapel altar' },
+      50: { npc: 'aldous', map: 'mainland', label: 'Tell Aldous' },
+    },
+    tasks: {
+      10: { kind: 'talk', npcs: ['bess', 'odo', 'wynne'], next: 20, done: 'They all say the same: the grey rot is worst at the top of the wheat field, nearest the northern woods. Go and take a sample.' },
+      30: { kind: 'bring', items: { blight_sample: 1 }, to: 'aldous', next: 40 },
+    },
+    onEvent: (g, ev) => {
+      if (ev.type === 'offer' && ev.at === 'altar' && g.questStage('lanterns_call') === 40) {
+        advance(g, 'lanterns_call', 50, 'The altar flame bends north, towards the woods, and holds there. Tell Brother Aldous.');
+      }
+    },
+  },
+
+  flour_power: {
+    id: 'flour_power',
+    name: 'Flour Power',
+    difficulty: 'Novice',
+    renown: 1,
+    completeStage: 100,
+    start: 'Talk to Miller Bess by the windmill, south of the Brindlewick market.',
+    requirements: ['Cooking 5'],
+    rewards: ['1 Renown', '350 Cooking XP', '150 Foraging XP', '5 flour', 'Use of the windmill: grind grain into flour', 'Meat pies: 2 bites each'],
+    journal: {
+      0: 'Miller Bess grinds flour for the whole village. Her windmill is making an awful noise.',
+      10: "The windmill's brake has rusted shut and the sails are jammed. Bess thinks a few good knocks with a <b>hammer</b> will free it. I should climb up and use the <b>windmill</b>.",
+      20: 'The sails turn again! Now the bakery needs flour, and the mill needs grain: Bess wants <b>6 grain</b>. I can pick wheat in the field beside the mill.',
+      30: 'Bess ground the grain and gave me some flour. To make a pie: use <b>flour</b> on <b>raw beef</b> (the cows south of the river), then bake the uncooked pie on a <b>range</b> (Cooking 5). The Gilded Goose has one.',
+      40: 'I baked a meat pie. I should bring it to <b>Bess</b> before I eat it.',
+      100: 'Bess ate half the pie in one bite and declared the bakery saved. The windmill is mine to use: grain becomes flour, and flour and beef make meat pies, which take two bites to eat.',
+    },
+    markers: {
+      0: { npc: 'bess', map: 'mainland', label: 'Talk to Miller Bess' },
+      10: { x: 69, y: 75, map: 'mainland', label: 'Hammer the windmill brake free' },
+      20: { x: 80, y: 74, map: 'mainland', label: 'Pick 6 grain for Bess' },
+      30: { x: 54, y: 44, map: 'mainland', label: 'Bake a meat pie' },
+      40: { npc: 'bess', map: 'mainland', label: 'Bring Bess the pie' },
+    },
+    tasks: {
+      20: { kind: 'bring', items: { grain: 6 }, to: 'bess', next: 30 },
+      40: { kind: 'bring', items: { meat_pie: 1 }, to: 'bess', next: 100 },
+    },
+    onEvent: (g, ev) => {
+      if (ev.type === 'make' && ev.item === 'meat_pie' && g.questStage('flour_power') === 30) {
+        advance(g, 'flour_power', 40, 'A golden meat pie! Bring it to Miller Bess.');
+      }
+    },
+  },
+
+  hens_tale: {
+    id: 'hens_tale',
+    name: "A Hen's Tale",
+    difficulty: 'Novice',
+    renown: 1,
+    completeStage: 100,
+    start: 'Talk to Farmer Odo on his farm, south of the river in Brindlewick.',
+    requirements: [],
+    rewards: ['1 Renown', 'Chicken mask', '100 coins', 'Keep the hen-speak charm'],
+    journal: {
+      0: "Farmer Odo has lost a hen again. Third time this month, the townsfolk say.",
+      10: 'Odo\'s bossy white hen, <b>Duchess</b>, has run off. He last saw her heading for the <b>graveyard</b> by the windmill. I should find her and talk to her, if you can talk to a hen.',
+      20: 'Duchess clucked at me as if she had a great deal to say. <b>Herbalist Wynne</b> might know a charm for understanding animals.',
+      30: 'Wynne made me a <b>hen-speak charm</b> from feathers and a bone. With it in my pack, I should talk to <b>Duchess</b> again.',
+      40: 'Duchess says she is <b>Lord Bertram Quill</b>, Baron of the Lesser Wolds, turned into a hen by a hedge witch he forgot to pay. He wants me to tell <b>Odo</b> to stop calling him Duchess.',
+      100: "Odo was not impressed: baron or not, Duchess lays an egg every morning. He gave me a chicken mask, as a joke. Lord Bertram did not laugh. With the charm, he will always have something to say to me.",
+    },
+    markers: {
+      0: { npc: 'odo', map: 'mainland', label: 'Talk to Farmer Odo' },
+      10: { npc: 'duchess', map: 'mainland', label: 'Find Duchess' },
+      20: { npc: 'wynne', map: 'mainland', label: 'Ask Wynne about a charm' },
+      30: { npc: 'duchess', map: 'mainland', label: 'Talk to Duchess with the charm' },
+      40: { npc: 'odo', map: 'mainland', label: 'Tell Odo' },
+    },
+    tasks: {
+      10: { kind: 'talk', npcs: ['duchess'], next: 20, done: 'Duchess clucked at you as if she had a great deal to say. Perhaps Herbalist Wynne knows a charm for that.' },
+      20: { kind: 'bring', items: { feather: 5, bones: 1 }, to: 'wynne', next: 30, done: 'Wynne gives you a hen-speak charm. Talk to Duchess again.' },
+    },
+  },
+
+  unfinished_map: {
+    id: 'unfinished_map',
+    name: 'The Unfinished Map',
+    difficulty: 'Novice',
+    renown: 1,
+    completeStage: 100,
+    start: "Talk to Cartographer Fen in his map room, north of the Brindlewick market.",
+    requirements: [],
+    rewards: ['1 Renown', '200 coins', 'The whole mainland charted on your world map, with every region marked'],
+    journal: {
+      0: 'Cartographer Fen says half his map of the mainland is blank, and the other half is wrong.',
+      10: 'Fen wants me to walk his map and check <b>8 places</b>: the Gullwind <b>lighthouse</b>, the <b>ferry pier</b>, the end of the <b>south breakwater</b>, the <b>brook mouth</b>, the <b>Gull Water bridge</b>, the <b>windmill</b>, the <b>cow pasture</b> and the <b>north gate</b>. The world map marks each one.',
+      20: 'I have checked all 8 places. I should report back to <b>Fen</b>.',
+      100: 'Fen inked in everything I told him, and filled in the rest from his old surveys. My world map now shows the whole mainland, beyond the gates too: Mossgrove Woods to the north, Copperhill to the north-east and Fenwick Bog to the south-east.',
+    },
+    markers: {
+      0: { npc: 'fen', map: 'mainland', label: 'Talk to Cartographer Fen' },
+      20: { npc: 'fen', map: 'mainland', label: 'Report to Fen' },
+    },
+    tasks: {
+      10: {
+        kind: 'visit', next: 20, done: "That's all 8 places. Report back to Cartographer Fen in Brindlewick.",
+        places: [
+          { id: 'light', x: 5, y: 43, map: 'mainland', label: 'Gullwind lighthouse' },
+          { id: 'pier', x: 5, y: 62, map: 'mainland', label: 'Ferry pier' },
+          { id: 'breakwater', x: 3, y: 79, map: 'mainland', label: 'South breakwater' },
+          { id: 'brook', x: 14, y: 90, map: 'mainland', label: 'Brook mouth' },
+          { id: 'bridge', x: 35, y: 62, map: 'mainland', label: 'Gull Water bridge' },
+          { id: 'mill', x: 69, y: 77, map: 'mainland', label: 'Windmill' },
+          { id: 'pasture', x: 67, y: 96, map: 'mainland', label: 'Cow pasture' },
+          { id: 'gate', x: 66, y: 42, map: 'mainland', label: 'North gate' },
+        ],
+      },
+    },
+  },
 };

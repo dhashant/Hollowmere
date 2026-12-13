@@ -198,6 +198,50 @@ function draw(key: string): HiCanvas {
       }
       p.rect(6.5, 10, 3, 1.2, '#8a5a2e');
       break;
+    case 'flour': // a little tied sack, dusted white
+      p.ellipse(8, 10.5, 5.2, 4.6, (_x, _y, nx, ny) => (nx + ny < -0.6 ? '#fbf6ea' : nx > 0.5 || ny > 0.6 ? '#cfc3a8' : '#ece4d0'));
+      p.rect(6.4, 4.5, 3.2, 2.5, '#e6dcc6'); p.ellipse(8, 4.2, 2.4, 1.1, '#f4eee0');
+      p.rect(6, 6.3, 4, 0.9, '#a8784a'); // the tie
+      for (const [x, y] of [[4, 14.5], [12.5, 14.2], [3, 13.6]] as const) p.dot(x, y, '#fbf8f0');
+      break;
+    case 'pie': { // raw: pale crust; whole: golden with vents; half: a cut wedge showing the beef
+      const raw = a === 'raw', half = a === 'half';
+      const crust = raw ? '#ead6a8' : '#d89a4a', crustL = raw ? '#f6ead0' : '#f0c47a', crustD = raw ? '#c8b080' : '#a8682e';
+      p.ellipse(8, 11.5, 6.6, 3, '#b8b8c0'); // the tin
+      p.ellipse(8, 10, 6.2, 3.6, (x, _y, nx, ny) => {
+        if (half && x > 8) return null;
+        return nx + ny < -0.55 ? crustL : ny > 0.55 ? crustD : crust;
+      });
+      if (half) { p.rect(8, 7, 1.2, 5.8, '#8a4a2a'); p.rect(8, 7, 1.2, 1, crustL); p.dot(8.6, 9.5, '#b8683a'); }
+      else for (const [x, y] of [[6, 9], [8.5, 8.4], [10.5, 9.6]] as const) p.line(x - 0.7, y, x + 0.7, y - 0.4, crustD, 0.5);
+      for (let t = 0; t < Math.PI * 2; t += 0.45) { // crimped edge
+        const x = 8 + Math.cos(t) * 6, y = 10 + Math.sin(t) * 3.4;
+        if (!half || x <= 8.5) p.dot(x, y, crustL);
+      }
+      break;
+    }
+    case 'stalk': // a wheat stalk gone grey with rot
+      p.line(8, 15, 9, 4, '#8a8a7e', 0.7);
+      p.ellipse(9.2, 4.5, 1.2, 2.6, (_x, _y, nx) => (nx < 0 ? '#b8b6a8' : '#86847a'));
+      p.line(8.5, 9, 11.5, 7, '#8a8a7e', 0.5); p.line(8.2, 11, 5.5, 9.5, '#8a8a7e', 0.5);
+      for (const [x, y] of [[7.6, 13.5], [8.6, 12], [7.8, 15]] as const) p.ellipse(x, y, 1, 0.8, '#5a6a4a'); // mould
+      break;
+    case 'charm': // feathers bound to a bone with red thread, on a loop of cord
+      for (let t = 0; t <= 1; t += 0.03) p.dot(8 + Math.sin(t * Math.PI * 2) * 4, 1.5 + t * 4 - Math.sin(t * Math.PI) * 1, '#8a6444');
+      p.line(6, 7, 10, 12, '#f4ecd8', 1.4); p.ellipse(5.6, 6.6, 1.1, 1.1, '#fcf8ee'); p.ellipse(10.4, 12.4, 1.1, 1.1, '#fcf8ee');
+      p.ellipse(5.5, 11, 1.3, 3.2, (_x, _y, nx) => (nx < 0 ? '#c88a4a' : '#9a6232'));
+      p.ellipse(11, 7.5, 1.2, 3, (_x, _y, nx) => (nx < 0 ? '#f4ead8' : '#c8bca8'));
+      p.rect(7.4, 8.6, 1.6, 1.2, '#d8402e');
+      break;
+    case 'mask': { // the chicken mask: white feathers, red comb and wattle, a yellow beak
+      p.ellipse(8, 9, 5.8, 5.6, (_x, _y, nx, ny) => (nx + ny < -0.6 ? '#ffffff' : nx > 0.5 || ny > 0.6 ? '#d8d0c0' : '#f4eee2'));
+      for (const x of [5.5, 8, 10.5]) p.ellipse(x, 3.6, 1.5, 1.9, '#e0503a');
+      p.ellipse(8, 10.2, 1.8, 1.2, '#f0b430'); p.tri(6.4, 10, 9.6, 10, 8, 12.4, '#e09a20');
+      p.ellipse(8, 13.2, 1, 1.3, '#d8402e');
+      p.ellipse(5.6, 8, 0.9, 0.9, '#2a2420'); p.ellipse(10.4, 8, 0.9, 0.9, '#2a2420');
+      p.dot(5.3, 7.7, '#ffffff'); p.dot(10.1, 7.7, '#ffffff');
+      break;
+    }
     case 'tinderbox':
       p.rect(3, 6, 10, 7, '#8a6444'); p.rect(3, 6, 10, 1.5, '#a8805a'); p.rect(4, 8, 8, 4, '#5a4030');
       p.rect(9, 3, 4, 2, '#a8acb4'); p.dot(8, 4, '#f8d060'); p.dot(7, 3, '#f8a040');

@@ -195,6 +195,10 @@ export function buildMainland(): MapData {
   m.landmark(5, 42, 'lighthouse', 'Gullwind light (dark)');
   m.landmark(15, 77, 'combat', 'Dock yard');
   m.landmark(20, 42, 'woodcutting', 'Cliff trees');
+  // The regions beyond Brindlewick's gates (built in later sessions; charted by The Unfinished Map).
+  m.landmark(64, 22, 'woodcutting', 'Mossgrove Woods');
+  m.landmark(140, 26, 'mining', 'Copperhill');
+  m.landmark(140, 100, 'forage', 'Fenwick Bog');
 
-  return m.build('mainland', 'The Mainland', { x: 5, y: 62 }, BRINDLEWICK_RESPAWN, { homeArea: BRINDLEWICK_AREA });
+  return m.build('mainland', 'The Mainland', { x: 5, y: 62 }, BRINDLEWICK_RESPAWN, { homeArea: BRINDLEWICK_AREA, fog: true });
 }
