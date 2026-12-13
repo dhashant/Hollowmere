@@ -76,6 +76,8 @@ function seaSpot(id: string): ObjectDef {
 const defs: ObjectDef[] = [
   tree('tree', 'Tree', 'logs', 1, 25, 0.25, 25),
   tree('oak', 'Oak tree', 'oak_logs', 15, 38, 0.125, 40),
+  tree('pine', 'Pine tree', 'logs', 1, 25, 0.25, 25),
+  tree('birch', 'Birch tree', 'logs', 1, 25, 0.25, 25),
   { id: 'stump', name: 'Tree stump', examine: 'It will grow back.', sprite: 'stump', blocks: true, actions: [] },
   rock('copper_rock', 'Copper rock', 'copper_ore', 1, 18),
   rock('tin_rock', 'Tin rock', 'tin_ore', 1, 18),
@@ -132,6 +134,14 @@ const defs: ObjectDef[] = [
   { id: 'table', name: 'Table', examine: 'A mug of something still warm.', sprite: 'table', blocks: true, actions: [] },
   { id: 'chair', name: 'Chair', examine: 'Comfortable enough.', sprite: 'chair', blocks: true, actions: [] },
   { id: 'cupboard', name: 'Cupboard', examine: 'The good plates live up here.', sprite: 'cupboard', blocks: true, actions: [] },
+  // Natural scenery: shapes the land, with nothing to gather.
+  { id: 'boulder', name: 'Boulder', examine: 'Moss has been climbing it for a hundred years.', sprite: 'boulder', blocks: true, actions: [] },
+  { id: 'pebbles', name: 'Pebbles', examine: 'Smooth stones in the grass.', sprite: 'pebbles', blocks: false, actions: [], flat: true },
+  { id: 'reeds', name: 'Reeds', examine: 'They whisper when the wind blows.', sprite: 'reeds', blocks: true, actions: [] },
+  { id: 'shrub', name: 'Shrub', examine: 'A thick, rounded bush.', sprite: 'shrub', blocks: true, actions: [] },
+  { id: 'fallen_log', name: 'Fallen log', examine: 'An old tree, slowly turning back into soil.', sprite: 'fallen_log', blocks: true, actions: [] },
+  { id: 'mushrooms', name: 'Toadstools', examine: 'Pretty, and almost certainly poisonous.', sprite: 'mushrooms', blocks: false, actions: [], flat: true },
+  { id: 'tall_grass', name: 'Long grass', examine: 'Grass that nobody has cut in years.', sprite: 'tall_grass', blocks: false, actions: [], flat: true },
   { id: 'potted_plant', name: 'Potted plant', examine: 'Someone waters this every day.', sprite: 'potted_plant', blocks: true, actions: [] },
   { id: 'net_pile', name: 'Fishing nets', examine: 'A tangle of nets waiting to be mended.', sprite: 'net_pile', blocks: true, actions: [] },
   // Gullwind

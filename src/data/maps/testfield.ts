@@ -2,7 +2,7 @@ import { hash2 } from '../../core/rng';
 import { MapBuilder } from './builder';
 
 /**
- * Developer map: a mainland-sized (176 × 128) stretch of meadow with lakes, a river, beaches,
+ * Developer map: a 176 × 128 stretch (the first mainland's size) of meadow with lakes, a river, beaches,
  * paths, rocky patches and woods. It exists to measure chunked ground rendering
  * (`?bench=1`, or `goto testfield`); no link leads here.
  */

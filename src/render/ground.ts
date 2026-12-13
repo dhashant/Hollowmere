@@ -47,17 +47,27 @@ export const canvasSurface: GroundSurface<HTMLCanvasElement> = {
   },
 };
 
-/** Bytes of chunk canvases kept at most. Chunks in or near the view are always kept, even over budget. */
-export const GROUND_BUDGET = 10 * 1024 * 1024;
+/**
+ * Bytes of chunk canvases kept at most. Chunks in or near the view are always kept, even over
+ * budget. A chunk is 1 MB (2 MB with water), so this holds a town and its surroundings.
+ */
+export const GROUND_BUDGET = 40 * 1024 * 1024;
 /** Tiles around the view whose chunks are painted ahead of time. */
-const PREFETCH = 10;
+const PREFETCH = 12;
+/** Extra tiles painted ahead in the direction the view is moving. */
+const LOOKAHEAD = 20;
+/**
+ * A chunk near the view that isn't painted yet gets this many times the frame's normal painting
+ * time: a slower frame or two now beats a freeze when the view reaches it.
+ */
+const URGENT = 3;
 /**
  * On arrival (nothing painted yet) chunks this many tiles past the view are painted at once too,
  * while the screen is still faded, so the first steps don't outrun the background painter.
  */
 const ARRIVAL_MARGIN = 4;
 /** Largest side of the map image, in pixels. */
-const MAP_IMAGE_MAX = 768;
+const MAP_IMAGE_MAX = 1280;
 
 export interface GroundStats {
   chunks: number; total: number; bytes: number; mapBytes: number; painted: number; paintMs: number; mapped: number;
@@ -80,6 +90,9 @@ export class GroundLayer<I extends { width: number; height: number } = HTMLCanva
   private frame = 0;
   /** Chunks in or near the view (from the last `draw`): never evicted. */
   private keep = { cx0: 0, cy0: 0, cx1: -1, cy1: -1 };
+  /** Which way the view moved lately (-1, 0 or 1 on each axis), and where its centre was. */
+  private heading = { x: 0, y: 0, until: 0 };
+  private lastCentre: { x: number; y: number } | null = null;
   private bytes = 0;
   /** Chunks painted so far, and the time spent painting them, for the benchmark. */
   painted = 0;
@@ -117,8 +130,9 @@ export class GroundLayer<I extends { width: number; height: number } = HTMLCanva
   draw(x0: number, y0: number, x1: number, y1: number, animFrame: number,
     blit: (img: I, sx: number, sy: number, sw: number, sh: number, wx: number, wy: number) => void) {
     this.frame++;
-    const m = PREFETCH * TILE;
-    this.keep = this.range(x0 - m, y0 - m, x1 + m, y1 + m);
+    this.track((x0 + x1) / 2, (y0 + y1) / 2);
+    const m = PREFETCH * TILE, a = LOOKAHEAD * TILE, hd = this.heading;
+    this.keep = this.range(x0 - m - (hd.x < 0 ? a : 0), y0 - m - (hd.y < 0 ? a : 0), x1 + m + (hd.x > 0 ? a : 0), y1 + m + (hd.y > 0 ? a : 0));
     if (this.cache.size === 0) {
       const a = ARRIVAL_MARGIN * TILE, ar = this.range(x0 - a, y0 - a, x1 + a, y1 + a);
       for (let cy = ar.cy0; cy <= ar.cy1; cy++) for (let cx = ar.cx0; cx <= ar.cx1; cx++) this.ensure(cx, cy).used = this.frame;
@@ -134,6 +148,17 @@ export class GroundLayer<I extends { width: number; height: number } = HTMLCanva
       if (bx > ax && by > ay) blit(img, ax - wx, ay - wy, bx - ax, by - ay, ax, ay);
     }
     this.evict();
+  }
+
+  /** Notes which way the view is moving; the heading lasts about two seconds after it stops. */
+  private track(cx: number, cy: number) {
+    const last = this.lastCentre;
+    this.lastCentre = { x: cx, y: cy };
+    if (!last) return;
+    const dx = cx - last.x, dy = cy - last.y;
+    if (Math.abs(dx) > TILE * 4 || Math.abs(dy) > TILE * 4) { this.heading = { x: 0, y: 0, until: 0 }; return; } // a jump, not a walk
+    if (Math.abs(dx) < 0.05 && Math.abs(dy) < 0.05) { if (this.frame > this.heading.until) this.heading = { x: 0, y: 0, until: 0 }; return; }
+    this.heading = { x: Math.abs(dx) > 0.05 ? Math.sign(dx) : 0, y: Math.abs(dy) > 0.05 ? Math.sign(dy) : 0, until: this.frame + 120 };
   }
 
   /** A chunk's canvases, painting it now if needed (finishing the background job if it's this one). */
@@ -214,7 +239,7 @@ export class GroundLayer<I extends { width: number; height: number } = HTMLCanva
     if (this.job && !this.kept(this.job.key) && this.nearMissing(x0, y0, x1, y1) >= 0) this.job = null;
     const next = this.job ? this.job.key : this.nextJob(x0, y0, x1, y1);
     if (next < 0) return false;
-    const end = performance.now() + (this.kept(next) ? ms : ms / 3);
+    const end = performance.now() + (this.kept(next) ? ms * URGENT : ms / 3);
     while (performance.now() < end) {
       if (!this.job) {
         const k = this.nextJob(x0, y0, x1, y1);

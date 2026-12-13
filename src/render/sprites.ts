@@ -202,6 +202,139 @@ function treeSprite(leaves: string[], w: number, h: number, seed: number): HTMLC
   return p.done();
 }
 
+const LEAF_WARM = ['#3f6a30', '#5a8a3a', '#7aa848', '#a2c45a', '#d0e07e'];
+const LEAF_PINE = ['#1d4436', '#2a5a42', '#3a7050', '#56885c', '#7aa274'];
+const LEAF_BIRCH = ['#4e7e2e', '#6e9e38', '#90ba46', '#b4d25e', '#dcea8c'];
+
+/** A pine: a short trunk under stacked, drooping tiers of needles, darker below. */
+function pineSprite(w: number, h: number, seed: number): HTMLCanvasElement {
+  const p = new Px(w, h, K);
+  const cx = w / 2;
+  p.rect(Math.floor(cx - 1.5), h - 8, 3, 7, C.trunk);
+  p.rect(Math.floor(cx + 0.5), h - 8, 1, 7, C.trunkDark);
+  for (const dx of [-2.5, 2]) p.line(cx + dx, h - 1, cx + dx + 0.5, h - 2.5, '#6aa84a', 0.5);
+  const tiers = 4;
+  for (let i = 0; i < tiers; i++) {
+    const bottom = h - 6 - i * ((h - 12) / tiers), top = bottom - (h - 6) * 0.42;
+    const half = (w / 2 - 0.5) * (1 - i * 0.2);
+    p.tri(cx, Math.max(0, top), cx - half, bottom, cx + half, bottom, (x, y) => {
+      const nx = (x - cx) / half, ny = (y - top) / (bottom - top);
+      if (ny > 0.82 && hash2(Math.floor(x * 1.5), 0, seed + i) > 0.5) return null; // ragged hem
+      const l = -nx * 0.8 + (0.5 - ny) * 0.5 + (hash2(Math.floor(x * 1.4), Math.floor(y * 1.4), seed + i) - 0.5) * 0.5;
+      const t = l > 0.55 ? 4 : l > 0.15 ? 3 : l > -0.25 ? 2 : l > -0.6 ? 1 : 0;
+      return LEAF_PINE[Math.max(0, t - (i === 0 ? 1 : 0))];
+    });
+  }
+  p.softOutline(0.55);
+  return p.done();
+}
+
+/** A birch: a slim white trunk with dark marks, under a light, airy crown. */
+function birchSprite(w: number, h: number, seed: number): HTMLCanvasElement {
+  const p = new Px(w, h, K);
+  const cx = w / 2, th = Math.round(h * 0.45);
+  p.rect(Math.floor(cx - 1.5), h - th - 1, 3, th, '#ece6d8');
+  p.rect(Math.floor(cx + 0.5), h - th - 1, 1, th, '#bdb4a2');
+  for (let y = h - th + 1; y < h - 2; y += 3) if (hash2(y, 0, seed) > 0.3) p.rect(Math.floor(cx - 1.5 + (hash2(y, 1, seed) > 0.5 ? 1 : 0)), y, 2, 1, '#3a3430');
+  for (const dx of [-2.5, 2]) p.line(cx + dx, h - 1, cx + dx + 0.5, h - 2.5, '#6aa84a', 0.5);
+  foliage(p, cx - w * 0.2, h * 0.42, w * 0.26, w * 0.22, LEAF_BIRCH, seed);
+  foliage(p, cx + w * 0.22, h * 0.46, w * 0.24, w * 0.2, LEAF_BIRCH, seed + 1);
+  foliage(p, cx + w * 0.02, h * 0.26, w * 0.3, w * 0.25, LEAF_BIRCH, seed + 2);
+  p.light(0.14, 0.14);
+  p.softOutline(0.5);
+  return p.done();
+}
+
+/** A big mossy boulder (blocks the way). */
+function boulderSprite(seed: number): HTMLCanvasElement {
+  const p = new Px(22, 18, K);
+  p.ellipse(11, 11, 9.5, 6.5, (x, y, nx, ny) => {
+    const l = -nx * 0.5 - ny * 0.8 + (hash2(x >> 1, y >> 1, seed) - 0.5) * 0.35;
+    if (ny < -0.35 && hash2(x >> 1, y, seed + 1) > 0.3) return l > 0.75 ? '#b4d070' : l > 0.3 ? '#86aa54' : '#6a8e44';
+    return l > 0.45 ? C.rock[2] : l > -0.25 ? C.rock[1] : C.rock[0];
+  });
+  p.ellipse(16, 14.5, 4, 3, (_x, _y, nx, ny) => (-nx * 0.5 - ny * 0.8 > 0.3 ? C.rock[2] : C.rock[1]));
+  p.line(8, 9, 9.5, 12.5, C.rock[3], 0.5); p.line(13, 8.5, 12.5, 11, C.rock[3], 0.5);
+  p.light(0.16, 0.16);
+  p.softOutline(0.55);
+  return p.done();
+}
+
+/** A few pebbles in the grass (flat, walkable). */
+function pebblesSprite(seed: number): HTMLCanvasElement {
+  const p = new Px(16, 16, K);
+  for (let i = 0; i < 4; i++) {
+    const x = 3 + hash2(i, 0, seed) * 10, y = 4 + hash2(i, 1, seed) * 9, r = 0.9 + hash2(i, 2, seed) * 1.2;
+    p.ellipse(x, y, r, r * 0.7, (_x, _y, nx, ny) => (nx + ny < -0.3 ? C.rock[2] : nx + ny > 0.6 ? C.rock[0] : C.rock[1]));
+  }
+  return p.done();
+}
+
+/** Reeds and bulrushes for river banks and the bog. */
+function reedsSprite(seed: number): HTMLCanvasElement {
+  const p = new Px(16, 20, K);
+  for (let i = 0; i < 7; i++) {
+    const x = 2.5 + i * 1.8 + (hash2(i, 0, seed) - 0.5), top = 4 + hash2(i, 1, seed) * 8, lean = (hash2(i, 2, seed) - 0.5) * 2;
+    p.line(x, 19.5, x + lean, top, i % 2 ? '#6e9a48' : '#8ab456', 0.6);
+    if (hash2(i, 3, seed) > 0.55) { p.ellipse(x + lean, top + 1.5, 0.8, 1.8, '#7a5236'); p.dot(x + lean - 0.3, top + 0.5, '#a8784e'); }
+  }
+  p.softOutline(0.45);
+  return p.done();
+}
+
+/** A rounded shrub (blocks the way), sometimes in flower. */
+function shrubSprite(seed: number, flowers: string | null): HTMLCanvasElement {
+  const p = new Px(18, 16, K);
+  foliage(p, 6, 10.5, 4.6, 4, C.bushLeaf, seed);
+  foliage(p, 12, 10.5, 4.6, 4, C.bushLeaf, seed + 1);
+  foliage(p, 9, 7.5, 5.5, 4.6, C.bushLeaf, seed + 2);
+  if (flowers) for (let i = 0; i < 6; i++) {
+    const x = 4 + hash2(i, 0, seed) * 10, y = 5 + hash2(i, 1, seed) * 7;
+    p.dot(x, y, flowers); p.dot(x + 0.5, y, flowers); p.dot(x, y + 0.5, '#fff6e0');
+  }
+  p.light(0.16, 0.16);
+  p.softOutline(0.55);
+  return p.done();
+}
+
+/** A fallen, mossy log (blocks the way). */
+function logSprite(): HTMLCanvasElement {
+  const p = new Px(26, 12, K);
+  p.rect(3, 5, 19, 5, C.trunk);
+  p.rect(3, 9, 19, 1, C.trunkDark);
+  p.rect(3, 5, 19, 1, shade(C.trunk, 0.18));
+  for (let x = 5; x < 21; x += 3) p.dot(x, 7, C.trunkDark);
+  p.ellipse(22, 7.5, 2, 2.6, (_x, _y, nx, ny) => (Math.hypot(nx, ny) > 0.7 ? '#c89a68' : '#e2bc88'));
+  p.dot(22, 7.5, C.trunkDark);
+  for (const x of [7, 8, 9, 14, 15]) p.rect(x, 4, 1, 2, '#7aa04e');
+  p.rect(8, 4, 1, 1, '#a8c868');
+  p.light(0.16, 0.16);
+  p.softOutline(0.55);
+  return p.done();
+}
+
+/** A ring of little toadstools (flat, walkable). */
+function mushroomsSprite(seed: number): HTMLCanvasElement {
+  const p = new Px(16, 16, K);
+  for (let i = 0; i < 3; i++) {
+    const x = 4 + hash2(i, 0, seed) * 8, y = 7 + hash2(i, 1, seed) * 6;
+    p.rect(Math.floor(x), Math.floor(y), 1, 2, '#efe6d2');
+    p.ellipse(x + 0.5, y, 1.8, 1.1, (_x, _y, nx) => (nx < -0.2 ? '#e8705a' : '#c84a3a'));
+    p.dot(x, y - 0.5, '#fff6e0');
+  }
+  return p.done();
+}
+
+/** A tuft of long grass (flat, walkable). */
+function tallGrassSprite(seed: number): HTMLCanvasElement {
+  const p = new Px(16, 16, K);
+  for (let i = 0; i < 9; i++) {
+    const x = 3 + hash2(i, 0, seed) * 10, top = 5 + hash2(i, 1, seed) * 5, lean = (hash2(i, 2, seed) - 0.5) * 3;
+    p.line(x, 14.5, x + lean, top, i % 3 === 0 ? '#9cc45a' : i % 3 === 1 ? '#6e9e44' : '#83b04e', 0.5);
+  }
+  return p.done();
+}
+
 function bushSprite(kind: 'herb' | 'berry' | 'empty'): HTMLCanvasElement {
   const p = new Px(16, 16, K);
   const leaves = kind === 'empty' ? ['#4e5a40', '#626e4a', '#78845a', '#929e70', '#aab488'] : C.bushLeaf;
@@ -885,7 +1018,27 @@ const SCENERY: Record<string, () => HTMLCanvasElement> = {
   signpost: signpostSprite,
   lamp_cold: coldLampSprite,
   tree: () => treeSprite(C.leaf, 30, 42, 3),
+  'tree#1': () => treeSprite(C.leaf, 28, 38, 11),
+  'tree#2': () => treeSprite(LEAF_WARM, 32, 44, 17),
   oak: () => treeSprite(C.oakLeaf, 38, 50, 9),
+  'oak#1': () => treeSprite(C.oakLeaf, 42, 54, 23),
+  pine: () => pineSprite(24, 46, 5),
+  'pine#1': () => pineSprite(20, 38, 13),
+  birch: () => birchSprite(24, 40, 7),
+  'birch#1': () => birchSprite(22, 36, 19),
+  boulder: () => boulderSprite(3),
+  'boulder#1': () => boulderSprite(8),
+  pebbles: () => pebblesSprite(4),
+  'pebbles#1': () => pebblesSprite(9),
+  reeds: () => reedsSprite(2),
+  'reeds#1': () => reedsSprite(6),
+  shrub: () => shrubSprite(5, null),
+  'shrub#1': () => shrubSprite(12, '#f2a0c0'),
+  'shrub#2': () => shrubSprite(21, '#f6e070'),
+  fallen_log: logSprite,
+  mushrooms: () => mushroomsSprite(3),
+  tall_grass: () => tallGrassSprite(5),
+  'tall_grass#1': () => tallGrassSprite(11),
   stump: stumpSprite,
   herb_bush: () => bushSprite('herb'),
   berry_bush: () => bushSprite('berry'),
@@ -919,6 +1072,17 @@ const SCENERY: Record<string, () => HTMLCanvasElement> = {
   potted_plant: pottedPlantSprite,
   net_pile: netPileSprite,
 };
+
+/** How many looks a piece of scenery has; each object picks one by where it stands. */
+const VARIANTS: Record<string, number> = { tree: 3, oak: 2, pine: 2, birch: 2, boulder: 2, pebbles: 2, reeds: 2, shrub: 3, tall_grass: 2 };
+
+/** The sprite for scenery `id` standing on tile (x, y): one of its variants, mirrored on some tiles. */
+export function sceneryAt(id: string, x: number, y: number): HTMLCanvasElement | null {
+  const n = VARIANTS[id];
+  if (!n) return scenery(id);
+  const v = Math.floor(hash2(x, y, 77) * n);
+  return scenery(v ? `${id}#${v}` : id);
+}
 
 export function scenery(id: string): HTMLCanvasElement | null {
   const make = SCENERY[id];

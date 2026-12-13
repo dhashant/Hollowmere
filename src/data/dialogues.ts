@@ -1,6 +1,7 @@
 import type { DialogueDef } from '../game/dialogue';
 import type { Game } from '../game/game';
 import { count } from '../game/inventory';
+import { town } from './maps/layout';
 import { SHORTCUT_FLAG } from './maps/sewers';
 
 /** Owned anywhere (bag, bank or worn): teachers only replace what the player has really lost. */
@@ -27,7 +28,7 @@ function sail(g: Game, to: string, x: number, y: number, text: string) {
 }
 
 /** Where the ferry lands on each side. */
-export const FERRY_LANDING = { saltmarrow: { x: 58, y: 21 }, mainland: { x: 5, y: 62 } } as const;
+export const FERRY_LANDING = { saltmarrow: { x: 58, y: 21 }, mainland: town(5, 62) } as const;
 const toGullwind = (g: Game) => sail(g, 'mainland', FERRY_LANDING.mainland.x, FERRY_LANDING.mainland.y, 'Old Tamsin rows you east across the strait to Gullwind Port.');
 const toSaltmarrow = (g: Game) => sail(g, 'saltmarrow', FERRY_LANDING.saltmarrow.x, FERRY_LANDING.saltmarrow.y, 'Old Tamsin rows you back to Saltmarrow Isle.');
 const fareText = (g: Game, to: string) => (firstCrossing(g) ? 'free, Wren paid' : freeCrossing(g, to) ? 'free, for your gravestone' : `${FERRY_FARE} coins`);
@@ -990,8 +991,9 @@ export const DIALOGUES: Record<string, DialogueDef> = {
   },
 
   gate_guard: {
-    start: (_g, npc) => (npc.x > 85 ? 'east' : 'north'),
+    start: (_g, npc) => (npc.y > 200 ? 'south' : npc.x > 120 ? 'east' : 'north'),
     nodes: {
+      south: { speaker: 'npc', text: "The Sunscar road. The caravans aren't running this season, and nobody crosses the border till they do." },
       north: { speaker: 'npc', text: "Mossgrove Woods, beyond this gate. Wolves have been bold, and the Ranger's asked us to keep folk out for now. Sergeant's orders." },
       east: { speaker: 'npc', text: "East road to Copperhill and Fenwick. Bandits on it, bold as you like. Nobody through until the Sergeant says." },
     },

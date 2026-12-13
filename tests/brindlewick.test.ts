@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { FERRY_LANDING } from '../src/data/dialogues';
 import { ITEMS } from '../src/data/items';
 import { BRINDLEWICK_AREA, BRINDLEWICK_RESPAWN } from '../src/data/maps/brindlewick';
+import { NORTH_GATE, town } from '../src/data/maps/layout';
 import { buildMainland } from '../src/data/maps/mainland';
 import { buildSaltmarrow } from '../src/data/maps/saltmarrow';
 import { SHOPS } from '../src/data/shops';
@@ -31,7 +32,7 @@ function inBrindlewick(seed = 42) {
   const g = new Game(buildSaltmarrow(), seed);
   g.player.quests.washed_ashore = 100;
   g.player.flags.ferried = true;
-  g.enterMap('mainland', 64, 60);
+  g.enterMap('mainland', town(64, 60).x, town(64, 60).y);
   g.tick();
   return g;
 }
@@ -56,12 +57,34 @@ describe('the Brindlewick map', () => {
   });
 
   it('keeps the unbuilt regions behind barred gates', () => {
-    for (const [x, y, what] of [[66, 25, 'Mossgrove'], [140, 26, 'Copperhill'], [140, 100, 'Fenwick']] as const) {
-      const t = world.nearestFree(x, y);
-      expect(world.walkable(t.x, t.y)).toBe(true);
-      expect(reach(t.x, t.y), what).toBe(false);
+    // Flood-fill everything you can walk to from the ferry.
+    const seen = new Uint8Array(map.width * map.height);
+    const queue = [from];
+    seen[from.y * map.width + from.x] = 1;
+    while (queue.length) {
+      const p = queue.pop()!;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const x = p.x + dx, y = p.y + dy;
+        if (!world.walkable(x, y) || seen[y * map.width + x]) continue;
+        seen[y * map.width + x] = 1;
+        queue.push({ x, y });
+      }
     }
-    expect(map.objects.filter((o) => o.id === 'gate_closed').length).toBeGreaterThanOrEqual(4);
+    const reached = (x: number, y: number) => { const t = world.nearestFree(x, y); return !!seen[t.y * map.width + t.x]; };
+    for (const [x, y, what] of [[92, 56, 'Mossgrove'], [226, 70, 'Copperhill'], [224, 192, 'Fenwick'], [130, 236, 'the Sunscar road']] as const) {
+      expect(reached(x, y), what).toBe(false);
+    }
+    for (const [x, y, what] of [[110, 160, 'the east outskirts'], [80, 200, 'the south meadows'], [100, 92, 'the north outskirts'], [NORTH_GATE.x, NORTH_GATE.y + 2, 'the north gate']] as const) {
+      expect(reached(x, y), what).toBe(true);
+    }
+    expect(map.objects.filter((o) => o.id === 'gate_closed').length).toBeGreaterThanOrEqual(6);
+  });
+
+  it('bridges the stream on the east road', () => {
+    // The Mossgrove stream runs down to the river at x 118; the outskirts east of it are reached only by the road's bridge.
+    const east = world.nearestFree(140, 118);
+    expect(findPath(world.walkable, from, [east], { maxNodes: 60000 }), 'east of the stream').not.toBeNull();
+    expect(map.tiles.filter((t, i) => t === '_' && i % map.width > 112 && i % map.width < 130).length).toBeGreaterThan(0);
   });
 });
 

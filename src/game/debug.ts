@@ -14,7 +14,7 @@ export function runCommand(g: Game, line: string): string {
   const p = g.player;
   switch (cmd) {
     case 'help':
-      return 'Commands: tele x y · give id [qty] · setlvl skill lvl · xp skill n · heal · spawn npc · talk npc · bank · shop id · goto map [x y] · wear id · face dir · use itemA itemB · walk x y · act x y · pos · items · quest id stage · boss attack|say|daze [hp%]';
+      return 'Commands: tele x y · give id [qty] · setlvl skill lvl · xp skill n · heal · spawn npc · talk npc · bank · shop id · goto map [x y] · wear id · face dir · use itemA itemB · walk x y · act x y · pos · items · quest id stage · flag name [0|1] · boss attack|say|daze [hp%]';
     case 'tele': {
       const x = +args[0], y = +args[1];
       if (!g.world.walkable(x, y)) return 'That tile is not walkable.';
@@ -117,6 +117,10 @@ export function runCommand(g: Game, line: string): string {
       return `You are at ${p.x},${p.y}.`;
     case 'items':
       return Object.keys(ITEMS).join(', ');
+    case 'flag': // set (or with 0, clear) a player flag, e.g. flag charted_mainland
+      if (!/^[a-z0-9_]{1,40}$/.test(args[0] ?? '')) return 'flag name [0|1]';
+      g.player.flags[args[0]] = args[1] !== '0';
+      return `Flag ${args[0]} ${args[1] === '0' ? 'cleared' : 'set'}.`;
     case 'quest':
       if (!QUESTS[args[0]]) return `Unknown quest. Quests: ${Object.keys(QUESTS).join(', ')}`;
       if (!Number.isInteger(+args[1]) || +args[1] < 0) return 'quest id stage (stage is a whole number)';

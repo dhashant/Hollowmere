@@ -6,6 +6,7 @@ import { OBJECTS } from '../data/objects';
 import { SHOPS } from '../data/shops';
 import type { Game } from './game';
 import { emptyInventory, type Stack } from './inventory';
+import { MAINLAND_H, MAINLAND_LAYOUT, MAINLAND_W, TOWN_OY } from '../data/maps/layout';
 import { sellable } from './shop';
 import { SKILLS, xpForLevel, type Skill } from './skills';
 
@@ -47,6 +48,11 @@ export interface SaveData {
   shops?: Record<string, Record<string, number>>;
   /** Id of the map the player is on (added in Phase 1, S3; older saves are on Saltmarrow). */
   map?: string;
+  /**
+   * Version of the mainland's layout (added after S8). Saves without it are from the first,
+   * 176 × 128 mainland, whose towns now stand TOWN_OY rows further south.
+   */
+  layout?: number;
   /** `map` was added in S3; older gravestones are on Saltmarrow. */
   gravestone?: { x: number; y: number; items: Stack[]; ticksLeft: number; map?: string };
 }
@@ -54,7 +60,30 @@ export interface SaveData {
 /** Upgrades older save formats. Add a case per version bump. */
 function migrate(data: SaveData): SaveData {
   // v1 is the first format.
+  if ((data.layout ?? 1) < MAINLAND_LAYOUT) moveMainland(data);
   return data;
+}
+
+/** Old mainland width and height in fog cells (176 × 128 tiles, 8-tile cells). */
+const OLD_FOG_W = 22, OLD_FOG_H = 16;
+
+/**
+ * Moves a save from the first mainland onto the bigger one: the player and a mainland gravestone
+ * shift TOWN_OY rows south, and the fog cells shift with them.
+ */
+export function moveMainland(data: SaveData) {
+  data.layout = MAINLAND_LAYOUT;
+  const sp = data.player;
+  if (data.map === 'mainland' && typeof sp.y === 'number') sp.y += TOWN_OY;
+  if (data.gravestone?.map === 'mainland' && typeof data.gravestone.y === 'number') data.gravestone.y += TOWN_OY;
+  const hex = sp.explored?.mainland;
+  if (typeof hex !== 'string') return;
+  const old = unpackExplored({ mainland: hex }).mainland;
+  if (!old) return;
+  const w = Math.ceil(MAINLAND_W / 8), dy = TOWN_OY / 8;
+  const cells = new Uint8Array(w * Math.ceil(MAINLAND_H / 8));
+  for (let cy = 0; cy < OLD_FOG_H; cy++) for (let cx = 0; cx < OLD_FOG_W; cx++) if (old[cy * OLD_FOG_W + cx]) cells[(cy + dy) * w + cx] = 1;
+  sp.explored = { ...sp.explored, mainland: packExplored({ mainland: cells }).mainland };
 }
 
 export function serialize(g: Game): SaveData {
@@ -62,6 +91,7 @@ export function serialize(g: Game): SaveData {
   const gs = g.gravestoneAt;
   return {
     version: SAVE_VERSION,
+    layout: MAINLAND_LAYOUT,
     savedAt: Date.now(),
     tick: g.tickCount,
     map: g.map.id,

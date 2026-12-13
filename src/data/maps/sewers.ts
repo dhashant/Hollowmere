@@ -1,9 +1,10 @@
 import { type MapData, MapBuilder } from './builder';
+import { town } from './layout';
 
-/** Where the Gilded Goose's trapdoor is, on the mainland, and where you climb out beside it. */
-export const GOOSE_TRAPDOOR = { x: 54, y: 47, out: { x: 53, y: 47 } } as const;
+/** Where the Gilded Goose's trapdoor is, on the mainland, and where you climb out beside it (mainland coordinates). */
+export const GOOSE_TRAPDOOR = { ...town(54, 47), out: town(53, 47) } as const;
 /** The town's sewer grate by the graveyard (Brindlewick), and the tile beside it you climb out to. */
-export const TOWN_GRATE = { x: 67, y: 72, out: { x: 67, y: 73 } } as const;
+export const TOWN_GRATE = { ...town(67, 72), out: town(67, 73) } as const;
 /** Grisk's spawn, in the middle of his lair. */
 export const GRISK_LAIR = { x: 37, y: 28 } as const;
 /** The flag *Rats in the Cellar* sets: the grate and the lair ladder open for good. */

@@ -56,7 +56,7 @@ describe('chunked ground', () => {
     expect(times[1]).toBeLessThan(60);
   });
 
-  it('the test field is mainland-sized and walkable from its start', () => {
+  it('the test field is 176 × 128 and walkable from its start', () => {
     const map = MAP_BUILDERS.testfield();
     expect([map.width, map.height]).toEqual([176, 128]);
     const world = new World(map);

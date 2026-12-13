@@ -135,6 +135,26 @@ interface Field {
 }
 
 const MEADOW_STEP = 8;
+/** The terrain warp is smooth, so it is sampled every WARP_STEP px (on a world-fixed grid) and blended. */
+const WARP_STEP = 4;
+
+/**
+ * Samples `fn` on a grid every `step` world pixels covering [x0, x0 + w) × [y0, y0 + h), and
+ * returns a bilinear lookup. The grid is fixed to the world, so overlapping windows agree exactly.
+ */
+function gridSampler(x0: number, y0: number, w: number, h: number, step: number, fn: (x: number, y: number) => number) {
+  const gx0 = Math.floor(x0 / step), gy0 = Math.floor(y0 / step);
+  const gw = Math.floor((x0 + w) / step) + 2 - gx0, gh = Math.floor((y0 + h) / step) + 2 - gy0;
+  const v = new Float32Array(gw * gh);
+  for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) v[j * gw + i] = fn((gx0 + i) * step, (gy0 + j) * step);
+  return (x: number, y: number) => {
+    const gx = x / step - gx0, gy = y / step - gy0;
+    const i = Math.floor(gx), j = Math.floor(gy), fx = gx - i, fy = gy - j;
+    const o = j * gw + i;
+    const top = v[o] + (v[o + 1] - v[o]) * fx, bottom = v[o + gw] + (v[o + gw + 1] - v[o + gw]) * fx;
+    return top + (bottom - top) * fy;
+  };
+}
 
 /**
  * Majority filter (5x5): every ground pixel takes the most common ground kind around it. This
@@ -186,6 +206,8 @@ function* buildField(world: World, x0: number, y0: number, w: number, h: number)
   // 2 px of them lies in the same 3×3 block and warps (≤ 13 px) only within it.
   const fixed = u8(1, w * h);
   fixed.fill(0);
+  const warpX = gridSampler(x0, y0, w, h, WARP_STEP, (x, y) => (vnoise(x / 26, y / 26, 1) - 0.5) * 18 + (vnoise(x / 7, y / 7, 3) - 0.5) * 7);
+  const warpY = gridSampler(x0, y0, w, h, WARP_STEP, (x, y) => (vnoise(x / 26, y / 26, 2) - 0.5) * 18 + (vnoise(x / 7, y / 7, 4) - 0.5) * 7);
   for (let ly = 0; ly < h; ly++) {
     const y = y0 + ly, ty = Math.floor(y / TILE);
     for (let lx = 0; lx < w; lx++) {
@@ -194,8 +216,8 @@ function* buildField(world: World, x0: number, y0: number, w: number, h: number)
       if (u >= 0) { kind[ly * w + lx] = u; fixed[ly * w + lx] = 1; continue; }
       const base = kindAt(tx, ty);
       if (base === STRUCT) { kind[ly * w + lx] = STRUCT; continue; }
-      const wx = x + (vnoise(x / 26, y / 26, 1) - 0.5) * 18 + (vnoise(x / 7, y / 7, 3) - 0.5) * 7;
-      const wy = y + (vnoise(x / 26, y / 26, 2) - 0.5) * 18 + (vnoise(x / 7, y / 7, 4) - 0.5) * 7;
+      const wx = x + warpX(x, y);
+      const wy = y + warpY(x, y);
       const k = kindAt(Math.floor(wx / TILE), Math.floor(wy / TILE));
       kind[ly * w + lx] = k === STRUCT ? base : k;
     }

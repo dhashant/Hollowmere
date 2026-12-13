@@ -1,5 +1,6 @@
 import type { QuestDef } from '../game/dialogue';
 import type { Game } from '../game/game';
+import { NORTH_GATE, TOWN_OY } from './maps/layout';
 
 /** Move a quest on, with a chat message telling the player what's next. */
 function advance(g: Game, id: string, stage: number, msg: string) {
@@ -231,9 +232,9 @@ export const QUESTS: Record<string, QuestDef> = {
     },
     markers: {
       0: { npc: 'brannick', map: 'mainland', label: 'Talk to Sailor Brannick' },
-      10: { x: 2, y: 69, map: 'mainland', label: 'Catch 3 raw herring' },
+      10: { x: 2, y: 69 + TOWN_OY, map: 'mainland', label: 'Catch 3 raw herring' },
       20: { npc: 'dunn', map: 'mainland', label: 'Ask Dunn about Snapjaw' },
-      30: { x: 2, y: 79, map: 'mainland', label: "Find Brannick's pot" },
+      30: { x: 2, y: 79 + TOWN_OY, map: 'mainland', label: "Find Brannick's pot" },
       40: { npc: 'brannick', map: 'mainland', label: 'Return the pot' },
     },
   },
@@ -260,9 +261,9 @@ export const QUESTS: Record<string, QuestDef> = {
     },
     markers: {
       0: { npc: 'aldous', map: 'mainland', label: 'Talk to Brother Aldous' },
-      20: { x: 85, y: 72, map: 'mainland', label: 'Take a sample of the grey wheat' },
+      20: { x: 85, y: 72 + TOWN_OY, map: 'mainland', label: 'Take a sample of the grey wheat' },
       30: { npc: 'aldous', map: 'mainland', label: 'Bring the grey stalk to Aldous' },
-      40: { x: 79, y: 44, map: 'mainland', label: 'Offer bones at the chapel altar' },
+      40: { x: 79, y: 44 + TOWN_OY, map: 'mainland', label: 'Offer bones at the chapel altar' },
       50: { npc: 'aldous', map: 'mainland', label: 'Tell Aldous' },
     },
     tasks: {
@@ -295,9 +296,9 @@ export const QUESTS: Record<string, QuestDef> = {
     },
     markers: {
       0: { npc: 'bess', map: 'mainland', label: 'Talk to Miller Bess' },
-      10: { x: 69, y: 75, map: 'mainland', label: 'Hammer the windmill brake free' },
-      20: { x: 80, y: 74, map: 'mainland', label: 'Pick 6 grain for Bess' },
-      30: { x: 54, y: 44, map: 'mainland', label: 'Bake a meat pie' },
+      10: { x: 69, y: 75 + TOWN_OY, map: 'mainland', label: 'Hammer the windmill brake free' },
+      20: { x: 80, y: 74 + TOWN_OY, map: 'mainland', label: 'Pick 6 grain for Bess' },
+      30: { x: 54, y: 44 + TOWN_OY, map: 'mainland', label: 'Bake a meat pie' },
       40: { npc: 'bess', map: 'mainland', label: 'Bring Bess the pie' },
     },
     tasks: {
@@ -364,14 +365,14 @@ export const QUESTS: Record<string, QuestDef> = {
       10: {
         kind: 'visit', next: 20, done: "That's all 8 places. Report back to Cartographer Fen in Brindlewick.",
         places: [
-          { id: 'light', x: 5, y: 43, map: 'mainland', label: 'Gullwind lighthouse' },
-          { id: 'pier', x: 5, y: 62, map: 'mainland', label: 'Ferry pier' },
-          { id: 'breakwater', x: 3, y: 79, map: 'mainland', label: 'South breakwater' },
-          { id: 'brook', x: 14, y: 90, map: 'mainland', label: 'Brook mouth' },
-          { id: 'bridge', x: 35, y: 62, map: 'mainland', label: 'Gull Water bridge' },
-          { id: 'mill', x: 69, y: 77, map: 'mainland', label: 'Windmill' },
-          { id: 'pasture', x: 67, y: 96, map: 'mainland', label: 'Cow pasture' },
-          { id: 'gate', x: 66, y: 42, map: 'mainland', label: 'North gate' },
+          { id: 'light', x: 5, y: 43 + TOWN_OY, map: 'mainland', label: 'Gullwind lighthouse' },
+          { id: 'pier', x: 5, y: 62 + TOWN_OY, map: 'mainland', label: 'Ferry pier' },
+          { id: 'breakwater', x: 3, y: 79 + TOWN_OY, map: 'mainland', label: 'South breakwater' },
+          { id: 'brook', x: 14, y: 90 + TOWN_OY, map: 'mainland', label: 'Brook mouth' },
+          { id: 'bridge', x: 35, y: 62 + TOWN_OY, map: 'mainland', label: 'Gull Water bridge' },
+          { id: 'mill', x: 69, y: 77 + TOWN_OY, map: 'mainland', label: 'Windmill' },
+          { id: 'pasture', x: 67, y: 96 + TOWN_OY, map: 'mainland', label: 'Cow pasture' },
+          { id: 'gate', x: NORTH_GATE.x, y: NORTH_GATE.y + 2, map: 'mainland', label: 'North gate' },
         ],
       },
     },
@@ -396,7 +397,7 @@ export const QUESTS: Record<string, QuestDef> = {
     },
     markers: {
       0: { npc: 'pell', map: 'mainland', label: 'Talk to Innkeeper Pell' },
-      10: { x: 54, y: 47, map: 'mainland', label: 'Climb down to the cellar: kill 4 giant rats' },
+      10: { x: 54, y: 47 + TOWN_OY, map: 'mainland', label: 'Climb down to the cellar: kill 4 giant rats' },
       30: { x: 37, y: 28, map: 'sewers', label: 'Defeat Rat-King Grisk' },
       40: { npc: 'pell', map: 'mainland', label: 'Tell Pell' },
     },

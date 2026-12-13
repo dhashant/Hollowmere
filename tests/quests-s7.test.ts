@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FERRY_LANDING } from '../src/data/dialogues';
+import { TOWN_OY, town } from '../src/data/maps/layout';
 import { buildMainland } from '../src/data/maps/mainland';
 import { buildSaltmarrow } from '../src/data/maps/saltmarrow';
 import { QUESTS } from '../src/data/quests';
@@ -47,7 +48,7 @@ function inBrindlewick(seed = 42) {
   const g = new Game(buildSaltmarrow(), seed);
   g.player.quests.washed_ashore = 100;
   g.player.flags.ferried = true;
-  g.enterMap('mainland', 64, 60);
+  g.enterMap('mainland', town(64, 60).x, town(64, 60).y);
   g.tick();
   return g;
 }
@@ -273,19 +274,36 @@ describe('The Unfinished Map', () => {
 describe('world-map fog', () => {
   it('reveals what you walk past, and keeps it in the save', () => {
     const g = inBrindlewick();
-    expect(g.seen(64, 60)).toBe(true);
+    expect(g.seen(64, 60 + TOWN_OY)).toBe(true);
     expect(g.seen(64, 20)).toBe(false);
-    expect(g.seen(5, 62)).toBe(false); // Gullwind, not visited in this test
-    g.teleport(5, 62);
+    expect(g.seen(5, 62 + TOWN_OY)).toBe(false); // Gullwind, not visited in this test
+    g.teleport(5, 62 + TOWN_OY);
     g.tick();
-    expect(g.seen(5, 62)).toBe(true);
+    expect(g.seen(5, 62 + TOWN_OY)).toBe(true);
 
     const h = new Game(buildSaltmarrow(), 7);
     apply(h, JSON.parse(JSON.stringify(serialize(g))));
     expect(h.map.id).toBe('mainland');
-    expect(h.seen(5, 62)).toBe(true);
-    expect(h.seen(64, 60)).toBe(true);
+    expect(h.seen(5, 62 + TOWN_OY)).toBe(true);
+    expect(h.seen(64, 60 + TOWN_OY)).toBe(true);
     expect(h.seen(64, 20)).toBe(false);
+  });
+
+  it('moves saves from the first mainland onto the bigger one', () => {
+    const g = inBrindlewick();
+    const data = JSON.parse(JSON.stringify(serialize(g)));
+    // Rewrite it as an old save: town coordinates, the old 22 × 16 fog grid, no layout.
+    delete data.layout;
+    data.player.y -= TOWN_OY;
+    const old = new Uint8Array(22 * 16);
+    old[7 * 22 + 8] = 1; // the cell holding (64, 60) in the old layout
+    data.player.explored = packExplored({ mainland: old });
+    const h = new Game(buildSaltmarrow(), 7);
+    apply(h, data);
+    expect([h.map.id, h.player.x, h.player.y]).toEqual(['mainland', g.player.x, g.player.y]);
+    expect(h.seen(64, 60 + TOWN_OY)).toBe(true);
+    expect(h.seen(64, 60)).toBe(false);
+    expect(serialize(h).layout).toBeGreaterThan(1);
   });
 
   it('Saltmarrow has no fog', () => {

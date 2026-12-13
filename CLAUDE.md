@@ -50,8 +50,9 @@ src/
   core/      constants (TILE = 16, tick = 0.6 s, SAVE_KEY), seeded RNG
   data/      content as data: items, npcs, objects, quests, dialogues, recipes, magic,
              unlocks (skill guides), shops, maps/ (builder, index = every map by id,
-             saltmarrow, cellar, mainland = Gullwind Port and the regions to come,
-             brindlewick = the hub, built into the mainland map, sewers = the first dungeon,
+             saltmarrow, cellar, mainland = the 288×240 mainland (Gullwind Port, the outskirts,
+             the regions to come), brindlewick = the hub, built into the mainland map,
+             layout = mainland size and the towns' offset, sewers = the first dungeon,
              testfield = a 176×128 dev map for the ground benchmark)
   game/      simulation with no DOM, so tests can run it headless:
              game.ts (tick loop and every action), entities, combat, skills (XP curve),
@@ -114,6 +115,16 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
     only on its own map.
   - Maps with `fog` (the mainland) fog the world map where the player hasn't been
     (`player.explored`, 8-tile cells, saved as hex) until `flags.charted_<map>` is set.
+  - **Mainland layout.** Gullwind and Brindlewick are written in their own coordinates and placed
+    `TOWN_OY` rows south with `m.shifted(0, TOWN_OY, …)`; code outside the towns uses `town(x, y)`
+    (`data/maps/layout.ts`). Saves carry `layout`; older ones are moved on load (`moveMainland`).
+    Bump `MAINLAND_LAYOUT` and extend `moveMainland` if the towns ever move again.
+  - Roads and streams beyond the towns are `m.curve` splines (`bridge: true` bridges water).
+    Scenery there comes from noise (`decorate` in `mainland.ts`): groves by region, with a free
+    tile kept around every blocking object and every NPC spawn.
+  - Scenery sprites have variants: `sceneryAt(id, x, y)` (`sprites.ts`) picks one per tile.
+  - Buildings take a `kind` (cottage, chapel, bank, inn, shop, guard, tower) and a shop `sign`;
+    `buildings.ts` gives each kind its own walls, windows, roof and details.
 - **Bosses.** An NPC with `boss` (`data/npcs.ts`) runs `bossTick` in `game.ts`.
   - Specials are telegraphed: `cast.tiles` are marked for `windup` ticks, then struck for a share of
     max HP. `interrupt` wind-ups are cancelled (and the boss stunned) by any damaging hit
@@ -131,11 +142,13 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
 - **Market stalls** are objects with `stall` (shop, Thieving level, XP, loot): *Steal-from* or
   *Trade*. Getting caught bans that shop for `STALL_BAN_TICKS` (`stallBans`, not saved).
 - **Ground rendering.** `render/ground.ts` paints the ground in 32 × 32-tile chunks as they're needed.
-  - Chunks in view are painted at once (on arrival, while the screen is faded). Chunks within 10 tiles
-    of the view, and then the rest of the map, are painted in the background: `paintGroundChunk`
-    (`tiles.ts`) is a generator, and each frame spends about 3 ms on it.
-  - Chunks are kept in an LRU cache capped at 10 MB, but chunks near the view are never dropped.
-  - Each chunk is also copied into a small map image used by the minimap and world map.
+  - Chunks in view are painted at once (on arrival, while the screen is faded). Chunks within 12 tiles
+    of the view (20 ahead in the direction of travel), and then the rest of the map, are painted in
+    the background: `paintGroundChunk` (`tiles.ts`) is a generator, and each frame spends about 3 ms
+    on it, three times that while a chunk near the view is missing.
+  - Chunks are kept in an LRU cache capped at 40 MB, but chunks near the view are never dropped.
+  - Each chunk is also copied into a small map image used by the minimap and world map
+    (up to 1280 px on a side). The world map zooms (buttons, pinch, wheel) and pans by dragging.
   - A chunk's terrain field reaches 3 tiles past its edges, so chunks match a whole-map paint exactly
     (`tests/ground.test.ts`). Keep every ground effect a function of world pixel coordinates, and
     keep any distance or neighbour lookup within that margin.
@@ -188,7 +201,7 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
 - Open it with `` ` `` or from Settings.
 - Commands: `help`, `tele x y`, `give id [n]`, `setlvl skill n`, `xp skill n`, `heal`, `spawn id`,
   `talk npc`, `bank`, `shop id`, `goto map [x y]`, `wear id`, `face dir`, `use`, `walk x y`, `act x y`, `pos`, `items`, `quest`,
-  `boss slam|gnash|say|daze [hp%]` (put the nearest boss mid-fight, for screenshots).
+  `flag name [0|1]`, `boss slam|gnash|say|daze [hp%]` (put the nearest boss mid-fight, for screenshots).
 
 **URL parameters** (combine freely):
 
@@ -199,7 +212,7 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
 | `?tab=` | Open a panel tab |
 | `?journal=<questId>` | Open a quest journal |
 | `?guide=<skill>` | Open a skill guide |
-| `?map=1` | Open the full-screen map |
+| `?map=1` | Open the full-screen map (`&mapzoom=1` shows all of it) |
 | `?zoom=n` | Set the camera zoom |
 | `?bankfill=1` | Fill the bank with test items |
 | `?inspect=<itemId>` | Open the long-press menu (with the gear comparison) of that item in the bag |

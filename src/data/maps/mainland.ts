@@ -1,9 +1,7 @@
 import { hash2 } from '../../core/rng';
-import { BRINDLEWICK_AREA, BRINDLEWICK_RESPAWN, buildBrindlewick } from './brindlewick';
-import { MapBuilder, type MapData } from './builder';
-
-/** Map width and height in tiles (docs/08 §2). */
-const W = 176, H = 128;
+import { BRINDLEWICK_AREA, BRINDLEWICK_RESPAWN, buildBrindlewick, fenceLine } from './brindlewick';
+import { MapBuilder, type MapData, type TileCode } from './builder';
+import { MAINLAND_H as H, MAINLAND_W as W, NORTH_GATE, TOWN_OY, town } from './layout';
 
 /** Smooth 1-D noise in [-1, 1] along `t`, for wobbling coastlines. */
 function wobble(t: number, seed: number, scale = 6): number {
@@ -12,6 +10,17 @@ function wobble(t: number, seed: number, scale = 6): number {
   const s = f * f * (3 - 2 * f);
   return (a + (b - a) * s) * 2 - 1;
 }
+
+/** Smooth 2-D value noise in [0, 1), features about `scale` tiles across. */
+function noise(x: number, y: number, seed: number, scale: number): number {
+  const fx = x / scale, fy = y / scale, xi = Math.floor(fx), yi = Math.floor(fy);
+  const tx = fx - xi, ty = fy - yi, sx = tx * tx * (3 - 2 * tx), sy = ty * ty * (3 - 2 * ty);
+  const a = hash2(xi, yi, seed), b = hash2(xi + 1, yi, seed), c = hash2(xi, yi + 1, seed), d = hash2(xi + 1, yi + 1, seed);
+  return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy;
+}
+const fbm = (x: number, y: number, seed: number, scale: number) => noise(x, y, seed, scale) * 0.65 + noise(x, y, seed + 5, scale / 2.3) * 0.35;
+
+// ── the towns' coastlines, in the towns' own coordinates (y as the towns' code writes it) ──
 
 /** West edge of Gullwind's land at row y: a ragged coast with the lighthouse point and the cove. */
 function gullCoast(y: number): number {
@@ -29,53 +38,170 @@ function gullEast(y: number): number {
 /** West edge of the land beyond the inlet. */
 function eastWest(y: number): number { return 37 + Math.round(wobble(y, 7, 8)); }
 
-/**
- * The land east of the inlet: a rounded square (a superellipse) whose coast wanders in and out in
- * bays and headlands. Its west side is cut straight by the inlet.
- */
-function inEastLand(x: number, y: number): boolean {
+/** The first mainland's land east of the inlet (kept, so the towns stand exactly where they did). */
+function inOldEastLand(x: number, y: number): boolean {
   const dx = (x - 100) / 70, dy = (y - 63) / 58;
-  const a = Math.atan2(dy, dx) * 30; // walk around the coast
+  const a = Math.atan2(dy, dx) * 30;
   const edge = 1 + wobble(a, 13, 4) * 0.16 + wobble(a, 14, 1.5) * 0.05;
-  return x < W - 5 && y > 4 && y < H - 5 && dx ** 4 + dy ** 4 < edge ** 4;
+  return x < 171 && y > 4 && y < 123 && dx ** 4 + dy ** 4 < edge ** 4;
 }
 
 /**
- * The mainland (176 × 128, docs/08 §2). Gullwind Port fills the western headland; Gull Water, a
- * tidal inlet, separates it from Brindlewick, joined by the west road's bridge. Brindlewick's fence
- * and barred gates close off the rest, which is rough terrain for now (woods, river, hills) so the
- * maps read right; each region is built in its own session (S9–S16).
+ * The river's top row at x, in the towns' coordinates: through Brindlewick, then winding wider
+ * and further south-east into Fenwick Bog.
+ */
+function riverY(x: number): number {
+  const meander = x > 100 ? Math.round(wobble(x, 29, 13) * 5 * Math.min(1, (x - 100) / 24)) : 0;
+  return 80 + Math.round(wobble(x, 23, 9) * 2) + (x > 120 ? Math.round((x - 120) / 3) : 0) + meander;
+}
+
+// ── the wider mainland, in mainland coordinates ──
+
+/** The mainland beyond the inlet: a big landmass whose coast wanders in bays, coves and headlands. */
+function inLand(x: number, y: number): boolean {
+  const dx = Math.abs(x - 160) / 112, dy = Math.abs(y - 120) / 104;
+  const a = Math.atan2(y - 120, x - 160) * 40;
+  const edge = 1 + (fbm(x, y, 43, 26) - 0.5) * 0.42 + wobble(a, 41, 4) * 0.05 + wobble(a, 42, 1.4) * 0.02;
+  return x < W - 4 && y > 3 && y < H - 4 && dx ** 3 + dy ** 3 < edge;
+}
+
+/** West coast of the land beyond the inlet at mainland row y: Gull Water by the towns, open sea north and south. */
+function westCoast(y: number): number {
+  const ly = y - TOWN_OY;
+  if (ly >= 30 && ly <= 128) return eastWest(ly);
+  if (ly < 30) return eastWest(30) + Math.round((30 - ly) * 0.32 + (wobble(y, 51, 11) * 6 + wobble(y, 52, 4) * 2) * Math.min(1, (30 - ly) / 10));
+  return eastWest(128) + Math.round((ly - 128) * 0.55 + (wobble(y, 53, 9) * 4 + wobble(y, 54, 3)) * Math.min(1, (ly - 128) / 10));
+}
+
+/** The Sunscar road's isthmus: a neck of land running off the south edge of the map. */
+const isthmus = (x: number, y: number) => y >= 220 && x >= 121 + Math.round(wobble(y, 57, 5) * 2) && x <= 139 + Math.round(wobble(y, 58, 5) * 2);
+
+/** Fence lines around Brindlewick's outskirts (mainland coordinates). Gates go where roads cross. */
+const NORTH_FENCE: [number, number][] = [[30, 88], [44, 86], [56, 87], [NORTH_GATE.x, NORTH_GATE.y], [76, 85], [96, 87], [118, 85], [134, 87], [150, 86]];
+const EAST_FENCE: [number, number][] = [[150, 86], [152, 104], [149, 127], [151, 150], [148, 175], [152, 200], [150, 239]];
+const SOUTH_FENCE: [number, number][] = [[108, 230], [124, 229], [140, 230], [156, 229]];
+
+type Region = 'town' | 'outskirts' | 'mossgrove' | 'copperhill' | 'fenwick' | 'wilds';
+/** Which part of the mainland a tile belongs to, for its scenery. */
+function regionAt(x: number, y: number): Region {
+  if (x < 36 && y > 92 && y < 180) return 'town'; // Gullwind
+  if (x >= 37 && x <= 97 && y >= 100 && y <= 176) return 'town'; // Brindlewick
+  if (y < 86 + wobble(x, 61, 9) * 2 && x < 160 + wobble(y, 62, 9) * 8) return 'mossgrove';
+  if (x >= 150 && y < 112 + wobble(x, 63, 9) * 6) return 'copperhill';
+  if (x >= 156 && y >= 138 + wobble(x, 64, 9) * 6) return 'fenwick';
+  if (x < 150 && y >= 86) return 'outskirts';
+  return 'wilds';
+}
+
+/**
+ * The mainland (288 × 240). Gullwind Port fills the western headland; Gull Water, a tidal inlet,
+ * separates it from Brindlewick, joined by the west road's bridge. Brindlewick sits in a ring of
+ * outskirts (meadows, copses, a stream, the south meadows down to the Sunscar border), fenced off
+ * from the regions beyond: Mossgrove Woods to the north, Copperhill's hills to the north-east,
+ * Fenwick Bog to the south-east. Those regions are rough terrain until their sessions (S9–S16).
+ * The towns are laid out in their own coordinates, shifted TOWN_OY rows south (see layout.ts).
  */
 export function buildMainland(): MapData {
   const m = new MapBuilder(W, H, '~');
+  const SOFT: TileCode[] = ['.', ',', ':', 's'];
 
   // ── land ──
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const gull = y >= 36 + Math.round(wobble(x, 9, 5)) && y <= 107 + Math.round(wobble(x, 11, 5)) && x >= gullCoast(y) && x <= gullEast(y);
-    const east = x >= eastWest(y) && inEastLand(x, y);
-    if (gull || east) m.set(x, y, '.');
+    const ly = y - TOWN_OY;
+    const gull = ly >= 36 + Math.round(wobble(x, 9, 5)) && ly <= 107 + Math.round(wobble(x, 11, 5)) && x >= gullCoast(ly) && x <= gullEast(ly);
+    const east = x >= westCoast(y) && (inLand(x, y) || inOldEastLand(x, ly));
+    if (gull || east || isthmus(x, y)) m.set(x, y, '.');
   }
 
-  // The brook that runs into the sea south of town (trout at its mouth).
-  for (let x = 8; x <= 27; x++) {
-    const y = 91 + Math.round(wobble(x, 19, 6));
-    m.set(x, y, '~'); m.set(x, y + 1, '~');
+  // ── water: Gullwind's brook, the river, Fenwick's pools, Mossgrove's stream and lake, tarns and ponds ──
+  m.shifted(0, TOWN_OY, () => {
+    for (let x = 8; x <= 27; x++) { // the brook that runs into the sea south of Gullwind (trout at its mouth)
+      const y = 91 + Math.round(wobble(x, 19, 6));
+      m.set(x, y, '~'); m.set(x, y + 1, '~');
+    }
+    m.blob(28, 91.5, 2.2, 1.8, '~', 0.1, 20); // the spring pool it rises from
+  });
+  for (let x = 34; x <= 246; x++) {
+    const w = x > 150 ? 4 : 3;
+    for (let i = 0; i < w; i++) m.set(x, riverY(x) + TOWN_OY + i, '~');
   }
-  m.blob(28, 91.5, 2.2, 1.8, '~', 0.1, 20); // the spring pool it rises from
-
-  // The river: from Gull Water east through Brindlewick into Fenwick's pools.
-  const riverY = (x: number) => 80 + Math.round(wobble(x, 23, 9) * 2) + (x > 120 ? Math.round((x - 120) / 3) : 0);
-  for (let x = 34; x <= 150; x++) for (let w = 0; w < 3; w++) m.set(x, riverY(x) + w, '~');
-  for (let i = 0; i < 9; i++) m.blob(128 + hash2(i, 0, 25) * 34, 90 + hash2(i, 1, 25) * 22, 1.5 + hash2(i, 2, 25) * 2.5, 1 + hash2(i, 3, 25) * 2, '~', 0.3, 30 + i, ['.']);
+  for (let i = 0; i < 34; i++) {
+    const x = 170 + hash2(i, 0, 25) * 100, y = 150 + hash2(i, 1, 25) * 75;
+    m.blob(x, y, 1.5 + hash2(i, 2, 25) * 3.5, 1 + hash2(i, 3, 25) * 2.5, '~', 0.35, 30 + i, ['.']);
+  }
+  m.blob(147, 24, 2.2, 1.6, '~', 0.2, 27, ['.']); // the spring the Mossgrove stream rises from
+  m.curve([[147, 25], [142, 36], [132, 52], [127, 74], [124, 98], [120, 118], [118, riverY(118) + TOWN_OY + 1]], '~', 2, { only: ['.'], wander: 3, seed: 21 });
+  m.blob(96, 42, 8, 5, '~', 0.18, 22, ['.']); // Mossgrove's lake
+  m.blob(236, 56, 4, 3, '~', 0.2, 23, ['.']); // a tarn above Copperhill
+  m.blob(104, 200, 4, 2.6, '~', 0.2, 24, ['.']); // a pond in the south meadows
+  m.blob(126, 104, 2.5, 1.8, '~', 0.2, 26, ['.']); // and one by the stream
 
   m.edge('.', '~', ':', 1); // beaches and sandy banks
+
+  // Stony ground on Copperhill, flower meadows around the towns and to the south.
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (m.get(x, y) !== '.') continue;
+    const r = regionAt(x, y);
+    if (r === 'copperhill' && fbm(x, y, 71, 9) > 0.56) m.set(x, y, 's');
+    else if ((r === 'outskirts' || r === 'wilds') && fbm(x, y, 72, 7) > 0.66) m.set(x, y, ',');
+    else if (r === 'mossgrove' && fbm(x, y, 73, 6) > 0.74) m.set(x, y, ',');
+  }
+
+  // ── the towns, in their own coordinates ──
+  m.shifted(0, TOWN_OY, () => {
+    buildGullwind(m, SOFT);
+    buildBrindlewick(m, riverY);
+  });
+
+  // ── roads beyond the towns, winding, with bridges where they cross water ──
+  const road = (pts: [number, number][], seed: number) => m.curve(pts, '=', 2, { only: SOFT, bridge: true, wander: 1.4, seed });
+  const T = (x: number, y: number): [number, number] => { const p = town(x, y); return [p.x, p.y]; };
+  road([T(64, 62), T(64, 44), [64, 96], [NORTH_GATE.x, NORTH_GATE.y], [66, 74], [74, 58], [86, 40], [100, 32], [112, 30]], 3); // north into Mossgrove
+  road([T(64, 62), T(96, 63), [118, 126], [136, 124], [149, 127], [172, 121], [198, 118], [222, 100], [232, 76]], 4); // east to Copperhill
+  road([[198, 118], [204, 138], [212, 158], [222, 178]], 5); // down to Fenwick
+  road([[112, 30], [140, 32], [170, 38], [204, 52], [232, 76]], 6); // through the woods to the hills
+  road([T(64, 104), [66, 182], [78, 196], [100, 210], [122, 222], [130, 239]], 7); // south to the Sunscar border
+
+  // ── the fence around the outskirts, with gates on the roads (barred until each region is built) ──
+  const gates: { x: number; y: number }[] = [];
+  for (const line of [NORTH_FENCE, EAST_FENCE, SOUTH_FENCE]) for (let i = 1; i < line.length; i++) fenceLine(m, line[i - 1][0], line[i - 1][1], line[i][0], line[i][1], gates);
+  // Where a road runs along the fence, keep only the first three gates of the run and fence the rest.
+  for (let i = gates.length - 1; i >= 3; i--) {
+    const g = gates[i], run = gates.slice(i - 3, i).every((h, k) => Math.abs(h.x - g.x) + Math.abs(h.y - g.y) === 3 - k);
+    if (run) { m.unobj(g.x, g.y); m.set(g.x, g.y, 'x'); gates.splice(i, 1); }
+  }
+  const northGate = gates.find((g) => g.y < 95), eastGate = gates.find((g) => g.x > 140 && g.y < 200), southGate = gates.find((g) => g.y > 220);
+  if (northGate) { m.spawn(northGate.x, northGate.y + 2, 'gate_guard'); m.obj(northGate.x - 2, northGate.y + 2, 'signpost'); }
+  if (eastGate) { m.spawn(eastGate.x - 2, eastGate.y, 'gate_guard'); m.obj(eastGate.x - 3, eastGate.y - 2, 'signpost'); }
+  if (southGate) { m.spawn(southGate.x, southGate.y - 2, 'gate_guard'); m.obj(southGate.x - 2, southGate.y - 3, 'signpost'); }
+
+  // Gulls on the beaches nearest the south and north shores (the coast is noise, so search for sand).
+  const beach = (x0: number, y0: number) => {
+    for (let r = 0; r < 30; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) {
+      if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue;
+      if (m.get(x0 + i, y0 + j) === ':' && !m.hasObj(x0 + i, y0 + j)) return { x: x0 + i, y: y0 + j };
+    }
+    return { x: x0, y: y0 };
+  };
+  for (const [x, y, n] of [[110, 228, 3], [48, 80, 2], [232, 26, 2]] as const) {
+    for (let i = 0; i < n; i++) { const b = beach(x + i * 4, y); m.spawn(b.x, b.y, 'gull'); }
+  }
+
+  decorate(m);
+
+  // ── landmarks beyond the gates (charted by The Unfinished Map) ──
+  m.landmark(92, 52, 'woodcutting', 'Mossgrove Woods');
+  m.landmark(226, 70, 'mining', 'Copperhill');
+  m.landmark(224, 192, 'forage', 'Fenwick Bog');
+
+  return m.build('mainland', 'The Mainland', town(5, 62), BRINDLEWICK_RESPAWN, { homeArea: BRINDLEWICK_AREA, fog: true });
+}
+
+/** Gullwind Port, in the towns' coordinates. */
+function buildGullwind(m: MapBuilder, soft: TileCode[]) {
   m.blob(10, 52, 3, 2, ',', 0.3, 41, ['.']); // flowers by the harbour office
   m.blob(24, 82, 3, 2, ',', 0.3, 42, ['.']);
   m.blob(20, 46, 4, 2, ',', 0.3, 43, ['.']);
-  for (let i = 0; i < 8; i++) m.blob(128 + hash2(i, 0, 45) * 30, 12 + hash2(i, 1, 45) * 28, 2 + hash2(i, 2, 45) * 4, 2 + hash2(i, 3, 45) * 3, 's', 0.3, 50 + i, ['.']); // Copperhill
-  const soft = ['.', ',', ':', 's'] as const;
-
-  // ── Gullwind Port ──
 
   // The quay: a straight boardwalk (x 5–8) along the harbour, the ferry pier and the fishing pier.
   const qx = 9; // first tile of land behind the quay
@@ -91,73 +217,73 @@ export function buildMainland(): MapData {
   m.spawn(7, 66, 'brannick');
   m.obj(5, 65, 'crate'); m.obj(5, 64, 'crate'); m.obj(5, 72, 'net_pile'); m.obj(5, 56, 'barrel'); m.obj(5, 57, 'barrel');
 
-  // The harbour road east to the broken bridge, and Quay Lane behind the shops.
-  m.line(qx, 62, gullEast(62), 62, '=', 2, [...soft]);
-  m.line(qx, 72, 30, 72, '=', 2, [...soft]);
-  m.line(30, 64, 30, 73, '=', 2, [...soft]);
-  m.line(qx, 64, qx, 72, '=', 1, [...soft]);
+  // The harbour road east to the bridge, and Quay Lane behind the shops.
+  m.line(qx, 62, gullEast(62), 62, '=', 2, soft);
+  m.line(qx, 72, 30, 72, '=', 2, soft);
+  m.line(30, 64, 30, 73, '=', 2, soft);
+  m.line(qx, 64, qx, 72, '=', 1, soft);
 
   // North of the road: harbourmaster's office (bank), the Salt & Lantern, Tobiah's tower.
-  m.house(10, 54, 7, 6, 13, 'slate');
+  m.house(10, 54, 7, 6, 13, 'slate', false, { kind: 'bank' }); // harbourmaster's office
   m.obj(11, 55, 'bank_booth');
   m.obj(15, 55, 'bookshelf'); m.obj(14, 55, 'table'); m.obj(11, 57, 'crate'); m.obj(12, 57, 'rug_blue');
   m.spawn(13, 56, 'nell');
-  m.line(13, 60, 13, 61, '=', 1, [...soft]);
-  m.house(18, 53, 9, 7, 22, 'thatch', true); // the Salt & Lantern
+  m.line(13, 60, 13, 61, '=', 1, soft);
+  m.house(18, 53, 9, 7, 22, 'thatch', true, { kind: 'inn', sign: 'mug' }); // the Salt & Lantern
   m.obj(25, 54, 'range');
   m.obj(19, 54, 'barrel'); m.obj(20, 54, 'barrel'); m.obj(23, 54, 'cupboard');
   m.obj(19, 57, 'table'); m.obj(24, 57, 'table'); m.obj(20, 56, 'rug_red');
   m.spawn(21, 55, 'dunn');
-  m.line(22, 60, 22, 61, '=', 1, [...soft]);
-  m.house(27, 46, 5, 6, 29, 'moss', true); // Tobiah's crooked tower
+  m.line(22, 60, 22, 61, '=', 1, soft);
+  m.house(27, 46, 5, 6, 29, 'moss', false, { kind: 'tower' }); // Tobiah's crooked tower
   m.obj(28, 47, 'bookshelf'); m.obj(30, 47, 'potted_plant'); m.obj(28, 49, 'rug_green');
   m.spawn(29, 48, 'tobiah');
-  m.line(29, 52, 29, 61, '=', 1, [...soft]);
+  m.line(29, 52, 29, 61, '=', 1, soft);
 
   // Between the road and Quay Lane: Marisol's fish stall, Corra's chandlery, a cottage.
-  m.house(10, 65, 6, 6, 12, 'terracotta');
+  m.house(10, 65, 6, 6, 12, 'terracotta', false, { kind: 'shop', sign: 'fish' }); // Marisol's fish stall
   m.obj(11, 66, 'barrel'); m.obj(14, 66, 'barrel'); m.obj(14, 68, 'net_pile');
   m.spawn(12, 67, 'marisol');
-  m.house(18, 65, 7, 6, 21, 'moss');
+  m.house(18, 65, 7, 6, 21, 'moss', false, { kind: 'shop', sign: 'candle' }); // Corra's chandlery
   m.obj(19, 66, 'cupboard'); m.obj(23, 66, 'crate'); m.obj(22, 66, 'crate'); m.obj(20, 68, 'rug_blue');
   m.spawn(21, 67, 'corra');
   m.house(25, 65, 4, 5, 26, 'thatch');
   m.obj(27, 66, 'bed');
   for (const x of [12, 21]) m.set(x, 71, '=');
-  m.line(26, 70, 26, 71, '=', 1, [...soft]);
+  m.line(26, 70, 26, 71, '=', 1, soft);
 
   // South of the lane: the dock yard (rats), the breakwater and two cottages.
   for (const [x, y, id] of [[12, 75, 'crate'], [13, 75, 'crate'], [12, 76, 'barrel'], [17, 76, 'crate'], [18, 75, 'barrel']] as const) m.obj(x, y, id);
   m.spawn(15, 77, 'dock_rat', 3, 2, 4);
   const bw = 79; // the south breakwater
   for (let x = 2; x <= gullCoast(bw); x++) m.set(x, bw, 's');
-  m.line(gullCoast(bw), bw, qx, 74, '=', 1, [...soft]);
-  m.line(qx, 73, qx, 74, '=', 1, [...soft]);
+  m.line(gullCoast(bw), bw, qx, 74, '=', 1, soft);
+  m.line(qx, 73, qx, 74, '=', 1, soft);
   m.obj(2, bw, 'snagged_pot');
   for (const [x, y] of [[4, bw - 1], [6, bw + 1], [3, bw + 1]] as const) m.obj(x, y, 'rock_spot');
   m.house(14, 81, 6, 5, 16, 'thatch');
   m.obj(15, 82, 'bed_blue'); m.obj(18, 82, 'table');
   m.house(22, 77, 5, 5, 24, 'terracotta', true);
   m.obj(23, 78, 'bed'); m.obj(25, 78, 'potted_plant');
-  m.line(16, 86, 16, 88, '=', 1, [...soft]);
-  m.line(24, 82, 24, 84, '=', 1, [...soft]);
-  m.line(16, 88, 24, 84, '=', 1, [...soft]);
-  m.line(20, 74, 20, 86, '=', 1, [...soft]);
+  m.line(16, 86, 16, 88, '=', 1, soft);
+  m.line(24, 82, 24, 84, '=', 1, soft);
+  m.line(16, 88, 24, 84, '=', 1, soft);
+  m.line(20, 74, 20, 86, '=', 1, soft);
 
   // The brook mouth: trout, a footbridge, and the cove beyond.
   const brook = (x: number) => 91 + Math.round(wobble(x, 19, 6));
   for (const x of [11, 14, 17]) m.obj(x, brook(x) + (x === 14 ? 1 : 0), 'river_spot');
   m.set(20, brook(20), '_'); m.set(20, brook(20) + 1, '_');
-  m.line(20, 86, 20, brook(20) - 1, '=', 1, [...soft]);
+  m.line(20, 86, 20, brook(20) - 1, '=', 1, soft);
   m.spawn(14, 99, 'gull', 2, 2, 6);
 
   // The dark lighthouse on the north point, and driftwood trees along the cliffs.
   m.house(3, 40, 5, 5, 5, 'lighthouse');
   m.obj(5, 41, 'lamp_cold');
   m.obj(4, 41, 'crate');
-  m.line(5, 45, 9, 50, '=', 1, [...soft]);
-  m.line(9, 50, qx, 55, '=', 1, [...soft]);
-  m.scatter(12, 38, 18, 9, 'tree', 14, 61);
+  m.line(5, 45, 9, 50, '=', 1, soft);
+  m.line(9, 50, qx, 55, '=', 1, soft);
+  m.scatter(12, 38, 18, 9, ['tree', 'pine'], 14, 61);
   m.spawn(12, 49, 'gull', 3, 2, 5);
 
   // Townsfolk.
@@ -165,23 +291,11 @@ export function buildMainland(): MapData {
   m.spawn(9, 52, 'poppy');
   m.spawn(17, 62, 'gullwinder'); m.spawn(22, 88, 'gullwinder');
 
-  // The bridge over Gull Water, mended by Brindlewick's crews (S6).
+  // The bridge over Gull Water, mended by Brindlewick's crews (S6), and the west road to Brindlewick.
   const be = gullEast(62);
   for (const y of [62, 63]) for (let x = be; x < eastWest(y) + 1; x++) if (m.get(x, y) !== '=') m.set(x, y, '_');
   m.obj(be - 1, 60, 'signpost');
-
-  // ── beyond the inlet: rough terrain until each region is built ──
-  m.line(eastWest(62), 62, 64, 62, '=', 2, [...soft]); // west road to Brindlewick
-  m.line(64, 62, 156, 64, '=', 2, [...soft]); // east road
-  m.line(156, 64, 152, 90, '=', 2, [...soft]); // down to Fenwick
-  m.line(64, 62, 64, 40, '=', 2, [...soft]); // north into Mossgrove
-  m.line(64, 40, 136, 30, '=', 2, [...soft]); // to Copperhill
-  for (let i = 0; i < 420; i++) {
-    const x = 38 + Math.floor(hash2(i, 0, 71) * 72), y = 6 + Math.floor(hash2(i, 1, 71) * 34);
-    if (m.get(x, y) === '.' && !m.hasObj(x, y)) m.obj(x, y, hash2(i, 2, 71) > 0.85 ? 'oak' : 'tree');
-  }
-
-  buildBrindlewick(m, riverY);
+  m.line(eastWest(62), 62, 64, 62, '=', 2, soft);
 
   // ── landmarks ──
   m.landmark(3, 62, 'dock', 'Ferry to Saltmarrow');
@@ -195,10 +309,80 @@ export function buildMainland(): MapData {
   m.landmark(5, 42, 'lighthouse', 'Gullwind light (dark)');
   m.landmark(15, 77, 'combat', 'Dock yard');
   m.landmark(20, 42, 'woodcutting', 'Cliff trees');
-  // The regions beyond Brindlewick's gates (built in later sessions; charted by The Unfinished Map).
-  m.landmark(64, 22, 'woodcutting', 'Mossgrove Woods');
-  m.landmark(140, 26, 'mining', 'Copperhill');
-  m.landmark(140, 100, 'forage', 'Fenwick Bog');
+}
 
-  return m.build('mainland', 'The Mainland', { x: 5, y: 62 }, BRINDLEWICK_RESPAWN, { homeArea: BRINDLEWICK_AREA, fog: true });
+/** What grows in each region: tree species (with weights), how thick the woods are, and the small things. */
+const FLORA: Record<Exclude<Region, 'town'>, { trees: [string, number][]; woods: number; clump: number; boulder: number; shrub: number; grass: number; shrooms: number; pebbles: number; reeds: number; bushes: number }> = {
+  outskirts: { trees: [['tree', 4], ['oak', 2], ['birch', 2]], woods: 0.6, clump: 0.32, boulder: 0.012, shrub: 0.03, grass: 0.05, shrooms: 0.004, pebbles: 0.01, reeds: 0.18, bushes: 0.006 },
+  wilds: { trees: [['tree', 3], ['oak', 2], ['birch', 2], ['pine', 1]], woods: 0.55, clump: 0.35, boulder: 0.015, shrub: 0.03, grass: 0.06, shrooms: 0.004, pebbles: 0.01, reeds: 0.15, bushes: 0.004 },
+  mossgrove: { trees: [['oak', 3], ['tree', 3], ['pine', 2], ['birch', 2]], woods: 0.32, clump: 0.62, boulder: 0.012, shrub: 0.04, grass: 0.04, shrooms: 0.03, pebbles: 0.004, reeds: 0.2, bushes: 0.01 },
+  copperhill: { trees: [['pine', 5], ['birch', 1]], woods: 0.62, clump: 0.25, boulder: 0.05, shrub: 0.015, grass: 0.05, shrooms: 0, pebbles: 0.06, reeds: 0.1, bushes: 0 },
+  fenwick: { trees: [['birch', 3], ['tree', 1]], woods: 0.6, clump: 0.2, boulder: 0.006, shrub: 0.05, grass: 0.14, shrooms: 0.02, pebbles: 0, reeds: 0.45, bushes: 0.004 },
+};
+
+/**
+ * Scatters the land's scenery by region, driven by smooth noise so woods come in groves and
+ * clearings rather than an even sprinkle: groves of one kind of tree, shrubs and logs at their
+ * edges, toadstools in the shade, reeds along the water, long grass in the meadows. Blocking things
+ * keep a free tile all round, so there's always a way through.
+ */
+function decorate(m: MapBuilder) {
+  const near = (x: number, y: number, r: number, test: (t: TileCode) => boolean) => {
+    for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (test(m.get(x + i, y + j))) return true;
+    return false;
+  };
+  const crowded = (x: number, y: number) => {
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (m.hasObj(x + i, y + j)) return true;
+    return false;
+  };
+  const pick = (list: [string, number][], r: number) => {
+    const total = list.reduce((n, [, w]) => n + w, 0);
+    let t = r * total;
+    for (const [id, w] of list) { t -= w; if (t < 0) return id; }
+    return list[0][0];
+  };
+  const standing = new Set(m.spawns.map((s) => s.y * W + s.x)); // where NPCs start: kept clear
+  const built = (t: TileCode) => t === '=' || t === 'x' || t === '#' || t === '_' || t === 'D';
+  for (let y = 2; y < H - 2; y++) for (let x = 2; x < W - 2; x++) {
+    const t = m.get(x, y);
+    if (t !== '.' && t !== ',' && t !== 's' && t !== ':') continue;
+    const region = regionAt(x, y);
+    if (region === 'town' || m.hasObj(x, y) || standing.has(y * W + x) || near(x, y, 1, built)) continue;
+    const f = FLORA[region];
+    const h = hash2(x, y, 90), h2 = hash2(x, y, 91);
+    if (near(x, y, 1, (c) => c === '~')) {
+      if (h < f.reeds && !crowded(x, y)) m.obj(x, y, 'reeds');
+      continue;
+    }
+    if (t === ':') continue;
+    const blocking = (id: string) => { if (!crowded(x, y)) m.obj(x, y, id); };
+    // woods: where the grove noise is high, trees grow thickly; a second noise picks the grove's kind
+    const grove = fbm(x, y, 92, 11);
+    const thick = grove > f.woods ? Math.min(1, (grove - f.woods) * 4) : 0;
+    if (thick > 0 && h < f.clump * thick + 0.02) {
+      blocking(pick(f.trees, (noise(x, y, 93, 9) + h2 * 0.35) % 1));
+      continue;
+    }
+    // the edges of woods: toadstools, shrubs and fallen logs
+    if (grove > f.woods - 0.08) {
+      if (h < f.shrooms * 3) { m.obj(x, y, 'mushrooms'); continue; }
+      if (h < f.shrub * 2.5) { blocking(h2 < 0.15 ? 'fallen_log' : 'shrub'); continue; }
+    }
+    // open ground
+    const b0 = f.boulder, b1 = b0 + f.shrub * 0.4, b2 = b1 + f.bushes, b3 = b2 + f.grass * (noise(x, y, 94, 6) > 0.5 ? 1.6 : 0.4);
+    if (h < b0) blocking('boulder');
+    else if (h < b1) blocking('shrub');
+    else if (h < b2) blocking(h2 < 0.6 ? 'herb_bush' : 'berry_bush');
+    else if (h < b3) m.obj(x, y, 'tall_grass');
+    else if (t === 's' ? h2 < f.pebbles * 3 : h2 < f.pebbles) m.obj(x, y, 'pebbles');
+    else if (h2 > 1 - f.shrooms * 0.3) m.obj(x, y, 'mushrooms');
+  }
+  // Copperhill's ore: a few clusters of copper and tin among the boulders.
+  for (const [cx, cy, seed] of [[214, 46, 1], [248, 84, 2], [238, 30, 3]] as const) {
+    for (let i = 0; i < 6; i++) {
+      const x = cx + Math.round((hash2(i, 0, 95 + seed) - 0.5) * 8), y = cy + Math.round((hash2(i, 1, 95 + seed) - 0.5) * 6);
+      if ((m.get(x, y) !== '.' && m.get(x, y) !== 's') || crowded(x, y)) continue;
+      m.obj(x, y, hash2(i, 2, 95 + seed) < 0.5 ? 'copper_rock' : 'tin_rock');
+    }
+  }
 }

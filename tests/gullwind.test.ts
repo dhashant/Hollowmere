@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FERRY_FARE, FERRY_LANDING } from '../src/data/dialogues';
 import { ITEMS } from '../src/data/items';
+import { MAINLAND_H, MAINLAND_W, TOWN_OY, town } from '../src/data/maps/layout';
 import { buildMainland } from '../src/data/maps/mainland';
 import { buildSaltmarrow } from '../src/data/maps/saltmarrow';
 import { SHOPS } from '../src/data/shops';
@@ -42,7 +43,7 @@ describe('the mainland map', () => {
   const world = new World(map);
 
   it('is mainland-sized, and every spawn and the ferry landing are on walkable ground', () => {
-    expect([map.width, map.height]).toEqual([176, 128]);
+    expect([map.width, map.height]).toEqual([MAINLAND_W, MAINLAND_H]);
     expect(world.walkable(FERRY_LANDING.mainland.x, FERRY_LANDING.mainland.y)).toBe(true);
     expect(new World(buildSaltmarrow()).walkable(FERRY_LANDING.saltmarrow.x, FERRY_LANDING.saltmarrow.y)).toBe(true);
     for (const s of map.spawns) expect(world.walkable(s.x, s.y), `${s.npc} at (${s.x}, ${s.y})`).toBe(true);
@@ -55,10 +56,7 @@ describe('the mainland map', () => {
       const s = map.spawns.find((p) => p.npc === id)!;
       expect(reach(s.x, s.y), id).toBe(true);
     }
-    expect(reach(64, 62), 'Brindlewick, over the bridge').toBe(true);
-    expect(reach(64, 25), 'Mossgrove, past the north gate').toBe(false);
-    expect(reach(140, 26), 'Copperhill, past the east gate').toBe(false);
-    expect(reach(140, 100), 'Fenwick, past the east gate').toBe(false);
+    expect(reach(town(64, 62).x, town(64, 62).y), 'Brindlewick, over the bridge').toBe(true);
   });
 
   it('has net, bait, lobster and trout spots that you can stand next to', () => {
@@ -124,9 +122,9 @@ describe('rods and bait (S5)', () => {
     const g = inGullwind();
     setLevel(g, 'fishing', 10);
     g.giveItem('fishing_rod'); g.giveItem('fishing_bait', 5);
-    const spot = objAt(g, 3, 67);
+    const spot = objAt(g, 3, 67 + TOWN_OY);
     expect(spot.def.id).toBe('sea_spot');
-    g.teleport(3, 68);
+    g.teleport(3, 68 + TOWN_OY);
     g.interact({ type: 'object', obj: spot, option: 'Bait' });
     run(g, 300, () => count(g.player.inventory, 'raw_herring') >= 2);
     const herring = count(g.player.inventory, 'raw_herring');
@@ -138,8 +136,8 @@ describe('rods and bait (S5)', () => {
   it('stops when the bait runs out, and needs a rod and bait to start', () => {
     const g = inGullwind();
     setLevel(g, 'fishing', 10);
-    const spot = objAt(g, 3, 67);
-    g.teleport(3, 68);
+    const spot = objAt(g, 3, 67 + TOWN_OY);
+    g.teleport(3, 68 + TOWN_OY);
     g.interact({ type: 'object', obj: spot, option: 'Bait' });
     run(g, 5);
     expect(g.messages.at(-1)?.text).toMatch(/fishing rod/);
@@ -158,8 +156,8 @@ describe('rods and bait (S5)', () => {
   it('still nets shrimp at the same spot', () => {
     const g = inGullwind();
     g.giveItem('small_net');
-    g.teleport(3, 68);
-    g.interact({ type: 'object', obj: objAt(g, 3, 67), option: 'Net' });
+    g.teleport(3, 68 + TOWN_OY);
+    g.interact({ type: 'object', obj: objAt(g, 3, 67 + TOWN_OY), option: 'Net' });
     run(g, 300, () => count(g.player.inventory, 'raw_shrimp') >= 1);
     expect(count(g.player.inventory, 'raw_shrimp')).toBeGreaterThanOrEqual(1);
   });

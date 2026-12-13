@@ -144,13 +144,20 @@ export class UI {
     const wmClose = h('button', 'close', '✕') as HTMLButtonElement;
     wmClose.title = 'Close map';
     wmClose.addEventListener('click', () => this.toggleWorldMap(false));
-    this.worldMap.append(wmCanvas, this.wmTitle, wmClose);
+    const zoomBtns = h('div', 'zoom');
+    const zoomBy = (f: number) => {
+      const r = wmCanvas.getBoundingClientRect();
+      this.renderer.worldMapZoom(wmCanvas, f, r.left + r.width / 2, r.top + r.height / 2);
+    };
+    for (const [label, f, title] of [['+', 1.5, 'Zoom in'], ['−', 1 / 1.5, 'Zoom out']] as const) {
+      const b = h('button', '', label) as HTMLButtonElement;
+      b.title = title;
+      b.addEventListener('click', () => zoomBy(f));
+      zoomBtns.append(b);
+    }
+    this.worldMap.append(wmCanvas, this.wmTitle, zoomBtns, wmClose);
     this.fade.id = 'fade';
-    bindPress(wmCanvas, (e) => {
-      const t = this.renderer.worldMapToTile(wmCanvas, e.clientX, e.clientY);
-      if (t.x >= 0 && t.y >= 0 && t.x < this.game.world.width && t.y < this.game.world.height) this.game.walkTo(t.x, t.y);
-      this.toggleWorldMap(false);
-    });
+    this.bindWorldMapGestures(wmCanvas);
     this.chat.id = 'chat';
     this.xpdrops.id = 'xpdrops';
     this.tabbar.id = 'tabbar';
@@ -246,8 +253,54 @@ export class UI {
   get worldMapOpen() { return !this.worldMap.classList.contains('hidden'); }
 
   toggleWorldMap(open = !this.worldMapOpen) {
+    if (open && !this.worldMapOpen) this.renderer.worldMapReset();
     this.worldMap.classList.toggle('hidden', !open);
     if (open) this.closeMenu();
+  }
+
+  /**
+   * World map gestures: drag to pan, pinch or wheel to zoom, and a tap (a press that didn't move)
+   * walks to the spot and closes the map.
+   */
+  private bindWorldMapGestures(cv: HTMLCanvasElement) {
+    const pts = new Map<number, { x: number; y: number }>();
+    let moved = false, startX = 0, startY = 0, pinch = 0;
+    const spread = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+    cv.addEventListener('pointerdown', (e) => {
+      cv.setPointerCapture(e.pointerId);
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pts.size === 1) { moved = false; startX = e.clientX; startY = e.clientY; }
+      if (pts.size === 2) { moved = true; pinch = spread(); }
+    });
+    cv.addEventListener('pointermove', (e) => {
+      const last = pts.get(e.pointerId);
+      if (!last) return;
+      const now = { x: e.clientX, y: e.clientY };
+      pts.set(e.pointerId, now);
+      if (pts.size === 1) {
+        if (!moved && Math.hypot(now.x - startX, now.y - startY) > 8) moved = true;
+        if (moved) this.renderer.worldMapPan(now.x - last.x, now.y - last.y);
+      } else if (pts.size === 2) {
+        const d = spread();
+        const [a, b] = [...pts.values()];
+        if (pinch > 0 && d > 0) this.renderer.worldMapZoom(cv, d / pinch, (a.x + b.x) / 2, (a.y + b.y) / 2);
+        pinch = d;
+      }
+    });
+    const up = (e: PointerEvent) => {
+      if (!pts.delete(e.pointerId)) return;
+      if (pts.size === 1) { const [p] = [...pts.values()]; startX = p.x; startY = p.y; }
+      if (pts.size || moved || e.type === 'pointercancel') return;
+      const t = this.renderer.worldMapToTile(cv, e.clientX, e.clientY);
+      if (t.x >= 0 && t.y >= 0 && t.x < this.game.world.width && t.y < this.game.world.height) this.game.walkTo(t.x, t.y);
+      this.toggleWorldMap(false);
+    };
+    cv.addEventListener('pointerup', up);
+    cv.addEventListener('pointercancel', up);
+    cv.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      this.renderer.worldMapZoom(cv, Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY);
+    }, { passive: false });
   }
 
   toggleConsole() {

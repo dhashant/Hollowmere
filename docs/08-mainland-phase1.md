@@ -27,37 +27,39 @@ with what is already built:
 | Gear tiers | 8 smithable tiers up to Emberforged at 70, plus boss uniques | **9 smithable tiers** worn at 1, 10, 20 … 80 (Smithing bands end at 99) and **9 drop-only tiers** at 15, 25 … 95. Every dungeon and boss can be beaten with the tier below the one it drops. Combat favours technique over gear ([03 · 1.1 and 3](03-combat-and-gear.md#3-gear-tiers)). Phase 1 adds Warbone, Rootwoven and Mirewrought | Asked for 2026-12-13 |
 | Dungeons and bosses | 5 dungeons and 3 bosses in Phase 1; one list of dungeons and bosses for the whole game | **A dungeon per style per drop tier** (27 in all) and **a boss per style per milestone** (60, 70, 80, 90, 99: 15 in all) ([04 · 0](04-mobs-dungeons-bosses-raids.md#0-content-matrix-a-dungeon-per-style-a-boss-per-milestone-decided-2026-12-13)). Phase 1 has 9 dungeons: Goblin Warren, Sewers and *Lighthouse Undercroft* (tier 1); Old Quarry Depths, Gnarlroot Hollow and *Wisp Hollows* (tier 2); *Kobold Warrens*, *Smugglers' Tunnel* and the Mire (tier 3). This adds S18 and S19 | Asked for 2026-12-13 |
 | Shard sets | Not planned | **7 Shard sets**, one per Shard boss, very rare (1/64–1/96 per kill, from pieces you don't have yet), 4 pieces each, dropping in the Path variant chosen at that Shard ([03 · 3](03-combat-and-gear.md#shard-sets-7-very-rare-from-the-shard-bosses)). Phase 1 adds **Thornheart** (Shard I, Old Gnarl) | Asked for 2026-12-13 |
-| Gullwind's access | One big map, all reachable | Gullwind sits on a headland cut off by **Gull Water**, a tidal inlet. The bridge east to Brindlewick was washed out until S6 (now open); the other regions sit behind Brindlewick's **fence**, with closed gates on the roads north and east, until their sessions | Lets the mainland map grow one region per session |
+| Gullwind's access | One big map, all reachable | Gullwind sits on a headland cut off by **Gull Water**, a tidal inlet. The bridge east to Brindlewick was washed out until S6 (now open); the other regions sit behind Brindlewick's **fence**, with closed gates on the roads north, east and south, until their sessions | Lets the mainland map grow one region per session |
 | Gullwind services | Shops only | Gullwind also has a **bank chest** (in the harbourmaster's office) and a **range** (in the Salt & Lantern), so fishing there works before Brindlewick exists | Playable on its own (M1) |
 | Ferry fare | 10 coins for the return trip | First crossing free (Wren pays); every later crossing 10 coins each way, but free to go back for a gravestone on the far side | Respawn stayed on Saltmarrow until S6 |
 | Respawn | Brindlewick | You respawn on Saltmarrow until you first walk into Brindlewick; from then on at Brindlewick's chapel. **Gravedigger Moss** fetches a gravestone from anywhere for max(10, 5% of its value) coins, paid from the bag, then the bank; the items go to the bank | A new player who dies on the ferry's far side isn't sent somewhere they've never been |
 | First boss's tier | Grisk drops Warbone (the Sewers are the tier 1 ranged dungeon) | Until Warbone exists (S13), Grisk drops **iron** helm and platelegs as stand-ins. The simulator checks him against iron (the tier below Warbone) and, stricter, bronze. The careless check reruns with Warbone in S13 | Warbone pieces aren't designed yet |
+| Map size | One 176 × 128 map | **288 × 240**: the towns are a small part of it. Gullwind and Brindlewick keep their layout, 64 rows further south (`TOWN_OY`, `data/maps/layout.ts`; old saves are moved on load). Brindlewick is ringed by **outskirts** (meadows, copses, a stream, south meadows to the Sunscar border) inside its fence, with gates north, east and south. Beyond them the regions are wild ground, with trees, rocks and water from noise, until their sessions | Playtest 2026-12-14: the towns were most of the map and the land looked laid out by hand |
 | Glyphs | From Inscription (Phase 2) | Sold in Gullwind once *Spellbound* is done; Sister Maren stays the free fallback | Magic needs a supply before Inscription exists |
 
 ---
 
 ## 2. Layout
 
-The mainland slice is **one 176 × 128 tile map** (Saltmarrow is 64 × 48). Dungeons and building
-interiors that need their own space are separate small maps.
+The mainland slice is **one 288 × 240 tile map** (Saltmarrow is 64 × 48). Dungeons and building
+interiors that need their own space are separate small maps. The towns are built in their own
+coordinates and shifted `TOWN_OY` = 64 rows south (`town(x, y)` in `data/maps/layout.ts`).
 
 ```
- x→ 0        30        60        90        120       150      175
- y  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 0  ~  rocky   ♣♣♣♣♣♣♣ MOSSGROVE WOODS ♣♣♣♣♣♣♣   ▲▲▲ hills ▲▲▲     ~
-    ~  coast   ♣ Ranger's lodge   Elder Stump ♣  ▲  COPPERHILL ▲    ~
- 20 ~          ♣ woodcutters' camp ♣ spiders  ♣  ▲ mining village   ~
-    ~          ♣ Goblin Warren ⌂  wolves (N)  ♣  ▲ Old Quarry ⌂     ~
- 40 ~   cliffs  ♣♣♣♣♣♣♣♣♣ stream ≈ ♣♣♣♣♣♣♣♣♣♣   ▲▲ kobold mine   ~
-    ~ GULLWIND ════ west road ════ BRINDLEWICK ═══ east road ═══╗    ~
- 60 ~ PORT ⛵   (bandit-free)      market · chapel ·             ║    ~
-    ~ docks · tavern               bank · smithy        bandits ║    ~
- 80 ~ smugglers'   farms · windmill ≈≈ river ≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈  ║    ~
-    ~ cove ⌂       graveyard · Sewers ⌂               FENWICK BOG ░    ~
-100 ~ ~ beach      chicken farm · cow pasture        ░ hag hut ░ mist  ~
-    ~ ~ ~ ~ ~ ~    (south: Sunscar border, closed)  ░ Mire ⌂ ░        ~
-127 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-    ⌂ = dungeon entrance (own map)       ═ = road
+ x→ 0      40      80      120     160     200     240    287
+ y  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 0  ~~~~~~~~~~  ♣♣ lake ♣♣♣♣ ≈ spring ═══════════╗  ▲▲▲▲▲  ~~~
+ 40 ~~~~~~~~  ♣♣ MOSSGROVE WOODS ♣ ≈ ♣♣♣♣♣♣    ▲ COPPERHILL ▲ ~
+    ~~~~~~~  ♣♣♣♣♣♣♣♣♣ ║ ♣♣♣♣♣♣♣ ≈ ♣♣♣♣♣      ▲  ore ▲ tarn  ~
+ 86 ~~~~~~~ ─ fence ─ gate ─ fence ─ ≈ ─ fence ┐     ▲▲▲▲▲    ~
+100 ~ light   outskirts  ║ outskirts ≈ copses │  wilds  ║     ~
+    ~ GULLWIND ═ bridge ═ BRINDLEWICK ═══ ≈ ═ gate ═════╝     ~
+126 ~ PORT ⛵  Gull     market · chapel     ≈  │    ║          ~
+    ~ docks   Water  ≈≈≈≈ river ≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈│≈≈  ║ ≈≈≈≈     ~
+150 ~ cove           farms · Sewers ⌂          │    ║  ░ ░  ░  ~
+    ~ ~ ~            south meadows · pond      │  FENWICK BOG ░~
+200 ~ ~ ~ ~              ║                     │ ░ pools ░ ░  ~
+    ~ ~ ~ ~ ~ ~ ~ ~ ~ ─ gate ─ (Sunscar road)  ┘  ░  ░       ~
+239 ~~~~~~~~~~~~~~~~~~~ isthmus ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    ⌂ = dungeon entrance (own map)  ═ ║ = road  ≈ = water
 ```
 
 - **Roads** link every hub. Walking from Gullwind to Brindlewick takes about 40 seconds; from
@@ -74,11 +76,12 @@ interiors that need their own space are separate small maps.
 
 | Region | Centre (x,y) | Size | Band | Feeling |
 |---|---|---|---|---|
-| Gullwind Port | (16, 62) | 30 × 40 | 1–20 | Gulls, ropes, wet planks, the sea always in view |
-| Brindlewick | (64, 62) | 40 × 36 | 1–15 | Warm market village: thatch, gardens, river mill |
-| Mossgrove Woods | (60, 22) | 70 × 36 | 5–40 | Deep green, dappled light, mossy giants |
-| Copperhill | (140, 26) | 40 × 40 | 10–30 | Dusty terraces, cart tracks, ore glinting in rock |
-| Fenwick Bog | (142, 96) | 44 × 36 | 25–45 | Mist, reeds, still water, lantern-lit paths |
+| Gullwind Port | (16, 126) | 30 × 70 | 1–20 | Gulls, ropes, wet planks, the sea always in view |
+| Brindlewick | (64, 126) | 50 × 70 | 1–15 | Warm market village: thatch, gardens, river mill |
+| Brindlewick outskirts | (100, 160) | 110 × 140, inside the fence | 1–10 | Meadows, birch copses, a stream, ponds |
+| Mossgrove Woods | (92, 52) | 120 × 80 | 5–40 | Deep green, dappled light, mossy giants |
+| Copperhill | (226, 70) | 110 × 90 | 10–30 | Dusty terraces, cart tracks, ore glinting in rock |
+| Fenwick Bog | (224, 192) | 110 × 90 | 25–45 | Mist, reeds, still water, lantern-lit paths |
 
 ---
 

@@ -11,7 +11,7 @@ import { armourLook, iconCanvas, weaponLook } from './icons';
 import { C } from './palette';
 import { kOf, lh, lw } from './px';
 import { canvasSurface, GroundLayer, type GroundStats } from './ground';
-import { creature, door, scenery, shieldOverlay, weaponOverlay } from './sprites';
+import { creature, door, sceneryAt, shieldOverlay, weaponOverlay } from './sprites';
 
 interface Drawable { y: number; x: number; draw: () => void }
 
@@ -179,7 +179,7 @@ export class Renderer {
     // Flat furnishings (rugs), then ground items: under everything else
     for (const o of game.world.objects.values()) {
       if (!o.def.flat || !inView(o.x, o.y, 4)) continue;
-      const img = scenery(o.def.sprite);
+      const img = sceneryAt(o.def.sprite, o.x, o.y);
       if (img) this.blit(img, o.x * TILE, o.y * TILE);
     }
     for (const gi of game.groundItems) {
@@ -203,7 +203,7 @@ export class Renderer {
         list.push({ x: o.x, y: o.y - 0.5, draw: () => this.drawFishingSpot(wx, wy, now) });
         continue;
       }
-      const img = scenery(o.def.sprite);
+      const img = sceneryAt(o.def.sprite, o.x, o.y);
       if (!img) continue;
       const big = lh(img) > 18;
       const lit = focus?.obj === o;
@@ -798,7 +798,7 @@ export class Renderer {
     ctx.imageSmoothingQuality = 'high';
     const items: { y: number; draw: () => void }[] = [];
     for (const o of this.game.world.objects.values()) {
-      const img = o.def.sprite === 'fishing_spot' ? null : scenery(o.def.sprite);
+      const img = o.def.sprite === 'fishing_spot' ? null : sceneryAt(o.def.sprite, o.x, o.y);
       if (!img) continue;
       const wx = o.x * TILE + TILE / 2 - lw(img) / 2, wy = o.y * TILE + TILE - lh(img);
       items.push({ y: o.y, draw: () => ctx.drawImage(img, wx * k, wy * k, lw(img) * k, lh(img) * k) });
@@ -843,7 +843,33 @@ export class Renderer {
     return out.filter((m, i) => out.findIndex((o) => o.x === m.x && o.y === m.y && o.label === m.label) === i);
   }
 
-  private worldMapView = { s: 1, ox: 0, oy: 0, dpr: 1 };
+  private worldMapView = { s: 1, ox: 0, oy: 0, dpr: 1, W: 0, H: 0, fit: 1 };
+  /** World map zoom (1 = the whole map fits) and the world pixel at the screen's centre. */
+  private wm = { zoom: 1, cx: 0, cy: 0 };
+  static readonly WM_MAX_ZOOM = 8;
+
+  /** Opens the world map zoomed in on the player. */
+  worldMapReset(zoom = 2.5) {
+    const p = this.game.player;
+    this.wm = { zoom, cx: (p.x + 0.5) * TILE, cy: (p.y + 0.5) * TILE };
+  }
+
+  /** Zooms the world map by `factor`, keeping the point under (clientX, clientY) still. */
+  worldMapZoom(cv: HTMLCanvasElement, factor: number, clientX: number, clientY: number) {
+    const v = this.worldMapView, r = cv.getBoundingClientRect();
+    const sx = (clientX - r.left) * v.dpr, sy = (clientY - r.top) * v.dpr;
+    const wx = (sx - v.ox) / v.s, wy = (sy - v.oy) / v.s; // world pixel under the finger
+    const zoom = Math.max(1, Math.min(Renderer.WM_MAX_ZOOM, this.wm.zoom * factor));
+    const s = v.fit * zoom;
+    this.wm = { zoom, cx: wx - (sx - v.W / 2) / s, cy: wy - (sy - v.H / 2) / s };
+  }
+
+  /** Pans the world map by a drag of (dx, dy) CSS pixels. */
+  worldMapPan(dx: number, dy: number) {
+    const v = this.worldMapView;
+    this.wm.cx -= (dx * v.dpr) / v.s;
+    this.wm.cy -= (dy * v.dpr) / v.s;
+  }
   private fog: { key: string; img: HTMLCanvasElement } | null = null;
 
   /**
@@ -900,9 +926,14 @@ export class Renderer {
     const ctx = cv.getContext('2d')!;
     const world = this.game.world;
     const ww = world.width * TILE, wh = world.height * TILE;
-    const s = Math.min(W / ww, H / wh);
-    const ox = (W - ww * s) / 2, oy = (H - wh * s) / 2;
-    this.worldMapView = { s, ox, oy, dpr };
+    const fit = Math.min(W / ww, H / wh);
+    const s = fit * this.wm.zoom;
+    // Centre on wm (clamped so the map never leaves a gap it doesn't need), or centre the whole map.
+    const place = (span: number, screen: number, c: number) =>
+      span <= screen ? (screen - span) / 2 : Math.min(0, Math.max(screen - span, screen / 2 - c * s));
+    const ox = place(ww * s, W, this.wm.cx), oy = place(wh * s, H, this.wm.cy);
+    this.wm.cx = (W / 2 - ox) / s; this.wm.cy = (H / 2 - oy) / s;
+    this.worldMapView = { s, ox, oy, dpr, W, H, fit };
     ctx.fillStyle = this.game.map.backdrop ?? C.waterDeep;
     ctx.fillRect(0, 0, W, H);
     ctx.imageSmoothingEnabled = true;

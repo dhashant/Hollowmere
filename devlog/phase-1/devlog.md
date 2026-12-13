@@ -642,3 +642,75 @@ with a tab open on the phone, make the quest box narrower and taller so the game
   src/game/skills.ts, src/game/entities.ts, src/game/game.ts, tests/core.test.ts,
   tests/game.test.ts, devlog/README.md, CLAUDE.md
 - Audit: [audit-s8b.md](audit-s8b.md).
+
+### 09:40 · Playtest notes on the mainland: distinct buildings, a bigger minimap, world-map zoom, a bigger and more natural mainland, bridge lag
+
+Asked: buildings all look alike (the chapel looks like any house); make the phone minimap bigger;
+let the world map zoom; the world is too bland and laid out; crossing the bridge into the second
+half of town lags; the towns take up too much of the map, so make the land around them bigger.
+
+- **Buildings by kind.** `house()` takes a `kind` and, for shops and inns, a `sign`. Each kind has
+  its own look in `buildings.ts`:
+  - **chapel**: ashlar stone walls, lancet stained-glass windows, a bell tower with a belfry and
+    bell, a rose window, a slate spire with a lantern finial
+  - **bank**: pale stone, pilasters, barred windows, a pediment with a coin
+  - **guard**: stone, arrow slits, banners, a battlemented parapet
+  - **inn**: lit windows, dormers, a hanging sign
+  - **shop**: awnings and a hanging trade sign (mug, fish, sword, candle, pot, sack, map, herb)
+  - **tower**: Tobiah's crooked stone tower with a violet, star-tipped cone
+
+  Every Gullwind and Brindlewick building with a purpose now has a kind; Hobb's has a terracotta roof
+  and a chimney so it stands apart from the bank.
+- **Phone minimap.** `min(112px, 29vh)` (it was 86 px). The tracker sits below it via `--below-mm`.
+  The map image is now up to 1280 px a side (was 768), so the bigger map keeps 4 px per tile.
+- **World-map zoom.** It opens zoomed in (×2.5) on the player. Zoom with + / − buttons, a pinch or the
+  mouse wheel (×1 to ×8); drag to pan; a tap that didn't move still walks there and closes the map.
+  The view is clamped so it never shows empty space it doesn't need.
+- **A bigger mainland (288 × 240, was 176 × 128).**
+  - Gullwind and Brindlewick keep their layout, 64 rows further south (`TOWN_OY` and `town(x, y)` in
+    the new `data/maps/layout.ts`). The builder gained `shifted()` for that, plus `curve()`
+    (winding spline roads and streams, with bridges), `objAt` and `unobj`.
+  - Brindlewick's **outskirts** fill a fenced ring around it: meadows, birch and oak copses, the
+    Mossgrove stream, ponds, and south meadows down to the Sunscar border. The fence has barred gates
+    north (Mossgrove), east (Copperhill and Fenwick) and south (the Sunscar road, a new guard line).
+  - Beyond the fence: Mossgrove Woods with a lake, Copperhill's stony hills with a tarn and ore,
+    Fenwick Bog's pools, all joined by winding roads. The coast is noise-shaped, with bays and
+    headlands, and an isthmus carries the Sunscar road off the south edge.
+  - Quest places, the ferry landing, the Sewers' entrances, the respawn point and the home area all
+    moved with the towns.
+  - **Save migration.** Saves now carry `layout`. Older ones have the player and any mainland
+    gravestone moved 64 rows south, and their mainland fog cells moved to the new grid
+    (`moveMainland` in `save.ts`).
+- **A more natural world.**
+  - New trees: pine and birch, both chopped for logs at level 1.
+  - New decor: boulders, pebbles, reeds, shrubs, fallen logs, toadstools and long grass.
+  - Some sprites have variants picked per tile (`sceneryAt`).
+  - Scenery outside the towns comes from noise, region by region: groves of one kind, shrubs,
+    logs and toadstools at their edges, reeds by water, long grass in the meadows. Every blocking
+    object keeps a free tile around it, and so does every NPC spawn.
+- **Bridge lag.**
+  - The cause: each mainland chunk takes about 90 ms to paint, and most hold water, so they are
+    stored as two frames (2 MB). The 10 MB cache dropped the chunks behind you, and 3 ms of
+    background painting per frame couldn't keep up. Crossing into new chunks painted them at once:
+    a freeze.
+  - The fix:
+    - The cache is now 40 MB.
+    - Painting reaches 12 tiles around the view, plus 20 more in the direction of travel.
+    - A missing chunk near the view gets three times the painting time.
+    - The terrain warp is sampled on a 4 px grid and blended, which halves its cost.
+  - Benchmark across the bridge and the town: **0 stalls** (was several), frames average 9 ms.
+- **Console and URL:** `flag name [0|1]`; `?mapzoom=n` with `?map=1`.
+- **Tests:** the regions behind every gate (a flood fill from the ferry), the outskirts reachable,
+  the stream bridged on the east road, the save migration; existing tests moved to the new
+  coordinates. Tests: 171.
+- Checked in screenshots: the whole world map charted and zoomed; Mossgrove, the outskirts,
+  Copperhill, the north gate on the phone with the bigger minimap; the chapel, bank, guard post,
+  inn and shops.
+- Files: src/data/maps/layout.ts (new), src/data/maps/mainland.ts, src/data/maps/brindlewick.ts,
+  src/data/maps/builder.ts, src/data/maps/sewers.ts, src/data/maps/testfield.ts, src/data/dialogues.ts,
+  src/data/quests.ts, src/data/objects.ts, src/game/save.ts, src/game/debug.ts, src/main.ts,
+  src/render/buildings.ts, src/render/sprites.ts, src/render/renderer.ts, src/render/ground.ts,
+  src/render/tiles.ts, src/ui/ui.ts, src/ui/style.css, tests/brindlewick.test.ts,
+  tests/gullwind.test.ts, tests/quests-s7.test.ts, tests/ground.test.ts, CLAUDE.md,
+  docs/08-mainland-phase1.md, devlog/README.md
+- Audit: [audit-s8c.md](audit-s8c.md).

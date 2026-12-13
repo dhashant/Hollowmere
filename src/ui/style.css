@@ -99,6 +99,8 @@ h3 { color: var(--wood); }
 #worldmap .title { position: absolute; top: calc(8px + var(--safe-t)); left: calc(10px + var(--safe-l)); padding: 4px 12px;
   background: linear-gradient(180deg, var(--paper), var(--paper-2)); border: 2px solid var(--wood); border-radius: 10px;
   font-weight: 700; font-size: 15px; color: var(--text); pointer-events: none; }
+#worldmap .zoom { position: absolute; right: calc(10px + var(--safe-r)); bottom: calc(12px + var(--safe-b)); display: flex; flex-direction: column; gap: 6px; }
+#worldmap .zoom button { width: 40px; height: 40px; min-height: 0; padding: 0; border-radius: 50%; font-size: 22px; line-height: 1; font-weight: 800; }
 #worldmap .title small { font-weight: 500; color: var(--muted); font-size: 12px; }
 #worldmap .close { position: absolute; top: calc(8px + var(--safe-t)); right: calc(10px + var(--safe-r)); width: 40px; height: 40px;
   border-radius: 50%; font-size: 18px; padding: 0; border: 2px solid var(--wood); }
@@ -399,6 +401,9 @@ ul.rw li::marker { color: var(--gold); }
     --panel-h: calc(100vh - var(--gap) * 2 - var(--safe-t) - var(--safe-b));
     --tabs-w: calc(var(--tab) + 10px + var(--gap) + var(--safe-r));
     --right: var(--tabs-w);
+    /* minimap size, and the top of the space below it (the tracker starts there) */
+    --mm: min(112px, 29vh);
+    --below-mm: calc(var(--mm) + 10px);
   }
   #ui.panel-open { --right: calc(var(--tabs-w) + var(--panel-w) + var(--gap)); }
   #ui.touch #act { right: calc(var(--right) + var(--gap) * 2); }
@@ -407,7 +412,7 @@ ul.rw li::marker { color: var(--gold); }
   #hover { display: none; }
 
   #hud { left: calc(var(--gap) + var(--safe-l)); right: auto; flex-direction: row-reverse; gap: 4px; }
-  #minimap { width: 78px; height: 78px; border-width: 2px; }
+  #minimap { width: var(--mm); height: var(--mm); border-width: 2px; }
   #mapbtn { width: 26px; height: 26px; font-size: 15px; left: -6px; bottom: -6px; }
   #cogbtn { width: 26px; height: 26px; padding: 3px; right: auto; bottom: auto; left: -3px; top: -3px; }
   .ability { padding: 3px 2px 2px; }
@@ -422,9 +427,9 @@ ul.rw li::marker { color: var(--gold); }
   #panel h3 { font-size: 12px; margin-bottom: 4px; }
 
   /* narrow and tall, so the game view stays wide with a panel open; steps wrap onto up to 4 lines */
-  #tracker { top: calc(var(--gap) + var(--safe-t) + 86px); width: min(150px, 22vw);
-    max-height: calc(100vh - var(--safe-t) - var(--safe-b) - 86px - 70px); padding: 4px 6px 5px; }
-  #ui.touch #tracker { max-height: calc(100vh - var(--safe-t) - var(--safe-b) - 86px - var(--stick) - 24px); }
+  #tracker { top: calc(var(--gap) + var(--safe-t) + var(--below-mm)); width: min(150px, 22vw);
+    max-height: calc(100vh - var(--safe-t) - var(--safe-b) - var(--below-mm) - 70px); padding: 4px 6px 5px; }
+  #ui.touch #tracker { max-height: calc(100vh - var(--safe-t) - var(--safe-b) - var(--below-mm) - var(--stick) - 24px); }
   #tracker .tn { font-size: 11px; }
   #tracker .ts { font-size: 10px; -webkit-line-clamp: 4; }
   #tracker .tq { padding: 2px 5px 3px; }
