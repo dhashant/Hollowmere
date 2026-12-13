@@ -1,0 +1,1189 @@
+import { AUTOSAVE_TICKS, GRAVESTONE_TICKS } from '../core/constants';
+import { mulberry32, type Rng } from '../core/rng';
+import { DIALOGUES } from '../data/dialogues';
+import { EQUIP_SLOTS, ITEMS, item, type EquipSlot } from '../data/items';
+import type { MapData } from '../data/maps/builder';
+import { NPCS, type DropTable } from '../data/npcs';
+import { BLESSING, SPELL } from '../data/magic';
+import { COOKING, OBJECTS } from '../data/objects';
+import { QUESTS } from '../data/quests';
+import { RECIPE, recipesAt, recipesForPair, type Recipe } from '../data/recipes';
+import { ZERO_BONUSES, addBonuses, meleeXp, rollMagic, rollMelee, rollRanged, type AttackMode, type Bonuses, type Combatant } from './combat';
+import type { ActiveDialogue, DialogueNode, QuestEvent } from './dialogue';
+import { Npc, Player, type GroundItem, type Mob, type PlayerAction, type Projectile, type WorldObject } from './entities';
+import { add, count, emptyInventory, freeSlots, hasRoomFor, remove, type Stack } from './inventory';
+import { canStep, chebyshev, findPath, isCardinalAdjacent, neighbours4, neighbours8, type Pt } from './pathfinding';
+import { SKILLS, SKILL_NAMES, combatLevel, levelForXp, xpForLevel, type Skill } from './skills';
+import { World } from './world';
+
+export type MessageKind = 'game' | 'quest' | 'level' | 'warn' | 'npc';
+export interface GameMessage { text: string; kind: MessageKind; tick: number }
+export interface XpDrop { skill: Skill; amount: number; time: number }
+
+const GROUND_ITEM_TICKS = 300;
+const NPC_LEASH = 12;
+
+export class Game {
+  readonly world: World;
+  readonly player = new Player(0, 0);
+  readonly npcs: Npc[] = [];
+  groundItems: GroundItem[] = [];
+  tickCount = 0;
+  messages: GameMessage[] = [];
+  xpDrops: XpDrop[] = [];
+  dialogue: ActiveDialogue | null = null;
+  bankOpen = false;
+  /** Arrows and spells in flight (drawn by the renderer). */
+  projectiles: Projectile[] = [];
+  private pendingHits: { npc: Npc; dmg: number; at: number; mode: AttackMode }[] = [];
+  /** A "what would you like to make?" choice for the UI to show; it clears it once shown. */
+  choice: { title: string; recipes: Recipe[]; obj?: WorldObject } | null = null;
+  /** Bumped whenever something the side panel shows changes. */
+  uiVersion = 0;
+  onSave: (() => void) | null = null;
+  rng: Rng;
+  private groundUid = 1;
+
+  constructor(public map: MapData, seed = Date.now()) {
+    this.rng = mulberry32(seed);
+    this.world = new World(map);
+    for (const s of map.spawns) {
+      const def = NPCS[s.npc];
+      if (!def) throw new Error(`Unknown npc ${s.npc}`);
+      const pos = this.world.walkable(s.x, s.y) ? s : this.world.nearestFree(s.x, s.y);
+      this.npcs.push(new Npc(def, pos));
+    }
+    const p = this.player;
+    for (const s of SKILLS) p.xp[s] = 0;
+    p.xp.vitality = xpForLevel(10);
+    this.recalcLevels();
+    p.curHp = p.maxHp;
+    p.devPoints = p.levels.devotion;
+    p.inventory = emptyInventory();
+    this.teleport(map.playerStart.x, map.playerStart.y);
+  }
+
+  // ───────────────────────────── helpers ─────────────────────────────
+
+  message(text: string, kind: MessageKind = 'game') {
+    this.messages.push({ text, kind, tick: this.tickCount });
+    if (this.messages.length > 100) this.messages.shift();
+  }
+
+  rngPick<T>(arr: T[]): T { return arr[Math.floor(this.rng() * arr.length)]; }
+  touch() { this.uiVersion++; }
+
+  recalcLevels() {
+    for (const s of SKILLS) this.player.levels[s] = levelForXp(this.player.xp[s]);
+  }
+
+  get combatLevel() { return combatLevel(this.player.levels); }
+
+  addXp(skill: Skill, amount: number) {
+    if (amount <= 0) return;
+    const p = this.player;
+    const before = p.levels[skill];
+    p.xp[skill] = Math.min(200_000_000, p.xp[skill] + amount);
+    p.levels[skill] = levelForXp(p.xp[skill]);
+    this.xpDrops.push({ skill, amount, time: performance.now() });
+    if (p.levels[skill] > before) {
+      if (skill === 'vitality') p.curHp += p.levels[skill] - before;
+      if (skill === 'devotion') p.devPoints += p.levels[skill] - before;
+      this.message(`Congratulations, your ${SKILL_NAMES[skill]} level is now ${p.levels[skill]}!`, 'level');
+    }
+    this.touch();
+  }
+
+  teleport(x: number, y: number) {
+    const p = this.player;
+    p.x = p.px = x;
+    p.y = p.py = y;
+    p.path = [];
+    p.action = null;
+    p.activity = null;
+    p.combatTarget = null;
+    p.destination = null;
+  }
+
+  giveItem(id: string, qty = 1) {
+    const added = add(this.player.inventory, id, qty);
+    if (added < qty) this.dropGround(this.player.x, this.player.y, id, qty - added);
+    this.touch();
+  }
+
+  takeItem(id: string, qty = 1) { remove(this.player.inventory, id, qty); this.touch(); }
+
+  hasAnyTool() {
+    const inv = this.player.inventory;
+    return ['bronze_axe', 'small_net'].every((t) => count(inv, t) > 0 || this.player.equipment.weapon === t);
+  }
+
+  dropGround(x: number, y: number, id: string, qty: number) {
+    const ex = item(id).stackable ? this.groundItems.find((g) => g.x === x && g.y === y && g.id === id) : undefined;
+    if (ex) { ex.qty += qty; ex.expiresAt = this.tickCount + GROUND_ITEM_TICKS; return; }
+    if (item(id).stackable) {
+      this.groundItems.push({ x, y, id, qty, expiresAt: this.tickCount + GROUND_ITEM_TICKS, uid: this.groundUid++ });
+    } else {
+      for (let i = 0; i < qty; i++) this.groundItems.push({ x, y, id, qty: 1, expiresAt: this.tickCount + GROUND_ITEM_TICKS, uid: this.groundUid++ });
+    }
+  }
+
+  // ───────────────────────────── quests ─────────────────────────────
+
+  questStage(id: string) { return this.player.quests[id] ?? 0; }
+  setQuestStage(id: string, stage: number) { this.player.quests[id] = stage; this.touch(); }
+  questVar(id: string, key: string) { return this.player.questVars[id]?.[key] ?? 0; }
+  incQuestVar(id: string, key: string) {
+    const v = (this.player.questVars[id] ??= {});
+    v[key] = (v[key] ?? 0) + 1;
+    return v[key];
+  }
+  completeQuest(id: string, rewards: () => void) {
+    const q = QUESTS[id];
+    if (this.questStage(id) >= q.completeStage) return;
+    this.setQuestStage(id, q.completeStage);
+    rewards();
+    this.message(`Quest complete: ${q.name}! (+${q.renown} Renown)`, 'quest');
+  }
+  /** Tell every quest about something the player did. */
+  emit(ev: QuestEvent) {
+    for (const q of Object.values(QUESTS)) q.onEvent?.(this, ev);
+  }
+  get renown() {
+    return Object.values(QUESTS).reduce((n, q) => n + (this.questStage(q.id) >= q.completeStage ? q.renown : 0), 0);
+  }
+
+  // ───────────────────────────── equipment ─────────────────────────────
+
+  get bonuses(): Bonuses {
+    let b = ZERO_BONUSES;
+    for (const slot of EQUIP_SLOTS) {
+      const id = this.player.equipment[slot];
+      if (id) b = addBonuses(b, item(id).equip?.bonuses ?? {});
+    }
+    return b;
+  }
+
+  get attackSpeed(): number {
+    if (this.player.spell) return 5;
+    const w = this.player.equipment.weapon;
+    return (w && item(w).equip?.speed) || 4;
+  }
+
+  /** Tiles away the player can attack from: bows and spells reach, melee needs to be adjacent. */
+  get attackRange(): number {
+    if (this.player.spell) return 8;
+    const w = this.player.equipment.weapon;
+    return (w && item(w).equip?.range) || 1;
+  }
+
+  get attackMode(): AttackMode {
+    return this.player.spell ? 'magic' : this.attackRange > 1 ? 'ranged' : 'melee';
+  }
+
+  equip(slotIndex: number) {
+    const p = this.player;
+    const s = p.inventory[slotIndex];
+    if (!s) return;
+    const def = item(s.id);
+    if (!def.equip) return;
+    for (const [skill, lvl] of Object.entries(def.equip.reqs ?? {}) as [Skill, number][]) {
+      if (p.levels[skill] < lvl) {
+        this.message(`You need ${SKILL_NAMES[skill]} level ${lvl} to wear that.`, 'warn');
+        return;
+      }
+    }
+    const slot = def.equip.slot;
+    const prev = p.equipment[slot];
+    if (slot === 'ammo') {
+      // Ammo is a stack: top up the same arrows, or swap the old stack back into the bag.
+      p.inventory[slotIndex] = null;
+      if (prev && prev !== s.id) add(p.inventory, prev, p.ammoQty);
+      p.ammoQty = (prev === s.id ? p.ammoQty : 0) + s.qty;
+      p.equipment.ammo = s.id;
+      this.touch();
+      return;
+    }
+    p.inventory[slotIndex] = prev ? { id: prev, qty: 1 } : null;
+    p.equipment[slot] = s.id;
+    if (slot === 'weapon' && p.spell) {
+      // Picking up a bow or sword means you want to use it: stop casting.
+      if (def.equip.range || def.equip.bonuses.str) { p.spell = null; this.message('You stop casting spells.'); }
+    }
+    this.touch();
+  }
+
+  unequip(slot: EquipSlot) {
+    const p = this.player;
+    const id = p.equipment[slot];
+    if (!id) return;
+    const qty = slot === 'ammo' ? p.ammoQty : 1;
+    if (!hasRoomFor(p.inventory, id, qty)) { this.message("You don't have enough inventory space.", 'warn'); return; }
+    delete p.equipment[slot];
+    if (slot === 'ammo') p.ammoQty = 0;
+    add(p.inventory, id, qty);
+    this.touch();
+  }
+
+  setSpell(id: string | null) {
+    const p = this.player;
+    if (id && p.levels.magic < SPELL[id].level) { this.message(`You need Magic level ${SPELL[id].level} to cast ${SPELL[id].name}.`, 'warn'); return; }
+    p.spell = p.spell === id ? null : id;
+    this.message(p.spell ? `You will now cast ${SPELL[p.spell].name} when you attack.` : 'You will now fight with your weapon.');
+    this.touch();
+  }
+
+  toggleBlessing(id: string) {
+    const p = this.player;
+    const b = BLESSING[id];
+    if (p.blessings.includes(id)) { p.blessings = p.blessings.filter((x) => x !== id); this.touch(); return; }
+    if (p.levels.devotion < b.level) { this.message(`You need Devotion level ${b.level} for ${b.name}.`, 'warn'); return; }
+    if (p.devPoints <= 0) { this.message('You have no Devotion points left. Pray at a shrine to restore them.', 'warn'); return; }
+    // One blessing per stat: a new attack/strength/defence boost replaces an older one of the same kind.
+    p.blessings = p.blessings.filter((x) => !['atk', 'str', 'def', 'regen'].some((k) => k in b && k in BLESSING[x]));
+    p.blessings.push(id);
+    this.emit({ type: 'bless', id });
+    this.touch();
+  }
+
+  /** A level with active blessings applied: +5% means at least +1, so they help from level 1. */
+  blessed(level: number, stat: 'atk' | 'str' | 'def'): number {
+    const mult = this.player.blessings.reduce((m, id) => m * (BLESSING[id][stat] ?? 1), 1);
+    return mult > 1 ? level + Math.max(1, Math.floor(level * (mult - 1))) : level;
+  }
+
+  // ───────────────────────────── inventory actions ─────────────────────────────
+
+  eat(slotIndex: number) {
+    const p = this.player;
+    const s = p.inventory[slotIndex];
+    if (!s || !item(s.id).food) return;
+    if (this.tickCount < p.eatCooldownUntil) return;
+    const heals = item(s.id).food!.heals;
+    p.inventory[slotIndex] = null;
+    const before = p.curHp;
+    p.curHp = Math.min(p.maxHp, p.curHp + heals);
+    p.eatCooldownUntil = this.tickCount + 3;
+    p.attackCooldown = Math.max(p.attackCooldown, 3);
+    this.message(`You eat the ${item(s.id).name.toLowerCase()}.${p.curHp > before ? ` It heals ${p.curHp - before} hitpoints.` : ''}`);
+    this.touch();
+  }
+
+  drop(slotIndex: number) {
+    const p = this.player;
+    const s = p.inventory[slotIndex];
+    if (!s) return;
+    p.inventory[slotIndex] = null;
+    this.dropGround(p.x, p.y, s.id, s.qty);
+    this.touch();
+  }
+
+  examineItem(id: string) { this.message(`${item(id).examine} <span style="opacity:.75">(worth ${item(id).value} coins)</span>`); }
+
+  /** Drag-and-drop in the inventory: swap two slots (either may be empty). */
+  swapInventory(a: number, b: number) {
+    const inv = this.player.inventory;
+    if (a === b || a < 0 || b < 0 || a >= inv.length || b >= inv.length) return;
+    [inv[a], inv[b]] = [inv[b], inv[a]];
+    this.touch();
+  }
+
+  /** Drag-and-drop in the bank: move an item to a new position, shifting the others along. */
+  moveBankItem(from: number, to: number) {
+    const bank = this.player.bank;
+    if (from === to || from < 0 || from >= bank.length) return;
+    const [s] = bank.splice(from, 1);
+    bank.splice(Math.max(0, Math.min(bank.length, to)), 0, s);
+    this.touch();
+  }
+
+  // ───────────────────────────── bank ─────────────────────────────
+
+  deposit(slotIndex: number, all = true) {
+    const p = this.player;
+    const s = p.inventory[slotIndex];
+    if (!s) return;
+    const qty = all ? count(p.inventory, s.id) : (item(s.id).stackable ? s.qty : 1);
+    const id = s.id;
+    remove(p.inventory, id, qty);
+    const b = p.bank.find((x) => x.id === id);
+    if (b) b.qty += qty; else p.bank.push({ id, qty });
+    this.emit({ type: 'deposit', item: id });
+    this.touch();
+  }
+
+  depositAll() {
+    this.player.inventory.forEach((s, i) => { if (s) this.deposit(i); });
+  }
+
+  /** Bank everything you're wearing. */
+  depositEquipment() {
+    const p = this.player;
+    for (const slot of EQUIP_SLOTS) {
+      const id = p.equipment[slot];
+      if (!id) continue;
+      const qty = slot === 'ammo' ? p.ammoQty : 1;
+      delete p.equipment[slot];
+      const b = p.bank.find((x) => x.id === id);
+      if (b) b.qty += qty; else p.bank.push({ id, qty });
+    }
+    p.ammoQty = 0;
+    this.touch();
+  }
+
+  withdraw(bankIndex: number, qty: number) {
+    const p = this.player;
+    const b = p.bank[bankIndex];
+    if (!b) return;
+    let want = Math.min(qty, b.qty);
+    if (!item(b.id).stackable) want = Math.min(want, freeSlots(p.inventory));
+    if (want <= 0 || !hasRoomFor(p.inventory, b.id)) { this.message("You don't have enough inventory space.", 'warn'); return; }
+    const added = add(p.inventory, b.id, want);
+    b.qty -= added;
+    if (b.qty <= 0) p.bank.splice(bankIndex, 1);
+    this.touch();
+  }
+
+  // ───────────────────────────── input → intents ─────────────────────────────
+
+  /** Walk to a tile (clears any current action). */
+  walkTo(x: number, y: number) {
+    const p = this.player;
+    this.cancelActions();
+    const path = findPath(this.world.walkable, p, [{ x, y }], { closestFallback: true, target: { x, y } });
+    p.path = path ?? [];
+    p.destination = { x, y };
+  }
+
+  interact(action: PlayerAction) {
+    this.cancelActions();
+    this.player.action = action;
+    this.player.destination = null;
+  }
+
+  /**
+   * What the action button would do right now: the nearest interactable thing, preferring the
+   * tile the player is facing. Ground items under the player come first.
+   */
+  contextAction(): { label: string; action: PlayerAction } | null {
+    const p = this.player;
+    const under = this.groundItems.find((g) => g.x === p.x && g.y === p.y);
+    if (under) return { label: 'Take', action: { type: 'pickup', gi: under } };
+    const f = { down: [0, 1], up: [0, -1], left: [-1, 0], right: [1, 0] }[p.facing];
+    const tiles = [{ x: p.x + f[0], y: p.y + f[1] }, ...neighbours8(p)];
+    for (const t of tiles) {
+      const n = this.npcs.find((m) => !m.dead && m.x === t.x && m.y === t.y);
+      if (n) {
+        if (n.def.combat) return { label: 'Attack', action: { type: 'npc', npc: n, option: 'Attack' } };
+        if (n.def.dialogue) return { label: 'Talk', action: { type: 'npc', npc: n, option: 'Talk-to' } };
+      }
+      const o = this.world.objectAt(t.x, t.y);
+      if (o && o.def.actions.length) return { label: o.def.actions[0].split(' ')[0], action: { type: 'object', obj: o, option: o.def.actions[0] } };
+      const gi = this.groundItems.find((g) => g.x === t.x && g.y === t.y);
+      if (gi) return { label: 'Take', action: { type: 'pickup', gi } };
+    }
+    return null;
+  }
+
+  cancelActions() {
+    const p = this.player;
+    p.action = null;
+    p.activity = null;
+    p.combatTarget = null;
+    p.path = [];
+    this.dialogue = null;
+    this.bankOpen = false;
+    this.choice = null;
+  }
+
+  examineObject(o: WorldObject) { this.message(o.def.examine); }
+  examineNpc(n: Npc) {
+    const lvl = n.def.combat ? ` (level ${n.def.combat.level})` : '';
+    this.message(`${n.def.examine}${lvl}`);
+  }
+
+  // ───────────────────────────── dialogue ─────────────────────────────
+
+  startDialogue(npc: Npc) {
+    const def = npc.def.dialogue ? DIALOGUES[npc.def.dialogue] : undefined;
+    if (!def) { this.message(`${npc.def.name} doesn't seem interested in talking.`); return; }
+    npc.talkingUntil = this.tickCount + 9999;
+    npc.face(this.player);
+    this.player.face(npc);
+    this.showNode({ def, npc, nodeId: def.start(this) });
+  }
+
+  private showNode(d: ActiveDialogue) {
+    this.dialogue = d;
+    d.def.nodes[d.nodeId].action?.(this);
+    this.touch();
+  }
+
+  get dialogueNode(): DialogueNode | null {
+    return this.dialogue ? this.dialogue.def.nodes[this.dialogue.nodeId] : null;
+  }
+
+  dialogueText(): string {
+    const n = this.dialogueNode;
+    if (!n) return '';
+    return typeof n.text === 'function' ? n.text(this) : n.text;
+  }
+
+  dialogueOptions() {
+    return (this.dialogueNode?.options ?? []).filter((o) => !o.if || o.if(this));
+  }
+
+  /** Continue (no options) or choose an option index. */
+  advanceDialogue(optionIndex?: number) {
+    const d = this.dialogue;
+    if (!d) return;
+    const node = d.def.nodes[d.nodeId];
+    let next: string | null | undefined = node.next;
+    if (node.options) {
+      if (optionIndex === undefined) return;
+      next = this.dialogueOptions()[optionIndex]?.next;
+    }
+    if (next) this.showNode({ ...d, nodeId: next });
+    else this.endDialogue();
+  }
+
+  endDialogue() {
+    if (this.dialogue) this.dialogue.npc.talkingUntil = this.tickCount + 3;
+    this.dialogue = null;
+    this.touch();
+  }
+
+  // ───────────────────────────── tick ─────────────────────────────
+
+  tick() {
+    this.tickCount++;
+    const p = this.player;
+    p.px = p.x; p.py = p.y;
+    for (const n of this.npcs) { n.px = n.x; n.py = n.y; }
+
+    this.landProjectiles();
+    this.processPlayer();
+    for (const n of this.npcs) this.processNpc(n);
+    this.processTimers();
+    this.projectiles = this.projectiles.filter((pr) => pr.tick >= this.tickCount - 1);
+
+    if (this.tickCount % AUTOSAVE_TICKS === 0) this.onSave?.();
+  }
+
+  private processTimers() {
+    const t = this.tickCount;
+    const p = this.player;
+    // Regen: 1 HP per 100 ticks (60 s), or twice as fast with Rapid Recovery.
+    const regen = p.blessings.some((id) => BLESSING[id].regen) ? 50 : 100;
+    if (t % regen === 0 && p.curHp < p.maxHp) { p.curHp++; this.touch(); }
+    // Active blessings drain Devotion points.
+    if (p.blessings.length) {
+      p.devDrain += p.blessings.reduce((s, id) => s + BLESSING[id].drain, 0);
+      while (p.devDrain >= 1 && p.devPoints > 0) { p.devDrain -= 1; p.devPoints--; this.touch(); }
+      if (p.devPoints <= 0) {
+        p.devPoints = 0;
+        p.blessings = [];
+        p.devDrain = 0;
+        this.message('You have run out of Devotion points. Pray at a shrine to restore them.', 'warn');
+        this.touch();
+      }
+    }
+    if (p.attackCooldown > 0) p.attackCooldown--;
+    // Depleted objects respawn; gravestones expire.
+    for (const o of this.world.objects.values()) {
+      if (o.restoreAt && t >= o.restoreAt) { o.def = o.base; o.restoreAt = 0; }
+      if (o.expiresAt && t >= o.expiresAt) {
+        this.world.objects.delete(this.world.key(o.x, o.y));
+        this.message('Your gravestone has crumbled. Its contents are lost.', 'warn');
+      }
+    }
+    this.groundItems = this.groundItems.filter((g) => g.expiresAt > t);
+    for (const n of this.npcs) {
+      if (n.dead && t >= n.respawnAt) {
+        n.dead = false;
+        n.curHp = n.maxHp;
+        n.x = n.px = n.spawn.x;
+        n.y = n.py = n.spawn.y;
+        n.target = null;
+      }
+      if (n.attackCooldown > 0) n.attackCooldown--;
+    }
+    // Ambient chance a fishing spot moves? (Phase 1)
+  }
+
+  // ───────────────────────────── player ─────────────────────────────
+
+  private moveAlongPath() {
+    const p = this.player;
+    const steps = p.running && p.runEnergy > 0 && p.path.length > 1 ? 2 : 1;
+    let moved = 0;
+    for (let i = 0; i < steps && p.path.length; i++) {
+      const next = p.path[0];
+      if (!canStep(this.world.walkable, p.x, p.y, next.x - p.x, next.y - p.y)) { p.path = []; break; }
+      p.path.shift();
+      p.stepTo(next.x, next.y);
+      moved++;
+    }
+    if (moved === 2) p.runEnergy = Math.max(0, p.runEnergy - 0.8);
+    if (p.runEnergy <= 0 && p.running) { p.running = false; this.touch(); }
+    if (!p.path.length) p.destination = null;
+    return moved > 0;
+  }
+
+  /** Joystick / keyboard: start, change or release a held direction. */
+  setHeldDirection(dir: { dx: number; dy: number } | null) {
+    const p = this.player;
+    if (dir && !p.heldDir) this.cancelActions();
+    p.heldDir = dir;
+    if (dir) p.destination = null;
+  }
+
+  /** Step toward the held direction, sliding along walls when a diagonal is blocked. */
+  private moveHeld() {
+    const p = this.player;
+    const d = p.heldDir!;
+    const steps = p.running && p.runEnergy > 0 ? 2 : 1;
+    let moved = 0;
+    for (let i = 0; i < steps; i++) {
+      const tries = d.dx && d.dy ? [[d.dx, d.dy], [d.dx, 0], [0, d.dy]] : [[d.dx, d.dy]];
+      const ok = tries.find(([dx, dy]) => canStep(this.world.walkable, p.x, p.y, dx, dy));
+      if (!ok) { p.face({ x: p.x + d.dx, y: p.y + d.dy }); break; }
+      p.stepTo(p.x + ok[0], p.y + ok[1]);
+      moved++;
+    }
+    if (moved === 2) p.runEnergy = Math.max(0, p.runEnergy - 0.8);
+    if (p.runEnergy <= 0 && p.running) { p.running = false; this.touch(); }
+  }
+
+  private processPlayer() {
+    const p = this.player;
+    const runningNow = p.running && (p.path.length > 1 || !!p.heldDir);
+    if (!runningNow) p.runEnergy = Math.min(100, p.runEnergy + 0.35);
+    if (this.tickCount < p.stunnedUntil) return;
+
+    if (p.heldDir) { this.moveHeld(); return; }
+
+    const a = p.action;
+    if (a) {
+      if (a.type === 'npc' && a.npc.dead) { p.action = null; }
+      else {
+        const reached = this.reached(a);
+        if (!reached) {
+          this.pathToward(a);
+          this.moveAlongPath();
+        }
+        if (reached || this.reached(a)) {
+          p.path = [];
+          p.action = null;
+          this.performAction(a);
+        }
+      }
+    } else if (p.path.length) {
+      this.moveAlongPath();
+    }
+
+    if (p.combatTarget) this.processPlayerCombat();
+    if (p.activity) this.processActivity();
+  }
+
+  private actionTarget(a: PlayerAction): Pt {
+    if (a.type === 'npc') return a.npc;
+    if (a.type === 'pickup') return a.gi;
+    return a.obj;
+  }
+
+  private reached(a: PlayerAction): boolean {
+    const p = this.player;
+    if (a.type === 'pickup') return p.x === a.gi.x && p.y === a.gi.y;
+    if (a.type === 'npc' && a.option === 'Attack') return this.inAttackRange(a.npc);
+    // Objects and conversations work from any of the 8 surrounding tiles.
+    return chebyshev(p, this.actionTarget(a)) === 1;
+  }
+
+  private pathToward(a: PlayerAction) {
+    const p = this.player;
+    const t = this.actionTarget(a);
+    let goals: Pt[];
+    if (a.type === 'pickup') goals = [t];
+    else if (a.type === 'npc' && a.option === 'Attack') goals = neighbours4(t).filter((g) => this.world.walkable(g.x, g.y));
+    else goals = neighbours8(t).filter((g) => this.world.walkable(g.x, g.y));
+    const last = p.path[p.path.length - 1];
+    if (last && goals.some((g) => g.x === last.x && g.y === last.y)) return; // existing path still good
+    p.path = findPath(this.world.walkable, p, goals, { target: t }) ?? [];
+    if (!p.path.length && !this.reached(a)) {
+      this.message("I can't reach that.", 'warn');
+      p.action = null;
+    }
+  }
+
+  private performAction(a: PlayerAction) {
+    const p = this.player;
+    if (a.type === 'pickup') {
+      if (!this.groundItems.includes(a.gi)) return;
+      if (!hasRoomFor(p.inventory, a.gi.id, a.gi.qty)) { this.message("You don't have enough inventory space.", 'warn'); return; }
+      add(p.inventory, a.gi.id, a.gi.qty);
+      this.groundItems = this.groundItems.filter((g) => g !== a.gi);
+      this.touch();
+      return;
+    }
+    if (a.type === 'npc') {
+      p.face(a.npc);
+      if (a.option === 'Talk-to') this.startDialogue(a.npc);
+      else if (a.option === 'Pickpocket') this.pickpocket(a.npc);
+      else this.startCombat(a.npc);
+      return;
+    }
+    p.face(a.obj);
+    if (a.type === 'use-on-object') { this.useItemOnObject(a.itemId, a.obj); return; }
+    this.objectOption(a.obj, a.option);
+  }
+
+  private pickpocket(n: Npc) {
+    const t = n.def.thieving;
+    const p = this.player;
+    if (!t) { this.message("You can't steal from that."); return; }
+    if (p.levels.thieving < t.level) { this.message(`You need Thieving level ${t.level} to pickpocket them.`, 'warn'); return; }
+    if (!hasRoomFor(p.inventory, 'coins')) { this.message('Your inventory is too full.', 'warn'); return; }
+    // 60% at the required level, rising to 95%.
+    const chance = Math.min(0.95, 0.6 + (p.levels.thieving - t.level) * 0.01);
+    if (this.rng() < chance) {
+      for (const d of this.rollDrops(t.loot)) this.giveItem(d.id, d.qty);
+      this.addXp('thieving', t.xp);
+      this.message(`You pick the ${n.def.name.toLowerCase()}'s pocket.`);
+    } else {
+      this.message(`${n.def.name}: "Hey! Hands off!" You've been stunned.`, 'warn');
+      n.face(p);
+      n.talkingUntil = this.tickCount + 2;
+      p.stunnedUntil = this.tickCount + t.stunTicks;
+      this.hit(p, Math.min(p.curHp - 1, t.damage));
+      p.lastCombatTick = this.tickCount;
+      this.touch();
+    }
+  }
+
+  private crossAgility(o: WorldObject) {
+    const p = this.player;
+    const ag = o.def.agility!;
+    if (p.levels.agility < ag.level) { this.message(`You need Agility level ${ag.level} to cross here.`, 'warn'); return; }
+    // Land on the far side: mirror the player's position through the obstacle.
+    const tx = o.x + (o.x - p.x), ty = o.y + (o.y - p.y);
+    if (!this.world.walkable(tx, ty)) { this.message('You need to approach it straight on.', 'warn'); return; }
+    p.stepTo(tx, ty); // px/py still hold the start tile, so the hop animates across
+    this.addXp('agility', ag.xp);
+    this.message('You hop nimbly across the stones.');
+  }
+
+  private objectOption(o: WorldObject, option: string) {
+    const p = this.player;
+    if (o.def.agility) { this.crossAgility(o); return; }
+    if (o.def.resource) { this.startGather(o); return; }
+    switch (o.def.id) {
+      case 'range': {
+        const c = COOKING.find((c) => count(p.inventory, c.raw) > 0);
+        if (!c) { this.message('You have nothing to cook.'); return; }
+        this.startCook(o, c.raw);
+        return;
+      }
+      case 'bank_booth':
+        this.bankOpen = true;
+        this.touch();
+        return;
+      case 'shrine':
+        if (option === 'Pray' || count(p.inventory, 'bones') === 0) { this.pray(); return; }
+        p.activity = { type: 'offer', timer: 0 };
+        return;
+      case 'furnace':
+      case 'anvil':
+      case 'tanning_rack':
+        this.openStation(o);
+        return;
+      case 'wreck':
+        if (p.flags.wreck_searched) { this.message('You find nothing else of use in the wreck.'); return; }
+        p.flags.wreck_searched = true;
+        this.giveItem('leather_boots');
+        this.giveItem('coins', 12);
+        this.message('You find a pair of leather boots and a few soggy coins. Maybe someone at the lighthouse up north can help.', 'quest');
+        return;
+      case 'gravestone': {
+        const items = o.items ?? [];
+        const left: Stack[] = [];
+        for (const s of items) {
+          const n = add(p.inventory, s.id, s.qty);
+          if (n < s.qty) left.push({ id: s.id, qty: s.qty - n });
+        }
+        if (left.length) { o.items = left; this.message('You could not carry everything. The rest remains in the gravestone.', 'warn'); }
+        else { this.world.objects.delete(this.world.key(o.x, o.y)); this.message('You retrieve your belongings.'); }
+        this.touch();
+        return;
+      }
+    }
+    this.message(`Nothing interesting happens. (${option})`);
+  }
+
+  private useItemOnObject(itemId: string, o: WorldObject) {
+    if (o.def.id === 'range' && COOKING.some((c) => c.raw === itemId)) { this.startCook(o, itemId); return; }
+    if (o.def.id === 'shrine' && itemId === 'bones') { this.player.activity = { type: 'offer', timer: 0 }; return; }
+    const station = o.def.id as Recipe['station'];
+    const rs = recipesAt(station).filter((r) => itemId in r.inputs || r.tool === itemId);
+    if (rs.length) { this.offerRecipes(o.def.name, rs, o); return; }
+    this.message('Nothing interesting happens.');
+  }
+
+  private pray() {
+    const p = this.player;
+    if (p.devPoints >= p.levels.devotion) { this.message('Your Devotion points are already full.'); return; }
+    p.devPoints = p.levels.devotion;
+    p.devDrain = 0;
+    this.message('You kneel at the shrine. Your Devotion points are restored.');
+    this.touch();
+  }
+
+  // ─── making things ───
+
+  /** How many of a recipe the player could make right now (0 if they can't). */
+  canMake(r: Recipe): number {
+    const p = this.player;
+    if (r.tool && count(p.inventory, r.tool) === 0) return 0;
+    let n = Infinity;
+    for (const [id, q] of Object.entries(r.inputs)) n = Math.min(n, Math.floor(count(p.inventory, id) / q));
+    return n === Infinity ? 0 : n;
+  }
+
+  private openStation(o: WorldObject) {
+    const rs = recipesAt(o.def.id as Recipe['station']);
+    if (o.def.id === 'anvil' && count(this.player.inventory, 'hammer') === 0) { this.message('You need a hammer to work the metal. Brann the Smith can lend you one.', 'warn'); return; }
+    if (!rs.some((r) => this.canMake(r) > 0)) {
+      const need = { furnace: 'You need copper ore and tin ore to smelt a bronze bar.', anvil: 'You need some bronze bars to smith.', tanning_rack: 'You have no hides to tan.' }[o.def.id];
+      this.message(need ?? 'You have nothing to make here.', 'warn');
+      return;
+    }
+    this.offerRecipes(o.def.name, rs, o);
+  }
+
+  /** Use one inventory item on another (knife on logs, feathers on shafts, needle on leather). */
+  useItemOnItem(a: number, b: number) {
+    const inv = this.player.inventory;
+    const ia = inv[a]?.id, ib = inv[b]?.id;
+    if (!ia || !ib) return;
+    const rs = recipesForPair(ia, ib);
+    if (!rs.length) { this.message('Nothing interesting happens.'); return; }
+    this.offerRecipes('What would you like to make?', rs);
+  }
+
+  /** Start straight away if there is only one thing to make, otherwise ask. */
+  private offerRecipes(title: string, rs: Recipe[], obj?: WorldObject) {
+    const makeable = rs.filter((r) => this.canMake(r) > 0);
+    if (makeable.length === 1 && rs.length === 1) { this.startMake(makeable[0].id, obj); return; }
+    this.choice = { title, recipes: rs, obj };
+    this.touch();
+  }
+
+  startMake(id: string, obj?: WorldObject) {
+    const r = RECIPE[id];
+    const p = this.player;
+    this.choice = null;
+    if (p.levels[r.skill] < r.level) { this.message(`You need ${SKILL_NAMES[r.skill]} level ${r.level} to make that.`, 'warn'); return; }
+    if (r.tool && count(p.inventory, r.tool) === 0) { this.message(`You need a ${item(r.tool).name.toLowerCase()} to make that.`, 'warn'); return; }
+    if (this.canMake(r) === 0) {
+      const list = Object.entries(r.inputs).map(([i, q]) => `${q > 1 ? `${q} ` : ''}${item(i).name.toLowerCase()}`).join(' and ');
+      this.message(`You need ${list} to make that.`, 'warn');
+      return;
+    }
+    p.activity = { type: 'make', recipe: id, obj, timer: 1 };
+    this.touch();
+  }
+
+  // ─── skilling ───
+
+  private bestTool(kind: 'axe' | 'pickaxe' | 'net' | 'none'): number {
+    const p = this.player;
+    if (kind === 'none') return 1;
+    let best = 0;
+    const consider = (id?: string) => { const t = id ? ITEMS[id]?.tool : undefined; if (t?.kind === kind) best = Math.max(best, t.power); };
+    p.inventory.forEach((s) => consider(s?.id));
+    consider(p.equipment.weapon);
+    return best;
+  }
+
+  private startGather(o: WorldObject) {
+    const r = o.def.resource!;
+    const p = this.player;
+    const lowest = Math.min(...r.yields.map((y) => y.level));
+    if (p.levels[r.skill] < lowest) {
+      this.message(`You need a ${SKILL_NAMES[r.skill]} level of ${lowest} to do that.`, 'warn');
+      return;
+    }
+    if (!this.bestTool(r.tool)) {
+      const names = { axe: 'an axe', pickaxe: 'a pickaxe', net: 'a fishing net', none: '' };
+      this.message(`You need ${names[r.tool]} to do that.`, 'warn');
+      return;
+    }
+    if (freeSlots(p.inventory) === 0) { this.message('Your inventory is too full.', 'warn'); return; }
+    this.message(r.verb);
+    p.activity = { type: 'gather', obj: o, timer: r.interval };
+  }
+
+  private startCook(o: WorldObject, raw: string) {
+    this.player.activity = { type: 'cook', obj: o, raw, timer: 1 };
+  }
+
+  private processActivity() {
+    const p = this.player;
+    const act = p.activity!;
+    if (act.type === 'gather') {
+      const o = act.obj;
+      const r = o.def.resource;
+      if (!r || o.def !== o.base) { p.activity = null; return; }
+      p.face(o);
+      if (--act.timer > 0) return;
+      act.timer = r.interval;
+      const lvl = p.levels[r.skill];
+      const options = r.yields.filter((y) => y.level <= lvl);
+      // Try the best yield first, falling back to easier ones.
+      for (const y of options) {
+        const t = Math.min(1, (lvl - y.level) / Math.max(1, 99 - y.level));
+        const chance = (r.successLow + (r.successHigh - r.successLow) * t) * (0.9 + 0.1 * this.bestTool(r.tool));
+        if (this.rng() < chance) {
+          add(p.inventory, y.item, 1);
+          this.addXp(r.skill, y.xp);
+          this.message(`You get some ${item(y.item).name.toLowerCase()}.`);
+          if (this.rng() < r.depleteChance && r.depletedAs) {
+            o.def = OBJECTS[r.depletedAs];
+            o.restoreAt = this.tickCount + r.respawnTicks;
+            p.activity = null;
+          }
+          break;
+        }
+      }
+      if (p.activity && freeSlots(p.inventory) === 0) {
+        this.message('Your inventory is too full to hold any more.', 'warn');
+        p.activity = null;
+      }
+      return;
+    }
+    if (act.type === 'cook') {
+      p.face(act.obj);
+      if (--act.timer > 0) return;
+      act.timer = 4;
+      const c = COOKING.find((c) => c.raw === act.raw)!;
+      if (count(p.inventory, c.raw) === 0) { p.activity = null; return; }
+      if (p.levels.cooking < c.level) { this.message(`You need Cooking level ${c.level}.`, 'warn'); p.activity = null; return; }
+      remove(p.inventory, c.raw, 1);
+      const lvl = p.levels.cooking;
+      const burnChance = lvl >= c.stopBurn ? 0 : 0.55 * (1 - (lvl - c.level) / (c.stopBurn - c.level));
+      if (this.rng() < burnChance) {
+        add(p.inventory, 'burnt_food', 1);
+        this.message(`You accidentally burn the ${item(c.cooked).name.toLowerCase()}.`);
+      } else {
+        add(p.inventory, c.cooked, 1);
+        this.addXp('cooking', c.xp);
+        this.message(`You cook the ${item(c.cooked).name.toLowerCase()}.`);
+      }
+      this.touch();
+      if (count(p.inventory, c.raw) === 0) p.activity = null;
+      return;
+    }
+    if (act.type === 'offer') {
+      if (--act.timer > 0) return;
+      act.timer = 2;
+      if (count(p.inventory, 'bones') === 0) { p.activity = null; return; }
+      remove(p.inventory, 'bones', 1);
+      this.addXp('devotion', item('bones').offerXp ?? 0);
+      this.message('The Lantern accepts your offering.');
+      this.emit({ type: 'offer' });
+      this.touch();
+      return;
+    }
+    if (act.type === 'make') {
+      if (act.obj) p.face(act.obj);
+      if (--act.timer > 0) return;
+      const r = RECIPE[act.recipe];
+      act.timer = r.ticks;
+      const n = Math.min(this.canMake(r), r.batch ?? 1);
+      if (n <= 0) { p.activity = null; return; }
+      const made = r.qty * n;
+      if (!hasRoomFor(p.inventory, r.output, made) && freeSlots(p.inventory) === 0) {
+        this.message('Your inventory is too full.', 'warn'); p.activity = null; return;
+      }
+      for (const [id, q] of Object.entries(r.inputs)) remove(p.inventory, id, q * n);
+      this.giveItem(r.output, made);
+      this.addXp(r.skill, r.xp * n);
+      this.message(r.verb);
+      this.emit({ type: 'make', item: r.output, qty: made });
+      if (this.canMake(r) === 0) p.activity = null;
+      this.touch();
+    }
+  }
+
+  // ─── combat ───
+
+  private playerCombatant(): Combatant {
+    const p = this.player;
+    return {
+      atkLevel: this.blessed(p.levels.attack, 'atk'),
+      strLevel: this.blessed(p.levels.strength, 'str'),
+      defLevel: this.blessed(p.levels.defence, 'def'),
+      bonuses: this.bonuses, style: p.style,
+    };
+  }
+
+  private npcCombatant(n: Npc): Combatant {
+    const c = n.def.combat!;
+    return { atkLevel: c.atk, strLevel: c.str, defLevel: c.def, bonuses: c.bonuses };
+  }
+
+  startCombat(n: Npc) {
+    if (!n.def.combat || n.dead) return;
+    const p = this.player;
+    p.combatTarget = n;
+    p.activity = null;
+  }
+
+  /** Clear flight path for arrows and spells: walls stop them, water and open ground don't. */
+  private lineOfSight(a: Pt, b: Pt): boolean {
+    const n = Math.max(Math.abs(b.x - a.x), Math.abs(b.y - a.y));
+    for (let i = 1; i < n; i++) {
+      const x = Math.round(a.x + ((b.x - a.x) * i) / n), y = Math.round(a.y + ((b.y - a.y) * i) / n);
+      const t = this.world.tile(x, y);
+      if (t === '#' || t === 'x') return false;
+    }
+    return true;
+  }
+
+  inAttackRange(n: Npc): boolean {
+    const r = this.attackRange;
+    if (r <= 1) return isCardinalAdjacent(this.player, n);
+    const d = chebyshev(this.player, n);
+    return d >= 1 && d <= r && this.lineOfSight(this.player, n);
+  }
+
+  private processPlayerCombat() {
+    const p = this.player;
+    const n = p.combatTarget!;
+    if (n.dead || n.curHp <= 0) { if (n.dead) p.combatTarget = null; return; }
+    if (!this.inAttackRange(n)) {
+      // Chase the target until it's in reach.
+      const goals = neighbours4(n).filter((g) => this.world.walkable(g.x, g.y));
+      p.path = findPath(this.world.walkable, p, goals, { target: n }) ?? [];
+      if (!p.path.length) { p.combatTarget = null; this.message("I can't reach that.", 'warn'); return; }
+      this.moveAlongPath();
+      if (!this.inAttackRange(n)) return;
+    }
+    p.path = [];
+    p.face(n);
+    if (p.attackCooldown > 0) return;
+    const mode = this.attackMode;
+    if (mode === 'magic') { if (!this.castAt(n)) return; }
+    else if (mode === 'ranged') { if (!this.shootAt(n)) return; }
+    else {
+      const dmg = Math.min(n.curHp, rollMelee(this.playerCombatant(), this.npcCombatant(n), this.rng));
+      this.hit(n, dmg);
+      const xp = meleeXp(p.style, dmg);
+      for (const [s, v] of Object.entries(xp) as [Skill, number][]) this.addXp(s, v);
+    }
+    p.attackCooldown = this.attackSpeed;
+    p.lastAttackTick = this.tickCount;
+    p.lastCombatTick = n.lastCombatTick = this.tickCount;
+    if (!n.target) n.target = p;
+    if (mode === 'melee' && n.curHp <= 0) this.killNpc(n, 'melee');
+  }
+
+  /** Fire one arrow. It lands next tick; about half the arrows can be picked up again. */
+  private shootAt(n: Npc): boolean {
+    const p = this.player;
+    const ammo = p.equipment.ammo;
+    if (!ammo || p.ammoQty <= 0 || !item(ammo).equip?.bonuses.rngStr) {
+      this.message('You have no arrows in your ammo slot. Equip some arrows to use your bow.', 'warn');
+      p.combatTarget = null;
+      return false;
+    }
+    p.ammoQty--;
+    if (p.ammoQty <= 0) { delete p.equipment.ammo; this.message('That was your last arrow!', 'warn'); }
+    const dmg = Math.min(n.curHp, rollRanged(p.levels.ranged, this.bonuses, this.npcCombatant(n), this.rng));
+    this.launch(n, dmg, 'ranged', 'arrow', '#c8a878');
+    if (this.rng() < 0.5) this.dropGround(n.x, n.y, ammo, 1);
+    this.addXp('ranged', dmg * 4);
+    this.addXp('vitality', Math.round(dmg * 1.33 * 10) / 10);
+    this.touch();
+    return true;
+  }
+
+  /** Cast the selected spell, using up its glyphs. */
+  private castAt(n: Npc): boolean {
+    const p = this.player;
+    const sp = SPELL[p.spell!];
+    for (const [g, q] of Object.entries(sp.glyphs)) {
+      if (count(p.inventory, g) < q) {
+        this.message(`You don't have enough ${item(g).name.toLowerCase()}s to cast ${sp.name}.`, 'warn');
+        p.combatTarget = null;
+        return false;
+      }
+    }
+    for (const [g, q] of Object.entries(sp.glyphs)) remove(p.inventory, g, q);
+    const roll = rollMagic(p.levels.magic, this.bonuses, sp.maxHit, this.npcCombatant(n), this.rng);
+    const dmg = Math.min(n.curHp, Math.max(0, roll));
+    this.launch(n, dmg, 'magic', 'spell', sp.color);
+    this.addXp('magic', sp.xp + dmg * 2);
+    if (dmg > 0) this.addXp('vitality', Math.round(dmg * 1.33 * 10) / 10);
+    this.touch();
+    return true;
+  }
+
+  private launch(n: Npc, dmg: number, mode: AttackMode, kind: Projectile['kind'], color: string) {
+    const p = this.player;
+    // Reserve the damage now so a second shot can't overkill, but show it when the shot lands.
+    n.curHp -= dmg;
+    this.pendingHits.push({ npc: n, dmg, at: this.tickCount + 1, mode });
+    this.projectiles.push({ fx: p.x, fy: p.y, tx: n.x, ty: n.y, kind, color, tick: this.tickCount });
+  }
+
+  private landProjectiles() {
+    const due = this.pendingHits.filter((h) => h.at <= this.tickCount);
+    if (!due.length) return;
+    this.pendingHits = this.pendingHits.filter((h) => h.at > this.tickCount);
+    for (const h of due) {
+      if (h.npc.dead) continue;
+      const offset = h.npc.splats.filter((s) => this.tickCount - s.tick < 2).length;
+      h.npc.splats.push({ dmg: h.dmg, tick: this.tickCount, offset });
+      if (h.npc.splats.length > 6) h.npc.splats.shift();
+      h.npc.lastCombatTick = this.tickCount;
+      if (h.npc.curHp <= 0) this.killNpc(h.npc, h.mode);
+    }
+  }
+
+  private hit(m: Mob, dmg: number) {
+    if (m instanceof Npc) m.curHp -= dmg; else this.player.curHp -= dmg;
+    const offset = m.splats.filter((s) => this.tickCount - s.tick < 2).length;
+    m.splats.push({ dmg, tick: this.tickCount, offset });
+    if (m.splats.length > 6) m.splats.shift();
+  }
+
+  private killNpc(n: Npc, mode: AttackMode) {
+    const c = n.def.combat!;
+    n.dead = true;
+    n.target = null;
+    n.respawnAt = this.tickCount + c.respawnTicks;
+    if (this.player.combatTarget === n) this.player.combatTarget = null;
+    this.pendingHits = this.pendingHits.filter((h) => h.npc !== n);
+    for (const d of this.rollDrops(c.drops)) this.dropGround(n.x, n.y, d.id, d.qty);
+    this.emit({ type: 'kill', npc: n.def.id, mode });
+  }
+
+  rollDrops(t: DropTable): Stack[] {
+    const out: Stack[] = [];
+    const qty = (min = 1, max = min) => min + Math.floor(this.rng() * (max - min + 1));
+    for (const d of t.always ?? []) out.push({ id: d.item, qty: qty(d.min, d.max) });
+    if (t.main?.length) {
+      const total = t.main.reduce((s, e) => s + e.weight, 0);
+      let r = this.rng() * total;
+      for (const e of t.main) {
+        r -= e.weight;
+        if (r < 0) { if (e.drop) out.push({ id: e.drop.item, qty: qty(e.drop.min, e.drop.max) }); break; }
+      }
+    }
+    for (const e of t.rare ?? []) if (this.rng() < 1 / e.chance) out.push({ id: e.drop.item, qty: qty(e.drop.min, e.drop.max) });
+    return out;
+  }
+
+  // ─── NPC AI ───
+
+  private occupied(x: number, y: number, self: Npc) {
+    if (this.player.x === x && this.player.y === y) return true;
+    return this.npcs.some((o) => o !== self && !o.dead && o.x === x && o.y === y);
+  }
+
+  private npcStep(n: Npc, toward: Pt) {
+    let best: Pt | null = null;
+    let bestD = Math.abs(n.x - toward.x) + Math.abs(n.y - toward.y);
+    for (const g of neighbours4(n)) {
+      if (!this.world.walkable(g.x, g.y) || this.occupied(g.x, g.y, n)) continue;
+      const d = Math.abs(g.x - toward.x) + Math.abs(g.y - toward.y);
+      if (d < bestD) { bestD = d; best = g; }
+    }
+    if (best) n.stepTo(best.x, best.y);
+  }
+
+  private processNpc(n: Npc) {
+    if (n.dead) return;
+    const c = n.def.combat;
+    const p = this.player;
+    if (n.talkingUntil > this.tickCount) return;
+
+    if (c && n.target) {
+      if (chebyshev(n, n.spawn) > NPC_LEASH || p.curHp <= 0) { n.target = null; return; }
+      if (!isCardinalAdjacent(n, p)) {
+        // Step toward the player; avoid stepping onto them.
+        this.npcStep(n, p);
+        return;
+      }
+      n.face(p);
+      if (n.attackCooldown > 0) return;
+      n.attackCooldown = c.speed;
+      n.lastAttackTick = this.tickCount;
+      p.lastCombatTick = n.lastCombatTick = this.tickCount;
+      const dmg = Math.min(p.curHp, rollMelee(this.npcCombatant(n), this.playerCombatant(), this.rng));
+      this.hit(p, dmg);
+      this.touch();
+      if (!p.combatTarget && !p.action && !p.path.length && p.autoRetaliate) p.combatTarget = n;
+      if (p.curHp <= 0) this.playerDeath();
+      return;
+    }
+
+    if (c?.aggressive && chebyshev(n, p) <= (c.aggroRange ?? 3) && this.combatLevel <= c.level * 2 + 1 && p.curHp > 0) {
+      n.target = p;
+      return;
+    }
+
+    // Idle: drift back toward spawn if far, otherwise wander.
+    const wander = n.def.wander ?? 0;
+    if (chebyshev(n, n.spawn) > wander + 1) { this.npcStep(n, n.spawn); return; }
+    if (wander > 0 && this.rng() < 0.12) {
+      const dirs = neighbours4(n);
+      const g = dirs[Math.floor(this.rng() * 4)];
+      if (chebyshev(g, n.spawn) <= wander && this.world.walkable(g.x, g.y) && !this.occupied(g.x, g.y, n)) n.stepTo(g.x, g.y);
+    }
+  }
+
+  // ─── death ───
+
+  private playerDeath() {
+    const p = this.player;
+    this.message('Oh dear, you are dead!', 'warn');
+    // Gather everything; keep the 3 most valuable stacks (by unit value).
+    const all: Stack[] = [];
+    p.inventory.forEach((s) => s && all.push({ ...s }));
+    for (const slot of EQUIP_SLOTS) { const id = p.equipment[slot]; if (id) all.push({ id, qty: slot === 'ammo' ? p.ammoQty : 1 }); }
+    p.ammoQty = 0;
+    p.blessings = [];
+    p.devPoints = p.levels.devotion;
+    this.pendingHits = [];
+    all.sort((a, b) => item(b.id).value - item(a.id).value);
+    const kept = all.slice(0, 3);
+    const lost = all.slice(3);
+
+    p.inventory = emptyInventory();
+    p.equipment = {};
+    for (const s of kept) add(p.inventory, s.id, s.qty);
+
+    // Replace any old gravestone.
+    for (const [k, o] of this.world.objects) if (o.def.id === 'gravestone') { this.world.objects.delete(k); this.message('Your previous gravestone has crumbled.', 'warn'); }
+    if (lost.length) {
+      const pos = this.world.nearestFree(p.x, p.y);
+      const def = OBJECTS.gravestone;
+      this.world.objects.set(this.world.key(pos.x, pos.y), {
+        x: pos.x, y: pos.y, def, base: def, restoreAt: 0, items: lost, expiresAt: this.tickCount + GRAVESTONE_TICKS,
+      });
+      this.message('Your items are in a gravestone where you died. It will last 20 minutes.', 'warn');
+    }
+    for (const n of this.npcs) if (n.target === p) n.target = null;
+    p.curHp = p.maxHp;
+    p.splats = [];
+    this.teleport(this.map.respawn.x, this.map.respawn.y);
+    this.touch();
+  }
+
+  get gravestone(): WorldObject | undefined {
+    for (const o of this.world.objects.values()) if (o.def.id === 'gravestone') return o;
+    return undefined;
+  }
+}

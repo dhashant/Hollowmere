@@ -1,0 +1,108 @@
+import './ui/style.css';
+import { TICK_MS } from './core/constants';
+import { ITEMS } from './data/items';
+import { buildSaltmarrow } from './data/maps/saltmarrow';
+import { runCommand } from './game/debug';
+import { Game } from './game/game';
+import { apply, clearStorage, loadFromStorage, saveToStorage, serialize, type SaveData } from './game/save';
+import { Renderer } from './render/renderer';
+import { setupCanvasInput } from './ui/input';
+import { UI } from './ui/ui';
+
+const canvas = document.getElementById('game') as HTMLCanvasElement;
+const root = document.getElementById('ui') as HTMLElement;
+
+const game = new Game(buildSaltmarrow());
+const saved = loadFromStorage();
+if (saved) {
+  try {
+    apply(game, saved);
+    game.message('Welcome back to Hollowmere.');
+  } catch (err) {
+    console.error('Save could not be loaded', err);
+    game.message('Your save could not be loaded; starting fresh.', 'warn');
+  }
+} else {
+  game.message('You wake on a cold beach. Wreckage is scattered across the sand...', 'quest');
+  game.message('Tap the shipwreck to search it. Long-press (or right-click) anything for more options.');
+}
+
+// Dev helper: ?bankfill=1 puts one of (nearly) everything in the bank, for testing the bank screen.
+if (new URLSearchParams(location.search).get('bankfill') === '1') {
+  for (const id of Object.keys(ITEMS).slice(0, 48)) game.player.bank.push({ id, qty: ITEMS[id].stackable ? 50 + id.length * 37 : 1 + (id.length % 7) });
+}
+
+// Dev helper: ?cmd=tele 31 21;give bronze_sword runs console commands at startup.
+const devCmds = new URLSearchParams(location.search).get('cmd');
+if (devCmds) for (const c of devCmds.split(';')) game.message(runCommand(game, c), 'warn');
+
+const save = () => { if (saveToStorage(game)) game.message('Game saved.'); };
+game.onSave = () => saveToStorage(game);
+
+const renderer = new Renderer(canvas, game);
+const ui = new UI(root, game, renderer, {
+  save,
+  exportSave: () => {
+    const blob = new Blob([JSON.stringify(serialize(game), null, 1)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `hollowmere-save-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  },
+  importSave: async (file) => {
+    try {
+      const data = JSON.parse(await file.text()) as SaveData;
+      if (!data?.player?.xp) throw new Error('not a save file');
+      localStorage.setItem('hollowmere.save.0', JSON.stringify(data));
+      location.reload();
+    } catch {
+      game.message('That file is not a valid Hollowmere save.', 'warn');
+    }
+  },
+  reset: () => { clearStorage(); game.onSave = null; location.reload(); },
+});
+
+const params = new URLSearchParams(location.search);
+const devTab = params.get('tab');
+if (devTab) ui.selectTab(devTab as Parameters<typeof ui.selectTab>[0], true);
+if (params.has('touch')) ui.setJoystick(params.get('touch') === '1');
+if (params.get('journal')) ui.openJournal(params.get('journal')!);
+if (params.get('zoom')) renderer.setZoom(+params.get('zoom')!);
+if (params.get('map') === '1') ui.toggleWorldMap(true);
+if (params.get('guide')) ui.openGuide(params.get('guide') as Parameters<typeof ui.openGuide>[0]);
+
+let acc = 0;
+let last = performance.now();
+const progress = () => Math.min(1, acc / TICK_MS);
+setupCanvasInput(canvas, game, renderer, ui, progress);
+
+function frame(now: number) {
+  acc += now - last;
+  last = now;
+  if (acc > TICK_MS * 5) acc = TICK_MS; // came back from a pause: don't fast-forward
+  while (acc >= TICK_MS) {
+    game.tick();
+    acc -= TICK_MS;
+  }
+  const t = progress();
+  renderer.render(now, t);
+  ui.update(now, t);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+window.addEventListener('resize', () => renderer.resize());
+// iOS kills background tabs without warning: save whenever we're hidden.
+document.addEventListener('visibilitychange', () => { if (document.hidden) game.onSave?.(); });
+window.addEventListener('pagehide', () => game.onSave?.());
+// Block pinch-zoom / double-tap zoom on iOS Safari.
+document.addEventListener('gesturestart', (e) => e.preventDefault());
+document.addEventListener('dblclick', (e) => e.preventDefault());
+
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  navigator.serviceWorker.register('./sw.js').catch((err) => console.warn('SW registration failed', err));
+}
+
+// Handy for debugging in the browser console.
+(window as unknown as { game: Game }).game = game;

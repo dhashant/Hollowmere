@@ -1,0 +1,488 @@
+import { hash2 } from '../core/rng';
+import { C } from './palette';
+import { Px, mirror, shade } from './px';
+
+/*
+ * Creatures and scenery in a soft, hand-painted storybook style: puffy layered foliage that runs
+ * from cool blue-green shadow to sunlit yellow-green, mossy stones, warm wood, and soft
+ * self-coloured outlines. Characters live in characters.ts.
+ */
+
+/** Sprites are drawn at double resolution: smooth curves, finer outlines and half-pixel detail. */
+const K = 2;
+
+const cache = new Map<string, HTMLCanvasElement>();
+function cached(key: string, make: () => HTMLCanvasElement) {
+  let c = cache.get(key);
+  if (!c) { c = make(); cache.set(key, c); }
+  return c;
+}
+
+// ───────────────────────────── creatures (drawn facing right) ─────────────────────────────
+
+/** Rat: a round grey-brown body, pink ears and nose, whiskers and a long curling tail. */
+function drawRat(p: Px, f: 0 | 1) {
+  const fur = '#9a8a7e', furL = '#c4b6a6', furD = '#6e6056', pink = '#e8a8a0';
+  const sway = f ? 1 : 0;
+  for (let t = 0; t <= 1; t += 0.02) p.dot(3.5 - t * 3 , 13 - Math.sin(t * Math.PI) * (2 + sway) - t * 1.5, pink); // tail
+  for (const [x, d] of (f ? [[5, 0.5], [10, -0.5]] : [[5.5, 0], [9.5, 0]]) as [number, number][]) p.ellipse(x + d, 15, 1.1, 0.7, pink); // feet
+  p.ellipse(7.5, 12.4, 4.6, 2.8, (_x, _y, nx, ny, fx, fy) => (ny > 0.45 ? furL : nx + ny < -0.6 ? shade(fur, 0.2) : (Math.floor(fx * 2) + Math.floor(fy * 2)) % 3 === 0 ? furD : fur));
+  p.ellipse(11.8, 12, 2.6, 2.1, (_x, _y, nx, ny) => (nx + ny < -0.5 ? shade(fur, 0.2) : ny > 0.4 ? furL : fur));
+  p.tri(13.5, 10.8, 15.6, 12.6, 13.5, 13.4, fur);
+  p.ellipse(15.4, 12.4, 0.6, 0.6, pink);
+  p.ellipse(10.8, 9.9, 1.3, 1.4, furD); p.ellipse(10.9, 10.1, 0.7, 0.8, pink); // ear
+  p.dot(12.5, 11.5, '#1e1612'); p.dot(12.5, 11, '#ffffff');
+  p.line(14, 13, 16, 13.8, '#f4ece0', 0.5); p.line(14, 12.8, 16, 12.2, '#f4ece0', 0.5); // whiskers
+}
+
+/** Chicken: a plump white body, a red comb and wattle, a wing and little orange legs. */
+function drawChicken(p: Px, f: 0 | 1) {
+  const W = '#fbf6ea', S = '#e2d6c0', R = '#d8503e', Y = '#e8a840';
+  const bob = f ? 0.5 : 0;
+  // legs
+  const legs: [number, number][] = f ? [[6, 1], [8.5, -1]] : [[6.5, 0], [8.5, 0]];
+  for (const [x, d] of legs) { p.line(x, 13, x + d * 0.5, 15.2, Y, 0.6); p.line(x + d * 0.5 - 0.6, 15.5, x + d * 0.5 + 0.8, 15.5, Y, 0.5); }
+  p.tri(1.2, 6.2 + bob, 4.6, 8.5 + bob, 3.2, 11 + bob, S); p.tri(1.8, 7 + bob, 3.6, 8 + bob, 2.4, 10 + bob, W); // tail feathers
+  p.ellipse(7.2, 10.4 + bob, 4.6, 3.4, (_x, _y, nx, ny) => (ny > 0.5 ? S : nx + ny < -0.6 ? '#ffffff' : W));
+  p.ellipse(6.6, 10.4 + bob, 2.6, 1.7, (_x, _y, _nx, ny) => (ny > 0.3 ? S : '#f4ede0')); // wing
+  p.line(5, 11 + bob, 8, 11 + bob, '#d4c8b0', 0.5);
+  p.ellipse(10.6, 6.6 + bob, 2.3, 2.3, (_x, _y, nx, ny) => (nx + ny < -0.6 ? '#ffffff' : W)); // head
+  p.ellipse(10, 4.2 + bob, 0.9, 0.9, R); p.ellipse(11.2, 4 + bob, 0.9, 1, R); // comb
+  p.tri(12.6, 6 + bob, 14.4, 6.9 + bob, 12.6, 7.6 + bob, Y);
+  p.ellipse(12.3, 8.4 + bob, 0.6, 0.8, R); // wattle
+  p.dot(11.5, 6 + bob, '#1e1612');
+}
+
+/** Goat: a shaggy cream body, curved horns, a little beard and dark hooves. */
+function drawGoat(p: Px, f: 0 | 1) {
+  const W = '#efe6d4', S = '#cdbfa6', L = '#a8977c', K2 = '#3a3028', H = '#9a8a6a';
+  const legs: [number, number][] = f ? [[3, 0.6], [5, -0.6], [8.5, -0.6], [10, 0.6]] : [[3, 0], [5, 0], [8.5, 0], [10, 0]];
+  legs.forEach(([x, d], i) => {
+    const c = i % 2 ? shade(L, -0.12) : L;
+    p.line(x, 11.5, x + d, 14.6, c, 1.1);
+    p.rect(x + d - 0.5, 14.6, 1.2, 0.9, K2);
+  });
+  p.tri(0.6, 7.5, 2.4, 8, 1.4, 9.6, S); // tail
+  p.ellipse(6.6, 9.4, 5.6, 3.1, (_x, _y, nx, ny, fx, fy) => {
+    if (ny > 0.5) return S;
+    if (nx + ny < -0.7) return '#fffaf0';
+    return (Math.floor(fx * 2) * 5 + Math.floor(fy * 2) * 3) % 7 === 0 ? S : W; // shaggy coat
+  });
+  p.ellipse(11.6, 6.4, 2.1, 2.5, (_x, _y, nx, ny) => (nx + ny < -0.5 ? '#fffaf0' : W)); // head
+  p.ellipse(13.4, 7.6, 1.3, 1.1, (_x, _y, nx) => (nx > 0.3 ? '#d8a8a0' : W)); // muzzle
+  p.tri(11.6, 8.6, 12.8, 8.6, 12, 10.8, S); // beard
+  for (let t = 0; t <= 1; t += 0.04) p.line(11 - t * 2.4, 4.2 - Math.sin(t * 2.4) * 1.8, 11 - t * 2.4, 4.2 - Math.sin(t * 2.4) * 1.8, H, 0.7); // horn
+  p.ellipse(10, 5.8, 1.4, 0.7, S); // ear
+  p.dot(12.5, 5.8, '#1e1612'); p.dot(12.5, 5.4, '#ffffff');
+}
+
+const CREATURES = { rat: drawRat, chicken: drawChicken, goat: drawGoat };
+
+export function creature(kind: 'rat' | 'chicken' | 'goat', facing: 'down' | 'up' | 'left' | 'right', frame: 0 | 1): HTMLCanvasElement {
+  const left = facing === 'left';
+  return cached(`cr|${kind}|${frame}|${left}`, () => {
+    const p = new Px(16, 16, K);
+    CREATURES[kind](p, frame);
+    p.light(0.14, 0.14);
+    p.softOutline(0.62);
+    const c = p.done();
+    return left ? mirror(c) : c;
+  });
+}
+
+// ───────────────────────────── scenery ─────────────────────────────
+
+/**
+ * Painterly foliage clump: five tones by light direction (upper-left sun), broken up by 2x2 leaf
+ * clusters so the edges between tones look like leaves rather than bands.
+ */
+function foliage(p: Px, bx: number, by: number, rx: number, ry: number, leaves: string[], seed: number) {
+  p.ellipse(bx, by, rx, ry, (_x, _y, nx, ny, fx, fy) => {
+    const r = Math.hypot(nx, ny);
+    const n1 = hash2(Math.floor(fx * 1.5), Math.floor(fy * 1.5), seed); // leaf-sized clusters
+    if (r > 0.86 && n1 > 0.55) return null; // scalloped, leafy edge
+    const l = -nx * 0.55 - ny * 0.85 + (hash2(Math.floor(fx * 0.7), Math.floor(fy * 0.7), seed + 7) - 0.5) * 0.4 + (n1 - 0.5) * 0.22;
+    if (l > 0.8) return leaves[4];
+    if (l > 0.42) return leaves[3];
+    if (l > -0.05) return leaves[2];
+    if (l > -0.5) return leaves[1];
+    return leaves[0];
+  });
+}
+
+function treeSprite(leaves: string[], w: number, h: number, seed: number): HTMLCanvasElement {
+  const p = new Px(w, h, K);
+  const cx = w / 2;
+  // trunk with roots, shaded by the canopy above (wider for bigger trees)
+  const tw = Math.max(4, Math.round(w / 6));
+  const th = Math.round(h * 0.34);
+  const tx = Math.floor(cx - tw / 2);
+  p.rect(tx, h - th - 1, tw, th, C.trunk);
+  p.rect(tx + tw - 1, h - th - 1, 1, th, C.trunkDark);
+  p.rect(tx + 1, h - th + 3, 1, th - 6, shade(C.trunk, 0.15)); // bark highlight
+  p.rect(tx, h - th - 1, tw, 2, C.trunkDark);
+  p.set(tx - 1, h - 2, C.trunk); p.set(tx + tw, h - 2, C.trunkDark); p.set(tx - 1, h - 3, C.trunk);
+  p.set(tx - 2, h - 2, C.trunkDark); p.set(tx + tw + 1, h - 2, C.trunkDark); // roots
+  // bark grooves and a knot
+  for (let i = 0; i < tw - 1; i++) {
+    const gx = tx + 0.75 + i * 1.1 + (i % 2) * 0.3;
+    for (let y = h - th + 1; y < h - 2; y += 0.5) if (hash2(Math.floor(gx * 2), Math.floor(y * 2), seed) > 0.3) p.dot(gx + Math.sin(y * 0.7 + i) * 0.3, y, shade(C.trunk, -0.28));
+  }
+  p.ellipse(tx + tw * 0.55, h - th * 0.45, 0.7, 0.9, C.trunkDark);
+  p.dot(tx + tw * 0.55 - 0.5, h - th * 0.45 - 0.5, shade(C.trunk, 0.25));
+  // a little grass tuft at the base
+  for (const dx of [-2.5, -1.5, tw + 1, tw + 2]) p.line(tx + dx, h - 1, tx + dx + 0.5, h - 2.5, '#6aa84a', 0.5);
+  // canopy: a cloud of overlapping clumps, darker ones at the back and bottom
+  foliage(p, cx - w * 0.24, h * 0.55, w * 0.26, w * 0.21, leaves, seed);
+  foliage(p, cx + w * 0.24, h * 0.55, w * 0.26, w * 0.21, leaves, seed + 1);
+  foliage(p, cx, h * 0.5, w * 0.34, w * 0.26, leaves, seed + 4);
+  foliage(p, cx - w * 0.14, h * 0.32, w * 0.3, w * 0.26, leaves, seed + 2);
+  foliage(p, cx + w * 0.16, h * 0.3, w * 0.27, w * 0.24, leaves, seed + 5);
+  foliage(p, cx - w * 0.02, h * 0.16, w * 0.24, w * 0.19, leaves, seed + 3);
+  p.light(0.16, 0.16);
+  p.softOutline(0.55);
+  return p.done();
+}
+
+function bushSprite(kind: 'herb' | 'berry' | 'empty'): HTMLCanvasElement {
+  const p = new Px(16, 16, K);
+  const leaves = kind === 'empty' ? ['#4e5a40', '#626e4a', '#78845a', '#929e70', '#aab488'] : C.bushLeaf;
+  foliage(p, 5.5, 11, 4, 3.6, leaves, 7);
+  foliage(p, 10.5, 11, 4, 3.6, leaves, 8);
+  foliage(p, 8, 8.5, 5, 4.2, leaves, kind === 'herb' ? 5 : 6);
+  if (kind === 'berry') for (const [x, y] of [[5, 9], [9, 8], [11, 11], [7, 12], [4, 12]]) { p.set(x, y, '#c8324a'); p.set(x, y - 1, '#f2a0a8'); }
+  if (kind === 'herb') for (const [x, y] of [[6, 6], [9, 5], [11, 8]]) { p.line(x, y, x, y + 3, '#cfe890'); p.set(x - 1, y, '#f0ffc8'); p.set(x + 1, y + 1, '#f0ffc8'); }
+  p.light(0.16, 0.16);
+  p.softOutline(0.55);
+  return p.done();
+}
+
+function rockSprite(ore: string | null, seed: number, small = false): HTMLCanvasElement {
+  const p = new Px(16, 16, K);
+  const rx = small ? 5 : 7, ry = small ? 4 : 5.5;
+  p.ellipse(8, 16 - ry - 1.5, rx, ry, (x, y, nx, ny) => {
+    const l = -nx * 0.5 - ny * 0.8 + (hash2(x >> 1, y >> 1, seed) - 0.5) * 0.3;
+    if (ny < -0.45 && hash2(x, y, seed + 1) > 0.35) return l > 0.7 ? '#a8c868' : '#7aa04e'; // moss cap
+    return l > 0.45 ? C.rock[2] : l > -0.25 ? C.rock[1] : C.rock[0];
+  });
+  // cracks
+  p.line(6, 16 - ry * 1.4, 7.5, 16 - ry * 0.9, C.rock[3], 0.5); p.line(7.5, 16 - ry * 0.9, 7, 16 - ry * 0.4, C.rock[3], 0.5);
+  p.line(10.5, 16 - ry, 11.5, 16 - ry * 0.5, C.rock[3], 0.5);
+  if (ore) {
+    for (const [ox, oy] of [[5, 10], [9, 9], [7, 12], [11, 11], [4, 12]]) {
+      p.ellipse(ox + 0.5, oy + 0.5, 0.9, 0.8, (_x, _y, nx, ny) => (nx + ny < -0.4 ? shade(ore, 0.45) : nx + ny > 0.5 ? shade(ore, -0.3) : ore));
+      p.dot(ox, oy, '#ffffff');
+    }
+  }
+  p.light(0.16, 0.16);
+  p.softOutline(0.55);
+  return p.done();
+}
+
+function stumpSprite(): HTMLCanvasElement {
+  const p = new Px(16, 16, K);
+  p.rect(5, 10, 6, 5, C.trunk);
+  p.rect(9, 10, 2, 5, C.trunkDark);
+  p.ellipse(8, 10, 3, 1.5, '#e2bc88');
+  p.set(8, 10, C.trunkDark);
+  p.set(4, 14, '#7aa04e'); p.set(11, 14, '#7aa04e'); p.set(5, 14, '#a8c868');
+  p.light(0.16, 0.16);
+  p.softOutline(0.55);
+  return p.done();
+}
+
+function steppingStones(): HTMLCanvasElement {
+  const p = new Px(16, 16, K);
+  for (const [x, y, r] of [[4, 5, 3], [11, 8, 3.2], [5, 12, 2.8]] as const) {
+    p.ellipse(x, y, r, r * 0.7, (_x, _y, nx, ny) => (-nx - ny > 0.6 ? C.stone[2] : ny > 0.3 ? C.stone[3] : C.stone[0]));
+    p.set(x - 1, y - 1, '#a8c868');
+  }
+  p.light(0.16, 0.16);
+  p.softOutline(0.5);
+  return p.done();
+}
+
+function rangeSprite(): HTMLCanvasElement {
+  const p = new Px(16, 16, K);
+  p.rect(1, 4, 14, 11, '#8a7e70');
+  p.rect(1, 4, 14, 2, '#b0a494');
+  p.rect(12, 6, 3, 9, '#6e6458');
+  p.rect(3, 8, 9, 5, '#3a2e26');
+  p.rect(4, 10, 7, 2, '#e8743a');
+  p.rect(5, 11, 5, 1, '#f6d060');
+  p.set(6, 10, '#f6d060');
+  p.rect(2, 1, 3, 3, '#7a6e62');
+  p.light(0.16, 0.16);
+  p.softOutline(0.55);
+  return p.done();
+}
+
+/** A squat stone furnace with a glowing mouth and a short chimney. */
+function furnaceSprite(): HTMLCanvasElement {
+  const p = new Px(16, 22, K);
+  p.rect(2, 8, 12, 13, C.stone[1]);
+  for (let y = 9; y < 21; y += 3) for (let x = 2 + ((y / 3) % 2 ? 0 : 2); x < 14; x += 4) p.rect(x, y, 3, 1, C.stone[2]);
+  p.rect(11, 8, 3, 13, C.stone[0]);
+  p.rect(5, 1, 6, 8, C.stone[1]); p.rect(9, 1, 2, 8, C.stone[0]); p.rect(4, 0, 8, 2, C.stone[2]);
+  p.ellipse(7.5, 16, 3.5, 3, '#3a2a22');
+  p.rect(5, 16, 6, 3, '#3a2a22');
+  p.rect(5, 17, 6, 2, '#e8743a'); p.rect(6, 16, 4, 1, '#f6b04a'); p.set(7, 17, '#fff0a0'); p.set(8, 18, '#f6d060');
+  p.light(0.16, 0.16);
+  p.softOutline(0.55);
+  return p.done();
+}
+
+function anvilSprite(): HTMLCanvasElement {
+  const p = new Px(16, 16, K);
+  p.rect(3, 13, 10, 2, '#6a4a2e'); p.rect(4, 11, 8, 2, '#8a5e3a'); // wooden stump
+  p.rect(6, 8, 4, 3, '#55555e');
+  p.rect(2, 5, 11, 3, '#6a6a74'); p.tri(13, 5, 15, 5, 13, 7, '#6a6a74');
+  p.rect(2, 5, 11, 1, '#a4a4ae'); p.set(14, 5, '#a4a4ae');
+  p.line(8, 2, 11, 4, '#8a5e3c'); p.rect(6, 2, 3, 2, '#9a9ca4'); // hammer resting on top
+  p.light(0.16, 0.16);
+  p.softOutline(0.55);
+  return p.done();
+}
+
+function tanningRackSprite(): HTMLCanvasElement {
+  const p = new Px(16, 18, K);
+  p.rect(1, 2, 2, 15, C.trunk); p.rect(13, 2, 2, 15, C.trunkDark);
+  p.rect(1, 2, 14, 2, C.trunk);
+  p.ellipse(8, 9, 5, 5.5, (x, y) => ((x * 3 + y * 5) % 7 === 0 ? '#b88a5a' : '#d0a272'));
+  p.rect(3, 4, 1, 10, '#e8dcc0'); p.rect(12, 4, 1, 10, '#e8dcc0'); // lacing
+  p.rect(1, 14, 14, 1, C.trunkDark);
+  p.light(0.16, 0.16);
+  p.softOutline(0.55);
+  return p.done();
+}
+
+function archeryTarget(): HTMLCanvasElement {
+  const p = new Px(16, 18, K);
+  p.line(4, 17, 6, 10, C.trunk); p.line(12, 17, 10, 10, C.trunkDark);
+  p.ellipse(8, 7.5, 6.5, 6.5, (_x, _y, nx, ny) => {
+    const r = Math.hypot(nx, ny);
+    return r > 0.8 ? '#e8d8a8' : r > 0.55 ? '#d8503e' : r > 0.3 ? '#f6f0e0' : '#e8b030';
+  });
+  p.line(9, 6, 13, 3, '#8a5e3c'); p.set(13, 2, '#f0ecdc'); // an arrow stuck in it
+  p.light(0.16, 0.16);
+  p.softOutline(0.55);
+  return p.done();
+}
+
+function bankSprite(): HTMLCanvasElement {
+  const p = new Px(16, 16, K);
+  p.rect(1, 6, 14, 9, '#9a6a44');
+  p.rect(1, 6, 14, 3, '#c08a5a');
+  p.rect(12, 6, 3, 9, '#7a5034');
+  p.rect(1, 9, 14, 1, '#e2b450');
+  p.rect(7, 10, 2, 3, '#e2b450');
+  p.set(7, 10, '#fbe8a8');
+  p.light(0.16, 0.16);
+  p.softOutline(0.55);
+  return p.done();
+}
+
+function shrineSprite(): HTMLCanvasElement {
+  const p = new Px(16, 20, K);
+  p.rect(3, 16, 10, 3, C.stone[0]);
+  p.rect(5, 6, 6, 10, C.stone[2]);
+  p.rect(9, 6, 2, 10, C.stone[0]);
+  p.rect(4, 4, 8, 2, C.stone[2]);
+  p.set(4, 4, '#a8c868'); p.set(5, 4, '#7aa04e'); p.set(10, 4, '#7aa04e'); p.set(5, 15, '#7aa04e'); p.set(3, 16, '#a8c868');
+  p.ellipse(8, 10, 2, 2, '#f6dc7a');
+  p.set(7, 9, '#ffffff');
+  p.light(0.16, 0.16);
+  p.softOutline(0.5);
+  p.set(13, 3, '#fff6c8'); p.set(13, 1, '#fff6c8'); p.set(12, 2, '#fff6c8'); p.set(14, 2, '#fff6c8');
+  return p.done();
+}
+
+function wreckSprite(): HTMLCanvasElement {
+  const p = new Px(32, 20, K);
+  p.ellipse(16, 13, 14, 6, (x, y) => (y < 11 ? C.plank[2] : (x + y) % 4 === 0 ? C.plank[1] : C.plank[0]));
+  for (let x = 4; x < 28; x += 4) p.line(x, 9, x, 18, C.trunkDark);
+  p.rect(14, 0, 2, 12, C.trunk);
+  p.tri(16, 1, 16, 9, 24, 6, '#f6efe0');
+  p.line(16, 9, 24, 6, '#d2c6b0');
+  p.light(0.16, 0.16);
+  p.softOutline(0.55);
+  return p.done();
+}
+
+function barrelSprite(): HTMLCanvasElement {
+  const p = new Px(16, 16, K);
+  p.ellipse(8, 10, 5, 5.5, (x) => (x < 6 ? C.plank[2] : x > 10 ? C.plank[1] : C.plank[0]));
+  p.rect(3, 7, 10, 1, '#7a6e62');
+  p.rect(3, 12, 10, 1, '#7a6e62');
+  p.ellipse(8, 5.5, 4, 1.5, C.plank[2]);
+  p.light(0.16, 0.16);
+  p.softOutline(0.55);
+  return p.done();
+}
+
+function crateSprite(): HTMLCanvasElement {
+  const p = new Px(16, 16, K);
+  p.rect(2, 4, 12, 11, C.plank[0]);
+  p.rect(2, 4, 12, 2, C.plank[2]);
+  p.rect(12, 4, 2, 11, C.plank[1]);
+  p.line(3, 7, 11, 14, C.plank[1]);
+  p.rect(2, 9, 12, 1, C.plank[1]);
+  p.light(0.16, 0.16);
+  p.softOutline(0.55);
+  return p.done();
+}
+
+function gravestoneSprite(): HTMLCanvasElement {
+  const p = new Px(16, 16, K);
+  p.rect(4, 5, 8, 10, C.stone[2]);
+  p.ellipse(8, 5, 4, 3, C.stone[2]);
+  p.rect(10, 5, 2, 10, C.stone[0]);
+  p.rect(7, 6, 2, 6, C.stone[3]);
+  p.rect(5, 8, 6, 2, C.stone[3]);
+  p.set(4, 14, '#7aa04e'); p.set(5, 14, '#a8c868'); p.set(11, 14, '#7aa04e');
+  p.light(0.16, 0.16);
+  p.softOutline(0.55);
+  return p.done();
+}
+
+/**
+ * Doors. "h" doors sit in a horizontal wall (you walk through them north/south); "v" doors in a
+ * vertical wall. Closed doors are drawn shut; open ones swing aside when someone is near.
+ */
+function doorSprite(orient: 'h' | 'v', open: boolean): HTMLCanvasElement {
+  const p = new Px(16, 16, K);
+  const wood = '#8a5e3a', woodLight = '#a87448', woodDark = '#6a4428', iron = '#5a5048';
+  if (orient === 'h') {
+    // A door in a thin south wall, seen from above (the house's roof is faded away): posts at
+    // either end of the wall line, and a plank leaf that swings inward when someone is near.
+    p.rect(0, 11, 2, 5, C.timber); p.rect(14, 11, 2, 5, '#5a3e28'); // door posts
+    if (!open) {
+      p.rect(2, 12, 12, 3, wood);
+      for (const x of [4, 8, 12]) p.rect(x, 12, 1, 3, woodDark);
+      p.rect(2, 12, 12, 1, woodLight);
+      p.set(10, 13, iron);
+    } else {
+      p.rect(2, 2, 3, 11, wood); // swung inward
+      p.rect(2, 2, 1, 11, woodLight); p.rect(4, 2, 1, 11, woodDark);
+      p.set(3, 7, iron);
+    }
+  } else {
+    p.rect(0, 0, 16, 2, '#5a3e28');
+    if (!open) {
+      p.rect(6, 0, 4, 16, wood);
+      p.rect(9, 0, 1, 16, woodDark);
+      p.rect(6, 4, 4, 1, iron); p.rect(6, 11, 4, 1, iron);
+    } else {
+      p.rect(6, 0, 9, 3, wood);
+      p.rect(6, 2, 9, 1, woodDark);
+    }
+  }
+  p.light(0.16, 0.16);
+  p.softOutline(0.5);
+  return p.done();
+}
+
+const SCENERY: Record<string, () => HTMLCanvasElement> = {
+  tree: () => treeSprite(C.leaf, 30, 42, 3),
+  oak: () => treeSprite(C.oakLeaf, 38, 50, 9),
+  stump: stumpSprite,
+  herb_bush: () => bushSprite('herb'),
+  berry_bush: () => bushSprite('berry'),
+  bush_empty: () => bushSprite('empty'),
+  stepping_stones: steppingStones,
+  copper_rock: () => rockSprite(C.ore.copper, 4),
+  tin_rock: () => rockSprite(C.ore.tin, 5),
+  rock_empty: () => rockSprite(null, 6, true),
+  range: rangeSprite,
+  bank: bankSprite,
+  shrine: shrineSprite,
+  wreck: wreckSprite,
+  barrel: barrelSprite,
+  crate: crateSprite,
+  gravestone: gravestoneSprite,
+  furnace: furnaceSprite,
+  anvil: anvilSprite,
+  tanning_rack: tanningRackSprite,
+  archery_target: archeryTarget,
+};
+
+export function scenery(id: string): HTMLCanvasElement | null {
+  const make = SCENERY[id];
+  return make ? cached(`sc|${id}`, make) : null;
+}
+
+export function door(orient: 'h' | 'v', open: boolean): HTMLCanvasElement {
+  return cached(`door|${orient}|${open}`, () => doorSprite(orient, open));
+}
+
+/**
+ * Weapon in hand, 8x10. The grip is at the bottom-left (about x=2, y=9) and the head points up and
+ * to the right, away from a right-facing character. Pass `flip` for the mirror image (grip at
+ * bottom-right, pointing left).
+ */
+export function weaponOverlay(color: string, kind: string, flip = false, forward = false): HTMLCanvasElement {
+  return cached(`wpn|${color}|${kind}|${flip}|${forward}`, () => {
+    if (forward) {
+      // Held out in front (side views), 11x8: grip at (1, 6), head pointing forward and a little up.
+      const p = new Px(11, 8, K);
+      if (kind === 'bow') {
+        // held upright in front, string toward the body
+        for (let y = 0; y < 8; y++) { const t = (y - 3.5) / 3.5; p.set(Math.round(3 + 2 * (1 - t * t)), y, color); }
+        p.line(3, 0, 3, 7, '#f0ecdc');
+        p.softOutline(0.6);
+        const c = p.done();
+        return flip ? mirror(c) : c;
+      }
+      if (kind === 'staff') {
+        p.line(0, 7, 8, 1, color);
+        p.ellipse(9, 1, 1.6, 1.6, '#9ad0f0'); p.set(9, 0, '#ffffff');
+        p.softOutline(0.6);
+        const c = p.done();
+        return flip ? mirror(c) : c;
+      }
+      if (kind === 'axe' || kind === 'pickaxe') {
+        p.line(0, 7, 7, 3, C.trunk);
+        if (kind === 'axe') { p.rect(7, 0, 3, 4, color); p.set(9, 0, shade(color, 0.4)); }
+        else p.line(6, 0, 9, 5, color);
+      } else {
+        const len = kind === 'dagger' ? 5 : 8;
+        p.line(2, 6, 2 + len, 6 - len * 0.45, color);
+        p.line(2, 5, 2 + len, 5 - len * 0.45, shade(color, 0.45));
+        p.line(1, 4, 1, 7, '#6a4a2e'); // crossguard
+      }
+      p.softOutline(0.6);
+      const c = p.done();
+      return flip ? mirror(c) : c;
+    }
+    const p = new Px(8, 10, K);
+    if (kind === 'bow') {
+      for (let y = 0; y < 10; y++) { const t = (y - 4.5) / 4.5; p.set(Math.round(2 + 3 * (1 - t * t)), y, color); }
+      p.line(2, 0, 2, 9, '#f0ecdc');
+    } else if (kind === 'staff') {
+      p.line(1, 9, 5, 1, color);
+      p.ellipse(5.5, 1.5, 1.6, 1.6, '#9ad0f0'); p.set(5, 0, '#ffffff');
+    } else if (kind === 'axe' || kind === 'pickaxe') {
+      p.line(1, 9, 5, 2, C.trunk);
+      if (kind === 'axe') { p.rect(4, 0, 3, 3, color); p.set(6, 0, shade(color, 0.4)); }
+      else p.line(2, 1, 7, 3, color);
+    } else {
+      const len = kind === 'dagger' ? 4 : 7;
+      p.line(2, 9, 2 + len * 0.6, 9 - len, color);
+      p.line(3, 9, 3 + len * 0.6, 9 - len, shade(color, 0.45));
+      p.line(0, 8, 4, 8, '#6a4a2e'); // crossguard
+    }
+    p.softOutline(0.6);
+    const c = p.done();
+    return flip ? mirror(c) : c;
+  });
+}
+
+export function shieldOverlay(color: string): HTMLCanvasElement {
+  return cached(`shd|${color}`, () => {
+    const p = new Px(7, 8, K);
+    p.ellipse(3.5, 4, 3, 3.6, (x) => (x < 3 ? shade(color, 0.3) : color));
+    p.set(3, 4, shade(color, -0.4));
+    p.softOutline(0.6);
+    return p.done();
+  });
+}

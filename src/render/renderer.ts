@@ -1,0 +1,706 @@
+﻿import { TICK_MS, TILE } from '../core/constants';
+import { hash2 } from '../core/rng';
+import { item } from '../data/items';
+import { QUESTS } from '../data/quests';
+import { Npc, type Mob } from '../game/entities';
+import type { Game } from '../game/game';
+import type { Building } from '../data/maps/builder';
+import { buildingArt, doorLeaf, type BuildingArt } from './buildings';
+import { charSprite, type Gear } from './characters';
+import { armourLook, iconCanvas, weaponLook } from './icons';
+import { C } from './palette';
+import { lh, lw } from './px';
+import { creature, door, scenery, shieldOverlay, weaponOverlay } from './sprites';
+import { renderGround } from './tiles';
+
+interface Drawable { y: number; x: number; draw: () => void }
+
+/** Worn gear drawn on the player's sprite and portrait. */
+export function playerGear(game: Game): Gear {
+  const eq = game.player.equipment;
+  const look = (id?: string) => (id ? armourLook(item(id)) : undefined);
+  return {
+    helm: look(eq.head), body: look(eq.body), legs: look(eq.legs), boots: look(eq.feet), hands: look(eq.hands), cape: look(eq.cape),
+    armed: !!eq.weapon || undefined,
+  };
+}
+
+export interface ClickMarker { x: number; y: number; color: string; time: number }
+
+export class Renderer {
+  readonly ctx: CanvasRenderingContext2D;
+  private ground: HTMLCanvasElement[];
+  scale = 3;
+  zoom = 0; // user adjustment added to the automatic scale
+  dpr = 1;
+  /** Camera top-left in world pixels. */
+  camX = 0;
+  camY = 0;
+  marker: ClickMarker | null = null;
+  /** CSS pixels covered by UI on the right; the camera centres the player in the remaining area. */
+  insetRight = 0;
+  private insetSmooth = 0;
+  hoverText = '';
+
+  private doors: { x: number; y: number; orient: 'h' | 'v' }[] = [];
+  private clouds = buildCloudTexture();
+  /** Houses seen from outside; `alpha` fades to 0 while the player is inside. */
+  private buildings: { b: Building; art: BuildingArt; alpha: number }[];
+  private lastFrame = 0;
+
+  constructor(public canvas: HTMLCanvasElement, public game: Game) {
+    this.ctx = canvas.getContext('2d', { alpha: false })!;
+    this.buildings = (game.map.buildings ?? []).map((b) => ({ b, art: buildingArt(b), alpha: 1 }));
+    this.ground = renderGround(game.world);
+    const w = game.world;
+    for (let y = 0; y < w.height; y++) for (let x = 0; x < w.width; x++) {
+      if (w.tile(x, y) !== 'D') continue;
+      this.doors.push({ x, y, orient: w.tile(x - 1, y) === '#' || w.tile(x + 1, y) === '#' ? 'h' : 'v' });
+    }
+    this.resize();
+  }
+
+  /**
+   * Match the canvas backing store to its on-screen size. The canvas is always stretched over the
+   * whole screen by CSS, so even if iOS reports a stale size mid-rotation nothing shows through;
+   * `render` re-checks the size every frame and fixes it as soon as the real size is known.
+   */
+  resize() {
+    this.dpr = Math.min(window.devicePixelRatio || 1, 3);
+    const cw = this.canvas.clientWidth || window.innerWidth, ch = this.canvas.clientHeight || window.innerHeight;
+    const w = Math.floor(cw * this.dpr);
+    const h = Math.floor(ch * this.dpr);
+    this.canvas.style.width = '100%';
+    this.canvas.style.height = '100%';
+    if (this.canvas.width !== w) this.canvas.width = w;
+    if (this.canvas.height !== h) this.canvas.height = h;
+    // Aim for ~13 tiles of vertical view, always an integer scale for crisp pixels.
+    const auto = Math.max(2, Math.round(h / (TILE * 13)));
+    this.scale = Math.max(1, auto + this.zoom);
+    this.ctx.imageSmoothingEnabled = false;
+  }
+
+  setZoom(delta: number) {
+    this.zoom = Math.max(-3, Math.min(4, this.zoom + delta));
+    this.resize();
+  }
+
+  /** Interpolated world-pixel position of a mob's tile origin. */
+  private mobPos(m: Mob, t: number) {
+    return { x: (m.px + (m.x - m.px) * t) * TILE, y: (m.py + (m.y - m.py) * t) * TILE };
+  }
+
+  screenToWorld(clientX: number, clientY: number) {
+    return { x: (clientX * this.dpr) / this.scale + this.camX, y: (clientY * this.dpr) / this.scale + this.camY };
+  }
+
+  screenToTile(clientX: number, clientY: number) {
+    const w = this.screenToWorld(clientX, clientY);
+    return { x: Math.floor(w.x / TILE), y: Math.floor(w.y / TILE) };
+  }
+
+  /** NPC whose drawn body is closest to a screen point (finger-friendly hit testing). */
+  npcNear(clientX: number, clientY: number, t: number, radius = 11): Npc | null {
+    const w = this.screenToWorld(clientX, clientY);
+    let best: Npc | null = null;
+    let bestD = radius;
+    for (const n of this.game.npcs) {
+      if (n.dead) continue;
+      const p = this.mobPos(n, t);
+      const d = Math.hypot(p.x + TILE / 2 - w.x, p.y + TILE / 2 - w.y);
+      if (d < bestD) { bestD = d; best = n; }
+    }
+    return best;
+  }
+
+  private sx(wx: number) { return Math.round((wx - this.camX) * this.scale); }
+  private sy(wy: number) { return Math.round((wy - this.camY) * this.scale); }
+
+  private blit(img: HTMLCanvasElement, wx: number, wy: number) {
+    this.ctx.drawImage(img, this.sx(wx), this.sy(wy), Math.round(lw(img) * this.scale), Math.round(lh(img) * this.scale));
+  }
+
+  /** Draw a sprite anchored bottom-centre on the tile at world-pixel (tx, ty). */
+  private blitOnTile(img: HTMLCanvasElement, wx: number, wy: number, lift = 0) {
+    this.blit(img, wx + TILE / 2 - lw(img) / 2, wy + TILE - lh(img) - lift);
+  }
+
+  render(now: number, t: number) {
+    const { ctx, game } = this;
+    const p = game.player;
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    if (Math.floor(this.canvas.clientWidth * dpr) !== this.canvas.width || Math.floor(this.canvas.clientHeight * dpr) !== this.canvas.height) this.resize();
+    const W = this.canvas.width, H = this.canvas.height;
+    const viewW = W / this.scale, viewH = H / this.scale;
+    const pp = this.mobPos(p, t);
+    this.insetSmooth += (this.insetRight - this.insetSmooth) * 0.2;
+    const visibleW = viewW - (this.insetSmooth * this.dpr) / this.scale;
+    this.camX = pp.x + TILE / 2 - visibleW / 2;
+    this.camY = pp.y + TILE / 2 - viewH / 2;
+
+    // Background sea, then ground.
+    ctx.fillStyle = C.waterDeep;
+    ctx.fillRect(0, 0, W, H);
+    const ground = this.ground[Math.floor(now / TICK_MS) % 2];
+    const sx0 = Math.max(0, Math.floor(this.camX / TILE) * TILE);
+    const sy0 = Math.max(0, Math.floor(this.camY / TILE) * TILE);
+    const sx1 = Math.min(ground.width, Math.ceil((this.camX + viewW) / TILE + 1) * TILE);
+    const sy1 = Math.min(ground.height, Math.ceil((this.camY + viewH) / TILE + 1) * TILE);
+    if (sx1 > sx0 && sy1 > sy0) {
+      ctx.drawImage(ground, sx0, sy0, sx1 - sx0, sy1 - sy0, this.sx(sx0), this.sy(sy0), (sx1 - sx0) * this.scale, (sy1 - sy0) * this.scale);
+    }
+
+    const inView = (x: number, y: number, m = 3) =>
+      x * TILE > this.camX - m * TILE && x * TILE < this.camX + viewW + m * TILE && y * TILE > this.camY - m * TILE && y * TILE < this.camY + viewH + m * TILE;
+
+    // Ground items (under everything)
+    for (const gi of game.groundItems) {
+      if (!inView(gi.x, gi.y)) continue;
+      const icon = iconCanvas(item(gi.id).icon);
+      ctx.globalAlpha = 1;
+      this.blit(icon, gi.x * TILE, gi.y * TILE);
+    }
+
+    // Depth-sorted scenery + mobs
+    const list: Drawable[] = [];
+    for (const o of game.world.objects.values()) {
+      if (!inView(o.x, o.y)) continue;
+      const wx = o.x * TILE, wy = o.y * TILE;
+      if (o.def.id === 'fishing_spot') {
+        list.push({ x: o.x, y: o.y - 0.5, draw: () => this.drawFishingSpot(wx, wy, now) });
+        continue;
+      }
+      const img = scenery(o.def.sprite);
+      if (!img) continue;
+      const big = lh(img) > 18;
+      list.push({ x: o.x, y: o.y, draw: () => { if (big) this.shadow(wx, wy, lw(img) * 0.8, 2); this.blitOnTile(img, wx, wy); } });
+    }
+    const near = (x: number, y: number) =>
+      Math.max(Math.abs(p.x - x), Math.abs(p.y - y)) <= 1 ||
+      game.npcs.some((n) => !n.dead && Math.max(Math.abs(n.x - x), Math.abs(n.y - y)) <= 1);
+    for (const d of this.doors) {
+      if (!inView(d.x, d.y)) continue;
+      const img = door(d.orient, near(d.x, d.y));
+      list.push({ x: d.x, y: d.y - 0.6, draw: () => this.blit(img, d.x * TILE, d.y * TILE) });
+    }
+    for (const bd of this.buildings) {
+      const { b } = bd;
+      const inside = (p.x >= b.x + 1 && p.x <= b.x + b.w - 2 && p.y >= b.y + 1 && p.y <= b.y + b.h - 2) || (p.x === b.door.x && p.y === b.door.y);
+      // timed fade (about a quarter of a second), so it always finishes even when frames are slow
+      const step = Math.min(1, Math.max(0, now - this.lastFrame) / 250);
+      bd.alpha = inside ? Math.max(0, bd.alpha - step) : Math.min(1, bd.alpha + step);
+      if (bd.alpha < 0.02) continue;
+      if (b.x + b.w < this.camX / TILE - 2 || b.x > (this.camX + viewW) / TILE + 2 || b.y + b.h < this.camY / TILE - 2 || b.y - 6 > (this.camY + viewH) / TILE + 2) continue;
+      // Sorted on the south wall's row: anything north of it is behind the house, the doorway and south are in front.
+      list.push({ x: b.x, y: b.y + b.h - 1, draw: () => this.drawBuilding(bd, near(b.door.x, b.door.y), now) });
+    }
+    for (const n of game.npcs) {
+      if (n.dead || !inView(n.x, n.y)) continue;
+      const pos = this.mobPos(n, t);
+      list.push({ x: pos.x / TILE, y: pos.y / TILE + 0.01, draw: () => this.drawNpc(n, pos.x, pos.y, t) });
+    }
+    list.push({ x: pp.x / TILE, y: pp.y / TILE + 0.02, draw: () => this.drawPlayer(pp.x, pp.y, t, now) });
+    this.lastFrame = now;
+    list.sort((a, b) => a.y - b.y || a.x - b.x);
+    for (const d of list) d.draw();
+    this.drawProjectiles(t);
+    this.drawAtmosphere(now);
+
+    // Overlays: HP bars and hit splats
+    for (const n of game.npcs) if (!n.dead && inView(n.x, n.y)) this.drawCombatOverlay(n, this.mobPos(n, t));
+    this.drawCombatOverlay(p, pp);
+
+    this.drawMarker(now);
+  }
+
+  private drawBuilding(bd: { art: BuildingArt; alpha: number }, open: boolean, now: number) {
+    const { ctx } = this;
+    const a = bd.art;
+    ctx.globalAlpha = bd.alpha;
+    this.blit(a.canvas, a.ox, a.oy);
+    if (!open) this.blit(doorLeaf(), a.doorX, a.doorY);
+    if (a.smoke) {
+      // lazy chimney smoke drifting off to the east
+      for (let i = 0; i < 4; i++) {
+        const ph = (now / 2800 + i / 4) % 1;
+        const x = a.smoke.x + ph * 7 + Math.sin(ph * 5 + i) * 1.5;
+        const y = a.smoke.y - ph * 24;
+        ctx.globalAlpha = bd.alpha * 0.55 * (1 - ph) * Math.min(1, ph * 6);
+        ctx.fillStyle = '#f6f2ea';
+        ctx.beginPath();
+        ctx.arc(this.sx(x), this.sy(y), (1.6 + ph * 3.4) * this.scale, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /** Soft cool contact shadow under a sprite. */
+  private shadow(wx: number, wy: number, w = 10, h = 2) {
+    const { ctx } = this;
+    ctx.fillStyle = C.shadow;
+    ctx.beginPath();
+    ctx.ellipse(this.sx(wx + TILE / 2), this.sy(wy + TILE - 2), (w / 2) * this.scale, h * this.scale, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  /**
+   * Big soft cloud shadows drifting slowly across the island, then a gentle sunlight grade (warm
+   * from the upper left, cooler toward the lower right).
+   */
+  private drawAtmosphere(now: number) {
+    const { ctx } = this;
+    const W = this.canvas.width, H = this.canvas.height;
+    const CS = 10; // world pixels per cloud-texture pixel
+    const size = this.clouds.width * CS;
+    const t = now / 1000;
+    const ox = (((this.camX + t * 2.4) % size) + size) % size;
+    const oy = (((this.camY + t * 1.1) % size) + size) % size;
+    const step = size * this.scale;
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    for (let sy = -oy * this.scale; sy < H; sy += step) {
+      for (let sx = -ox * this.scale; sx < W; sx += step) ctx.drawImage(this.clouds, Math.floor(sx), Math.floor(sy), Math.ceil(step) + 1, Math.ceil(step) + 1);
+    }
+    const g = ctx.createLinearGradient(0, 0, W, H);
+    g.addColorStop(0, 'rgba(255, 236, 190, 0.10)');
+    g.addColorStop(0.55, 'rgba(255, 255, 255, 0)');
+    g.addColorStop(1, 'rgba(40, 60, 100, 0.10)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+    ctx.imageSmoothingEnabled = false;
+  }
+
+  /**
+   * Walk cycle: a stepping pose for the middle of each tile's move, alternating which leg steps
+   * from tile to tile (frames 1 and 2), so walking toward or away from the camera reads clearly.
+   */
+  private walkFrame(m: Mob, t: number): 0 | 1 | 2 {
+    const moving = m.x !== m.px || m.y !== m.py;
+    if (!moving || t <= 0.12 || t >= 0.88) return 0;
+    return ((m.x + m.y) & 1) === 0 ? 1 : 2;
+  }
+
+  /** Small lunge toward the facing direction just after an attack. */
+  private lunge(m: Mob) {
+    const since = (this.game.tickCount - m.lastAttackTick);
+    if (since !== 0) return { dx: 0, dy: 0 };
+    const d = 2;
+    return { dx: m.facing === 'left' ? -d : m.facing === 'right' ? d : 0, dy: m.facing === 'up' ? -d : m.facing === 'down' ? d : 0 };
+  }
+
+  private drawNpc(n: Npc, wx: number, wy: number, t: number) {
+    const f = this.walkFrame(n, t);
+    const l = this.lunge(n);
+    const sprite = n.def.sprite;
+    if (sprite === 'rat' || sprite === 'chicken' || sprite === 'goat') {
+      this.shadow(wx, wy, 9);
+      this.blitOnTile(creature(sprite, n.facing, f ? 1 : 0), wx + l.dx, wy + l.dy);
+      return;
+    }
+    this.shadow(wx, wy);
+    if (n.def.look) this.blitOnTile(charSprite(n.def.look, n.facing, f), wx + l.dx, wy + l.dy, f ? 2 : 1);
+  }
+
+  private drawPlayer(wx: number, wy: number, t: number, now: number) {
+    const p = this.game.player;
+    const eq = p.equipment;
+    const f = this.walkFrame(p, t);
+    const l = this.lunge(p);
+    const bob = f ? 1 : 0; // a little hop on each step
+    const x = wx + l.dx, y = wy + l.dy - bob;
+    this.shadow(wx, wy);
+    const gear = playerGear(this.game);
+    const body = charSprite(p.appearance, p.facing, f, gear);
+
+    const weapon = eq.weapon ? weaponLook(item(eq.weapon).icon) : null;
+    const shield = eq.shield ? weaponLook(item(eq.shield).icon).color : null;
+    // The weapon is in the right hand, the shield in the left, with the weapon's head always
+    // pointing away from the body. The 16x21 sprite's hands are at row 16 (world y + 10): front
+    // and back views at x=4 / x=11; side views reach forward to x=11 so the blade is clear of the face.
+    const f2 = p.facing;
+    const wpn = !weapon ? null
+      : f2 === 'right' ? { img: weaponOverlay(weapon.color, weapon.kind, false, true), dx: 10, dy: 4, front: true }
+      : f2 === 'left' ? { img: weaponOverlay(weapon.color, weapon.kind, true, true), dx: -5, dy: 4, front: true }
+      : f2 === 'down' ? { img: weaponOverlay(weapon.color, weapon.kind, true), dx: -1, dy: 1, front: true }
+      : { img: weaponOverlay(weapon.color, weapon.kind), dx: 9, dy: 1, front: false };
+    const shd = !shield ? null
+      : f2 === 'down' ? { dx: 8, dy: 7, front: true }
+      : f2 === 'up' ? { dx: 1, dy: 7, front: false }
+      : { dx: f2 === 'right' ? 3 : 6, dy: 8, front: false }; // far arm, behind the body
+    const drawWeapon = (front: boolean) => { if (wpn && wpn.front === front) this.blit(wpn.img, x + wpn.dx, y + wpn.dy); };
+    const drawShield = (front: boolean) => { if (shield && shd && shd.front === front) this.blit(shieldOverlay(shield), x + shd.dx, y + shd.dy); };
+
+    drawShield(false); drawWeapon(false);
+    this.blitOnTile(body, x, y, 1);
+    drawShield(true); drawWeapon(true);
+
+    // Rare materials shimmer: little sparkles that twinkle in and out around the wearer.
+    const glows = [gear.helm, gear.body, gear.legs, gear.cape, gear.boots, gear.hands].map((g) => g?.glow).filter((g): g is string => !!g);
+    if (glows.length) this.drawSparkles(x, y, now, glows, Math.min(5, 1 + glows.length));
+  }
+
+  private drawSparkles(wx: number, wy: number, now: number, colors: string[], count: number) {
+    const { ctx } = this;
+    const s = this.scale;
+    for (let i = 0; i < count; i++) {
+      const period = 1100 + i * 170;
+      const cycle = Math.floor((now + i * 397) / period);
+      const ph = ((now + i * 397) % period) / period;
+      const a = Math.sin(ph * Math.PI);
+      const px = wx + 1 + Math.floor(hash2(cycle, i, 61) * 14);
+      const py = wy - 6 + Math.floor(hash2(cycle, i, 62) * 21) - ph * 3;
+      ctx.globalAlpha = a * 0.9;
+      ctx.fillStyle = colors[i % colors.length];
+      const cx = this.sx(px), cy = this.sy(py);
+      ctx.fillRect(cx, cy - s, s, 3 * s); ctx.fillRect(cx - s, cy, 3 * s, s);
+      ctx.fillStyle = '#fffbe8';
+      ctx.fillRect(cx, cy, s, s);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  private drawFishingSpot(wx: number, wy: number, now: number) {
+    const { ctx } = this;
+    ctx.strokeStyle = 'rgba(220,240,255,0.8)';
+    ctx.lineWidth = Math.max(1, this.scale * 0.75);
+    for (let i = 0; i < 2; i++) {
+      const ph = ((now / 1200 + i * 0.5) % 1);
+      ctx.globalAlpha = 1 - ph;
+      ctx.beginPath();
+      ctx.ellipse(this.sx(wx + TILE / 2), this.sy(wy + TILE / 2), (2 + ph * 6) * this.scale, (1 + ph * 3) * this.scale, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    // A little jumping fish now and then
+    const jump = (now / 1000) % 3;
+    if (jump < 0.4) {
+      const h = Math.sin((jump / 0.4) * Math.PI) * 5;
+      ctx.fillStyle = '#c8d8e8';
+      ctx.fillRect(this.sx(wx + 9), this.sy(wy + 6 - h), 3 * this.scale, 1 * this.scale);
+    }
+  }
+
+  /** Arrows and spells fly from the player to the target over one tick, in a shallow arc. */
+  private drawProjectiles(t: number) {
+    const { ctx, game } = this;
+    const s = this.scale;
+    for (const pr of game.projectiles) {
+      if (pr.tick !== game.tickCount) continue;
+      const k = Math.min(1, t);
+      const dx = (pr.tx - pr.fx) * TILE, dy = (pr.ty - pr.fy) * TILE;
+      const dist = Math.hypot(dx, dy);
+      const amp = Math.min(10, dist * 0.12);
+      const x = pr.fx * TILE + TILE / 2 + dx * k, y = pr.fy * TILE + 4 + dy * k - Math.sin(k * Math.PI) * amp;
+      if (pr.kind === 'arrow') {
+        const ang = Math.atan2(dy - Math.cos(k * Math.PI) * Math.PI * amp, dx); // along the arc
+        ctx.save();
+        ctx.translate(this.sx(x), this.sy(y));
+        ctx.rotate(ang);
+        ctx.fillStyle = '#7a5432';
+        ctx.fillRect(-4 * s, -0.5 * s, 7 * s, s);
+        ctx.fillStyle = '#c8ccd4';
+        ctx.fillRect(3 * s, -1 * s, 2 * s, 2 * s);
+        ctx.fillStyle = '#f0ecdc';
+        ctx.fillRect(-5 * s, -1 * s, 2 * s, 2 * s);
+        ctx.restore();
+      } else {
+        ctx.fillStyle = pr.color;
+        for (let i = 3; i >= 0; i--) {
+          const tk = Math.max(0, k - i * 0.06);
+          const tx = pr.fx * TILE + TILE / 2 + dx * tk, ty = pr.fy * TILE + 4 + dy * tk - Math.sin(tk * Math.PI) * Math.min(10, dist * 0.12);
+          ctx.globalAlpha = 1 - i * 0.22;
+          ctx.beginPath();
+          ctx.arc(this.sx(tx), this.sy(ty), (2.2 - i * 0.4) * s, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(this.sx(x) - s / 2, this.sy(y) - s / 2, s, s);
+      }
+    }
+  }
+
+  private drawCombatOverlay(m: Mob, pos: { x: number; y: number }) {
+    const { ctx, game } = this;
+    const s = this.scale;
+    if (game.tickCount - m.lastCombatTick < 8 && m.maxHp > 0) {
+      const w = 14, bx = this.sx(pos.x + 1), by = this.sy(pos.y - 7);
+      ctx.fillStyle = '#c02020';
+      ctx.fillRect(bx, by, w * s, 2 * s);
+      ctx.fillStyle = '#20c020';
+      ctx.fillRect(bx, by, Math.round((w * s * Math.max(0, m.hp)) / m.maxHp), 2 * s);
+    }
+    for (const sp of m.splats) {
+      if (game.tickCount - sp.tick >= 2) continue;
+      const cx = this.sx(pos.x + TILE / 2) + (sp.offset % 2 ? 6 : -6) * s * (sp.offset ? 1 : 0);
+      const cy = this.sy(pos.y + 7) - Math.floor(sp.offset / 2) * 8 * s;
+      ctx.fillStyle = sp.dmg > 0 ? '#b01818' : '#2050b0';
+      ctx.strokeStyle = C.outline;
+      ctx.lineWidth = s * 0.6;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 4.5 * s, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fff';
+      ctx.font = `bold ${7 * s}px monospace`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(sp.dmg), cx, cy + s * 0.5);
+    }
+  }
+
+  private drawMarker(now: number) {
+    const m = this.marker;
+    if (!m) return;
+    const age = (now - m.time) / 400;
+    if (age >= 1) { this.marker = null; return; }
+    const { ctx } = this;
+    const r = (1 - age) * 4 * this.scale + this.scale;
+    const x = this.sx(m.x), y = this.sy(m.y);
+    ctx.strokeStyle = m.color;
+    ctx.lineWidth = this.scale;
+    ctx.beginPath();
+    ctx.moveTo(x - r, y - r); ctx.lineTo(x + r, y + r);
+    ctx.moveTo(x + r, y - r); ctx.lineTo(x - r, y + r);
+    ctx.stroke();
+  }
+
+  // ───────────────────────────── maps ─────────────────────────────
+
+  private mapArt: HTMLCanvasElement | null = null;
+
+  /** The island painted at half scale (ground, scenery, houses from outside), shared by both maps. */
+  private mapImage(): HTMLCanvasElement {
+    if (this.mapArt) return this.mapArt;
+    const k = 0.5;
+    const g = this.ground[0];
+    const c = document.createElement('canvas');
+    c.width = Math.round(g.width * k); c.height = Math.round(g.height * k);
+    const ctx = c.getContext('2d')!;
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(g, 0, 0, c.width, c.height);
+    const items: { y: number; draw: () => void }[] = [];
+    for (const o of this.game.world.objects.values()) {
+      const img = o.def.id === 'fishing_spot' ? null : scenery(o.def.sprite);
+      if (!img) continue;
+      const wx = o.x * TILE + TILE / 2 - lw(img) / 2, wy = o.y * TILE + TILE - lh(img);
+      items.push({ y: o.y, draw: () => ctx.drawImage(img, wx * k, wy * k, lw(img) * k, lh(img) * k) });
+    }
+    for (const { b, art: a } of this.buildings) {
+      items.push({ y: b.y + b.h - 1, draw: () => {
+        ctx.drawImage(a.canvas, a.ox * k, a.oy * k, lw(a.canvas) * k, lh(a.canvas) * k);
+        const leaf = doorLeaf();
+        ctx.drawImage(leaf, a.doorX * k, a.doorY * k, lw(leaf) * k, lh(leaf) * k);
+      } });
+    }
+    items.sort((p, q) => p.y - q.y).forEach((i) => i.draw());
+    this.mapArt = c;
+    return c;
+  }
+
+  /** Where to go next for each unfinished quest (or where it starts), for map markers. */
+  questMarkers(): { x: number; y: number; label: string }[] {
+    const out: { x: number; y: number; label: string }[] = [];
+    for (const q of Object.values(QUESTS)) {
+      const st = this.game.questStage(q.id);
+      if (st >= q.completeStage || !q.markers) continue;
+      const key = Object.keys(q.markers).map(Number).filter((k) => k <= st).sort((a, b) => b - a)[0];
+      const m = key === undefined ? undefined : q.markers[key];
+      if (!m) continue;
+      let { x, y } = m;
+      if (m.npc) { const n = this.game.npcs.find((n) => n.def.id === m.npc && !n.dead); if (n) { x = n.x; y = n.y; } }
+      if (x !== undefined && y !== undefined) out.push({ x, y, label: m.label });
+    }
+    return out;
+  }
+
+  private worldMapView = { s: 1, ox: 0, oy: 0, dpr: 1 };
+
+  /** Full-screen map of the whole island, with labelled landmarks, quest markers and you. */
+  drawWorldMap(cv: HTMLCanvasElement, now: number) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    const W = Math.floor(cv.clientWidth * dpr), H = Math.floor(cv.clientHeight * dpr);
+    if (cv.width !== W) cv.width = W;
+    if (cv.height !== H) cv.height = H;
+    const ctx = cv.getContext('2d')!;
+    const world = this.game.world;
+    const ww = world.width * TILE, wh = world.height * TILE;
+    const s = Math.min(W / ww, H / wh);
+    const ox = (W - ww * s) / 2, oy = (H - wh * s) / 2;
+    this.worldMapView = { s, ox, oy, dpr };
+    ctx.fillStyle = C.waterDeep;
+    ctx.fillRect(0, 0, W, H);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(this.mapImage(), ox, oy, ww * s, wh * s);
+    ctx.imageSmoothingEnabled = false;
+    // blend the painted sea into the plain background at the map's edges
+    const fade = 40 * dpr;
+    const edge = (x0: number, y0: number, x1: number, y1: number, rx: number, ry: number, rw: number, rh: number) => {
+      const g = ctx.createLinearGradient(x0, y0, x1, y1);
+      g.addColorStop(0, C.waterDeep);
+      g.addColorStop(1, 'rgba(58, 118, 176, 0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(rx, ry, rw, rh);
+    };
+    edge(ox, 0, ox + fade, 0, ox, oy, fade, wh * s);
+    edge(ox + ww * s, 0, ox + ww * s - fade, 0, ox + ww * s - fade, oy, fade, wh * s);
+    edge(0, oy, 0, oy + fade, ox, oy, ww * s, fade);
+    edge(0, oy + wh * s, 0, oy + wh * s - fade, ox, oy + wh * s - fade, ww * s, fade);
+
+    const at =(x: number, y: number) => [ox + (x + 0.5) * TILE * s, oy + (y + 0.5) * TILE * s] as const;
+    const bs = 22 * Math.max(1, Math.round((26 * dpr) / 22)); // badge size, a whole multiple of 22 for crisp pixels
+    // Badges first, then labels placed around them so no label covers a badge or another label.
+    type Rect = { x0: number; y0: number; x1: number; y1: number };
+    const taken: Rect[] = [];
+    const free = (r: Rect) => !taken.some((o) => r.x0 < o.x1 && r.x1 > o.x0 && r.y0 < o.y1 && r.y1 > o.y0);
+    const fontPx = Math.round(11 * dpr);
+    const lh = fontPx + 3 * dpr;
+    ctx.font = `700 ${fontPx}px ui-rounded, 'SF Pro Rounded', 'Nunito', system-ui, sans-serif`;
+    const label = (text: string, cx: number, cy: number, r: number, color: string, force: boolean) => {
+      const w = ctx.measureText(text).width + 4 * dpr;
+      const spots: Rect[] = [
+        { x0: cx - w / 2, y0: cy + r + 1, x1: cx + w / 2, y1: cy + r + 1 + lh }, // below
+        { x0: cx - w / 2, y0: cy - r - 1 - lh, x1: cx + w / 2, y1: cy - r - 1 }, // above
+        { x0: cx + r + 2, y0: cy - lh / 2, x1: cx + r + 2 + w, y1: cy + lh / 2 }, // right
+        { x0: cx - r - 2 - w, y0: cy - lh / 2, x1: cx - r - 2, y1: cy + lh / 2 }, // left
+      ];
+      const spot = spots.find(free) ?? (force ? spots[0] : null);
+      if (!spot) return;
+      taken.push(spot);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 3 * dpr;
+      ctx.strokeStyle = 'rgba(34, 28, 18, 0.85)';
+      const tx = (spot.x0 + spot.x1) / 2, ty = (spot.y0 + spot.y1) / 2;
+      ctx.strokeText(text, tx, ty);
+      ctx.fillStyle = color;
+      ctx.fillText(text, tx, ty);
+    };
+    const badgeRect = (x: number, y: number): Rect => ({ x0: x - bs / 2, y0: y - bs / 2, x1: x + bs / 2, y1: y + bs / 2 });
+    const landmarks = (this.game.map.landmarks ?? []).map((l) => ({ l, pos: at(l.x, l.y) }));
+    const quests = this.questMarkers().map((q) => ({ q, pos: at(q.x, q.y) }));
+    ctx.imageSmoothingEnabled = true;
+    for (const { l, pos: [x, y] } of landmarks) {
+      ctx.drawImage(iconCanvas(`map:${l.kind}`), Math.round(x - bs / 2), Math.round(y - bs / 2), bs, bs);
+      taken.push(badgeRect(x, y));
+    }
+    const ph = (now / 900) % 1;
+    for (const { pos: [x, y] } of quests) {
+      ctx.strokeStyle = `rgba(242, 200, 74, ${1 - ph})`;
+      ctx.lineWidth = 2 * dpr;
+      ctx.beginPath();
+      ctx.arc(x, y, bs / 2 + ph * 12 * dpr, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.drawImage(iconCanvas('map:quest'), Math.round(x - bs / 2), Math.round(y - bs / 2), bs, bs);
+      taken.push(badgeRect(x, y));
+    }
+    // you
+    const p = this.game.player;
+    const [px, py] = at(p.x, p.y);
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = '#2a2018';
+    ctx.lineWidth = 2 * dpr;
+    ctx.beginPath();
+    ctx.arc(px, py, 5 * dpr, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    taken.push(badgeRect(px, py));
+    // Labels by priority: you, then quest steps, then places (a place label that can't fit is left off).
+    label('You', px, py, 6 * dpr, '#ffffff', true);
+    for (const { q, pos: [x, y] } of quests) label(q.label, x, y, bs / 2, '#ffe48a', true);
+    for (const { l, pos: [x, y] } of landmarks) label(l.label, x, y, bs / 2, '#fff8e6', false);
+  }
+
+  worldMapToTile(cv: HTMLCanvasElement, clientX: number, clientY: number) {
+    const r = cv.getBoundingClientRect();
+    const { s, ox, oy, dpr } = this.worldMapView;
+    return {
+      x: Math.floor(((clientX - r.left) * dpr - ox) / (TILE * s)),
+      y: Math.floor(((clientY - r.top) * dpr - oy) / (TILE * s)),
+    };
+  }
+
+  /** Tiles shown across the minimap's width. */
+  static readonly MINIMAP_SPAN = 36;
+
+  drawMinimap(mm: HTMLCanvasElement, t: number) {
+    const ctx = mm.getContext('2d')!;
+    ctx.imageSmoothingEnabled = false;
+    const size = mm.width;
+    const span = Renderer.MINIMAP_SPAN;
+    const k = size / span;
+    const p = this.game.player;
+    const cx = p.px + (p.x - p.px) * t + 0.5, cy = p.py + (p.y - p.py) * t + 0.5;
+    ctx.fillStyle = C.waterDeep;
+    ctx.fillRect(0, 0, size, size);
+    const art = this.mapImage();
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(art, (-cx + span / 2) * k, (-cy + span / 2) * k, this.game.world.width * k, this.game.world.height * k);
+    ctx.imageSmoothingEnabled = false;
+    const dot = (x: number, y: number, col: string, r = 1.6) => {
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.arc((x + 0.5 - cx + span / 2) * k, (y + 0.5 - cy + span / 2) * k, r * (size / 120), 0, Math.PI * 2);
+      ctx.fill();
+    };
+    for (const g of this.game.groundItems) dot(g.x, g.y, '#e03030', 1.2);
+    for (const n of this.game.npcs) if (!n.dead) dot(n.px + (n.x - n.px) * t, n.py + (n.y - n.py) * t, n.def.combat ? '#f0e040' : '#60c0f0');
+    const gs = this.game.gravestone;
+    if (gs) dot(gs.x, gs.y, '#ffffff', 2.4);
+    // landmark and quest badges
+    const badge = (x: number, y: number, key: string) => {
+      const bx = (x + 0.5 - cx + span / 2) * k, by = (y + 0.5 - cy + span / 2) * k;
+      if (bx < -11 || by < -11 || bx > size + 11 || by > size + 11) return;
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(iconCanvas(key), Math.round(bx - 11), Math.round(by - 11), 22, 22);
+      ctx.imageSmoothingEnabled = false;
+    };
+    for (const l of this.game.map.landmarks ?? []) badge(l.x, l.y, `map:${l.kind}`);
+    for (const q of this.questMarkers()) badge(q.x, q.y, 'map:quest');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(size / 2 - 2, size / 2 - 2, 4, 4);
+    const dest = p.destination;
+    if (dest) dot(dest.x, dest.y, '#ff4040', 1.4);
+  }
+
+  minimapToTile(mm: HTMLCanvasElement, clientX: number, clientY: number) {
+    const r = mm.getBoundingClientRect();
+    const span = Renderer.MINIMAP_SPAN;
+    const p = this.game.player;
+    const fx = (clientX - r.left) / r.width, fy = (clientY - r.top) / r.height;
+    return { x: Math.floor(p.x + 0.5 + (fx - 0.5) * span), y: Math.floor(p.y + 0.5 + (fy - 0.5) * span) };
+  }
+}
+
+/** Seamlessly tiling, soft-edged cloud-shadow texture (transparent where the sky is clear). */
+function buildCloudTexture(): HTMLCanvasElement {
+  const N = 96;
+  const c = document.createElement('canvas');
+  c.width = N; c.height = N;
+  const ctx = c.getContext('2d')!;
+  const img = ctx.createImageData(N, N);
+  // Periodic value noise so the texture tiles without seams.
+  const noise = (x: number, y: number, period: number, seed: number) => {
+    const fx = (x / N) * period, fy = (y / N) * period;
+    const xi = Math.floor(fx), yi = Math.floor(fy);
+    const tx = fx - xi, ty = fy - yi;
+    const sx = tx * tx * (3 - 2 * tx), sy = ty * ty * (3 - 2 * ty);
+    const h = (i: number, j: number) => hash2(((i % period) + period) % period, ((j % period) + period) % period, seed);
+    const a = h(xi, yi), b = h(xi + 1, yi), cc = h(xi, yi + 1), d = h(xi + 1, yi + 1);
+    return a + (b - a) * sx + (cc - a) * sy + (a - b - cc + d) * sx * sy;
+  };
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const v = noise(x, y, 4, 71) * 0.6 + noise(x, y, 8, 72) * 0.3 + noise(x, y, 16, 73) * 0.1;
+    const a = Math.max(0, Math.min(1, (v - 0.56) / 0.14));
+    const i = (y * N + x) * 4;
+    img.data[i] = 30; img.data[i + 1] = 48; img.data[i + 2] = 70;
+    img.data[i + 3] = Math.round(a * a * (3 - 2 * a) * 46);
+  }
+  ctx.putImageData(img, 0, 0);
+  return c;
+}

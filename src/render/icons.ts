@@ -1,0 +1,680 @@
+﻿import type { ArmourLook, ArmourStyle, ItemDef } from '../data/items';
+import { C } from './palette';
+import { Px, mix, shade, type HiCanvas } from './px';
+
+/**
+ * Procedural item icons keyed by ItemDef.icon (e.g. "sword:bronze", "fish:shrimp:raw").
+ * Drawn on a 16x16 logical grid at double resolution (32x32), so curves are smooth and details
+ * like blade ridges, wood grain, scales and rivets can be half a logical pixel wide. Every icon gets
+ * the same finish: rounded light from the upper left, then a soft self-coloured outline.
+ */
+const K = 2;
+const WOOD = '#9a6a42', WOOD_D = '#6a4428', WOOD_L = '#c08a58';
+
+function finish(p: Px) {
+  p.light(0.2, 0.18);
+  p.softOutline(0.72);
+  return p.done();
+}
+
+/** Two-tone blade from the grip point to the tip: a lit face and a shaded face meeting at a ridge. */
+function blade(p: Px, gx: number, gy: number, tx: number, ty: number, w: number, metal: string) {
+  const L = Math.hypot(tx - gx, ty - gy);
+  let nx = -(ty - gy) / L, ny = (tx - gx) / L;
+  if (nx + ny > 0) { nx = -nx; ny = -ny; } // n points to the upper-left (lit) side
+  const lit = shade(metal, 0.38), dark = shade(metal, -0.12);
+  p.tri(gx + nx * w / 2, gy + ny * w / 2, gx, gy, tx, ty, lit);
+  p.tri(gx, gy, gx - nx * w / 2, gy - ny * w / 2, tx, ty, dark);
+  // a glint along the lit face and a bright point at the tip
+  const a = 0.35, b = 0.6;
+  p.line(gx + (tx - gx) * a + nx * w * 0.18, gy + (ty - gy) * a + ny * w * 0.18, gx + (tx - gx) * b + nx * w * 0.12, gy + (ty - gy) * b + ny * w * 0.12, shade(metal, 0.75), 0.5);
+}
+
+/** A wooden handle with a highlight along its upper edge and a few grain marks. */
+function handle(p: Px, x0: number, y0: number, x1: number, y1: number, w = 1.5, col = WOOD) {
+  p.line(x0, y0, x1, y1, col, w);
+  p.line(x0 - 0.25, y0 - 0.25, x1 - 0.25, y1 - 0.25, shade(col, 0.28), 0.5);
+  for (const t of [0.3, 0.62]) p.dot(x0 + (x1 - x0) * t + 0.5, y0 + (y1 - y0) * t + 0.5, shade(col, -0.3));
+}
+
+/** A bound leather grip (alternating wraps). */
+function grip(p: Px, x0: number, y0: number, x1: number, y1: number) {
+  const n = 6;
+  for (let i = 0; i <= n; i++) {
+    const t = i / n;
+    p.line(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, i % 2 ? '#5a3a1e' : '#8a5a32', 1.5);
+  }
+}
+
+function rivet(p: Px, x: number, y: number, c: string) { p.dot(x, y, shade(c, 0.6)); p.dot(x + 0.5, y + 0.5, shade(c, -0.35)); }
+
+function draw(key: string): HiCanvas {
+  const [kind, a, b] = key.split(':');
+  if (kind === 'skill') return skillIcon(a);
+  if (kind === 'slot') return slotIcon(a);
+  if (kind === 'map') return mapIcon(a);
+  const p = new Px(16, 16, K);
+  const metal = C.metal[a] ?? C.metal.bronze;
+  const trim = C.trim[a];
+  const mL = shade(metal, 0.35), mD = shade(metal, -0.25);
+
+  switch (kind) {
+    case 'coins': {
+      const coin = (x: number, y: number) => {
+        p.ellipse(x, y + 0.6, 3.2, 1.9, '#b07c1e'); // rim / edge
+        p.ellipse(x, y, 3.2, 1.8, (_x, _y, nx, ny) => (nx + ny < -0.7 ? '#fff0a8' : Math.hypot(nx, ny) > 0.72 ? '#e0a832' : '#f4cc58'));
+        p.ellipse(x, y, 1.4, 0.7, '#dca43a');
+      };
+      for (const [x, y] of [[5, 13], [5, 11.6], [5, 10.2], [11, 13], [11, 11.6]] as const) coin(x, y);
+      // one coin standing face-on, with an embossed star
+      p.ellipse(10, 6.5, 3.6, 3.6, '#c8902a');
+      p.ellipse(9.8, 6.3, 3.2, 3.2, (_x, _y, nx, ny) => (nx + ny < -0.8 ? '#fff4b8' : Math.hypot(nx, ny) > 0.78 ? '#e0a832' : '#f6d264'));
+      p.line(9.8, 4.6, 9.8, 7.8, '#d09a30', 0.5); p.line(8.3, 6.2, 11.3, 6.2, '#d09a30', 0.5);
+      p.dot(8.5, 4.5, '#ffffff');
+      break;
+    }
+    case 'bones': {
+      p.line(4, 12, 12, 4, '#e8e2cc', 2);
+      p.line(4.6, 12.4, 12.4, 4.6, '#c8c0a8', 0.6);
+      for (const [x, y] of [[2.6, 11.6], [4.4, 13.4], [11.6, 2.6], [13.4, 4.4]] as const) {
+        p.ellipse(x, y, 1.7, 1.7, (_x, _y, nx, ny) => (nx + ny < -0.5 ? '#ffffff' : nx + ny > 0.6 ? '#cfc6ae' : '#f0eadc'));
+      }
+      p.line(6, 9, 9, 6, '#fffcf0', 0.5);
+      break;
+    }
+    case 'feather': {
+      p.ellipse(8.6, 7, 3.2, 6, (_x, _y, nx, ny, fx, fy) => {
+        if (Math.abs(nx * 0.85 + ny * 0.5) < 0.08) return null; // a notch in the vane
+        const barb = Math.floor((fx * 1.2 + fy * 2) * 2) % 2 === 0;
+        return nx < -0.05 ? (barb ? '#ffffff' : '#eeeef4') : barb ? '#dcdce8' : '#c8c8d8';
+      });
+      p.line(4, 14, 11.5, 1.5, '#b8a888', 0.6);
+      p.line(3, 15, 5, 12, '#8a7a5e', 0.8);
+      break;
+    }
+    case 'tail':
+      p.line(3, 4, 6, 9, '#e0a0a0', 1.4); p.line(6, 9, 11, 10, '#e0a0a0', 1.2); p.line(11, 10, 13, 13, '#d89090', 1);
+      p.line(3.2, 4, 6, 8.6, '#f4c8c8', 0.5);
+      break;
+    case 'logs': {
+      const bark = a === 'oak' ? '#7a5a2e' : '#8a6444';
+      const wood = a === 'oak' ? '#e0b47a' : '#e8c48c';
+      const log = (x: number, y: number) => {
+        p.rect(x - 3.5, y - 2, 7, 4, bark);
+        p.rect(x - 3.5, y - 2, 7, 1, shade(bark, 0.3));
+        p.rect(x - 3.5, y + 1.5, 7, 0.5, shade(bark, -0.3));
+        for (const [dx, dy] of [[-2.5, -0.5], [-1, 0.5], [0.5, -0.5], [2, 0.5]]) p.line(x + dx, y + dy, x + dx + 1, y + dy, shade(bark, -0.25), 0.5);
+        p.ellipse(x + 3.5, y, 1.6, 2.05, shade(bark, -0.2));
+        p.ellipse(x + 3.5, y, 1.25, 1.65, (_x, _y, nx, ny) => { const r = Math.hypot(nx, ny); return r > 0.55 && r < 0.75 ? shade(wood, -0.18) : wood; });
+        p.dot(x + 3.5, y, shade(wood, -0.35));
+      };
+      log(4.5, 12); log(11, 12.5); log(8, 8);
+      break;
+    }
+    case 'ore': {
+      const ore = C.ore[a] ?? '#888';
+      p.ellipse(8, 9.5, 6.4, 5.2, (x, y, nx, ny) => {
+        const facet = (Math.floor(x / 3) + Math.floor(y / 3)) % 2;
+        const l = -nx * 0.6 - ny * 0.8;
+        return l > 0.55 ? C.rock[2] : l > -0.2 ? (facet ? C.rock[1] : shade(C.rock[1], 0.08)) : C.rock[0];
+      });
+      for (const [x, y, r] of [[5.5, 8, 1.3], [9.5, 11, 1.1], [10.5, 7, 1.4], [6.5, 12, 0.9], [12, 10, 0.8]] as const) {
+        p.ellipse(x, y, r, r * 0.9, (_x, _y, nx, ny) => (nx + ny < -0.5 ? shade(ore, 0.45) : nx + ny > 0.5 ? shade(ore, -0.3) : ore));
+        p.dot(x - r * 0.4, y - r * 0.4, '#ffffff');
+      }
+      break;
+    }
+    case 'fish': {
+      const raw = b === 'raw';
+      if (a === 'shrimp') {
+        const body = raw ? '#e8907e' : '#e8663a', hi = shade(body, 0.4), lo = shade(body, -0.22);
+        // a curled body of shell segments
+        const seg: [number, number, number][] = [[11, 6, 2.4], [12, 8.6, 2.3], [11.2, 11, 2.1], [9, 12.4, 1.9], [6.6, 12.6, 1.6]];
+        for (const [x, y, r] of seg) p.ellipse(x, y, r, r, (_x, _y, nx, ny) => (nx + ny < -0.5 ? hi : nx + ny > 0.6 ? lo : body));
+        for (let i = 0; i < seg.length - 1; i++) p.dot((seg[i][0] + seg[i + 1][0]) / 2, (seg[i][1] + seg[i + 1][1]) / 2, lo);
+        p.tri(5.5, 12.6, 2.5, 10.5, 3, 14.5, lo); // tail fan
+        p.line(9.5, 4.5, 4, 2, lo, 0.5); p.line(10.5, 4.2, 6, 1, lo, 0.5); // antennae
+        for (const x of [9, 10.5, 12]) p.line(x, 13.2, x - 1, 15, lo, 0.5); // legs
+        p.dot(11.5, 5.5, '#2a1e18');
+      } else {
+        const body = raw ? '#8aa8c4' : '#c08a52', back = raw ? '#5a7a9a' : '#8a5a30', belly = raw ? '#e4ecf2' : '#e8c890';
+        p.tri(11.5, 8, 15, 4.5, 15, 11.5, back); // tail
+        p.line(13, 6, 14.5, 8, shade(back, 0.2), 0.5); p.line(13, 10, 14.5, 8.5, shade(back, 0.2), 0.5);
+        p.tri(5, 5.4, 9.5, 5.2, 7, 3, back); // dorsal fin
+        p.ellipse(7, 8, 5.6, 3.3, (_x, _y, _nx, ny, fx, fy) => {
+          if (ny > 0.35) return belly;
+          const scale = (Math.floor(fx * 2) + Math.floor(fy * 2)) % 2 === 0 && ny > -0.6;
+          return ny < -0.45 ? back : scale ? shade(body, -0.08) : body;
+        });
+        p.line(4, 6.2, 4.6, 9.5, shade(body, -0.3), 0.5); // gill
+        p.dot(2.5, 7, '#ffffff'); p.dot(3, 7, '#1e1814'); p.dot(3, 7.5, '#1e1814');
+        if (!raw) for (const x of [6, 8.5]) p.line(x, 5.5, x + 1.6, 10, '#6a3a1a', 0.5); // grill marks
+      }
+      break;
+    }
+    case 'meat': {
+      const raw = a === 'raw';
+      const body = raw ? '#d8787a' : '#a8642e';
+      p.line(10, 10, 14, 14, '#f0eadc', 1.5);
+      for (const [x, y] of [[14.2, 13], [13, 14.6]] as const) p.ellipse(x, y, 1.2, 1.2, '#fcf8ee');
+      p.ellipse(7, 7.5, 5.4, 4.6, (_x, _y, nx, ny, fx, fy) => {
+        if (nx + ny < -0.75) return raw ? '#f6c0b8' : '#e8a858';
+        if (raw && Math.abs(Math.sin(fx * 1.6 + fy * 0.6)) < 0.12) return '#f2d8cc'; // marbling
+        return nx + ny > 0.7 ? shade(body, -0.25) : body;
+      });
+      if (!raw) { p.line(4, 6, 8, 3.5, '#6a3818', 0.5); p.line(5, 9, 10, 6, '#6a3818', 0.5); p.dot(5, 5, '#fff0c0'); }
+      break;
+    }
+    case 'herb': {
+      p.line(8, 15, 8, 6, '#3e7a32', 0.8);
+      const leaf = (x: number, y: number, rx: number, ry: number) => {
+        p.ellipse(x, y, rx, ry, (_x, _y, nx, ny) => (Math.abs(nx * 0.3 + ny) < 0.12 ? '#c8f098' : nx + ny < -0.3 ? '#8ad868' : nx + ny > 0.6 ? '#3e9a44' : '#5cbc52'));
+      };
+      leaf(4.5, 8.5, 3, 1.6); leaf(11.5, 7.5, 3, 1.6); leaf(8, 3.8, 1.8, 2.8); leaf(5.5, 12, 2.4, 1.3); leaf(10.5, 11.5, 2.4, 1.3);
+      break;
+    }
+    case 'berries': {
+      p.line(8, 1.5, 9, 5, '#3e7a32', 0.6);
+      p.ellipse(11, 3.5, 2.5, 1.2, '#5cbc52');
+      for (const [x, y] of [[6, 9], [10.5, 9], [8.2, 12.5], [8.2, 6.2], [4.5, 12.5], [12, 12.5]] as const) {
+        p.ellipse(x, y, 2.3, 2.3, (_x, _y, nx, ny) => (nx + ny < -0.8 ? '#ffd8e0' : nx + ny > 0.6 ? '#b01c3a' : '#e8304e'));
+        p.dot(x - 0.8, y - 0.8, '#ffffff');
+      }
+      break;
+    }
+    case 'burnt':
+      p.ellipse(8, 9, 5.5, 3.8, (_x, _y, nx, ny, fx, fy) => ((Math.floor(fx * 2) * 3 + Math.floor(fy * 2)) % 5 === 0 ? '#4a3a30' : nx + ny < -0.6 ? '#5a4a40' : '#2a2420'));
+      for (const [x, y] of [[6, 8], [9.5, 10], [10, 7.5]] as const) p.dot(x, y, '#e8743a');
+      p.line(7, 4.5, 6.5, 2.5, '#9a9aa0', 0.5); p.line(9.5, 4.5, 10, 2, '#b8b8c0', 0.5);
+      break;
+    case 'axe':
+      handle(p, 3.5, 14.5, 10.5, 3.5);
+      p.ellipse(11.5, 4.5, 3.6, 3.4, (_x, _y, nx, ny) => (nx < -0.35 ? null : nx > 0.62 ? shade(metal, 0.7) : nx + ny < -0.2 ? mL : ny > 0.3 ? mD : metal));
+      p.rect(9.5, 3, 2, 3, mD);
+      rivet(p, 10.2, 4, metal);
+      break;
+    case 'pickaxe':
+      handle(p, 3.5, 14.5, 10, 4.5);
+      p.line(3, 4.5, 6.5, 2.5, metal, 1.5); p.line(6.5, 2.5, 10, 2.5, metal, 1.6); p.line(10, 2.5, 14.5, 6.5, metal, 1.5);
+      p.line(3, 4.2, 6.5, 2.2, mL, 0.5); p.line(6.5, 2.2, 10, 2.2, mL, 0.5); p.line(10, 2.2, 14, 6, mL, 0.5);
+      p.dot(2.5, 5, shade(metal, 0.7)); p.dot(15, 7, shade(metal, 0.7));
+      rivet(p, 9, 3, metal);
+      break;
+    case 'net':
+      handle(p, 2.5, 14.5, 7, 9.5);
+      p.ellipse(10, 6, 4.6, 4.6, (_x, _y, nx, ny, fx, fy) => {
+        if (Math.hypot(nx, ny) > 0.82) return '#a87a4a';
+        const u = (fx + fy) * 1.3, v = (fx - fy) * 1.3;
+        return Math.abs(u - Math.round(u)) < 0.14 || Math.abs(v - Math.round(v)) < 0.14 ? '#e8e0c0' : null;
+      });
+      break;
+    case 'dagger':
+      blade(p, 6, 10, 13, 3, 2.4, metal);
+      p.line(4, 8, 8, 12, '#6a4a2e', 1.2); // crossguard
+      grip(p, 4.5, 11.5, 2.5, 13.5);
+      p.ellipse(2, 14, 1.2, 1.2, '#b88a40');
+      break;
+    case 'sword':
+      blade(p, 5, 11, 14, 2, 2.8, metal);
+      if (trim) p.line(6.5, 9.5, 12, 4, trim, 0.5);
+      p.line(2.5, 8.5, 7.5, 13.5, trim ?? '#8a6a3a', 1.3); // crossguard
+      p.dot(2.5, 8.5, shade(trim ?? '#8a6a3a', 0.5));
+      grip(p, 4, 12, 2.2, 13.8);
+      p.ellipse(1.6, 14.4, 1.3, 1.3, (_x, _y, nx, ny) => (nx + ny < 0 ? '#e8c060' : '#a87a28'));
+      break;
+    case 'shield':
+      if (a === 'wood') {
+        p.ellipse(8, 8, 6.6, 7, (_x, _y, nx, ny, fx) => {
+          const r = Math.hypot(nx, ny);
+          if (r > 0.86) return '#7a7c84'; // iron band
+          const plank = Math.floor((fx - 1.4) / 2.6);
+          const c = plank % 2 ? metal : shade(metal, -0.1);
+          return Math.abs((fx - 1.4) / 2.6 - Math.round((fx - 1.4) / 2.6)) < 0.08 ? shade(metal, -0.35) : c;
+        });
+      } else {
+        p.ellipse(8, 8, 6.6, 7, (_x, _y, nx, ny) => (Math.hypot(nx, ny) > 0.84 ? (trim ?? mD) : nx + ny < -0.3 ? mL : metal));
+      }
+      p.ellipse(8, 8, 2, 2, (_x, _y, nx, ny) => (nx + ny < -0.3 ? '#e0e0e8' : '#8a8a94'));
+      for (const [x, y] of [[8, 2.2], [8, 13.5], [2.4, 8], [13.4, 8]] as const) rivet(p, x, y, '#a0a0a8');
+      break;
+    case 'helm': {
+      if (a === 'leather') {
+        p.ellipse(8, 9, 5.6, 5.4, (_x, _y, nx, ny) => (ny > 0.35 ? null : nx + ny < -0.5 ? shade(metal, 0.3) : metal));
+        p.rect(2.5, 9.5, 2.4, 4.5, metal); p.rect(11.1, 9.5, 2.4, 4.5, mD); // ear flaps
+        for (let x = 4; x <= 12; x += 1.5) p.dot(x, 9.6, shade(metal, 0.4)); // stitching
+        p.line(8, 4, 8, 9, shade(metal, -0.3), 0.5);
+        break;
+      }
+      p.ellipse(8, 9, 5.7, 5.6, (_x, _y, nx, ny) => (ny > 0.15 ? null : nx + ny < -0.6 ? shade(metal, 0.55) : nx + ny < -0.2 ? mL : nx > 0.5 ? mD : metal));
+      p.rect(2.3, 9.5, 11.4, 1.5, trim ?? mD); // brow band
+      p.rect(2.3, 11, 3, 3.5, metal); p.rect(10.7, 11, 3, 3.5, mD); // cheek guards
+      p.rect(7.25, 9.5, 1.5, 4.5, shade(metal, -0.12)); // nose guard
+      p.rect(5.3, 11, 1.95, 1, '#2a2420'); p.rect(8.75, 11, 1.95, 1, '#2a2420'); // eye slits
+      for (const x of [3.5, 6, 10, 12.5]) rivet(p, x, 10, metal);
+      p.line(5, 5, 7, 4, shade(metal, 0.75), 0.5);
+      if (trim) { p.ellipse(8, 2.6, 1.3, 2, trim); p.line(8, 4, 8, 9.5, trim, 0.5); }
+      break;
+    }
+    case 'body': {
+      const leather = a === 'leather';
+      // torso with rounded shoulders, a neck opening and a belt
+      p.rect(4, 3, 8, 11, metal);
+      p.ellipse(4, 5, 2.6, 2.4, leather ? metal : mL); p.ellipse(12, 5, 2.6, 2.4, leather ? mD : metal);
+      p.rect(1.5, 5, 2.5, 5, shade(metal, -0.1)); p.rect(12, 5, 2.5, 5, mD); // arms
+      p.ellipse(8, 2.8, 2, 1.4, null); // neckline
+      if (leather) {
+        p.rect(4, 11, 8, 1.2, shade(metal, -0.35)); p.rect(7.4, 11, 1.2, 1.2, '#c8a050'); // belt + buckle
+        for (let y = 4; y < 11; y += 1.5) p.dot(8, y, shade(metal, 0.35)); // laces
+        p.line(5, 4.5, 5, 10, shade(metal, 0.18), 0.5);
+      } else {
+        p.line(8, 4, 8, 13, shade(metal, -0.18), 0.5); // centre ridge
+        p.rect(4.5, 4.5, 3, 4, mL); p.line(5, 5, 6.5, 5, shade(metal, 0.7), 0.5); // lit chest plate
+        p.rect(4, 9.5, 8, 0.5, mD); p.rect(4, 11.5, 8, 0.5, mD); // lames
+        for (const [x, y] of [[4.6, 9], [11, 9], [4.6, 11], [11, 11]] as const) rivet(p, x, y, metal);
+        if (trim) { p.rect(1.5, 9, 2.5, 1, trim); p.rect(12, 9, 2.5, 1, trim); p.rect(4, 13, 8, 1, trim); p.ellipse(8, 7.5, 1.1, 1.1, trim); }
+      }
+      break;
+    }
+    case 'legs':
+      p.rect(4, 2.5, 8, 3, metal); p.rect(4, 2.5, 8, 0.5, mL);
+      p.rect(4, 5.5, 3.4, 9, metal); p.rect(8.6, 5.5, 3.4, 9, mD);
+      p.rect(4, 5.5, 1, 9, mL);
+      p.ellipse(5.7, 9, 1.5, 1.1, mL); p.ellipse(10.3, 9, 1.5, 1.1, metal); // knee plates
+      p.rect(4, 13.5, 3.4, 1, shade(metal, -0.3)); p.rect(8.6, 13.5, 3.4, 1, shade(metal, -0.3));
+      if (trim) p.rect(4, 5, 8, 0.8, trim); else p.rect(4, 5, 8, 0.5, mD);
+      break;
+    case 'cape':
+      for (let y = 2; y < 15; y++) {
+        const half = 3 + (y - 2) * 0.33;
+        p.rect(8 - half, y, half * 2, 1, metal);
+      }
+      for (const [x, d] of [[5.5, -0.18], [8, 0.15], [10.5, -0.22]] as const) p.line(x, 4, x + (x - 8) * 0.4, 14.5, shade(metal, d), 1);
+      p.rect(4.5, 2, 7, 1.2, shade(metal, -0.3)); // collar
+      p.ellipse(8, 2.6, 1, 1, '#e8c060'); // clasp
+      if (trim) { p.rect(3.5, 14, 9, 1, trim); p.ellipse(8, 8, 1.5, 1.5, trim); }
+      break;
+    case 'boots':
+      for (const [ox, c] of [[1, metal], [8.5, mD]] as const) {
+        p.rect(ox + 1, 5, 3.5, 7, c); // shaft
+        p.ellipse(ox + 3.5, 12.5, 3.4, 1.8, c); // foot
+        p.rect(ox + 0.5, 4.5, 4.5, 1.4, shade(c, 0.22)); // cuff
+        p.rect(ox, 13.6, 6.8, 0.9, '#3a2a1e'); // sole
+        p.dot(ox + 2.5, 8, shade(c, 0.4)); p.dot(ox + 2.5, 10, shade(c, 0.4)); // laces
+      }
+      break;
+    case 'gloves':
+      for (const [ox, c] of [[0.5, metal], [8, mD]] as const) {
+        p.rect(ox + 1.5, 6, 5, 5.5, c);
+        for (const fx of [1.5, 2.8, 4.1, 5.4]) p.rect(ox + fx, 3, 1.1, 3.5, c);
+        p.ellipse(ox + 1, 8.5, 1, 2, c); // thumb
+        p.rect(ox + 1.2, 11.5, 5.6, 2.5, shade(c, 0.18)); // cuff
+        p.line(ox + 1.5, 12.5, ox + 6.5, 12.5, shade(c, -0.3), 0.5);
+      }
+      break;
+    case 'hammer':
+      handle(p, 4, 14.5, 9.5, 6);
+      p.rect(6.5, 2, 7.5, 4.2, '#8a8c94');
+      p.rect(6.5, 2, 7.5, 1, '#d0d2d8'); p.rect(13, 2, 1, 4.2, '#5a5c64'); p.rect(6.5, 2, 1, 4.2, '#a8aab0');
+      rivet(p, 9.5, 4, '#8a8c94');
+      break;
+    case 'knife':
+      grip(p, 3, 13, 6.5, 9.5);
+      blade(p, 7, 9, 14, 2, 2.2, '#c8ccd4');
+      p.line(6.5, 8.5, 8, 10, '#8a6a3a', 0.8);
+      break;
+    case 'needle':
+      p.line(3, 13, 12.5, 3, '#d8dce4', 0.8);
+      p.dot(12.5, 2.5, '#ffffff');
+      p.ellipse(11.6, 4, 0.5, 0.5, null); // eye
+      // a loop of red thread
+      for (let t = 0; t <= 1; t += 0.02) {
+        const x = 12 + Math.sin(t * Math.PI * 1.6) * 2.4, y = 4 + t * 9;
+        p.dot(x, y, '#c8503a');
+      }
+      break;
+    case 'bar': // a cast ingot: bright bevelled top, darker sides, a glint
+      p.tri(1, 12, 4, 7, 4, 12, shade(metal, -0.25));
+      p.tri(15, 12, 12, 7, 12, 12, shade(metal, -0.38));
+      p.rect(4, 7, 8, 5, shade(metal, 0.3));
+      p.rect(4, 7, 8, 1, shade(metal, 0.62));
+      p.rect(1, 12, 14, 2, shade(metal, -0.12));
+      p.rect(1, 13.5, 14, 0.5, shade(metal, -0.35));
+      p.line(5, 9, 10, 9, shade(metal, 0.5), 0.5);
+      p.dot(5.5, 7.5, '#fffbe8'); p.dot(6, 7.5, '#fffbe8');
+      break;
+    case 'tips':
+      for (const [x, y] of [[3, 10], [8.5, 6], [11.5, 11], [6.5, 13.5]] as const) {
+        p.tri(x, y + 2, x + 2, y - 2.5, x + 4, y + 2, metal);
+        p.tri(x, y + 2, x + 2, y - 2.5, x + 2, y + 2, mL);
+        p.dot(x + 2, y - 1.5, shade(metal, 0.7));
+      }
+      break;
+    case 'shaft':
+      for (const dy of [0, 3, 6]) { p.line(2, 8 + dy, 13, 2 + dy, '#c8a070', 1); p.line(2, 7.6 + dy, 13, 1.6 + dy, '#e8c898', 0.5); }
+      break;
+    case 'arrow':
+      for (const dy of [0, 4.5]) {
+        p.line(2, 9 + dy, 11.5, 3.5 + dy, '#b08050', 0.9);
+        // fletching
+        p.tri(1, 8 + dy, 3.5, 7.5 + dy, 2.5, 10.5 + dy, '#f4f0e0');
+        p.tri(1.5, 10 + dy, 3.5, 8.5 + dy, 4, 10.5 + dy, '#e05a4a');
+        if (a !== 'headless') { p.tri(10.5, 3 + dy, 14.5, 1.5 + dy, 12.5, 5.5 + dy, metal); p.dot(13.5, 2 + dy, shade(metal, 0.6)); }
+      }
+      break;
+    case 'bow':
+      for (let y = 1; y <= 14.5; y += 0.25) {
+        const t = (y - 7.75) / 6.75;
+        const x = 3.6 + 6 * (1 - t * t);
+        p.dot(x, y, WOOD_D); p.dot(x + 0.5, y, WOOD); p.dot(x + 1, y, WOOD_L);
+      }
+      p.line(4, 1.2, 4, 14.4, '#f4f0e0', 0.5);
+      p.rect(8.6, 6.5, 2.2, 2.6, '#5a3a1e'); p.line(8.6, 7.2, 10.8, 7.2, '#8a5a32', 0.5); p.line(8.6, 8.4, 10.8, 8.4, '#8a5a32', 0.5);
+      p.ellipse(4.2, 1.4, 0.8, 0.8, WOOD_L); p.ellipse(4.2, 14.3, 0.8, 0.8, WOOD_L);
+      break;
+    case 'staff':
+      handle(p, 3, 14.5, 11, 4.5, 1.5, '#8a6a48');
+      p.ellipse(4.5, 12.5, 1.2, 0.8, '#7ab04a'); // a sprig of leaves
+      p.ellipse(12, 3.2, 3.6, 3.6, '#7ac0e8' + '40'); // glow
+      p.ellipse(12, 3.2, 2.3, 2.3, (_x, _y, nx, ny) => (nx + ny < -0.6 ? '#ffffff' : nx + ny < 0 ? '#bfe6ff' : '#5aa8e0'));
+      p.line(9.8, 5.5, 10.6, 3, '#6a4c30', 0.6); p.line(13.8, 5.6, 12.6, 4.6, '#6a4c30', 0.6); // claw holding the orb
+      break;
+    case 'glyph': {
+      const ink = a === 'tide' ? '#4aa0f0' : '#7ae0c8';
+      p.ellipse(8, 8.5, 6, 6, (_x, _y, nx, ny, fx, fy) => {
+        if ((Math.floor(fx * 2) * 7 + Math.floor(fy * 2) * 3) % 11 === 0) return '#9a988e';
+        return nx + ny < -0.5 ? '#c4c0b2' : nx + ny > 0.6 ? '#7a786e' : '#a8a498';
+      });
+      const glow = shade(ink, 0.5);
+      if (a === 'tide') {
+        for (let x = 4; x <= 12; x += 0.25) p.dot(x, 7.5 + Math.sin(x * 1.3) * 1.2, ink);
+        for (let x = 5; x <= 11; x += 0.25) p.dot(x, 10.5 + Math.sin(x * 1.3 + 1) * 0.8, ink);
+      } else {
+        p.line(4, 6, 10.5, 6, ink, 0.6); p.line(5, 8.8, 12, 8.8, ink, 0.6); p.line(4, 11.5, 9.5, 11.5, ink, 0.6);
+        p.ellipse(11.5, 5.5, 0.9, 0.9, ink); p.ellipse(12.5, 11, 0.8, 0.8, ink);
+      }
+      p.dot(5, 4.5, glow); p.dot(11, 13, glow);
+      break;
+    }
+    case 'hide':
+    case 'leather': {
+      const base = kind === 'hide' ? '#e2d6be' : '#a87048', spot = kind === 'hide' ? '#c8b89a' : '#8a5636';
+      const hi = shade(base, 0.25);
+      p.ellipse(8, 8, 5.8, 5.4, (_x, _y, nx, ny, fx, fy) => (nx + ny < -0.7 ? hi : Math.sin(fx * 2.1) * Math.cos(fy * 1.7) > 0.75 ? spot : base));
+      for (const [x, y] of [[2.6, 3.4], [13.4, 3.4], [2.6, 12.6], [13.4, 12.6]] as const) p.ellipse(x, y, 1.6, 1.4, base); // legs of the pelt
+      p.ellipse(8, 2.2, 1.6, 1.2, base);
+      if (kind === 'leather') { p.line(4.5, 6, 11, 6, '#d8a876', 0.5); p.line(4.5, 10.5, 11.5, 10.5, '#7a4a2a', 0.5); for (let x = 4; x <= 12; x += 1.5) p.dot(x, 13.5, '#e8c890'); }
+      break;
+    }
+    case 'tab':
+      if (a === 'bag') {
+        p.ellipse(8, 10, 5.6, 4.8, (_x, _y, nx, ny, fx, fy) => ((Math.floor(fx * 2) + Math.floor(fy * 2)) % 4 === 0 ? '#9a6a3e' : nx + ny < -0.5 ? '#c08c58' : '#a8784a'));
+        p.rect(5.5, 3.5, 5, 2.5, '#8a5a32'); p.ellipse(8, 3.5, 2.5, 1, '#9a6a3e');
+        p.line(4.5, 6, 11.5, 6, '#e8c060', 0.8); // drawstring
+        p.ellipse(11.5, 6.5, 0.8, 0.8, '#e8c060');
+        p.line(6, 9, 6, 13, '#c89a68', 0.5); // stitched patch
+      } else if (a === 'skills') {
+        for (const [x, h, c] of [[2, 5, '#5aa84c'], [6.2, 8, '#e8b030'], [10.4, 11, '#d05050']] as const) {
+          p.rect(x, 14 - h, 3.4, h, c); p.rect(x, 14 - h, 1, h, shade(c, 0.35)); p.rect(x, 14 - h, 3.4, 0.5, shade(c, 0.5));
+        }
+        p.rect(1, 14, 14, 1, '#8a6a48');
+      } else if (a === 'quests') {
+        p.rect(4, 3, 8, 10, '#f0e4bc');
+        p.ellipse(4, 3, 1.4, 1.4, '#c8b07c'); p.rect(3, 1.8, 10, 2, '#d8c490'); p.ellipse(13, 2.8, 1, 1, '#b89a68');
+        p.rect(3, 12.4, 10, 2, '#d8c490'); p.ellipse(3, 13.4, 1, 1, '#b89a68'); p.ellipse(13, 13.4, 1, 1, '#b89a68');
+        for (let y = 5; y < 11.5; y += 1.5) p.line(5.5, y, y > 9 ? 9 : 10.5, y, '#8a7a5a', 0.5);
+        p.ellipse(10.5, 10.5, 1.2, 1.2, '#c8402c'); // wax seal
+      } else if (a === 'settings') {
+        p.ellipse(8, 8, 5.4, 5.4, (_x, _y, nx, ny) => (nx + ny < -0.4 ? '#c8c8d0' : '#9a9aa4'));
+        for (let i = 0; i < 8; i++) {
+          const ang = (i / 8) * Math.PI * 2;
+          const x = 8 + Math.cos(ang) * 6, y = 8 + Math.sin(ang) * 6;
+          p.ellipse(x, y, 1.5, 1.5, i < 4 ? '#9a9aa4' : '#b4b4bc');
+        }
+        p.ellipse(8, 8, 2, 2, null);
+        p.ellipse(8, 8, 3, 3, (_x, _y, nx, ny) => (Math.hypot(nx, ny) > 0.66 ? '#7a7a84' : null));
+      }
+      break;
+    default:
+      p.rect(4, 4, 8, 8, '#ff00ff');
+  }
+  return finish(p);
+}
+
+// ───────────────────────────── skill icons ─────────────────────────────
+
+/** A picture for each skill (several reuse the matching item icon). */
+function skillIcon(s: string): HiCanvas {
+  const reuse: Record<string, string> = {
+    attack: 'sword:steel', mining: 'pickaxe:iron', fishing: 'fish:sardine:raw', woodcutting: 'axe:iron', foraging: 'herb:green',
+  };
+  if (reuse[s]) return draw(reuse[s]);
+  const p = new Px(16, 16, K);
+  switch (s) {
+    case 'strength': { // clenched fist
+      const sk = '#eebc94', hi = '#fbdcc0', lo = '#c8906a';
+      p.rect(5, 12.5, 7, 3.5, '#c8503a'); p.rect(5, 12.5, 7, 1, '#e87a5a'); // sleeve
+      p.ellipse(8.5, 8.5, 5.2, 4.4, (_x, _y, nx, ny) => (nx + ny < -0.5 ? hi : nx + ny > 0.7 ? lo : sk));
+      for (const x of [6.5, 9, 11.5]) p.line(x, 4.6, x, 7.6, lo, 0.5); // knuckle creases
+      for (const x of [5.3, 7.8, 10.3, 12.6]) p.dot(x, 5, hi);
+      p.ellipse(4.2, 10, 2.4, 1.6, (_x, _y, _nx, ny) => (ny < -0.2 ? hi : sk)); // thumb
+      p.line(3, 10.6, 6, 10.6, lo, 0.5);
+      break;
+    }
+    case 'defence': { // kite shield with a cross
+      const col = (x: number) => (x < 8 ? '#6a94dc' : '#4a74c4');
+      p.ellipse(8, 6, 6, 4.5, (x) => col(x));
+      p.tri(2, 6, 14, 6, 8, 15.5, (x) => col(x));
+      p.rect(7.2, 2, 1.6, 11, '#eef2fa'); p.rect(3.5, 5.7, 9, 1.6, '#eef2fa');
+      p.rect(8.3, 2, 0.5, 11, '#b8c4dc');
+      p.line(3.5, 3.5, 6, 2.2, '#a8c4f0', 0.5);
+      break;
+    }
+    case 'vitality': // heart
+      p.ellipse(5.4, 6, 3.6, 3.6, (_x, _y, nx, ny) => (nx + ny < -0.6 ? '#ff8a96' : '#e04a5a'));
+      p.ellipse(10.6, 6, 3.6, 3.6, '#d43c4e');
+      p.tri(1.9, 7, 14.1, 7, 8, 14.5, (x) => (x < 8 ? '#e04a5a' : '#c8344a'));
+      p.ellipse(4.6, 4.8, 1.2, 0.8, '#ffd0d6'); p.dot(6.5, 4, '#ffffff');
+      break;
+    case 'ranged': // bow and arrow
+      for (let y = 1; y <= 14.5; y += 0.25) {
+        const t = (y - 7.75) / 6.75, x = 3.4 + 5 * (1 - t * t);
+        p.dot(x, y, WOOD_D); p.dot(x + 0.5, y, WOOD); p.dot(x + 1, y, WOOD_L);
+      }
+      p.line(4, 1.2, 4, 14.4, '#f4f0e0', 0.5);
+      p.line(2, 8, 13, 8, '#c8a878', 0.8);
+      p.tri(12, 6.3, 12, 9.7, 15.5, 8, '#c8d0d8'); p.tri(12, 6.3, 12, 8, 15.5, 8, '#eef2f6');
+      p.tri(0.8, 6.6, 3, 8, 0.8, 9.4, '#e05a4a');
+      break;
+    case 'magic': // staff with a glowing orb
+      handle(p, 3, 14.5, 9.5, 7, 1.5, '#8a5e3c');
+      p.ellipse(11.5, 4.5, 4.4, 4.4, '#6aa8ec40');
+      p.ellipse(11.5, 4.5, 3.3, 3.3, (_x, _y, nx, ny) => (nx + ny < -0.7 ? '#ffffff' : nx + ny < 0 ? '#bfe0ff' : '#5a98e0'));
+      for (const [x, y] of [[14.5, 1], [8, 1.5], [15, 7]] as const) { p.dot(x, y, '#ffffff'); p.dot(x - 0.5, y, '#c8e4ff'); p.dot(x + 0.5, y, '#c8e4ff'); }
+      break;
+    case 'devotion': // radiant star
+      for (let i = 0; i < 8; i++) {
+        const ang = (i / 8) * Math.PI * 2 - Math.PI / 2, r = i % 2 ? 4.5 : 7.4;
+        const w = i % 2 ? 0.9 : 1.6;
+        const x = 8 + Math.cos(ang) * r, y = 8 + Math.sin(ang) * r;
+        const pa = ang + Math.PI / 2;
+        p.tri(8 + Math.cos(pa) * w, 8 + Math.sin(pa) * w, 8 - Math.cos(pa) * w, 8 - Math.sin(pa) * w, x, y, i % 2 ? '#f6dc8a' : '#f2c84a');
+      }
+      p.ellipse(8, 8, 2.8, 2.8, (_x, _y, nx, ny) => (nx + ny < -0.3 ? '#ffffff' : '#fff2c0'));
+      break;
+    case 'hunting': // paw print
+      p.ellipse(8, 10.8, 3.8, 3.1, (_x, _y, nx, ny) => (nx + ny < -0.5 ? '#a87850' : '#8a5e3c'));
+      for (const [x, y] of [[3.5, 7], [6.4, 3.9], [9.6, 3.9], [12.5, 7]] as const) p.ellipse(x, y, 1.7, 2, (_x, _y, nx, ny) => (nx + ny < -0.5 ? '#a87850' : '#8a5e3c'));
+      break;
+    case 'smithing': // anvil and hammer
+      p.rect(3, 7, 10, 3, '#6a6a74'); p.tri(0, 7, 3, 7, 3, 9.5, '#6a6a74'); p.rect(3, 7, 10, 1, '#a8a8b2'); p.dot(0.5, 7, '#a8a8b2');
+      p.rect(6, 10, 4, 3, '#55555e'); p.rect(4, 13, 8, 2, '#6a6a74'); p.rect(4, 13, 8, 0.5, '#8a8a94');
+      handle(p, 9, 1, 13.5, 5.5, 1, '#8a5e3c');
+      p.rect(6.5, 0.6, 3.5, 2.2, '#9a9ca4'); p.rect(6.5, 0.6, 3.5, 0.5, '#d0d2d8');
+      for (const [x, y] of [[12, 6], [13.5, 4.5], [11, 4]] as const) p.dot(x, y, '#ffc040'); // sparks
+      break;
+    case 'cooking': // stew pot with steam
+      p.ellipse(8, 10.5, 5.6, 4.2, (_x, _y, nx, ny) => (nx + ny < -0.5 ? '#8a8a94' : nx > 0.4 ? '#3e3e46' : '#5a5a64'));
+      p.rect(1.8, 7, 12.4, 1.2, '#9a9aa4'); p.rect(0.8, 8, 2, 2, '#4a4a52'); p.rect(13.2, 8, 2, 2, '#4a4a52');
+      p.ellipse(8, 7.4, 5, 0.9, '#e8904a'); p.dot(6, 7.2, '#f8c070'); p.dot(9.5, 7.4, '#b8602a');
+      for (const x of [5, 8, 11]) for (let y = 1; y <= 5.5; y += 0.25) p.dot(x + Math.sin(y * 1.8 + x) * 0.8, y, '#eef0f6');
+      break;
+    case 'fletching': // arrow
+      p.line(3, 13, 12, 4, '#b08050', 0.9);
+      p.tri(10.5, 2, 14.5, 1.5, 14, 5.5, '#c8d0d8'); p.tri(10.5, 2, 14.5, 1.5, 12, 3.8, '#eef2f6');
+      p.tri(0.8, 11.5, 3.6, 11.4, 2.6, 14.8, '#f4f0e0');
+      p.tri(1.2, 13.4, 3.4, 12.6, 4.4, 15.2, '#e05a4a');
+      break;
+    case 'crafting': // spool of thread and needle
+      p.rect(3.5, 2.6, 9, 1.4, '#a8784a'); p.rect(3.5, 12.6, 9, 1.4, '#a8784a');
+      p.rect(4.6, 4, 6.8, 8.6, '#c8503a');
+      for (let y = 4.5; y < 12.5; y += 1) p.line(4.6, y, 11.4, y + 0.5, y % 2 < 1 ? '#e87a5a' : '#b03e2c', 0.5);
+      p.rect(4.6, 4, 1, 8.6, '#e8907a');
+      p.line(12.5, 1.5, 15, 14.5, '#d8dce4', 0.6); p.dot(12.6, 2, '#ffffff');
+      break;
+    case 'alchemy': // potion flask
+      p.rect(6.8, 0.8, 2.4, 1.8, '#a8784a');
+      p.rect(7, 2.6, 2, 3, '#d8eef0');
+      p.ellipse(8, 10.5, 5, 4.6, (_x, y, nx, ny) => (y >= 9 ? (nx + ny < -0.2 ? '#8ae08a' : '#4ab05a') : '#e2f2f4'));
+      p.ellipse(8, 9, 4.6, 0.6, '#a8f0a0');
+      p.line(5, 8, 5.5, 6.5, '#ffffff', 0.5); p.dot(9, 12, '#d8ffd0'); p.dot(10.5, 11, '#d8ffd0');
+      break;
+    case 'inscription': // glyph stone
+      p.ellipse(8, 8.5, 6, 6.6, (_x, _y, nx, ny) => (nx + ny < -0.5 ? '#c4c0b2' : nx + ny > 0.6 ? '#7a786e' : '#a8a498'));
+      p.line(6, 4, 6, 12.5, '#9a6aec', 0.8); p.line(6, 8.2, 10.5, 4.8, '#9a6aec', 0.8); p.line(6, 8.2, 10.5, 12.2, '#9a6aec', 0.8);
+      p.dot(10.5, 4.5, '#e0c8ff'); p.dot(10.5, 12, '#e0c8ff');
+      break;
+    case 'agility': // winged boot
+      p.rect(6, 3, 4, 8, '#8a5e3c'); p.ellipse(10, 11.5, 4.4, 2, '#8a5e3c'); p.rect(5.5, 13, 9.5, 1, '#4a3424');
+      p.rect(5.5, 2.5, 5, 1.4, '#b08458');
+      for (const [y, c] of [[4.5, '#ffffff'], [6.5, '#f0ecdc'], [8.5, '#dcd6c4']] as const) p.tri(0.5, y - 1, 6, y, 6, y + 2, c);
+      break;
+    case 'thieving': // domino mask
+      p.ellipse(8, 8, 7, 3.6, (_x, _y, nx, ny) => (nx + ny < -0.6 ? '#5a5260' : '#3a3440'));
+      p.ellipse(5, 8, 1.7, 1.1, null); p.ellipse(11, 8, 1.7, 1.1, null);
+      p.line(0, 7, 1.5, 7.5, '#3a3440', 0.6); p.line(14.5, 7.5, 16, 7, '#3a3440', 0.6);
+      break;
+    case 'slaying': // skull
+      p.ellipse(8, 7, 5.6, 5.2, (_x, _y, nx, ny) => (nx + ny < -0.6 ? '#ffffff' : '#f0ead8'));
+      p.rect(5, 10, 6, 4, '#e2dcc8');
+      p.ellipse(5.8, 7.5, 1.4, 1.6, '#3a3026'); p.ellipse(10.2, 7.5, 1.4, 1.6, '#3a3026');
+      p.tri(7.4, 11, 8.6, 11, 8, 9.6, '#3a3026');
+      for (const x of [6, 7.5, 9, 10.5]) p.line(x, 12.5, x, 14, '#8a8274', 0.5);
+      break;
+    case 'farming': // sprout in soil
+      p.ellipse(8, 13.6, 6.2, 2.4, (_x, _y, nx, ny) => (nx + ny < -0.4 ? '#a87850' : '#7a5236'));
+      p.line(8, 12.5, 8, 6, '#4a8a3a', 0.8);
+      p.ellipse(5, 6, 3, 1.7, (_x, _y, nx, ny) => (Math.abs(ny) < 0.15 ? '#b8f088' : nx + ny < 0 ? '#8ad868' : '#5cb04a'));
+      p.ellipse(11, 4.5, 3, 1.7, (_x, _y, nx, ny) => (Math.abs(ny) < 0.15 ? '#c8f898' : nx + ny < 0 ? '#9ae070' : '#6cbc52'));
+      break;
+    default:
+      p.rect(4, 4, 8, 8, '#ff00ff');
+  }
+  return finish(p);
+}
+
+// ───────────────────────────── empty equipment slots ─────────────────────────────
+
+/** Faded silhouette of what goes in an equipment slot (shown while the slot is empty). */
+function slotIcon(slot: string): HiCanvas {
+  const reuse: Record<string, string> = {
+    head: 'helm:iron', cape: 'cape:iron', weapon: 'sword:iron', body: 'body:iron', shield: 'shield:iron', legs: 'legs:iron', feet: 'boots:iron',
+    hands: 'gloves:iron', ammo: 'arrow:iron',
+  };
+  let src: HTMLCanvasElement;
+  if (reuse[slot]) src = draw(reuse[slot]);
+  else {
+    const p = new Px(16, 16, K);
+    const c = '#888888';
+    if (slot === 'neck') {
+      p.ellipse(8, 6, 5, 5, c); p.ellipse(8, 6, 4, 4, null);
+      p.ellipse(8, 12, 2.4, 2.8, c);
+    } else if (slot === 'ring') {
+      p.ellipse(8, 9.5, 5, 5, c); p.ellipse(8, 9.5, 3.6, 3.6, null);
+      p.ellipse(8, 4, 2.2, 1.8, c);
+    }
+    src = p.done();
+  }
+  const out: HiCanvas = document.createElement('canvas');
+  out.width = out.height = 16 * K;
+  out.k = K;
+  const ctx = out.getContext('2d')!;
+  // tint to one parchment-brown tone but let a little of the shading show, so it reads as a shape
+  ctx.filter = 'grayscale(1)';
+  ctx.drawImage(src, 0, 0);
+  ctx.filter = 'none';
+  ctx.globalCompositeOperation = 'source-atop';
+  ctx.globalAlpha = 0.78;
+  ctx.fillStyle = '#9a8460';
+  ctx.fillRect(0, 0, out.width, out.height);
+  return out;
+}
+
+// ───────────────────────────── map badges ─────────────────────────────
+
+/** Round 22x22 badge for a map landmark: a coloured ring by category around a small picture. */
+function mapIcon(kind: string): HiCanvas {
+  const pic: Record<string, string> = {
+    bank: 'coins', cooking: 'skill:cooking', shrine: 'skill:devotion', fishing: 'skill:fishing', dock: 'skill:fishing',
+    mining: 'skill:mining', woodcutting: 'skill:woodcutting', chickens: 'feather', combat: 'skill:attack',
+    agility: 'skill:agility', forage: 'skill:foraging',
+    smithing: 'skill:smithing', crafting: 'skill:crafting', goats: 'hide', archery: 'skill:ranged',
+  };
+  const ring: Record<string, string> = {
+    bank: '#5aa0cc', cooking: '#5aa0cc', shrine: '#5aa0cc', lighthouse: '#5aa0cc',
+    combat: '#c8503a', quest: '#c8962a', wreck: '#8a6440',
+  };
+  const p = new Px(22, 22, K);
+  const r = ring[kind] ?? '#6c9a4a';
+  p.ellipse(11, 11, 10.6, 10.6, (_x, _y, nx, ny) => (nx + ny < -0.9 ? shade(r, 0.35) : nx + ny > 0.9 ? shade(r, -0.25) : r));
+  p.ellipse(11, 11, 8.6, 8.6, kind === 'quest' ? '#2e4a72' : (_x, _y, _nx, ny) => mix('#fbf6e6', '#e8dcbc', (ny + 1) / 2));
+  if (kind === 'quest') {
+    p.rect(9.5, 4, 3, 9, '#f2c84a'); p.rect(9.5, 4, 1, 9, '#ffe48a');
+    p.ellipse(11, 16, 1.7, 1.7, '#f2c84a');
+  } else if (kind === 'lighthouse') {
+    for (let y = 7; y < 18; y++) p.rect(9, y, 4, 1, Math.floor((y - 7) / 3) % 2 ? '#c4503c' : '#f6f1e6');
+    p.rect(9, 5, 4, 2, '#ffe08a'); p.rect(8, 4, 6, 1, '#783428'); p.rect(10, 3, 2, 1, '#783428');
+    p.line(13.5, 6, 17, 4.5, '#ffe08a', 0.5); p.line(8.5, 6, 5, 4.5, '#ffe08a', 0.5);
+  } else if (kind === 'wreck') {
+    p.rect(10, 4, 2, 12, '#5a5a64'); p.rect(7, 7, 8, 1.5, '#5a5a64'); p.ellipse(11, 4, 2, 1.6, null);
+    p.ellipse(11, 4, 1.8, 1.8, '#5a5a64'); p.ellipse(11, 4, 0.9, 0.9, null);
+    for (let t = 0; t <= Math.PI; t += 0.05) p.dot(11 - Math.cos(t) * 5.5, 13 + Math.sin(t) * 3.5, '#5a5a64');
+  }
+  p.softOutline(0.5);
+  const c = p.done();
+  if (pic[kind]) c.getContext('2d')!.drawImage(draw(pic[kind]), 3 * K, 3 * K);
+  return c;
+}
+
+const canvasCache = new Map<string, HiCanvas>();
+const urlCache = new Map<string, string>();
+
+export function iconCanvas(key: string): HiCanvas {
+  let c = canvasCache.get(key);
+  if (!c) { c = draw(key); canvasCache.set(key, c); }
+  return c;
+}
+
+export function iconUrl(key: string): string {
+  let u = urlCache.get(key);
+  if (!u) { u = iconCanvas(key).toDataURL(); urlCache.set(key, u); }
+  return u;
+}
+
+/**
+ * How an equipped item looks on the character: its material colour, plus trim and sparkle for
+ * higher tiers, and a shape style. Item defs can override any of it (boss uniques).
+ */
+export function armourLook(def: ItemDef): ArmourLook {
+  const [kind, mat] = def.icon.split(':');
+  const style: ArmourStyle | undefined =
+    mat === 'leather' ? 'leather'
+    : kind === 'helm' ? (mat === 'cobalt' || mat === 'verdite' ? 'plumed' : mat === 'orichalcum' ? 'crowned' : mat === 'duskiron' || mat === 'emberforged' ? 'horned' : 'plate')
+    : 'plate';
+  return { color: C.metal[mat] ?? C.metal.bronze, trim: C.trim[mat], glow: C.glow[mat], style, ...def.equip?.look };
+}
+
+/** Colour + kind for drawing a held weapon on the character. */
+export function weaponLook(icon: string): { color: string; kind: string } {
+  const [kind, mat] = icon.split(':');
+  return { color: C.metal[mat] ?? C.metal.bronze, kind };
+}

@@ -1,0 +1,956 @@
+import { ITEM_CATEGORIES, item, itemCategory, type EquipSlot, type ItemCategory } from '../data/items';
+import { BLESSINGS, SPELLS } from '../data/magic';
+import { QUESTS } from '../data/quests';
+import { SKILL_UNLOCKS } from '../data/unlocks';
+import { runCommand } from '../game/debug';
+import type { Game } from '../game/game';
+import { SKILLS, SKILL_HOWTO, SKILL_NAMES, xpForLevel, type Skill } from '../game/skills';
+import { portraitUrl } from '../render/characters';
+import { iconUrl } from '../render/icons';
+import { playerGear, type Renderer } from '../render/renderer';
+import { Controls } from './controls';
+
+export type Tab = 'inv' | 'equip' | 'skills' | 'combat' | 'quests' | 'settings';
+
+export interface MenuOption { label: string; run: () => void }
+
+export interface UICallbacks {
+  save: () => void;
+  exportSave: () => void;
+  importSave: (file: File) => void;
+  reset: () => void;
+}
+
+const LONG_PRESS_MS = 450;
+const TYPE_CPS = 55; // dialogue typewriter speed (characters per second)
+const JOYSTICK_KEY = 'hollowmere.joystick';
+const BANK_VIEW_KEY = 'hollowmere.bankview';
+type BankSort = 'custom' | 'value' | 'qty' | 'name' | 'type';
+
+/** Dragging an item: `icon` is the picture that follows the finger; `drop` gets where it was let go. */
+export interface DragOpts { icon: string; drop: (x: number, y: number) => void }
+
+/** True while an item is being dragged: panels hold off redrawing so the dragged slot stays put. */
+let dragActive = false;
+
+/**
+ * Tap / long-press / right-click on an element. Long-press and right-click both open the menu.
+ * With `drag`, moving the finger (or mouse) a little way picks the item up instead.
+ */
+export function bindPress(el: HTMLElement, tap: (e: PointerEvent) => void, menu?: (x: number, y: number) => void, drag?: DragOpts) {
+  let timer = 0, startX = 0, startY = 0, longFired = false, down = false;
+  let ghost: HTMLElement | null = null;
+  const endDrag = () => { ghost?.remove(); ghost = null; dragActive = false; el.classList.remove('dragging'); };
+  el.addEventListener('lostpointercapture', () => { if (ghost && !down) endDrag(); });
+  el.addEventListener('pointerdown', (e) => {
+    if (e.button === 2) return;
+    down = true; longFired = false; startX = e.clientX; startY = e.clientY;
+    if (menu && e.pointerType !== 'mouse') {
+      timer = window.setTimeout(() => { longFired = true; menu(startX, startY); }, LONG_PRESS_MS);
+    }
+  });
+  el.addEventListener('pointermove', (e) => {
+    if (!down) return;
+    const moved = Math.hypot(e.clientX - startX, e.clientY - startY) > 10;
+    if (moved) clearTimeout(timer);
+    if (drag && moved && !ghost && !longFired) {
+      el.setPointerCapture(e.pointerId);
+      ghost = document.createElement('img');
+      ghost.className = 'dragghost';
+      (ghost as HTMLImageElement).src = drag.icon;
+      document.body.append(ghost);
+      dragActive = true;
+      el.classList.add('dragging');
+    }
+    if (ghost) { ghost.style.left = `${e.clientX}px`; ghost.style.top = `${e.clientY}px`; }
+  });
+  el.addEventListener('pointerup', (e) => {
+    clearTimeout(timer);
+    if (!down) return;
+    down = false;
+    if (ghost) { endDrag(); drag!.drop(e.clientX, e.clientY); return; }
+    if (!longFired && e.button !== 2) tap(e);
+  });
+  el.addEventListener('pointercancel', () => { clearTimeout(timer); down = false; endDrag(); });
+  el.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    if (menu) menu(e.clientX, e.clientY);
+  });
+}
+
+const h = (tag: string, cls = '', html = '') => {
+  const el = document.createElement(tag);
+  if (cls) el.className = cls;
+  if (html) el.innerHTML = html;
+  return el;
+};
+
+const fmt = (n: number) => Math.floor(n).toLocaleString('en-US');
+const qtyLabel = (n: number) => (n >= 10_000_000 ? `${Math.floor(n / 1e6)}M` : n >= 100_000 ? `${Math.floor(n / 1e3)}K` : String(n));
+const stripTags = (s: string) => s.replace(/<[^>]*>/g, '');
+const STARS: Record<string, number> = { Novice: 1, Adept: 2, Veteran: 3, Master: 4, Legend: 5 };
+const stars = (d: string) => '★'.repeat(STARS[d] ?? 1) + '☆'.repeat(5 - (STARS[d] ?? 1));
+
+export class UI {
+  tab: Tab = 'inv';
+  panelOpen: boolean;
+  /** Inventory slot selected with "Use". */
+  selectedSlot: number | null = null;
+  journalQuest: string | null = null;
+  skillInfo: Skill | null = null;
+  withdrawQty = 1;
+  readonly controls: Controls;
+
+  private hover = h('div');
+  private orbHp = h('div', 'orb hp');
+  private orbDev = h('div', 'orb dev');
+  private orbRun = h('div', 'orb run');
+  private minimap = document.createElement('canvas');
+  private worldMap = document.createElement('div');
+  private chat = h('div');
+  private xpdrops = h('div');
+  private tabbar = h('div', 'box');
+  private panel = h('div', 'box');
+  private dialogue = h('div', 'box hidden');
+  private journal = h('div', 'box modal hidden');
+  private guide = h('div', 'box modal hidden');
+  private bank = h('div', 'box modal hidden');
+  private menuEl = h('div', 'box hidden');
+  private useHint = h('div', 'box');
+  private consoleEl = h('div', 'box hidden');
+
+  private seenVersion = -1;
+  private seenMsgs = -1;
+  private lastMsgTick = -1;
+  private seenDialogue = '';
+  private seenBank = false;
+  private seenXpDrop = 0;
+  private orbCache = '';
+  // Typewriter state
+  private typeFull = '';
+  private typeShown = 0;
+  private typeEl: HTMLElement | null = null;
+  private lastFrame = performance.now();
+
+  constructor(private root: HTMLElement, private game: Game, private renderer: Renderer, private cb: UICallbacks) {
+    this.panelOpen = window.innerHeight > 560;
+    this.controls = new Controls(game, root);
+    this.build();
+    const saved = localStorage.getItem(JOYSTICK_KEY);
+    this.setJoystick(saved ? saved === '1' : matchMedia('(pointer: coarse)').matches);
+  }
+
+  get compact() { return window.innerHeight <= 560; }
+  get joystickOn() { return this.root.classList.contains('touch'); }
+
+  setJoystick(on: boolean) {
+    this.root.classList.toggle('touch', on);
+    localStorage.setItem(JOYSTICK_KEY, on ? '1' : '0');
+  }
+
+  // ───────────────────────────── layout ─────────────────────────────
+
+  private build() {
+    const r = this.root;
+    this.hover.id = 'hover';
+    const hud = h('div'); hud.id = 'hud';
+    const orbs = h('div'); orbs.id = 'orbs';
+    orbs.append(this.orbHp, this.orbDev, this.orbRun);
+    this.minimap.id = 'minimap';
+    this.minimap.width = this.minimap.height = 240;
+    const mmWrap = h('div'); mmWrap.id = 'mmwrap';
+    const mapBtn = h('button', '', '⤢') as HTMLButtonElement;
+    mapBtn.id = 'mapbtn';
+    mapBtn.title = 'World map (M)';
+    mapBtn.addEventListener('click', (e) => { e.stopPropagation(); this.toggleWorldMap(true); });
+    mmWrap.append(this.minimap, mapBtn);
+    hud.append(orbs, mmWrap);
+    // Full-screen world map
+    this.worldMap.id = 'worldmap';
+    this.worldMap.classList.add('hidden');
+    const wmCanvas = h('canvas') as HTMLCanvasElement;
+    const wmClose = h('button', 'close', '✕') as HTMLButtonElement;
+    wmClose.title = 'Close map';
+    wmClose.addEventListener('click', () => this.toggleWorldMap(false));
+    const wmTitle = h('div', 'title', `${this.game.map.name} <small>· tap anywhere to walk there</small>`);
+    this.worldMap.append(wmCanvas, wmTitle, wmClose);
+    bindPress(wmCanvas, (e) => {
+      const t = this.renderer.worldMapToTile(wmCanvas, e.clientX, e.clientY);
+      if (t.x >= 0 && t.y >= 0 && t.x < this.game.world.width && t.y < this.game.world.height) this.game.walkTo(t.x, t.y);
+      this.toggleWorldMap(false);
+    });
+    this.chat.id = 'chat';
+    this.xpdrops.id = 'xpdrops';
+    this.tabbar.id = 'tabbar';
+    this.panel.id = 'panel';
+    this.dialogue.id = 'dialogue';
+    this.journal.id = 'journal';
+    this.guide.id = 'guide';
+    this.bank.id = 'bank';
+    this.menuEl.id = 'ctxmenu';
+    this.useHint.id = 'usehint';
+    this.consoleEl.id = 'console';
+    const rotate = h('div', '', '<div>Rotate your device to landscape to play Hollowmere.</div>');
+    rotate.id = 'rotate';
+    r.append(this.hover, hud, this.chat, this.xpdrops, this.panel, this.tabbar, this.dialogue, this.journal, this.guide, this.bank, this.useHint, this.consoleEl, this.menuEl, this.worldMap, rotate);
+
+    const tabs: [Tab, string, string][] = [
+      ['combat', 'sword:steel', 'Combat'], ['skills', 'tab:skills', 'Skills'], ['quests', 'tab:quests', 'Quests'],
+      ['inv', 'tab:bag', 'Inventory'], ['equip', 'helm:steel', 'Equipment'], ['settings', 'tab:settings', 'Settings'],
+    ];
+    for (const [id, icon, title] of tabs) {
+      const b = h('button') as HTMLButtonElement;
+      b.title = title;
+      b.dataset.tab = id;
+      b.innerHTML = `<img src="${iconUrl(icon)}" alt="${title}">`;
+      b.addEventListener('click', () => this.selectTab(id));
+      this.tabbar.append(b);
+    }
+
+    this.orbRun.addEventListener('click', () => { this.game.player.running = !this.game.player.running; this.orbCache = ''; });
+    this.orbHp.addEventListener('click', () => this.game.message(`Hitpoints: ${this.game.player.hp}/${this.game.player.maxHp}`));
+    this.orbDev.addEventListener('click', () => this.selectTab('combat', true)); // blessings live in the Combat tab
+    bindPress(this.minimap, (e) => {
+      const t = this.renderer.minimapToTile(this.minimap, e.clientX, e.clientY);
+      this.game.walkTo(t.x, t.y);
+    });
+    this.chat.addEventListener('click', () => { this.chat.classList.toggle('expanded'); this.seenMsgs = -1; });
+
+    bindPress(this.dialogue, () => {
+      if (this.typeShown < this.typeFull.length) { this.typeShown = this.typeFull.length; return; } // finish typing first
+      if (!this.game.dialogueOptions().length) this.game.advanceDialogue();
+    });
+    document.addEventListener('pointerdown', (e) => {
+      if (!this.menuEl.classList.contains('hidden') && !this.menuEl.contains(e.target as Node)) this.closeMenu();
+    }, true);
+
+    // Debug console
+    const input = h('input') as HTMLInputElement;
+    input.placeholder = 'type "help" and press Enter';
+    const out = h('div', 'out');
+    this.consoleEl.append(input, out);
+    input.addEventListener('keydown', (e) => {
+      e.stopPropagation();
+      if (e.key === 'Enter' && input.value.trim()) {
+        out.textContent = `> ${input.value}\n${runCommand(this.game, input.value)}\n` + out.textContent;
+        input.value = '';
+      } else if (e.key === 'Escape' || e.key === '`') {
+        this.toggleConsole();
+      }
+    });
+
+    window.addEventListener('keydown', (e) => this.onKey(e));
+    this.updateTabButtons();
+  }
+
+  private onKey(e: KeyboardEvent) {
+    if (e.key === '`') { e.preventDefault(); this.toggleConsole(); return; }
+    const keyTabs: Record<string, Tab> = { F1: 'combat', F2: 'skills', F3: 'quests', F4: 'inv', F5: 'equip', F6: 'settings' };
+    if (keyTabs[e.key]) { e.preventDefault(); this.selectTab(keyTabs[e.key], true); return; }
+    if (e.key === 'm' || e.key === 'M') { this.toggleWorldMap(); return; }
+    if (e.key === 'Escape' && this.worldMapOpen) { this.toggleWorldMap(false); return; }
+    if (this.game.dialogue) {
+      const opts = this.game.dialogueOptions();
+      if (e.key === ' ') {
+        e.preventDefault();
+        if (this.typeShown < this.typeFull.length) this.typeShown = this.typeFull.length;
+        else if (!opts.length) this.game.advanceDialogue();
+      }
+      const n = parseInt(e.key, 10);
+      if (n >= 1 && n <= opts.length) this.game.advanceDialogue(n - 1);
+    }
+    if (e.key === 'Escape') {
+      this.closeMenu(); this.clearSelection(); this.closeJournal(); this.closeGuide();
+      this.game.bankOpen = false; this.game.endDialogue();
+    }
+  }
+
+  get worldMapOpen() { return !this.worldMap.classList.contains('hidden'); }
+
+  toggleWorldMap(open = !this.worldMapOpen) {
+    this.worldMap.classList.toggle('hidden', !open);
+    if (open) this.closeMenu();
+  }
+
+  toggleConsole() {
+    this.consoleEl.classList.toggle('hidden');
+    if (!this.consoleEl.classList.contains('hidden')) (this.consoleEl.querySelector('input') as HTMLInputElement).focus();
+  }
+
+  selectTab(t: Tab, forceOpen = false) {
+    if (this.tab === t && this.panelOpen && !forceOpen) this.panelOpen = false;
+    else { this.tab = t; this.panelOpen = true; }
+    if (t !== 'quests') this.closeJournal();
+    if (t !== 'skills') this.closeGuide();
+    this.updateTabButtons();
+    this.renderPanel();
+  }
+
+  private updateTabButtons() {
+    for (const b of this.tabbar.querySelectorAll('button')) b.classList.toggle('on', this.panelOpen && b.dataset.tab === this.tab);
+    const wide = this.tab !== 'inv' && this.tab !== 'equip';
+    this.panel.classList.toggle('closed', !this.panelOpen);
+    this.panel.classList.toggle('wide', wide);
+    // Layout classes let the dialogue, bank, journal and chat size themselves around the open panel.
+    this.root.classList.toggle('panel-open', this.panelOpen);
+    this.root.classList.toggle('wide', wide);
+  }
+
+  // ───────────────────────────── context menu ─────────────────────────────
+
+  openMenu(x: number, y: number, title: string, options: MenuOption[]) {
+    const m = this.menuEl;
+    m.innerHTML = '';
+    m.append(h('div', 't', title));
+    for (const o of options) {
+      const d = h('div', 'o', o.label);
+      d.addEventListener('click', () => { this.closeMenu(); o.run(); });
+      m.append(d);
+    }
+    m.classList.remove('hidden');
+    const r = m.getBoundingClientRect();
+    m.style.left = `${Math.max(4, Math.min(window.innerWidth - r.width - 4, x - r.width / 2))}px`;
+    m.style.top = `${Math.max(4, Math.min(window.innerHeight - r.height - 4, y - 10))}px`;
+  }
+
+  closeMenu() { this.menuEl.classList.add('hidden'); }
+
+  setHover(text: string) {
+    if (this.hover.innerHTML !== text) this.hover.innerHTML = text;
+  }
+
+  clearSelection() {
+    if (this.selectedSlot === null) return;
+    this.selectedSlot = null;
+    this.useHint.style.display = 'none';
+    this.renderPanel();
+  }
+
+  private selectSlot(i: number) {
+    const s = this.game.player.inventory[i];
+    if (!s) return;
+    this.selectedSlot = i;
+    this.useHint.innerHTML = `Use <b>${item(s.id).name}</b> with... <small>(tap an object)</small>`;
+    this.useHint.style.display = 'block';
+    this.renderPanel();
+  }
+
+  // ───────────────────────────── per-frame update ─────────────────────────────
+
+  update(now: number, t: number) {
+    const g = this.game;
+    const dt = Math.min(0.1, (now - this.lastFrame) / 1000);
+    this.lastFrame = now;
+    this.renderer.drawMinimap(this.minimap, t);
+    if (this.worldMapOpen) this.renderer.drawWorldMap(this.worldMap.querySelector('canvas')!, now);
+    // On phones, keep the player centred in the part of the screen the panel doesn't cover.
+    this.renderer.insetRight = this.compact
+      ? window.innerWidth - (this.panelOpen ? this.panel : this.tabbar).getBoundingClientRect().left
+      : 0;
+    this.updateOrbs();
+    if (this.joystickOn) this.controls.update();
+    if (g.uiVersion !== this.seenVersion && !dragActive) {
+      this.seenVersion = g.uiVersion;
+      this.renderPanel();
+      if (g.bankOpen) this.renderBank();
+      if (this.journalQuest) this.renderJournal();
+      if (this.skillInfo) this.renderGuide();
+    }
+    if (g.choice) this.showChoice();
+    if (g.messages.length !== this.seenMsgs || (g.messages.length && g.messages[g.messages.length - 1].tick !== this.lastMsgTick)) this.renderChat();
+    const dKey = g.dialogue ? `${g.dialogue.npc.uid}:${g.dialogue.nodeId}` : '';
+    if (dKey !== this.seenDialogue) { this.seenDialogue = dKey; this.renderDialogue(); }
+    this.tickTypewriter(dt);
+    if (g.bankOpen !== this.seenBank) {
+      this.seenBank = g.bankOpen;
+      this.bank.classList.toggle('hidden', !g.bankOpen);
+      if (g.bankOpen) { this.closeJournal(); this.closeGuide(); this.renderBank(); if (!this.panelOpen || this.tab !== 'inv') this.selectTab('inv', true); }
+      this.renderPanel();
+    }
+    while (this.seenXpDrop < g.xpDrops.length) this.spawnXpDrop(g.xpDrops[this.seenXpDrop++]);
+    if (g.xpDrops.length > 50) { g.xpDrops.splice(0, g.xpDrops.length - 10); this.seenXpDrop = g.xpDrops.length; }
+  }
+
+  private updateOrbs() {
+    const p = this.game.player;
+    const key = `${p.hp}/${p.maxHp}|${p.devPoints}/${p.levels.devotion}|${p.blessings.length}|${Math.floor(p.runEnergy)}|${p.running}`;
+    if (key === this.orbCache) return;
+    this.orbCache = key;
+    const orb = (el: HTMLElement, val: string, frac: number) => {
+      el.innerHTML = `<div class="fill" style="height:${Math.round(frac * 100)}%"></div><span>${val}</span>`;
+    };
+    orb(this.orbHp, String(p.hp), p.hp / p.maxHp);
+    orb(this.orbDev, String(p.devPoints), p.devPoints / Math.max(1, p.levels.devotion));
+    this.orbDev.classList.toggle('on', p.blessings.length > 0);
+    orb(this.orbRun, String(Math.floor(p.runEnergy)), p.runEnergy / 100);
+    this.orbRun.classList.toggle('on', p.running);
+  }
+
+  /** "What would you like to make?" menu for an anvil, furnace or item-on-item recipe. */
+  private showChoice() {
+    const g = this.game;
+    const c = g.choice!;
+    g.choice = null;
+    const p = g.player;
+    const opts: MenuOption[] = c.recipes.map((r) => {
+      const n = g.canMake(r);
+      const lvlOk = p.levels[r.skill] >= r.level;
+      const need = Object.entries(r.inputs).map(([id, q]) => `${q}× ${item(id).name}`).join(', ');
+      const icon = `<img class="mi" src="${iconUrl(item(r.output).icon)}" alt="">`;
+      const tag = !lvlOk ? `<span class="lock">Lv ${r.level}</span>` : n ? `<span class="ok">×${n}</span>` : `<span class="lock">${need}</span>`;
+      return { label: `${icon}<span class="${lvlOk && n ? '' : 'dim'}">${r.label}</span> ${tag}`, run: () => g.startMake(r.id, c.obj) };
+    });
+    const r = this.root.getBoundingClientRect();
+    this.openMenu(r.width / 2, r.height * 0.3, c.title, opts);
+  }
+
+  private spawnXpDrop(d: { skill: Skill; amount: number }) {
+    const el = h('div', 'xpdrop', `+${fmt(d.amount)} ${SKILL_NAMES[d.skill]}`);
+    el.style.top = `${(this.xpdrops.childElementCount % 3) * 16}px`;
+    this.xpdrops.append(el);
+    setTimeout(() => el.remove(), 1600);
+  }
+
+  private renderChat() {
+    const msgs = this.game.messages;
+    this.seenMsgs = msgs.length;
+    this.lastMsgTick = msgs.length ? msgs[msgs.length - 1].tick : -1;
+    const n = this.chat.classList.contains('expanded') ? 60 : this.compact ? 3 : 7;
+    this.chat.innerHTML = msgs.slice(-n).map((m) => `<div class="m ${m.kind}">${m.text}</div>`).join('');
+    this.chat.scrollTop = this.chat.scrollHeight;
+  }
+
+  // ───────────────────────────── panel ─────────────────────────────
+
+  /** The same header on every tab: icon, title and a small info pill on the right. */
+  private panelHead(root: HTMLElement, title: string, icon: string, meta = '') {
+    root.append(h('header', 'phead', `<img src="${iconUrl(icon)}" alt=""><span class="pt">${title}</span>${meta ? `<span class="pm">${meta}</span>` : ''}`));
+  }
+
+  renderPanel() {
+    if (!this.panelOpen) return;
+    const p = this.panel;
+    p.innerHTML = '';
+    switch (this.tab) {
+      case 'inv': this.renderInventory(p); break;
+      case 'equip': this.renderEquipment(p); break;
+      case 'skills': this.renderSkills(p); break;
+      case 'combat': this.renderCombat(p); break;
+      case 'quests': this.renderQuests(p); break;
+      case 'settings': this.renderSettings(p); break;
+    }
+  }
+
+  private itemSlot(id: string | null, qty: number, cls = 'slot') {
+    const el = h('div', cls);
+    if (id) {
+      el.innerHTML = `<img class="px" src="${iconUrl(item(id).icon)}" alt="">${item(id).stackable || qty > 1 ? `<span class="q">${qtyLabel(qty)}</span>` : ''}`;
+      el.title = item(id).name;
+    }
+    return el;
+  }
+
+  private renderInventory(root: HTMLElement) {
+    const g = this.game;
+    const used = g.player.inventory.filter(Boolean).length;
+    this.panelHead(root, 'Inventory', 'tab:bag', `<b>${used}</b> / ${g.player.inventory.length}`);
+    const grid = h('div', 'inv');
+    g.player.inventory.forEach((s, i) => {
+      const el = this.itemSlot(s?.id ?? null, s?.qty ?? 0);
+      el.dataset.slot = String(i);
+      if (this.selectedSlot === i) el.classList.add('sel');
+      if (s) {
+        bindPress(el, () => this.inventoryTap(i), (x, y) => this.inventoryMenu(i, x, y), {
+          icon: iconUrl(item(s.id).icon),
+          drop: (x, y) => {
+            const target = document.elementFromPoint(x, y)?.closest<HTMLElement>('.inv [data-slot]');
+            if (target) { this.clearSelection(); g.swapInventory(i, +target.dataset.slot!); }
+          },
+        });
+      }
+      grid.append(el);
+    });
+    root.append(grid);
+  }
+
+  private inventoryOptions(i: number): MenuOption[] {
+    const g = this.game;
+    const s = g.player.inventory[i];
+    if (!s) return [];
+    const d = item(s.id);
+    const name = `<span class="itm">${d.name}</span>`;
+    if (g.bankOpen) {
+      return [
+        { label: `Deposit-All ${name}`, run: () => g.deposit(i, true) },
+        { label: `Deposit-1 ${name}`, run: () => g.deposit(i, false) },
+        { label: `Examine ${name}`, run: () => g.examineItem(s.id) },
+      ];
+    }
+    const opts: MenuOption[] = [];
+    if (d.food) opts.push({ label: `Eat ${name}`, run: () => g.eat(i) });
+    if (d.equip) opts.push({ label: `${d.equip.slot === 'weapon' || d.equip.slot === 'shield' ? 'Wield' : 'Wear'} ${name}`, run: () => g.equip(i) });
+    opts.push({ label: `Use ${name}`, run: () => this.selectSlot(i) });
+    opts.push({ label: `Drop ${name}`, run: () => { this.clearSelection(); g.drop(i); } });
+    opts.push({ label: `Examine ${name}`, run: () => g.examineItem(s.id) });
+    return opts;
+  }
+
+  private inventoryTap(i: number) {
+    if (this.selectedSlot !== null) {
+      const a = this.game.player.inventory[this.selectedSlot];
+      const b = this.game.player.inventory[i];
+      const sel = this.selectedSlot;
+      this.clearSelection();
+      if (sel !== i && a && b) this.game.useItemOnItem(sel, i);
+      return;
+    }
+    this.inventoryOptions(i)[0]?.run();
+  }
+
+  private inventoryMenu(i: number, x: number, y: number) {
+    if (!this.game.player.inventory[i]) return;
+    this.openMenu(x, y, 'Choose option', this.inventoryOptions(i));
+  }
+
+  private renderEquipment(root: HTMLElement) {
+    const g = this.game;
+    this.panelHead(root, 'Equipment', 'helm:steel', `Combat <b>${g.combatLevel}</b>`);
+    const layout: (EquipSlot | null)[] = ['ammo', 'head', 'cape', 'weapon', 'body', 'shield', 'neck', 'legs', 'hands', 'ring', 'feet', null];
+    const grid = h('div', 'equip');
+    for (const slot of layout) {
+      if (!slot) { grid.append(h('div')); continue; }
+      const id = g.player.equipment[slot] ?? null;
+      const el = this.itemSlot(id, slot === 'ammo' ? g.player.ammoQty : 1);
+      if (!id) { el.append(h('span', 'lbl', `<img src="${iconUrl(`slot:${slot}`)}" alt="${slot}">`)); el.title = slot; }
+      else bindPress(el, () => g.unequip(slot), (x, y) => this.openMenu(x, y, item(id).name, [
+        { label: `Remove <span class="itm">${item(id).name}</span>`, run: () => g.unequip(slot) },
+        { label: `Examine <span class="itm">${item(id).name}</span>`, run: () => g.examineItem(id) },
+      ]));
+      grid.append(el);
+    }
+    root.append(grid);
+    const b = g.bonuses;
+    const sign = (n: number) => `${n >= 0 ? '+' : ''}${n}`;
+    const stat = (label: string, v: string) => `<span>${label}</span><b>${v}</b>`;
+    root.append(h('div', 'jsec stats', '<h4>Bonuses</h4><div class="statgrid">' +
+      stat('Attack', sign(b.atk)) + stat('Strength', sign(b.str)) + stat('Defence', sign(b.def)) +
+      stat('Ranged', sign(b.rng ?? 0)) + stat('Arrows', sign(b.rngStr ?? 0)) + stat('Magic', sign(b.mag ?? 0)) +
+      stat('Speed', `${(g.attackSpeed * 0.6).toFixed(1)}s`) + stat('Range', String(g.attackRange)) + '</div>'));
+  }
+
+  private renderSkills(root: HTMLElement) {
+    const p = this.game.player;
+    const grid = h('div', 'skills');
+    let total = 0;
+    for (const s of SKILLS) {
+      const lvl = p.levels[s];
+      total += lvl;
+      const cur = xpForLevel(lvl), nxt = xpForLevel(lvl + 1);
+      const frac = lvl >= 99 ? 1 : (p.xp[s] - cur) / (nxt - cur);
+      const el = h('div', `skill${this.skillInfo === s ? ' sel' : ''}`,
+        `<div class="top"><img src="${iconUrl(`skill:${s}`)}" alt="${SKILL_NAMES[s]}"><b>${lvl}</b></div><div class="bar"><i style="width:${Math.round(frac * 100)}%"></i></div>`);
+      el.title = SKILL_NAMES[s];
+      el.addEventListener('click', () => this.openGuide(s));
+      grid.append(el);
+    }
+    this.panelHead(root, 'Skills', 'tab:skills', `Total <b>${total}</b> · Combat <b>${this.game.combatLevel}</b>`);
+    root.append(grid);
+    root.append(h('div', 'tip', 'Tap a skill for its guide: how to train it and what each level unlocks.'));
+  }
+
+  // ─── skill guide ───
+
+  openGuide(s: Skill) {
+    this.closeJournal();
+    this.skillInfo = s;
+    this.guide.classList.remove('hidden');
+    this.renderGuide();
+    this.renderPanel();
+  }
+
+  closeGuide() {
+    if (!this.skillInfo) return;
+    this.skillInfo = null;
+    this.guide.classList.add('hidden');
+    this.renderPanel();
+  }
+
+  private renderGuide() {
+    const s = this.skillInfo;
+    if (!s) return;
+    const p = this.game.player;
+    const lvl = p.levels[s];
+    const cur = xpForLevel(lvl), nxt = xpForLevel(lvl + 1);
+    const frac = lvl >= 99 ? 1 : (p.xp[s] - cur) / (nxt - cur);
+    const g = this.guide;
+    const scroll = g.querySelector('.jbody')?.scrollTop ?? 0;
+    g.innerHTML = '';
+    const head = h('header', '',
+      `<div class="ghead"><img src="${iconUrl(`skill:${s}`)}" alt=""><div><div class="jt">${SKILL_NAMES[s]}</div>` +
+      `<div class="jm">Level ${lvl} · ${fmt(p.xp[s])} xp${lvl < 99 ? ` · ${fmt(nxt - p.xp[s])} to level ${lvl + 1}` : ' · Maxed!'}</div></div></div>`);
+    const close = h('button', 'x', '✕');
+    close.addEventListener('click', () => this.closeGuide());
+    head.append(close);
+    g.append(head);
+    g.append(h('div', 'qprog gbar', `<i style="width:${Math.round(frac * 100)}%"></i><span>Level ${lvl}${lvl < 99 ? ` → ${lvl + 1}` : ''}</span>`));
+    const body = h('div', 'jbody');
+    body.append(h('div', 'jsec', `<h4>How to train</h4><p>${SKILL_HOWTO[s]}</p>`));
+    const unlocks = SKILL_UNLOCKS[s];
+    const next = unlocks.find((u) => u.level > lvl);
+    const sec = h('div', 'jsec', `<h4>Unlocks${next ? ` <span class="nexthint">· next at level ${next.level}</span>` : ''}</h4>`);
+    const list = h('ul', 'unlocks');
+    for (const u of unlocks) {
+      const got = lvl >= u.level;
+      const cls = got ? 'got' : u === next ? 'next' : 'locked';
+      const icon = u.icon ? `<img src="${iconUrl(u.icon)}" alt="">` : '<i class="noicon"></i>';
+      const where = got ? '' : u.here ? '<span class="tag here">Saltmarrow</span>' : '<span class="tag">Mainland</span>';
+      list.append(h('li', cls, `<span class="lv">${got ? '✓' : u.level}</span>${icon}<span class="ut">${u.text}</span>${where}`));
+    }
+    sec.append(list);
+    body.append(sec);
+    g.append(body);
+    body.scrollTop = scroll;
+  }
+
+  private renderCombat(root: HTMLElement) {
+    const g = this.game;
+    const p = g.player;
+    const w = p.equipment.weapon ? item(p.equipment.weapon).name : 'Unarmed';
+    const mode = { melee: 'Melee', ranged: 'Ranged', magic: 'Magic' }[g.attackMode];
+    this.panelHead(root, 'Combat', 'skill:attack', `Combat <b>${g.combatLevel}</b>`);
+    const style = h('div', 'jsec', `<h4>${w} <span class="small">· ${mode}</span></h4>`);
+    if (g.attackMode === 'melee') {
+      const styles: [typeof p.style, string, string][] = [['accurate', 'Accurate', 'Attack xp'], ['aggressive', 'Aggressive', 'Strength xp'], ['defensive', 'Defensive', 'Defence xp']];
+      const row = h('div', 'pills c3');
+      for (const [id, label, xp] of styles) {
+        const b = h('button', p.style === id ? 'on' : '', `${label}<small>${xp}</small>`);
+        b.addEventListener('click', () => { p.style = id; g.touch(); });
+        row.append(b);
+      }
+      style.append(row);
+    } else {
+      style.append(h('p', 'small', g.attackMode === 'ranged'
+        ? `Shooting trains Ranged. Arrows left: <b>${p.ammoQty}</b>`
+        : 'Casting trains Magic. Tap the spell again to go back to your weapon.'));
+    }
+    const ar = h('button', `toggle${p.autoRetaliate ? ' on' : ''}`, `<span>Auto retaliate</span><i>${p.autoRetaliate ? 'On' : 'Off'}</i>`);
+    ar.addEventListener('click', () => { p.autoRetaliate = !p.autoRetaliate; g.touch(); });
+    style.append(ar);
+    root.append(style);
+
+    // Spells: choosing one makes every attack cast it.
+    const spellSec = h('div', 'jsec', '<h4>Spells <span class="small">· cast when attacking</span></h4>');
+    const spells = h('div', 'pills');
+    for (const sp of SPELLS) {
+      const locked = p.levels.magic < sp.level;
+      const cost = Object.entries(sp.glyphs).map(([id, q]) => `<img src="${iconUrl(item(id).icon)}" alt="">${q > 1 ? q : ''}`).join('');
+      const b = h('button', `${p.spell === sp.id ? 'on' : ''}${locked ? ' locked' : ''}`, `${sp.name} ${locked ? `<small>Lv ${sp.level}</small>` : `<small>${cost}</small>`}`);
+      b.addEventListener('click', () => g.setSpell(sp.id));
+      spells.append(b);
+    }
+    spellSec.append(spells);
+    root.append(spellSec);
+
+    // Blessings
+    const blSec = h('div', 'jsec', `<h4>Blessings <span class="small">· ${p.devPoints}/${p.levels.devotion} points</span></h4>`);
+    const bl = h('div', 'pills');
+    for (const b of BLESSINGS) {
+      const locked = p.levels.devotion < b.level;
+      const btn = h('button', `${p.blessings.includes(b.id) ? 'on' : ''}${locked ? ' locked' : ''}`, `${b.name} <small>${locked ? `Lv ${b.level}` : b.desc}</small>`);
+      btn.addEventListener('click', () => g.toggleBlessing(b.id));
+      bl.append(btn);
+    }
+    blSec.append(bl);
+    blSec.append(h('p', 'small', 'Blessings drain Devotion points. Pray at a shrine to restore them.'));
+    root.append(blSec);
+  }
+
+  // ─── quests ───
+
+  private questState(id: string): 0 | 1 | 2 {
+    const q = QUESTS[id];
+    const s = this.game.questStage(id);
+    return s === 0 ? 0 : s >= q.completeStage ? 2 : 1;
+  }
+
+  private renderQuests(root: HTMLElement) {
+    const g = this.game;
+    const all = Object.values(QUESTS);
+    const done = all.filter((q) => this.questState(q.id) === 2).length;
+    this.panelHead(root, 'Quests', 'tab:quests', `✦ <b>${g.renown}</b> Renown`);
+    root.append(h('div', 'qprog', `<i style="width:${Math.round((done / all.length) * 100)}%"></i><span>${done} / ${all.length} complete</span>`));
+    const list = h('div', 'qlist');
+    for (const q of all) {
+      const st = this.questState(q.id);
+      const icon = ['○', '◐', '●'][st];
+      const label = ['Not started', 'In progress', 'Complete'][st];
+      const card = h('div', `qcard q-${st}${this.journalQuest === q.id ? ' sel' : ''}`,
+        `<span class="qi">${icon}</span><div class="qt"><div class="qn">${q.name}</div><div class="qm">${stars(q.difficulty)} · ${label}</div></div>`);
+      card.addEventListener('click', () => this.openJournal(q.id));
+      list.append(card);
+    }
+    root.append(list);
+    root.append(h('div', 'tip', 'Gold marks on the map show where each quest starts. More quests arrive on the mainland in Phase 1.'));
+  }
+
+  openJournal(id: string) {
+    this.closeGuide();
+    this.journalQuest = id;
+    this.journal.classList.remove('hidden');
+    this.renderJournal();
+    this.renderPanel();
+  }
+
+  closeJournal() {
+    if (!this.journalQuest) return;
+    this.journalQuest = null;
+    this.journal.classList.add('hidden');
+    this.renderPanel();
+  }
+
+  private renderJournal() {
+    const id = this.journalQuest;
+    if (!id) return;
+    const q = QUESTS[id];
+    const g = this.game;
+    const stage = g.questStage(id);
+    const st = this.questState(id);
+    const j = this.journal;
+    j.innerHTML = '';
+    const head = h('header', '', `<div><div class="jt">${q.name}</div><div class="jm">${stars(q.difficulty)} ${q.difficulty} · ${q.renown} Renown</div></div>`);
+    const close = h('button', 'x', '✕');
+    close.addEventListener('click', () => this.closeJournal());
+    head.append(close);
+    j.append(head);
+    const body = h('div', 'jbody');
+    if (st === 0) {
+      body.append(h('div', 'jsec', `<h4>How to start</h4><p>${q.start}</p>`));
+      if (q.requirements.length) body.append(h('div', 'jsec', `<h4>Requirements</h4><ul>${q.requirements.map((r) => `<li>${r}</li>`).join('')}</ul>`));
+      else body.append(h('div', 'jsec', '<h4>Requirements</h4><p class="dim">None</p>'));
+    } else {
+      const steps = Object.keys(q.journal).map(Number).filter((k) => k > 0 && k <= stage).sort((a, b) => a - b);
+      const log = h('div', 'jsec', '<h4>Journal</h4>');
+      const ol = h('ol', 'steps');
+      steps.forEach((k, i) => {
+        const current = i === steps.length - 1 && st !== 2;
+        ol.append(h('li', current ? 'cur' : 'done', `<span class="mk">${current ? '▶' : '✓'}</span><span>${q.journal[k]}</span>`));
+      });
+      log.append(ol);
+      body.append(log);
+      if (st === 2) body.append(h('div', 'jdone', '★ QUEST COMPLETE ★'));
+    }
+    body.append(h('div', 'jsec', `<h4>${st === 2 ? 'Rewards received' : 'Rewards'}</h4><ul class="rw">${q.rewards.map((r) => `<li>${r}</li>`).join('')}</ul>`));
+    j.append(body);
+  }
+
+  private renderSettings(root: HTMLElement) {
+    this.panelHead(root, 'Settings', 'tab:settings');
+    const button = (label: string, fn: () => void, cls = '') => { const b = h('button', cls, label); b.addEventListener('click', fn); return b; };
+
+    const game = h('div', 'jsec', '<h4>Game</h4>');
+    const file = h('input') as HTMLInputElement;
+    file.type = 'file';
+    file.accept = 'application/json,.json';
+    file.style.display = 'none';
+    file.addEventListener('change', () => { if (file.files?.[0]) this.cb.importSave(file.files[0]); });
+    const saves = h('div', 'pills c3');
+    saves.append(button('Save', () => this.cb.save()), button('Export', () => this.cb.exportSave()), button('Import', () => file.click()));
+    game.append(saves, file, h('p', 'small', 'The game also saves by itself every minute. Export makes a backup file.'));
+    root.append(game);
+
+    const ctl = h('div', 'jsec', '<h4>Controls</h4>');
+    ctl.append(button(`<span>Joystick &amp; action button</span><i>${this.joystickOn ? 'On' : 'Off'}</i>`, () => { this.setJoystick(!this.joystickOn); this.renderPanel(); }, `toggle${this.joystickOn ? ' on' : ''}`));
+    const zoom = h('div', 'pills');
+    zoom.append(button('Zoom out', () => this.renderer.setZoom(-1)), button('Zoom in', () => this.renderer.setZoom(1)));
+    ctl.append(zoom);
+    ctl.append(h('p', 'small help',
+      'Joystick / WASD / arrows: move<br>Action button / E: use what you face<br>Tap: walk, or do the default action<br>Long-press / right-click: all options<br>F1–F6: tabs · ` : console'));
+    root.append(ctl);
+
+    const more = h('div', 'jsec', '<h4>More</h4>');
+    more.append(h('p', 'small', '<b>iPhone:</b> Safari → Share → Add to Home Screen to play full-screen and offline.'));
+    const row = h('div', 'pills');
+    row.append(button('Dev console', () => this.toggleConsole()), button('New game', () => { if (confirm('Delete your save and start over?')) this.cb.reset(); }, 'danger'));
+    more.append(row);
+    root.append(more);
+  }
+
+  // ───────────────────────────── dialogue ─────────────────────────────
+
+  private renderDialogue() {
+    const g = this.game;
+    const d = g.dialogue;
+    this.dialogue.classList.toggle('hidden', !d);
+    this.root.classList.toggle('talking', !!d);
+    if (!d) { this.typeEl = null; return; }
+    const node = g.dialogueNode!;
+    const isNpc = node.speaker === 'npc';
+    const who = isNpc ? d.npc.def.name : g.player.name;
+    const look = isNpc ? d.npc.def.look : g.player.appearance;
+    const face = look ? `<div class="face"><img src="${portraitUrl(look, isNpc ? {} : playerGear(g))}" alt=""></div>` : '';
+    this.dialogue.className = `box ${isNpc ? 'npc' : 'player'}`;
+    this.dialogue.innerHTML = `${face}<div class="speech"><div class="who">${who}</div><div class="txt"></div></div>`;
+    this.typeEl = this.dialogue.querySelector('.txt');
+    this.typeFull = stripTags(g.dialogueText());
+    this.typeShown = 0;
+    const speech = this.dialogue.querySelector('.speech')!;
+    const opts = g.dialogueOptions();
+    if (opts.length) {
+      const box = h('div', 'opts');
+      opts.forEach((o, i) => {
+        const b = h('button', '', `${i + 1}. ${o.text}`);
+        b.addEventListener('pointerup', (e) => { e.stopPropagation(); g.advanceDialogue(i); });
+        box.append(b);
+      });
+      speech.append(box);
+    } else {
+      speech.append(h('div', 'cont', '▼'));
+    }
+  }
+
+  private tickTypewriter(dt: number) {
+    if (!this.typeEl) return;
+    if (this.typeShown < this.typeFull.length) this.typeShown = Math.min(this.typeFull.length, this.typeShown + dt * TYPE_CPS);
+    const n = Math.floor(this.typeShown);
+    if (this.typeEl.dataset.n !== String(n)) {
+      this.typeEl.dataset.n = String(n);
+      // The untyped rest is laid out but invisible, so lines wrap the same from the first letter
+      // to the last and nothing jumps around while typing.
+      const shown = document.createElement('span');
+      shown.textContent = this.typeFull.slice(0, n);
+      const rest = document.createElement('span');
+      rest.className = 'ghost';
+      rest.textContent = this.typeFull.slice(n);
+      this.typeEl.replaceChildren(shown, rest);
+      this.dialogue.classList.toggle('typing', n < this.typeFull.length);
+    }
+  }
+
+  // ───────────────────────────── bank ─────────────────────────────
+
+  /** The header (with the search box) is built once and kept, so typing a search isn't interrupted. */
+  private bankHead: { el: HTMLElement; title: HTMLElement; search: HTMLInputElement } | null = null;
+
+  private renderBank() {
+    const g = this.game;
+    const b = this.bank;
+    const bank = g.player.bank;
+    if (!this.bankHead) {
+      const el = h('header', 'bhead');
+      const title = h('div', 'btitle');
+      const search = h('input', 'bsearch') as HTMLInputElement;
+      search.type = 'search';
+      search.placeholder = 'Search';
+      search.addEventListener('input', () => this.renderBank());
+      search.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') search.blur(); });
+      const close = h('button', 'x', '✕');
+      close.addEventListener('click', () => { g.bankOpen = false; });
+      el.append(title, search, close);
+      this.bankHead = { el, title, search };
+    }
+    const { el: head, title, search } = this.bankHead;
+    const query = search.value.trim().toLowerCase();
+    const scroll = b.querySelector('.grid')?.scrollTop ?? 0;
+    for (const c of [...b.children]) if (c !== head) c.remove();
+    if (!head.parentElement) b.prepend(head);
+    const worth = bank.reduce((n, s) => n + item(s.id).value * s.qty, 0);
+    title.innerHTML = `<h3>Bank</h3><span class="small">${bank.length} items · worth <b>${qtyLabel(worth)}</b> coins</span>`;
+
+    // Tabs, with a count on each
+    const tabs = h('div', 'btabs');
+    const tabIcon: Record<string, string> = { all: 'tab:bag', gear: 'helm:steel', ammo: 'arrow:bronze', food: 'fish:shrimp:cooked', materials: 'ore:copper', tools: 'pickaxe:iron', misc: 'coins' };
+    const tabName: Record<string, string> = { all: 'All', gear: 'Gear', ammo: 'Ammo', food: 'Food', materials: 'Materials', tools: 'Tools', misc: 'Misc' };
+    for (const t of ['all', ...ITEM_CATEGORIES] as const) {
+      const n = t === 'all' ? bank.length : bank.filter((s) => itemCategory(item(s.id)) === t).length;
+      const btn = h('button', `${this.bankView.tab === t ? 'on' : ''}${n ? '' : ' empty'}`,
+        `<img src="${iconUrl(tabIcon[t])}" alt=""><span>${tabName[t]}</span><i>${n}</i>`);
+      btn.title = tabName[t];
+      btn.addEventListener('click', () => { this.bankView.tab = t; this.saveBankView(); this.renderBank(); });
+      tabs.append(btn);
+    }
+    b.append(tabs);
+
+    // Sort
+    const sorts: [BankSort, string][] =[['custom', 'My order'], ['value', 'Value'], ['qty', 'Quantity'], ['name', 'Name'], ['type', 'Type']];
+    const sortRow = h('div', 'bsort', '<span class="small">Sort</span>');
+    for (const [id, label] of sorts) {
+      const btn = h('button', this.bankView.sort === id ? 'on' : '', label);
+      btn.addEventListener('click', () => { this.bankView.sort = id; this.saveBankView(); this.renderBank(); });
+      sortRow.append(btn);
+    }
+    b.append(sortRow);
+
+    // Items: filter, then sort a list of bank indices (withdrawing always uses the real index)
+    let shown = bank.map((s, i) => ({ s, i, d: item(s.id) }));
+    if (this.bankView.tab !== 'all') shown = shown.filter((x) => itemCategory(x.d) === this.bankView.tab);
+    if (query) shown = shown.filter((x) => x.d.name.toLowerCase().includes(query));
+    const catOrder = (x: (typeof shown)[number]) => ITEM_CATEGORIES.indexOf(itemCategory(x.d));
+    const sorters: Record<string, (a: (typeof shown)[number], b: (typeof shown)[number]) => number> = {
+      custom: (a, c) => a.i - c.i,
+      value: (a, c) => c.d.value * c.s.qty - a.d.value * a.s.qty || c.d.value - a.d.value,
+      qty: (a, c) => c.s.qty - a.s.qty,
+      name: (a, c) => a.d.name.localeCompare(c.d.name),
+      type: (a, c) => catOrder(a) - catOrder(c) || a.d.name.localeCompare(c.d.name),
+    };
+    shown.sort(sorters[this.bankView.sort]);
+    const canDrag = this.bankView.sort === 'custom' && !query;
+
+    const grid = h('div', 'grid');
+    for (const { s, i, d } of shown) {
+      const el = this.itemSlot(s.id, s.qty);
+      el.dataset.bank = String(i);
+      el.querySelector('.q')?.remove();
+      el.insertAdjacentHTML('beforeend', `<span class="q">${qtyLabel(s.qty)}</span>`);
+      if (this.bankView.sort === 'value') el.insertAdjacentHTML('beforeend', `<span class="v">${qtyLabel(d.value * s.qty)}</span>`);
+      el.title = `${d.name} ×${fmt(s.qty)} · ${fmt(d.value * s.qty)} coins`;
+      const name = `<span class="itm">${d.name}</span>`;
+      bindPress(el, () => g.withdraw(i, this.withdrawQty), (x, y) => this.openMenu(x, y, `${d.name} ×${fmt(s.qty)}`, [
+        { label: `Withdraw-1 ${name}`, run: () => g.withdraw(i, 1) },
+        { label: `Withdraw-5 ${name}`, run: () => g.withdraw(i, 5) },
+        { label: `Withdraw-10 ${name}`, run: () => g.withdraw(i, 10) },
+        { label: `Withdraw-All ${name}`, run: () => g.withdraw(i, Infinity) },
+        { label: `Examine ${name}`, run: () => g.examineItem(s.id) },
+      ]), canDrag ? {
+        icon: iconUrl(d.icon),
+        drop: (x, y) => {
+          const t = document.elementFromPoint(x, y)?.closest<HTMLElement>('#bank [data-bank]');
+          if (t) g.moveBankItem(i, +t.dataset.bank!);
+        },
+      } : undefined);
+      grid.append(el);
+    }
+    if (!shown.length) {
+      grid.append(h('div', 'small empty', !bank.length ? 'Your bank is empty. Tap items in your inventory to deposit them.'
+        : query ? `Nothing called "${query}" here.` : 'Nothing in this tab yet.'));
+    }
+    b.append(grid);
+    grid.scrollTop = scroll;
+
+    // Footer: withdraw amount + deposit buttons
+    const foot = h('div', 'bfoot');
+    const qtys = h('div', 'bqty', '<span class="small">Take</span>');
+    for (const q of [1, 5, 10, Infinity]) {
+      const btn = h('button', this.withdrawQty === q ? 'on' : '', q === Infinity ? 'All' : `${q}`);
+      btn.addEventListener('click', () => { this.withdrawQty = q; this.renderBank(); });
+      qtys.append(btn);
+    }
+    foot.append(qtys);
+    const deps = h('div', 'bdep');
+    const dep = h('button', '', `<img src="${iconUrl('tab:bag')}" alt="">${this.compact ? 'Bag' : 'Deposit bag'}`);
+    dep.title = 'Deposit everything in your inventory';
+    dep.addEventListener('click', () => g.depositAll());
+    const depEq = h('button', '', `<img src="${iconUrl('helm:steel')}" alt="">${this.compact ? 'Worn' : 'Deposit worn'}`);
+    depEq.title = 'Deposit everything you are wearing';
+    depEq.addEventListener('click', () => g.depositEquipment());
+    deps.append(dep, depEq);
+    foot.append(deps);
+    b.append(foot);
+    if (canDrag && bank.length > 1) b.append(h('div', 'small bhint', 'Tip: drag items to rearrange them in "My order".'));
+  }
+
+  private bankView: { tab: 'all' | ItemCategory; sort: BankSort } = (() => {
+    try { return { tab: 'all', sort: 'custom', ...JSON.parse(localStorage.getItem(BANK_VIEW_KEY) ?? '{}') }; } catch { return { tab: 'all', sort: 'custom' }; }
+  })();
+
+  private saveBankView() { localStorage.setItem(BANK_VIEW_KEY, JSON.stringify(this.bankView)); }
+}

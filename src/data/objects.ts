@@ -1,0 +1,90 @@
+import type { Skill } from '../game/skills';
+
+export interface ResourceDef {
+  skill: Skill;
+  tool: 'axe' | 'pickaxe' | 'net' | 'none';
+  /** Possible yields, best first: the best one the player has the level for is rolled first. */
+  yields: { item: string; level: number; xp: number }[];
+  interval: number; // ticks per attempt
+  successLow: number; // chance at level 1
+  successHigh: number; // chance at level 99
+  depleteChance: number; // per successful gather
+  depletedAs?: string; // object id while depleted (stump, empty rock)
+  respawnTicks: number;
+  verb: string; // "You swing your axe at the tree."
+}
+
+export interface ObjectDef {
+  id: string;
+  name: string;
+  examine: string;
+  sprite: string;
+  blocks: boolean;
+  actions: string[]; // first is the default (tap) action; "Examine" is always added
+  resource?: ResourceDef;
+  /** Agility shortcut: hop across this tile to the opposite side. */
+  agility?: { level: number; xp: number };
+  onWater?: boolean;
+}
+
+const tree = (id: string, name: string, item: string, level: number, xp: number, deplete: number, respawn: number): ObjectDef => ({
+  id, name, examine: `A ${name.toLowerCase()}.`, sprite: id, blocks: true, actions: ['Chop down'],
+  resource: { skill: 'woodcutting', tool: 'axe', yields: [{ item, level, xp }], interval: 4, successLow: 0.25, successHigh: 0.9,
+    depleteChance: deplete, depletedAs: 'stump', respawnTicks: respawn, verb: 'You swing your axe at the tree.' },
+});
+
+const rock = (id: string, name: string, item: string, level: number, xp: number): ObjectDef => ({
+  id, name, examine: `A rock containing ${name.toLowerCase().replace(' rock', '')}.`, sprite: id, blocks: true, actions: ['Mine'],
+  resource: { skill: 'mining', tool: 'pickaxe', yields: [{ item, level, xp }], interval: 4, successLow: 0.3, successHigh: 0.95,
+    depleteChance: 1, depletedAs: 'rock_empty', respawnTicks: 5, verb: 'You swing your pickaxe at the rock.' },
+});
+
+const defs: ObjectDef[] = [
+  tree('tree', 'Tree', 'logs', 1, 25, 0.25, 25),
+  tree('oak', 'Oak tree', 'oak_logs', 15, 38, 0.125, 40),
+  { id: 'stump', name: 'Tree stump', examine: 'It will grow back.', sprite: 'stump', blocks: true, actions: [] },
+  rock('copper_rock', 'Copper rock', 'copper_ore', 1, 18),
+  rock('tin_rock', 'Tin rock', 'tin_ore', 1, 18),
+  { id: 'rock_empty', name: 'Rocks', examine: 'There is no ore left.', sprite: 'rock_empty', blocks: true, actions: [] },
+  {
+    id: 'fishing_spot', name: 'Fishing spot', examine: 'Something is moving under the water.', sprite: 'fishing_spot', blocks: true, onWater: true,
+    actions: ['Net'],
+    resource: { skill: 'fishing', tool: 'net', yields: [{ item: 'raw_sardine', level: 5, xp: 20 }, { item: 'raw_shrimp', level: 1, xp: 10 }],
+      interval: 5, successLow: 0.3, successHigh: 0.85, depleteChance: 0, respawnTicks: 0, verb: 'You cast your net out.' },
+  },
+  {
+    id: 'herb_bush', name: 'Herb patch', examine: 'Wild marrowleaf grows here.', sprite: 'herb_bush', blocks: true, actions: ['Forage'],
+    resource: { skill: 'foraging', tool: 'none', yields: [{ item: 'marrowleaf', level: 1, xp: 15 }], interval: 3, successLow: 0.45, successHigh: 0.95,
+      depleteChance: 0.34, depletedAs: 'bush_empty', respawnTicks: 50, verb: 'You search the patch for herbs.' },
+  },
+  {
+    id: 'berry_bush', name: 'Redberry bush', examine: 'Plump red berries.', sprite: 'berry_bush', blocks: true, actions: ['Pick'],
+    resource: { skill: 'foraging', tool: 'none', yields: [{ item: 'redberries', level: 1, xp: 8 }], interval: 3, successLow: 0.6, successHigh: 1,
+      depleteChance: 0.25, depletedAs: 'bush_empty', respawnTicks: 40, verb: 'You start picking berries.' },
+  },
+  { id: 'bush_empty', name: 'Bare bush', examine: 'Picked clean. It will regrow.', sprite: 'bush_empty', blocks: true, actions: [] },
+  {
+    id: 'stepping_stones', name: 'Stepping stones', examine: 'A quick way across the creek, if you keep your balance.', sprite: 'stepping_stones',
+    blocks: true, onWater: true, actions: ['Cross'], agility: { level: 1, xp: 12 },
+  },
+  { id: 'range', name: 'Cooking range', examine: 'Hot enough to cook on.', sprite: 'range', blocks: true, actions: ['Cook'] },
+  { id: 'bank_booth', name: 'Bank chest', examine: 'Your belongings are kept safe here.', sprite: 'bank', blocks: true, actions: ['Bank'] },
+  { id: 'shrine', name: 'Lantern shrine', examine: 'A small shrine to the Lantern. Offer bones here, or pray to restore Devotion points.', sprite: 'shrine', blocks: true, actions: ['Offer bones', 'Pray'] },
+  { id: 'furnace', name: 'Furnace', examine: 'Roaring hot. Smelt ore into bars here.', sprite: 'furnace', blocks: true, actions: ['Smelt'] },
+  { id: 'anvil', name: 'Anvil', examine: 'Hammer bars into weapons and armour here. You need a hammer.', sprite: 'anvil', blocks: true, actions: ['Smith'] },
+  { id: 'tanning_rack', name: 'Tanning rack', examine: 'Stretch and tan hides into leather here.', sprite: 'tanning_rack', blocks: true, actions: ['Tan'] },
+  { id: 'archery_target', name: 'Archery target', examine: 'Straw, paint and a lot of old holes.', sprite: 'archery_target', blocks: true, actions: [] },
+  { id: 'wreck', name: 'Shipwreck', examine: 'Your ship. Or what is left of it.', sprite: 'wreck', blocks: true, actions: ['Search'] },
+  { id: 'barrel', name: 'Barrel', examine: 'Smells of old fish.', sprite: 'barrel', blocks: true, actions: [] },
+  { id: 'crate', name: 'Crate', examine: 'Nailed shut.', sprite: 'crate', blocks: true, actions: [] },
+  { id: 'gravestone', name: 'Gravestone', examine: 'Your belongings rest here. Hurry.', sprite: 'gravestone', blocks: true, actions: ['Loot'] },
+];
+
+export const OBJECTS: Record<string, ObjectDef> = Object.fromEntries(defs.map((d) => [d.id, d]));
+
+export interface CookDef { raw: string; cooked: string; level: number; xp: number; stopBurn: number }
+export const COOKING: CookDef[] = [
+  { raw: 'raw_shrimp', cooked: 'shrimp', level: 1, xp: 30, stopBurn: 34 },
+  { raw: 'raw_sardine', cooked: 'sardine', level: 1, xp: 40, stopBurn: 38 },
+  { raw: 'raw_chicken', cooked: 'cooked_chicken', level: 1, xp: 30, stopBurn: 34 },
+];

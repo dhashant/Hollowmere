@@ -1,0 +1,131 @@
+import type { Look, NpcDef } from '../data/npcs';
+import type { ObjectDef } from '../data/objects';
+import type { EquipSlot } from '../data/items';
+import type { MeleeStyle } from './combat';
+import type { Inventory, Stack } from './inventory';
+import type { Pt } from './pathfinding';
+import type { Skill } from './skills';
+
+export type Facing = 'down' | 'up' | 'left' | 'right';
+
+export interface Splat { dmg: number; tick: number; offset: number }
+
+export abstract class Mob {
+  /** Previous tile, used for smooth interpolation between ticks. */
+  px: number;
+  py: number;
+  facing: Facing = 'down';
+  splats: Splat[] = [];
+  lastCombatTick = -999;
+  attackCooldown = 0;
+  /** Set on the tick a mob swings, for the attack lunge animation. */
+  lastAttackTick = -999;
+
+  constructor(public x: number, public y: number) {
+    this.px = x;
+    this.py = y;
+  }
+
+  abstract get hp(): number;
+  abstract get maxHp(): number;
+
+  stepTo(nx: number, ny: number) {
+    const dx = nx - this.x, dy = ny - this.y;
+    if (Math.abs(dx) >= Math.abs(dy) && dx !== 0) this.facing = dx > 0 ? 'right' : 'left';
+    else if (dy !== 0) this.facing = dy > 0 ? 'down' : 'up';
+    this.x = nx;
+    this.y = ny;
+  }
+
+  face(t: Pt) {
+    const dx = t.x - this.x, dy = t.y - this.y;
+    if (Math.abs(dx) >= Math.abs(dy) && dx !== 0) this.facing = dx > 0 ? 'right' : 'left';
+    else if (dy !== 0) this.facing = dy > 0 ? 'down' : 'up';
+  }
+}
+
+export class Npc extends Mob {
+  curHp: number;
+  dead = false;
+  respawnAt = 0;
+  target: Player | null = null;
+  talkingUntil = 0;
+  readonly uid: number;
+  private static nextUid = 1;
+
+  constructor(public def: NpcDef, public spawn: Pt) {
+    super(spawn.x, spawn.y);
+    this.curHp = def.combat?.hp ?? 1;
+    this.uid = Npc.nextUid++;
+  }
+  get hp() { return this.curHp; }
+  get maxHp() { return this.def.combat?.hp ?? 1; }
+}
+
+export interface WorldObject {
+  x: number;
+  y: number;
+  def: ObjectDef;
+  /** The object this tile reverts to after depletion. */
+  base: ObjectDef;
+  restoreAt: number;
+  /** Gravestone contents. */
+  items?: Stack[];
+  expiresAt?: number;
+}
+
+export interface GroundItem { x: number; y: number; id: string; qty: number; expiresAt: number; uid: number }
+
+export type PlayerAction =
+  | { type: 'object'; obj: WorldObject; option: string }
+  | { type: 'npc'; npc: Npc; option: 'Attack' | 'Talk-to' | 'Pickpocket' }
+  | { type: 'pickup'; gi: GroundItem }
+  | { type: 'use-on-object'; itemId: string; obj: WorldObject };
+
+export type Activity =
+  | { type: 'gather'; obj: WorldObject; timer: number }
+  | { type: 'cook'; obj: WorldObject; raw: string; timer: number }
+  | { type: 'offer'; timer: number }
+  | { type: 'make'; recipe: string; obj?: WorldObject; timer: number };
+
+/** An arrow or spell in flight; it lands (and the hit splat appears) one tick after it was fired. */
+export interface Projectile { fx: number; fy: number; tx: number; ty: number; kind: 'arrow' | 'spell'; color: string; tick: number }
+
+export class Player extends Mob {
+  name = 'Adventurer';
+  xp = {} as Record<Skill, number>;
+  levels = {} as Record<Skill, number>;
+  curHp = 10;
+  inventory!: Inventory;
+  equipment: Partial<Record<EquipSlot, string>> = {};
+  bank: Stack[] = [];
+  style: MeleeStyle = 'accurate';
+  /** How many of the item in the ammo slot are equipped (the slot only stores the id). */
+  ammoQty = 0;
+  /** Spell cast instead of melee/ranged attacks, or null. */
+  spell: string | null = null;
+  devPoints = 1;
+  /** Fractional point drain carried between ticks. */
+  devDrain = 0;
+  blessings: string[] = [];
+  autoRetaliate = true;
+  running = false;
+  runEnergy = 100;
+  path: Pt[] = [];
+  /** The tile the player clicked, for the click marker. */
+  destination: Pt | null = null;
+  action: PlayerAction | null = null;
+  activity: Activity | null = null;
+  combatTarget: Npc | null = null;
+  eatCooldownUntil = 0;
+  stunnedUntil = 0;
+  /** Direction held on the joystick / keyboard, or null. */
+  heldDir: { dx: number; dy: number } | null = null;
+  quests: Record<string, number> = {};
+  questVars: Record<string, Record<string, number>> = {};
+  flags: Record<string, boolean> = {};
+  appearance: Look = { skin: '#f8d6b8', hair: '#4a3426', hairStyle: 'spiky', eyes: '#3a2a1e', shirt: '#c8503a', legs: '#4a5a78', boots: '#5a3a24' };
+
+  get hp() { return this.curHp; }
+  get maxHp() { return this.levels.vitality ?? 10; }
+}

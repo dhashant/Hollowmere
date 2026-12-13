@@ -1,0 +1,94 @@
+import { ITEMS } from '../data/items';
+import { NPCS } from '../data/npcs';
+import type { Game } from './game';
+import { Npc } from './entities';
+import { SKILLS, xpForLevel, type Skill } from './skills';
+
+/** Developer console commands. Returns a reply line. */
+export function runCommand(g: Game, line: string): string {
+  const [cmd, ...args] = line.trim().replace(/^\//, '').split(/\s+/);
+  const p = g.player;
+  switch (cmd) {
+    case 'help':
+      return 'Commands: tele x y · give id [qty] · setlvl skill lvl · heal · spawn npc · pos · items · quest id stage · wear id · face dir · use itemA itemB · talk npc · bank';
+    case 'tele': {
+      const x = +args[0], y = +args[1];
+      if (!g.world.walkable(x, y)) return 'That tile is not walkable.';
+      g.teleport(x, y);
+      return `Teleported to ${x},${y}.`;
+    }
+    case 'give': {
+      const id = args[0];
+      if (!ITEMS[id]) return `Unknown item "${id}". Try "items".`;
+      g.giveItem(id, Math.max(1, +(args[1] ?? 1)));
+      return `Gave ${id}.`;
+    }
+    case 'setlvl': {
+      const s = args[0] as Skill;
+      if (!SKILLS.includes(s)) return `Unknown skill. Skills: ${SKILLS.join(', ')}`;
+      const lvl = Math.max(1, Math.min(99, +args[1]));
+      p.xp[s] = xpForLevel(lvl);
+      g.recalcLevels();
+      if (s === 'vitality') p.curHp = p.maxHp;
+      if (s === 'devotion') p.devPoints = lvl;
+      g.touch();
+      return `${s} set to ${lvl}.`;
+    }
+    case 'heal':
+      p.curHp = p.maxHp;
+      p.runEnergy = 100;
+      g.touch();
+      return 'Healed.';
+    case 'spawn': {
+      const def = NPCS[args[0]];
+      if (!def) return `Unknown npc. NPCs: ${Object.keys(NPCS).join(', ')}`;
+      const pos = g.world.nearestFree(p.x + 1, p.y);
+      g.npcs.push(new Npc(def, pos));
+      return `Spawned ${def.name}.`;
+    }
+    case 'talk': {
+      const n = g.npcs.find((x) => x.def.id === args[0]);
+      if (!n) return 'No such NPC on this map.';
+      g.startDialogue(n);
+      return `Talking to ${n.def.name}.`;
+    }
+    case 'bank':
+      g.bankOpen = true;
+      g.touch();
+      return 'Bank opened.';
+    case 'wear': {
+      const id = args[0];
+      if (!ITEMS[id]) return `Unknown item "${id}".`;
+      g.giveItem(id, 1);
+      const slot = p.inventory.findIndex((s) => s?.id === id);
+      if (slot >= 0) g.equip(slot);
+      return `Wearing ${id}.`;
+    }
+    case 'face': {
+      const d = args[0] as typeof p.facing;
+      if (!['up', 'down', 'left', 'right'].includes(d)) return 'face up|down|left|right';
+      p.facing = d;
+      g.touch();
+      return `Facing ${d}.`;
+    }
+    case 'use': {
+      const a = p.inventory.findIndex((s) => s?.id === args[0]);
+      const b = p.inventory.findIndex((s) => s?.id === args[1]);
+      if (a < 0 || b < 0) return 'use itemA itemB (both must be in your inventory)';
+      g.useItemOnItem(a, b);
+      return `Used ${args[0]} on ${args[1]}.`;
+    }
+    case 'walk':
+      g.walkTo(+args[0], +args[1]);
+      return `Walking to ${args[0]},${args[1]}.`;
+    case 'pos':
+      return `You are at ${p.x},${p.y}.`;
+    case 'items':
+      return Object.keys(ITEMS).join(', ');
+    case 'quest':
+      g.setQuestStage(args[0], +args[1]);
+      return `Quest ${args[0]} set to stage ${args[1]}.`;
+    default:
+      return `Unknown command "${cmd}". Type "help".`;
+  }
+}
