@@ -24,6 +24,8 @@
 There are no players, so the economy must be simulated.
 
 - **Shops:** fixed-stock NPC shops. Prices rise as you buy and stock restores over play time.
+  The Phase 1 selling rules (general 40% / specialist 60%, saturation pricing, junk selling) are in
+  [08-mainland-phase1.md §7](08-mainland-phase1.md#7-economy).
 - **Trading Post (Highmoor):** a simulated market. Each item has a base value and a price that
   drifts slowly (±15%). You can buy and sell most non-quest items in bulk. This helps players
   who don't want to gather everything themselves.

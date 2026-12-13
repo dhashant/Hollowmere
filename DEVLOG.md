@@ -9,7 +9,7 @@ the request, what changed and the main files touched. The design plan and its ph
 | Planning | Design docs 00–07 | Done, 2026-12-13 |
 | Phase 0 | Engine foundation, Saltmarrow Isle tutorial island | Done. Committed as `7ab2831` |
 | Phase 0.5 | Playtest polish on Phase 0 | In progress. **Uncommitted** |
-| Phase 1 | Mainland early game ([docs/08](docs/08-mainland-phase1.md)) | Planned |
+| Phase 1 | Economy, new tabs, mainland early game ([docs/08](docs/08-mainland-phase1.md)), 18 sessions | Planned |
 | Phase 2–4 | Mid game, late game and raids, endgame | Planned |
 
 ---
@@ -315,12 +315,31 @@ No code change. One arrow per shot; 50% chance the arrow drops under the target.
 ### 14:01 · CLAUDE.md and developer log
 Added [CLAUDE.md](CLAUDE.md) (project guidance for Claude Code) and this log.
 
+### 14:05 · Phase 1 plan: economy, new tabs, dev sessions
+**Request:** there's nowhere to sell items that are no longer useful. Sketch Phase 1 with an economy,
+split into dev sessions. Also add new tabs (Magic, Devotion), because everything won't fit as the game
+grows.
+
+**Done (docs only, no code):**
+- [docs/08 §7 Economy](docs/08-mainland-phase1.md#7-economy):
+  - Selling rules: general stores pay 40%, specialists 60%; saturation pricing with restock drift;
+    a `tradeable` flag; boss uniques sell for 10%.
+  - Quick selling: junk marking with "Sell junk", item-on-shopkeeper selling, and price lines on
+    examine.
+  - 14 Phase 1 shops, including Juno the Pedlar on Saltmarrow.
+  - Coin sources and sinks, coins-per-hour targets, and a value pass.
+- [docs/08 §8](docs/08-mainland-phase1.md#8-interface-growth-more-tabs): new Magic and Devotion
+  tabs; Settings moves to a cog by the minimap; a Journal hub tab later; at most 8 tabs on the bar.
+- [docs/08 §10](docs/08-mainland-phase1.md#10-development-sessions): Phase 1 split into 18
+  sessions (S1–S18). The new milestone M0 (economy and tabs on Saltmarrow) comes first.
+- docs/06 links to the new selling rules.
+
 ---
 
 ## Next up
 - Commit the Phase 0.5 work.
-- Phase 1, milestone 1 ([docs/08](docs/08-mainland-phase1.md)): the ferry and Gullwind Port, plus
-  chunked ground rendering so mainland-sized maps fit in iPhone memory.
+- Phase 1, session S1 ([docs/08 §10](docs/08-mainland-phase1.md#10-development-sessions)): economy core
+  and Juno the Pedlar on Saltmarrow. Then S2: Magic and Devotion tabs.
 - Open questions from docs/08 section 8: one seamless mainland map or one map per region; whether
   Saltmarrow's pace feels right.
 - Optional follow-ups offered earlier:

@@ -19,6 +19,8 @@ with what is already built:
 |---|---|---|---|
 | Devotion | Unlocks in main chapter 3 | Available from Saltmarrow (already built). Chapter 3 instead unlocks the **chapel altar** (+50% bone XP) and the level 25 blessing **Protect Item** early | Sister Maren already teaches it |
 | Saltmarrow exit | "Repair a boat" | Old Tamsin's ferry, available once *Washed Ashore* is done | Already built that way |
+| Economy | Shops in the outline, no rules | Full selling rules, saturation pricing and junk selling ([section 7](#7-economy)); a pedlar on Saltmarrow so selling starts before the mainland | Nowhere to sell items yet |
+| Tabs | Spells and blessings in Combat | Separate Magic and Devotion tabs, Settings moved to a cog ([section 8](#8-interface-growth-more-tabs)) | Room for Phase 1 spells and blessings |
 | Hedge wizard "Pip" (*Spellbound*) | Pip in Gullwind | Rename him **Tobiah**; Pip is now Saltmarrow's banker | Avoids two Pips |
 | *The Unfinished Map* | Unlocks the world map | The world map already exists. The quest now **reveals the fog** over each region and adds its landmark badges | Keeps the quest worth doing |
 | Skills in Phase 1 | 14 | All 22 already exist. Foraging, Agility and Thieving get light mainland content; Alchemy, Inscription, Hunting, Slaying and Farming wait for Phase 2 (their guides already say so) | Matches the game |
@@ -290,8 +292,8 @@ The mainland needs these before content work starts. They are listed in build or
      take about 60 MB of image memory, which is too much for an iPhone.
    - Instead, render 32 × 32-tile chunks only when they come into view, and keep a small cache.
    - The world map and minimap use a separate small image, built once.
-3. **Shops.** Buy and sell screens, stock that restocks over time, prices from item value, and a
-   "sells for" line when you examine an item.
+3. **Shops and the economy.** See [section 7](#7-economy). Buy and sell screens, saturation
+   pricing, junk marking, the value pass.
 4. **Gathering tools by tier.** Better axes and pickaxes speed up gathering (the `power` field
    already exists). Add rods and bait as fishing methods per spot.
 5. **Smarter monsters.**
@@ -309,13 +311,124 @@ The mainland needs these before content work starts. They are listed in build or
 
 ---
 
-## 7. Build order (milestones)
+## 7. Economy
+
+**Why:** there is nowhere to sell anything yet. Burnt food, rat tails, spare bronze gear and surplus
+logs pile up in the bank with no use. Phase 1 adds shops in every hub, so everything you gather or
+make has a price, and coins become how you speed up progress (better tools, bait, glyphs, services).
+
+Every item already has a `value` (its base price, in `src/data/items.ts`). The economy builds on that.
+
+### 7.1 Selling rules
+
+| Rule | Detail |
+|---|---|
+| **General stores** | Buy anything tradeable for **40%** of its value. Sell their own stock for 100–130% |
+| **Specialist shops** | Buy only their own category (fish, ore and bars, metal gear, bows, glyphs and so on), for **60%** of value. That rewards walking to the right shop |
+| **Saturation** | Each copy a shop holds above its normal stock lowers its buy price by 4%, down to a floor of 10% of value. Stock drifts back toward normal by 1 unit every 50 ticks (30 s). Dumping 500 logs in one go pays less than spreading them out, but small sales are never punished. The sell screen shows the price falling as you sell |
+| **Can't be sold** | New flag `tradeable: false` for quest items and story keys. Boss uniques sell for 10% (as in [06](06-systems-and-economy.md)), so the chase stays personal |
+| **Teacher tools** | Saltmarrow teachers only replace a tool you don't own anywhere (bag, bank or worn), so free tools can't be sold for profit |
+| **Rounding** | Prices are whole coins, minimum 1, except items worth 0 (burnt food), which shops take for nothing to clear your bag |
+| **Reputation** | Story choices change prices: *The Copper Crisis* (miners) gives 15% off at Hobb's; *Cargo of Secrets* (join) opens a black market; *Warchief's Toll* (depose) opens the Warren trading post |
+
+### 7.2 Making selling quick
+
+- **Shop screen:** a modal like the bank, with **Buy** and **Sell** tabs in the shared panel style.
+  - Sell lists your bag with each item's price at this shop. Items the shop won't take are greyed out.
+  - Amounts are 1 / 5 / 10 / All, as in the bank, and long-press lets you pick a number.
+- **Junk:** long-press any item and choose **Mark as junk**. Every shop then shows a
+  **Sell junk (N items · X coins)** button. Junk marks are saved per item type.
+- **Shortcut:** using an item on a shopkeeper sells it.
+- **Price info:** examine text and the bank's value view show "General store X · Specialist Y".
+- **Safety:** a confirm prompt appears before selling anything worth 500+ coins, or anything you're
+  wearing a tier of.
+
+### 7.3 Shops in Phase 1
+
+| Shop | Where | Buys (rate) | Sells | Arrives in |
+|---|---|---|---|---|
+| **Juno the Pedlar** | Saltmarrow village green | Anything (general, 40%) | Bronze tools, feathers, shrimp, a fishing net | **Session 1**, before the mainland |
+| Fishmonger Marisol | Gullwind | Fish, raw or cooked (60%) | Rods, fly rod, bait, nets; eel trap later | S5 |
+| Crafting shop | Gullwind | Hides, leather, silk, gems (60%) | Thread, needles, moulds, cape dyes | S5 |
+| Salt & Lantern tavern | Gullwind | — | Food, ale | S5 |
+| General store | Brindlewick | Anything (40%) | Tools, tinderbox, buckets, jugs | S6 |
+| Hobb's Arms & Armour | Brindlewick | Metal weapons and armour (60%) | Bronze to steel gear | S6 |
+| Market stalls ×4 (baker, silk, gem, spice) | Brindlewick | Their own goods (60%) | Their own goods. Getting caught stealing from a stall means that stall won't trade with you for 2 minutes | S6 |
+| Woodcutters' camp | Mossgrove | Logs and planks (60%) | Iron and steel axes; turns logs into planks for a fee | S9 |
+| Ranger Ilsa's lodge | Mossgrove | Bows, arrows, feathers, pelts (60%) | Oak and willow bows, arrows (after *Lost in the Woods*) | S10 |
+| Ore merchant | Copperhill | Ore and bars (60%) | Pickaxes; coal at a premium | S11 |
+| Tobiah's glyphs | Gullwind | Glyphs (60%) | Gale, tide, stone and ember glyphs (after *Spellbound*) | S17 |
+| Black market (branch) | Smugglers' cove | Stolen goods (80%) | Lockpicks, smuggled oddities | S17 |
+| Warren trading post (branch) | Goblin Warren | Bones at 3× (goblins love them) | Goblin trinkets | S13 |
+| Stilt-house trader | Fenwick | Marsh herbs, eels (60%) | Antipoison, lantern oil | S15 |
+
+### 7.4 Coin sources and sinks
+
+- **Coins come from:**
+  - selling goods: processing always adds value (bars are worth more than their ore, cooked food
+    more than raw, arrows more than shafts plus tips), so artisan skills are a real money path
+  - monster coin drops, scaled by level (rats 1–5, goblins 5–15, bandits 20–60, Fenwick 40–120)
+  - quest rewards and Thieving
+- **Coins go to:**
+  - **Tools and gear:** iron and steel axes and pickaxes, rods, bows, armour. This is the main early
+    sink.
+  - **Consumables:** bait, feathers, glyphs, lantern oil, pie ingredients.
+  - **Services:** turning logs into planks, the return ferry to Saltmarrow (10 coins after the first
+    trip), and a gravestone retrieval fee at the respawn point that scales with item value.
+  - **Cosmetics:** cape dyes, and the feather hat made cheaper.
+- **Pacing target:**
+  - about 1–2k coins an hour in hours 0–3
+  - about 4–6k an hour in hours 3–7
+  - about 8–12k an hour in hours 7–12
+  - Each next tool upgrade should cost about 30–60 minutes of earnings at the level it needs.
+
+### 7.5 Value pass
+
+Before any shops open, go over every item's `value` against one ladder:
+- raw resource < processed < finished item
+- metal tiers: bronze ×1, iron ×3, steel ×8, cobalt ×20
+- food: value roughly follows HP healed
+- the tests check the ladder (for example, a bar is worth at least as much as its ores)
+
+The **Trading Post** in Highmoor, with drifting market prices, comes in Phase 2.
+
+---
+
+## 8. Interface growth: more tabs
+
+The tab bar holds 6 tabs today. Combat carries styles, spells and blessings together, and Phase 1
+adds 3 new spells and more blessings, so Combat would overflow.
+
+**New tab layout:**
+
+| Order | Tab | Contents |
+|---|---|---|
+| F1 | Combat | Styles, auto-retaliate, the Weapon Art (special) bar (Phase 2) |
+| F2 | Skills | (unchanged) |
+| F3 | Quests | (unchanged) |
+| F4 | Inventory | (unchanged) |
+| F5 | Equipment | (unchanged) |
+| F6 | **Magic** (new) | A spell grid: icon, level, glyph cost and how many casts your glyphs allow. Locked spells are faded and show their level. Tap to autocast. Teleports go here too (home teleport in S8) |
+| F7 | **Devotion** (new) | A blessing grid: drain rate and level. A points bar along the top. Quick-toggle favourites. The Devotion orb opens this tab |
+| F8 | **Journal** (new, later) | A hub with sub-tabs for content that's used less often: Collection log, Music, region diaries (Phase 4), Slaying task (Phase 2) |
+
+- **Settings** moves off the bar to a small cog button by the minimap, which frees a slot.
+- **A cap of 8 tabs on the bar.** Anything new after that goes into the Journal hub.
+- **Phone:** the right-hand column gets 7–8 slots. Tab size already scales with screen height
+  (`--tab`), but the formula divides by 6; it becomes 8. At 390 px tall that keeps tabs about 38 px,
+  so nothing moves.
+- **Desktop:** the bottom bar has room for 8 tabs.
+
+---
+
+## 9. Build order (milestones)
 
 Each milestone is playable from a fresh save.
 
 | Milestone | Contents | Playable result |
 |---|---|---|
-| **M1: Ferry & Gullwind** | Systems 1–3; Gullwind map, its NPCs and shops; *Tall Tales* | Sail over, fish, sell, buy a rod |
+| **M0: Saltmarrow economy** | Shops, junk selling, value pass, Juno the Pedlar; Magic and Devotion tabs | Sell your junk, buy tools, cleaner tabs |
+| **M1: Ferry & Gullwind** | Systems 1–2; Gullwind map, its NPCs and shops; *Tall Tales* | Sail over, fish, sell, buy a rod |
 | **M2: Brindlewick hub** | Brindlewick, farms, chapel, smithy; *The Lantern's Call*, *Flour Power*, *A Hen's Tale*, *The Unfinished Map*; respawn point | A home base with 4 quests |
 | **M3: Sewers** | First dungeon map; Rat-King Grisk; *Rats in the Cellar*; system 6 basics | First dungeon and mini-boss |
 | **M4: Mossgrove** | Woods, monsters, lodge; *Lost in the Woods*, *Wolf at the Door*; oak and willow, oak bows | The woodcutting/fletching loop and real combat |
@@ -327,7 +440,167 @@ Each milestone is playable from a fresh save.
 
 ---
 
-## 8. Open questions for playtesting
+## 10. Development sessions
+
+The milestones split into **18 sessions**. Each one is about one sitting and ends with something you
+can play.
+
+**Every session ends with:**
+- type-check, tests and build all passing
+- screenshots on phone and desktop
+- a [DEVLOG](../DEVLOG.md) entry
+- a suggested commit point
+
+The economy and the new tabs come first, so they can be played on Saltmarrow before any mainland
+work starts.
+
+| Session | Milestone | Theme |
+|---|---|---|
+| S1–S2 | M0 (Saltmarrow) | Economy core, new tabs |
+| S3–S5 | M1 | Several maps, chunked rendering, Gullwind |
+| S6–S7 | M2 | Brindlewick |
+| S8 | M3 | Sewers and the boss framework |
+| S9–S10 | M4 | Mossgrove |
+| S11–S12 | M5 | Copperhill |
+| S13 | M6 | Goblin Warren |
+| S14 | M7 | Gnarlroot and Shard I |
+| S15–S16 | M8 | Fenwick Bog |
+| S17–S18 | M9 | Remaining quests, balance, music |
+
+### S1 · Economy core + Saltmarrow pedlar
+- **Data and logic:**
+  - New `src/data/shops.ts` (shop definitions: kind, which categories it buys, buy and sell rates,
+    base stock).
+  - Move the bank's item categories from `ui.ts` into `src/data` so shops and the bank share them.
+  - In `game.ts`: `buy()` and `sell()`, per-shop stock with saturation pricing, and a restock drift
+    on the tick.
+  - Add shop stock and junk marks to the save, with defaults for older saves.
+  - Add the `tradeable` flag; teachers only replace tools you don't own.
+- **Value pass** over all 47 items, plus a ladder test.
+- **Shop screen** (Buy / Sell tabs, 1 / 5 / 10 / All), "Mark as junk", "Sell junk", item-on-shopkeeper
+  selling, and price lines on examine.
+- **Juno the Pedlar** on the village green, with dialogue and a map badge.
+- **Done when:** on Saltmarrow you can sell burnt food, rat tails and spare logs, and buy feathers and
+  tools. Tests cover the price maths, saturation, restock, untradeable items and the save round-trip.
+
+### S2 · Magic and Devotion tabs
+- Move spells out of the Combat tab into a **Magic** tab with a spell grid, showing casts left from
+  your glyphs.
+- Move blessings into a **Devotion** tab with a blessing grid and a points bar. The orb opens it.
+- Settings moves to a cog by the minimap. Tab sizes are recalculated for 8 slots on phone.
+  Keyboard shortcuts F1–F7.
+- **Done when:** with 7 tabs, nothing overlaps on iPhone SE, standard or Pro Max in landscape, and
+  the Combat tab is styles only.
+
+### S3 · Several maps and moving between them (system 1)
+- Map ids in the world state, with the current map saved and each map keeping its own state.
+- Transitions for doors, stairs and the ferry, with a fade.
+- Save format change: older saves load into Saltmarrow.
+- A small test map to prove it works.
+- **Done when:** you can walk into a test cellar and back, and save and load on either side.
+
+### S4 · Chunked ground rendering (system 2)
+- Draw the ground in 32 × 32-tile chunks only when they come into view, with an LRU cache. The world
+  map and minimap get their own small image.
+- Measure memory and frame time on a 176 × 128 test map.
+- **Done when:** a mainland-sized empty map scrolls smoothly in the iPhone screenshot setup, with
+  image memory under about 15 MB.
+
+### S5 · Ferry and Gullwind Port → **M1**
+- Old Tamsin's ferry. The Gullwind map, with about 12 NPCs, the tavern and docks.
+- Fishmonger and crafting shop (the first specialist rates).
+- Rods and bait as fishing methods; herring and trout.
+- *Tall Tales*, and lobster pots as its reward.
+- **Done when:** you can sail over, fish, sell fish to Marisol for more than the pedlar pays, buy a
+  rod, and finish *Tall Tales*.
+
+### S6 · Brindlewick map and services
+- The hub map: bank, chapel altar, smithy, kitchen range, mill, farms.
+- General store, Hobb's, and the 4 market stalls. Stalls are also Thieving targets and refuse to
+  trade with you for a while if you're caught.
+- Respawn point moves here, with the gravestone retrieval fee (the first coin sink).
+- Townsfolk gossip.
+- **Done when:** Brindlewick works as a home base, and dying on the mainland respawns you there.
+
+### S7 · Brindlewick quests and quest helpers (system 8) → **M2**
+- Quest steps for "bring N of X", "talk to N people" and "visit a place".
+- *The Lantern's Call* (ch. 2), *Flour Power* (pies), *A Hen's Tale*, *The Unfinished Map* (fog
+  reveal on the world map).
+- **Done when:** all 4 quests can be completed from a fresh save, with tracker and journal support.
+
+### S8 · Sewers and the boss framework (system 6) → **M3**
+- The first dungeon map. A boss framework with phases, telegraphed tiles and lines spoken mid-fight.
+- Rat-King Grisk. *Rats in the Cellar*.
+- Home teleport added to the Magic tab (system 7).
+- **Done when:** Grisk can be beaten with readable telegraphs, and the quest unlocks the sewer
+  shortcut.
+
+### S9 · Smarter monsters (system 5) + Mossgrove map
+- Ranged and magic attackers, wander areas, packs.
+- The woods map: camp, lodge, Elder Stump, spider glade, wolf ridge.
+- Goblins, spiders, wolves and thornlings.
+- Woodcutters' camp shop and the log-to-plank service.
+- **Done when:** fighting through Mossgrove at combat 5–15 feels fair, and monsters keep to their
+  areas.
+
+### S10 · Mossgrove quests and tool tiers (system 4) → **M4**
+- Iron and steel axes and pickaxes speed up gathering. Oak and willow trees.
+- Oak and willow shortbows, iron and steel arrows.
+- *Lost in the Woods* (opens Ilsa's shop), *Wolf at the Door*.
+- **Done when:** the woodcutting → fletching → selling loop pays for the next axe in about 30–60
+  minutes.
+
+### S11 · Copperhill and the smithing climb
+- The village map, the forge cluster, the kobold mine.
+- Iron, coal, silver, clay and gems. Recipes for iron, steel and cobalt weapons and armour.
+- Ore merchant. Kobolds and rock beetles. Bandits on the east road.
+- **Done when:** you can smith steel gear, and selling bars beats selling ore.
+
+### S12 · Old Quarry Depths and the first branch → **M5**
+- The quarry dungeon with its collapse puzzle and the sealed Deepforge gate.
+- *The Copper Crisis*, with both branches. The miners branch gives the discount at Hobb's.
+- *Hammer Time* ("make X" amounts at the anvil).
+- **Done when:** both branches can be finished, and their consequences show (a price change, or
+  access to the Kobold Warrens).
+
+### S13 · Goblin Warren and Skarg → **M6**
+- The Warren map, goblin archers and alarm gongs.
+- Skarg, *Warchief's Toll*, with both branches: Skarg's Cleaver, or Nikk's Shiv plus the Warren
+  trading post.
+- **Done when:** the first real boss can be beaten, and each branch gives a different weapon.
+
+### S14 · Gnarlroot Hollow and Shard I → **M7**
+- Gnarlroot dungeon, Old Gnarl, *Roots of Rot* (ch. 3).
+- The Path choice UI, Shard I, the variants of Gnarl's bow, the chapel altar reward.
+- **Done when:** each Path choice is saved and decides which bow variant drops.
+
+### S15 · Fenwick Bog mechanics
+- The bog map and stilt village. Poison and antipoison.
+- Mist that lantern posts push back. Wisps that only magic can hurt.
+- Bog toads, marsh hags, the drowned dead. Eel traps and bog iron.
+- The stilt-house trader. *Toil and Trouble*, with both branches.
+- **Done when:** the bog is dangerous but readable, and antipoison can be bought or made.
+
+### S16 · The Mire and the Bogmother → **M8**
+- The Mire dungeon. The Bogmother fight (one phase shorter with the *Hagbound Charm*).
+- *The Bogmother* quest, with the Ward from Ranged scroll.
+- **Done when:** the Phase 1 story arc can be completed from start to finish.
+
+### S17 · Remaining quests and branch shops
+- *Spellbound* (Bind, Tobiah's glyph shop), *Clay & Kiln*, *Ghosts of Brindlewick*.
+- *Cargo of Secrets* (smugglers' tunnel, black market), *The Lighthouse Keeper*.
+- The Journal hub tab, with the Collection log.
+- **Done when:** all 19 quests are in, and every shop in section 7.3 exists.
+
+### S18 · Balance, ambience, full playthrough → **M9**
+- Region name banners. Procedurally generated music, one calm track per region.
+- An economy and XP balance pass against the coin-per-hour targets.
+- A full fresh-save playthrough using the console speed-ups, then fixes.
+- **Done when:** Phase 1 is complete (8–12 hours), and the docs and DEVLOG are updated.
+
+---
+
+## 11. Open questions for playtesting
 
 - Is Saltmarrow's pace right? If it feels long, the mainland can start with a lighter teaching
   touch. If it feels thin, Gullwind could get a second "welcome" quest.
