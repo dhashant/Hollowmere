@@ -754,6 +754,16 @@ export class UI {
       ]));
       grid.append(tile);
     }
+    // Teleports (docs/08 system 7): Lantern's Return, home on a 20-minute cooldown
+    const wait = g.homeTpWait;
+    const mins = Math.ceil((wait * 0.6) / 60);
+    const home = this.abilityTile('spell:home', "Lantern's Return", wait ? `${mins} min` : 'Ready', { on: false, locked: false, level: 1 });
+    home.classList.toggle('cooling', wait > 0);
+    home.title = `Lantern's Return: home to ${g.respawnMap === 'mainland' ? "Brindlewick's chapel" : 'Saltmarrow'} · free · once every 20 minutes · not during a fight`;
+    bindPress(home, () => g.homeTeleport(), (x, y) => this.openMenu(x, y, "Lantern's Return", [
+      { label: "Cast <span class=\"itm\">Lantern's Return</span>", run: () => g.homeTeleport() },
+    ]));
+    grid.append(home);
     root.append(grid);
   }
 

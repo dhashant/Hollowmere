@@ -51,12 +51,12 @@ src/
   data/      content as data: items, npcs, objects, quests, dialogues, recipes, magic,
              unlocks (skill guides), shops, maps/ (builder, index = every map by id,
              saltmarrow, cellar, mainland = Gullwind Port and the regions to come,
-             brindlewick = the hub, built into the mainland map,
+             brindlewick = the hub, built into the mainland map, sewers = the first dungeon,
              testfield = a 176×128 dev map for the ground benchmark)
   game/      simulation with no DOM, so tests can run it headless:
              game.ts (tick loop and every action), entities, combat, skills (XP curve),
              inventory, pathfinding, dialogue, world, save, shop (pricing), gear (comparing
-             items with what's worn), debug (console commands)
+             items with what's worn), debug (console commands), bossSim (fight simulator)
   render/    procedural art and the canvas renderer:
              px.ts (pixel canvas helper), palette, tiles (ground painter, chunk by chunk),
              ground (chunk cache and map image), buildings, characters, sprites (scenery,
@@ -69,7 +69,8 @@ tests/       core.test.ts (math, pathfinding, UI text helpers), data.test.ts (cr
              shop.test.ts, gear.test.ts, maps.test.ts (moving between maps), gullwind.test.ts
              (ferry, bait fishing, Gullwind shops, Tall Tales), brindlewick.test.ts (respawn,
              gravestone fee, stalls and theft, fly fishing, altar), quests-s7.test.ts (the four
-             Brindlewick quests, world-map fog), ground.test.ts
+             Brindlewick quests, world-map fog), sewers.test.ts (the Sewers, Rats in the Cellar,
+             boss framework, home teleport), boss.test.ts (fight simulator checks), ground.test.ts
              (chunks match a whole-map paint pixel for pixel)
 docs/        design docs 00–08
 devlog/      developer log per phase, audit reports, audit-ledger.json
@@ -113,6 +114,16 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
     only on its own map.
   - Maps with `fog` (the mainland) fog the world map where the player hasn't been
     (`player.explored`, 8-tile cells, saved as hex) until `flags.charted_<map>` is set.
+- **Bosses.** An NPC with `boss` (`data/npcs.ts`) runs `bossTick` in `game.ts`.
+  - Specials are telegraphed: `cast.tiles` are marked for `windup` ticks, then struck for a share of
+    max HP. `interrupt` wind-ups are cancelled (and the boss stunned) by any damaging hit
+    (`hitBoss`, called from melee and from landed projectiles).
+  - Phases start at an HP share, with a line (`say`, drawn as a bubble) and adds (`summoned`, never
+    respawn). Losing the target resets the fight (`resetBoss`).
+  - Every boss must pass the fight simulator (`game/bossSim.ts`, `tests/boss.test.ts`): a skilled
+    bot in the tier below its drops wins ≥ 95% of seeded runs; a careless bot loses most.
+- **Home teleport.** *Lantern's Return* (Magic tab, `g.homeTeleport`) goes to `respawnMap`'s
+  respawn point. `player.homeTpAt` (saved) holds the 20-minute cooldown.
 - **Gathering methods.** An object's `resource` is its first action. Extra actions with their own
   yields go in `methods` (a fishing spot you can Net or Bait). A `bait` item is used up per catch.
 - **Specialist shops** buy bank categories and/or item trades (`trade` on items: fish, craft, metal, bakery, …).
@@ -172,7 +183,8 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
 **Developer console.**
 - Open it with `` ` `` or from Settings.
 - Commands: `help`, `tele x y`, `give id [n]`, `setlvl skill n`, `xp skill n`, `heal`, `spawn id`,
-  `talk npc`, `bank`, `shop id`, `goto map [x y]`, `wear id`, `face dir`, `use`, `walk x y`, `act x y`, `pos`, `items`, `quest`.
+  `talk npc`, `bank`, `shop id`, `goto map [x y]`, `wear id`, `face dir`, `use`, `walk x y`, `act x y`, `pos`, `items`, `quest`,
+  `boss slam|gnash|say|daze [hp%]` (put the nearest boss mid-fight, for screenshots).
 
 **URL parameters** (combine freely):
 

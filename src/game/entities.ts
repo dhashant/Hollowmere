@@ -1,4 +1,4 @@
-import type { Look, NpcDef } from '../data/npcs';
+import type { BossAttack, Look, NpcDef } from '../data/npcs';
 import type { ObjectDef, ResourceDef } from '../data/objects';
 import type { EquipSlot } from '../data/items';
 import type { MeleeStyle } from './combat';
@@ -20,6 +20,8 @@ export abstract class Mob {
   attackCooldown = 0;
   /** Set on the tick a mob swings, for the attack lunge animation. */
   lastAttackTick = -999;
+  /** A line shown over the head until tick `until` (boss shouts). */
+  say: { text: string; until: number } | null = null;
 
   constructor(public x: number, public y: number) {
     this.px = x;
@@ -50,6 +52,10 @@ export class Npc extends Mob {
   respawnAt = 0;
   target: Player | null = null;
   talkingUntil = 0;
+  /** Called in by a boss: removed when it dies, never respawns. */
+  summoned = false;
+  /** A boss's fight state while it is engaged (null when idle). */
+  boss: BossState | null = null;
   readonly uid: number;
   private static nextUid = 1;
 
@@ -135,8 +141,21 @@ export class Player extends Mob {
   junk: string[] = [];
   /** Blessings the Devotion tab and orb switch on and off together. */
   favBlessings: string[] = [];
+  /** The tick from which Lantern's Return (the home teleport) can be cast again. */
+  homeTpAt = 0;
   appearance: Look = { skin: '#f8d6b8', hair: '#4a3426', hairStyle: 'spiky', eyes: '#3a2a1e', shirt: '#c8503a', legs: '#4a5a78', boots: '#5a3a24' };
 
   get hp() { return this.curHp; }
   get maxHp() { return this.levels.vitality ?? 10; }
+}
+
+/** A boss mid-fight: its phase, the special it is winding up, and when it may start the next. */
+export interface BossState {
+  phase: number;
+  /** The special being wound up: it strikes `tiles` on tick `release`. */
+  cast: { atk: BossAttack; release: number; tiles: Pt[] } | null;
+  nextSpecial: number;
+  /** Which special of the phase's list comes next. */
+  turn: number;
+  stunnedUntil: number;
 }

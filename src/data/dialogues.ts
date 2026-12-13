@@ -1,6 +1,7 @@
 import type { DialogueDef } from '../game/dialogue';
 import type { Game } from '../game/game';
 import { count } from '../game/inventory';
+import { SHORTCUT_FLAG } from './maps/sewers';
 
 /** Owned anywhere (bag, bank or worn): teachers only replace what the player has really lost. */
 const has = (g: Game, id: string) => g.owned(id) > 0;
@@ -723,9 +724,48 @@ export const DIALOGUES: Record<string, DialogueDef> = {
   },
 
   pell: {
-    start: () => 'a',
+    start: (g) => {
+      const s = g.questStage('rats_in_cellar');
+      if (s === 0) return 'a';
+      if (s < 40) return 'remind';
+      if (s === 40) return 'finish';
+      return 'after';
+    },
     nodes: {
-      a: { speaker: 'npc', text: "Welcome to the Gilded Goose! Warm beds, hot food, and the range in the corner is yours to cook on. Just... don't go down to the cellar. Something's living down there." },
+      a: {
+        speaker: 'npc', text: "Welcome to the Gilded Goose! Warm beds, hot food, and the range in the corner is yours to cook on. Just... don't go down to the cellar. Something's living down there.",
+        options: [
+          { text: 'Something?', next: 'b' },
+          { text: 'Goodbye.', next: null },
+        ],
+      },
+      b: {
+        speaker: 'npc', text: "Rats. Big ones. They drink my ale, a whole barrel a night, and they don't even leave a tip. I'd go down myself, but my knees and my nerves won't have it.",
+        options: [
+          { text: "I'll clear them out.", next: 'accept' },
+          { text: 'Rather you than me.', next: null },
+        ],
+      },
+      accept: {
+        speaker: 'npc', text: "Bless you. The trapdoor's in the corner, by the range. Mind the big ones: four of 'em at least, and they bite.",
+        action: (g) => g.setQuestStage('rats_in_cellar', 10),
+      },
+      remind: {
+        speaker: 'npc', text: (g) => {
+          const s = g.questStage('rats_in_cellar');
+          if (s === 10) return 'The trapdoor is in the corner by the range. Four big rats at least. Mind your ankles.';
+          if (s === 20) return "A hole into the sewers? That explains the smell. Find out where they're coming from, would you?";
+          return "A king? Of rats? With a crown? I'll believe it when I see it. Actually, I'd rather not see it. Just deal with him.";
+        },
+      },
+      finish: { speaker: 'npc', text: 'A crown! Off a rat! Wait till the regulars hear. You have my thanks, and my ale, and a little something from the till.', next: 'finish2' },
+      finish2: {
+        speaker: 'npc', text: "Oh, and Sergeant Cord dropped by. He's unbolted the old sewer grate by the graveyard for you, says you've earned the right to go rat-hunting whenever you like. Odd sort of gift.",
+        action: (g) => g.completeQuest('rats_in_cellar', () => {
+          g.giveItem('coins', 300); g.addXp('strength', 500); g.addXp('vitality', 300); g.player.flags[SHORTCUT_FLAG] = true;
+        }),
+      },
+      after: { speaker: 'npc', text: "Quiet as a church down there now. Well, quieter. I swear I heard squeaking again last night. Just one. A small one. Wearing something shiny." },
     },
   },
 

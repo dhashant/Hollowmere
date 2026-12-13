@@ -189,6 +189,8 @@ export class Renderer {
       this.blit(icon, gi.x * TILE, gi.y * TILE);
     }
 
+    this.drawTelegraphs(t, now);
+
     // Depth-sorted scenery + mobs
     const list: Drawable[] = [];
     for (const o of game.world.objects.values()) {
@@ -239,6 +241,8 @@ export class Renderer {
     for (const n of game.npcs) if (!n.dead && inView(n.x, n.y)) this.drawCombatOverlay(n, this.mobPos(n, t));
     this.drawCombatOverlay(p, pp);
     this.drawActivity(pp, t);
+    for (const n of game.npcs) if (!n.dead && inView(n.x, n.y)) this.drawBossCues(n, this.mobPos(n, t), now);
+    this.drawBossBar();
 
     this.drawMarker(now);
 
@@ -507,6 +511,117 @@ export class Renderer {
       ctx.textBaseline = 'middle';
       ctx.fillText(String(sp.dmg), cx, cy + s * 0.5);
     }
+  }
+
+  /**
+   * A boss's wind-up: the tiles it is about to strike glow red and fill in from the middle as the
+   * blow nears, so where to stand is readable at a glance (docs/08 system 6).
+   */
+  private drawTelegraphs(t: number, now: number) {
+    const { ctx, game } = this;
+    const s = this.scale;
+    for (const n of game.npcs) {
+      const cast = n.boss?.cast;
+      if (n.dead || !cast) continue;
+      const k = Math.min(1, Math.max(0, (game.tickCount + t - (cast.release - cast.atk.windup)) / cast.atk.windup));
+      const pulse = 0.5 + 0.5 * Math.sin(now / 90);
+      for (const q of cast.tiles) {
+        const x = this.sx(q.x * TILE), y = this.sy(q.y * TILE), w = TILE * s;
+        ctx.fillStyle = `rgba(220, 60, 40, ${0.18 + 0.12 * pulse})`;
+        ctx.fillRect(x, y, w, w);
+        const m = (w * (1 - k)) / 2;
+        ctx.fillStyle = `rgba(255, 110, 60, ${0.25 + 0.3 * k})`;
+        ctx.fillRect(x + m, y + m, w - 2 * m, w - 2 * m);
+        ctx.strokeStyle = `rgba(255, 200, 120, ${0.5 + 0.4 * pulse})`;
+        ctx.lineWidth = Math.max(1, s * 0.6);
+        ctx.strokeRect(x + s * 0.5, y + s * 0.5, w - s, w - s);
+      }
+    }
+  }
+
+  /** Over a mob's head: what it is shouting, and for a boss the wind-up or dazed cue. */
+  private drawBossCues(n: Npc, pos: { x: number; y: number }, now: number) {
+    const { ctx, game } = this;
+    const s = this.scale;
+    const cx = this.sx(pos.x + TILE / 2);
+    let top = this.sy(pos.y - 9);
+    const b = n.boss;
+    if (b?.cast || (b && game.tickCount < b.stunnedUntil)) {
+      const dazed = !b.cast;
+      const interrupt = !!b.cast?.atk.interrupt;
+      const bob = Math.sin(now / 120) * s;
+      ctx.font = `bold ${5.5 * s}px monospace`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineWidth = s * 1.2;
+      ctx.strokeStyle = C.outline;
+      const label = dazed ? '✦ dazed' : interrupt ? 'HIT!' : 'MOVE!';
+      ctx.strokeText(label, cx, top + bob);
+      ctx.fillStyle = dazed ? '#a8d0ff' : interrupt ? '#ffd040' : '#ff7050';
+      ctx.fillText(label, cx, top + bob);
+      top -= 6 * s;
+    }
+    if (n.say && game.tickCount < n.say.until) this.drawBubble(n.say.text, cx, top);
+  }
+
+  /** A speech bubble with its tail pointing down at (cx, bottom). Wraps to about 26 characters a line. */
+  private drawBubble(text: string, cx: number, bottom: number) {
+    const { ctx } = this;
+    const s = this.scale;
+    const lines: string[] = [];
+    for (const word of text.split(' ')) {
+      const last = lines[lines.length - 1];
+      if (last !== undefined && `${last} ${word}`.length <= 26) lines[lines.length - 1] = `${last} ${word}`;
+      else lines.push(word);
+    }
+    ctx.font = `${6 * s}px sans-serif`;
+    const lh = 7.5 * s, pad = 3 * s;
+    const w = Math.max(...lines.map((l) => ctx.measureText(l).width)) + pad * 2;
+    const h = lines.length * lh + pad * 1.4;
+    const x = Math.round(cx - w / 2), y = Math.round(bottom - h - 3 * s);
+    ctx.fillStyle = '#fbf3df';
+    ctx.strokeStyle = '#5a4634';
+    ctx.lineWidth = Math.max(1, s * 0.6);
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, 3 * s);
+    ctx.moveTo(cx - 2.5 * s, y + h);
+    ctx.lineTo(cx, y + h + 3 * s);
+    ctx.lineTo(cx + 2.5 * s, y + h);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#fbf3df';
+    ctx.fillRect(cx - 2 * s, y + h - s, 4 * s, s * 1.2);
+    ctx.fillStyle = '#3a2c20';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    lines.forEach((l, i) => { ctx.fillText(l, cx, y + pad * 0.8 + i * lh); });
+  }
+
+  /** While a boss fight is on: its name and health across the top of the screen. */
+  private drawBossBar() {
+    const { ctx, game } = this;
+    const n = game.npcs.find((m) => m.boss && !m.dead && !m.summoned);
+    if (!n) return;
+    const d = this.dpr;
+    const usable = this.canvas.width - this.insetSmooth * d;
+    const w = Math.min(usable * 0.42, 260 * d), h = 7 * d;
+    const x = Math.round(usable / 2 - w / 2), y = Math.round(10 * d);
+    ctx.fillStyle = 'rgba(30, 20, 14, 0.75)';
+    ctx.beginPath(); ctx.roundRect(x - 4 * d, y - 3 * d, w + 8 * d, h + 19 * d, 5 * d); ctx.fill();
+    ctx.fillStyle = '#5a1a14';
+    ctx.fillRect(x, y + 12 * d, w, h);
+    ctx.fillStyle = '#c83a2a';
+    ctx.fillRect(x, y + 12 * d, Math.round((w * Math.max(0, n.curHp)) / n.maxHp), h);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+    ctx.fillRect(x, y + 12 * d, Math.round((w * Math.max(0, n.curHp)) / n.maxHp), 2 * d);
+    // phase notches
+    for (const ph of n.def.boss!.phases) if (ph.below < 1) { ctx.fillStyle = '#f0d8a0'; ctx.fillRect(x + w * ph.below - d / 2, y + 12 * d, d, h); }
+    ctx.strokeStyle = '#d8b878'; ctx.lineWidth = d; ctx.strokeRect(x, y + 12 * d, w, h);
+    ctx.font = `bold ${11 * d}px Georgia, serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = '#f4e4c0';
+    ctx.fillText(n.def.name, usable / 2, y - 1.5 * d);
   }
 
   /**

@@ -29,7 +29,7 @@ export interface ObjectDef {
   /** Other gathering methods by action name (a fishing spot you can net or bait); `resource` is the first action's. */
   methods?: Record<string, ResourceDef>;
   /** Agility shortcut: hop across this tile to the opposite side. */
-  agility?: { level: number; xp: number };
+  agility?: { level: number; xp: number; text?: string };
   onWater?: boolean;
   /** Drawn flat on the floor under everything (rugs); its sprite's top-left sits on the tile. */
   flat?: boolean;
@@ -155,9 +155,22 @@ const defs: ObjectDef[] = [
   { id: 'wheat_cut', name: 'Stubble', examine: 'Someone has picked this clean. It will grow back.', sprite: 'wheat_cut', blocks: false, actions: [] },
   { id: 'windmill', name: 'Windmill', examine: 'Its sails creak round and round. Miller Bess grinds the village\'s flour here.', sprite: 'windmill', blocks: true, actions: ['Grind'] },
   { id: 'tombstone', name: 'Tombstone', examine: 'The name has worn away.', sprite: 'tombstone', blocks: true, actions: [] },
-  { id: 'sewer_grate', name: 'Sewer grate', examine: 'Rusted shut. Something down there is squeaking.', sprite: 'sewer_grate', blocks: false, flat: true, actions: [] },
+  { id: 'sewer_grate', name: 'Sewer grate', examine: 'An iron grate over the town sewers. Something down there is squeaking.', sprite: 'sewer_grate', blocks: false, flat: true, actions: ['Climb-down'] },
   { id: 'gate_closed', name: 'Gate', examine: 'Barred shut. The militia guard it.', sprite: 'gate', blocks: true, actions: [] },
   { id: 'well', name: 'Well', examine: 'Deep, cold and full of wishes.', sprite: 'well', blocks: true, actions: [] },
+  // The Brindlewick Sewers
+  { id: 'ladder_goose', name: 'Ladder', examine: 'Up to the Gilded Goose, and the smell of supper.', sprite: 'ladder', blocks: true, actions: ['Climb-up'] },
+  { id: 'sewer_ladder', name: 'Rusty rungs', examine: 'Iron rungs up to the grate by the graveyard.', sprite: 'sewer_ladder', blocks: true, actions: ['Climb-up'] },
+  { id: 'sewer_water', name: 'Sewer water', examine: 'Brown, slow and best not thought about.', sprite: 'sewer_water', blocks: true, flat: true, actions: [] },
+  {
+    id: 'sewer_pipe', name: 'Narrow pipe', examine: 'An old overflow pipe through the wall. A tight squeeze, but it goes through.', sprite: 'sewer_pipe',
+    blocks: true, actions: ['Squeeze-through'], agility: { level: 5, xp: 15, text: 'You wriggle through the pipe on your elbows and drop out the other side.' },
+  },
+  { id: 'valve', name: 'Valve wheel', examine: 'A big iron wheel. A chain runs from it to the sluice gates.', sprite: 'valve', blocks: true, actions: ['Turn'] },
+  { id: 'sluice', name: 'Sluice gate', examine: 'An iron gate across the tunnel. A chain runs back to a valve somewhere.', sprite: 'sluice', blocks: true, actions: [] },
+  { id: 'sluice_open', name: 'Raised sluice gate', examine: 'Wound up out of the way, dripping.', sprite: 'sluice_open', blocks: false, flat: true, actions: [] },
+  { id: 'junk_throne', name: 'Junk throne', examine: 'Spoons, buckles, a teapot and a lot of string. Fit for a king, if the king is a rat.', sprite: 'junk_throne', blocks: true, actions: [] },
+  { id: 'bone_pile', name: 'Bones', examine: 'Fish bones, chicken bones, and better not to ask.', sprite: 'bone_pile', blocks: true, actions: [] },
   { id: 'gravestone', name: 'Gravestone', examine: 'Your belongings rest here. Hurry.', sprite: 'gravestone', blocks: true, actions: ['Loot'] },
 ];
 

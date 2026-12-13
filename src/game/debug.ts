@@ -5,6 +5,7 @@ import { MAP_BUILDERS } from '../data/maps';
 import { SHOPS } from '../data/shops';
 import type { Game } from './game';
 import { Npc } from './entities';
+import { chebyshev, neighbours8 } from './pathfinding';
 import { SKILLS, xpForLevel, type Skill } from './skills';
 
 /** Developer console commands. Returns a reply line. */
@@ -13,7 +14,7 @@ export function runCommand(g: Game, line: string): string {
   const p = g.player;
   switch (cmd) {
     case 'help':
-      return 'Commands: tele x y · give id [qty] · setlvl skill lvl · xp skill n · heal · spawn npc · talk npc · bank · shop id · goto map [x y] · wear id · face dir · use itemA itemB · walk x y · act x y · pos · items · quest id stage';
+      return 'Commands: tele x y · give id [qty] · setlvl skill lvl · xp skill n · heal · spawn npc · talk npc · bank · shop id · goto map [x y] · wear id · face dir · use itemA itemB · walk x y · act x y · pos · items · quest id stage · boss attack|say|daze [hp%]';
     case 'tele': {
       const x = +args[0], y = +args[1];
       if (!g.world.walkable(x, y)) return 'That tile is not walkable.';
@@ -121,6 +122,25 @@ export function runCommand(g: Game, line: string): string {
       if (!Number.isInteger(+args[1]) || +args[1] < 0) return 'quest id stage (stage is a whole number)';
       g.setQuestStage(args[0], +args[1]);
       return `Quest ${args[0]} set to stage ${args[1]}.`;
+    case 'boss': { // put the nearest boss mid-fight, for screenshots: wind up an attack, shout, or be dazed
+      const n = g.npcs.filter((m) => m.def.boss && !m.dead).sort((a, b) => chebyshev(a, p) - chebyshev(b, p))[0];
+      if (!n) return 'No boss on this map.';
+      const b = n.def.boss!;
+      n.target = p;
+      n.boss ??= { phase: 0, cast: null, nextSpecial: g.tickCount + 5, turn: 0, stunnedUntil: 0 };
+      if (args[1] !== undefined && Number.isFinite(+args[1])) n.curHp = Math.max(1, Math.round((n.maxHp * +args[1]) / 100));
+      n.lastCombatTick = p.lastCombatTick = g.tickCount;
+      if (args[0] === 'say') { n.say = { text: b.intro, until: g.tickCount + 6 }; return `${n.def.name} speaks.`; }
+      if (args[0] === 'daze') { n.boss.stunnedUntil = g.tickCount + 5; return `${n.def.name} is dazed.`; }
+      const atk = b.attacks.find((a) => a.id === args[0]);
+      if (!atk) return `boss ${b.attacks.map((a) => a.id).join('|')}|say|daze [hp%]`;
+      const tiles = atk.shape === 'area'
+        ? neighbours8(p).concat([{ x: p.x, y: p.y }]).filter((q) => g.world.walkable(q.x, q.y))
+        : neighbours8(n).filter((q) => g.world.walkable(q.x, q.y));
+      n.boss.cast = { atk, release: g.tickCount + atk.windup, tiles };
+      n.face(p);
+      return `${n.def.name} winds up ${atk.id}.`;
+    }
     default:
       return `Unknown command "${cmd}". Type "help".`;
   }

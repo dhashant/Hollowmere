@@ -143,7 +143,7 @@ Every dungeon has: a themed tileset and music track, at least 1 Agility or Thiev
 
 | # | Dungeon | Region | Lvl range | Boss / objective | Mechanic gimmick |
 |---|---|---|---|---|---|
-| 1 | Brindlewick Sewers | Brindlewick | 3–15 | Rat-King Grisk (mini) | Valves open new paths |
+| 1 | Brindlewick Sewers | Brindlewick | 3–15 | Rat-King Grisk (mini; built in Phase 1 S8) | Valves open new paths; a pipe squeeze (Agility 5); the town grate after *Rats in the Cellar* |
 | 2 | Goblin Warren | Mossgrove | 5–25 | **Skarg the Warchief** | Alarm gongs summon packs if seen |
 | 3 | Old Quarry Depths | Copperhill | 10–30 | Mine collapse puzzle → Deepforge gate | Unstable floors (fall to lower level) |
 | 4 | Gnarlroot Hollow | Mossgrove | 20–40 | **Old Gnarl** (Shard I) | Roots grab you; cut them with an axe |

@@ -36,6 +36,27 @@ function drawRat(p: Px, f: 0 | 1) {
   p.line(14, 13, 16, 13.8, '#f4ece0', 0.5); p.line(14, 12.8, 16, 12.2, '#f4ece0', 0.5); // whiskers
 }
 
+/** Rat-King Grisk (24x20): a huge, pear-shaped rat with a drain-cover crown and a ragged cape. */
+function drawRatKing(p: Px, f: 0 | 1) {
+  const fur = '#7e7064', furL = '#a89888', furD = '#574a40', pink = '#e0989a', cape = '#8a2e3a';
+  const sway = f ? 1 : 0;
+  for (let t = 0; t <= 1; t += 0.015) p.dot(5 - t * 5, 17 - Math.sin(t * Math.PI) * (4 + sway) - t * 3, pink); // tail
+  p.ellipse(8.5, 14.5, 6.4, 4.6, (_x, _y, nx, ny) => (ny > 0.3 ? shade(cape, -0.25) : nx + ny < -0.5 ? shade(cape, 0.2) : cape)); // cape over the back
+  for (const x of [4, 7, 10, 13]) p.tri(x - 1.2, 18, x + 1.2, 18, x, 19.4 + (x % 2), shade(cape, -0.3)); // ragged hem
+  p.ellipse(12, 13.6, 6.4, 5.2, (_x, _y, nx, ny, fx, fy) => (ny > 0.5 ? furL : nx + ny < -0.6 ? shade(fur, 0.18) : (Math.floor(fx * 2) + Math.floor(fy * 2)) % 4 === 0 ? furD : fur)); // belly
+  for (const [x, d] of (f ? [[9, 0.6], [15, -0.6]] : [[9.5, 0], [14.5, 0]]) as [number, number][]) p.ellipse(x + d, 18.6, 1.6, 0.9, pink); // feet
+  p.ellipse(17.6, 9.4, 3.8, 3.2, (_x, _y, nx, ny) => (nx + ny < -0.5 ? shade(fur, 0.2) : ny > 0.4 ? furL : fur)); // head
+  p.tri(20.4, 8, 23.6, 10.2, 20.6, 11.4, fur); // snout
+  p.ellipse(23.4, 10, 0.8, 0.8, pink);
+  p.ellipse(15.6, 6.4, 1.6, 1.8, furD); p.ellipse(15.7, 6.6, 0.9, 1, pink); // ear
+  p.dot(19.4, 8.6, '#1e1612'); p.dot(19.4, 8.1, '#ffd878'); // a beady, greedy eye
+  p.rect(20.8, 11, 1, 1.2, '#f4ecd8'); // tooth
+  p.line(21.5, 10.6, 24, 11.6, '#f4ece0', 0.5); p.line(21.5, 10.2, 24, 9.6, '#f4ece0', 0.5); // whiskers
+  // the crown: a bent drain cover, grey iron with gold paint
+  p.rect(14.6, 3.4, 5.8, 2.2, '#8a8a82'); for (const x of [15.6, 17.4, 19.2]) p.rect(x, 3.6, 0.6, 1.8, '#4a4a46');
+  for (const x of [15, 17.5, 20]) p.tri(x - 1, 3.6, x + 1, 3.6, x, 1, '#d8b048');
+}
+
 /** Chicken: a plump white body, a red comb and wattle, a wing and little orange legs. */
 function drawChicken(p: Px, f: 0 | 1) {
   const W = '#fbf6ea', S = '#e2d6c0', R = '#d8503e', Y = '#e8a840';
@@ -110,12 +131,15 @@ function drawCow(p: Px, f: 0 | 1) {
   p.dot(13.4, 6.2, '#1e1612'); p.dot(13.4, 5.8, '#ffffff');
 }
 
-const CREATURES = { rat: drawRat, chicken: drawChicken, goat: drawGoat, gull: drawGull, cow: drawCow };
+const CREATURES = { rat: drawRat, chicken: drawChicken, goat: drawGoat, gull: drawGull, cow: drawCow, rat_king: drawRatKing };
+/** Creatures bigger than a tile. */
+const CREATURE_SIZE: Partial<Record<CreatureKind, [number, number]>> = { rat_king: [24, 20] };
 
 export function creature(kind: CreatureKind, facing: 'down' | 'up' | 'left' | 'right', frame: 0 | 1): HTMLCanvasElement {
   const left = facing === 'left';
   return cached(`cr|${kind}|${frame}|${left}`, () => {
-    const p = new Px(16, 16, K);
+    const [w, h] = CREATURE_SIZE[kind] ?? [16, 16];
+    const p = new Px(w, h, K);
     CREATURES[kind](p, frame);
     p.light(0.14, 0.14);
     p.softOutline(0.62);
@@ -726,6 +750,115 @@ function wellSprite(): HTMLCanvasElement {
   return p.done();
 }
 
+// ───────────────────────────── the Brindlewick Sewers ─────────────────────────────
+
+/** Iron rungs up the sewer wall, with a little daylight through the grate above. */
+function sewerLadderSprite(): HTMLCanvasElement {
+  const p = new Px(16, 24, K);
+  p.rect(3, 0, 10, 2.6, '#c8c4a8');
+  for (let x = 3.6; x < 13; x += 1.8) p.rect(x, 0, 0.8, 2.6, '#3a3430'); // the grate's shadow bars
+  for (const x of [4, 11]) { p.rect(x, 2, 1.2, 21, '#6a5e56'); p.rect(x, 2, 0.4, 21, '#9a8a7a'); }
+  for (let y = 5; y < 23; y += 3.4) { p.rect(5.2, y, 5.8, 1, '#8a6a4a'); p.rect(5.2, y + 0.7, 5.8, 0.3, '#5a4434'); }
+  p.dot(5.4, 9.2, '#b0703e'); p.dot(10.4, 15.6, '#b0703e'); // rust
+  p.light(0.12, 0.16);
+  p.softOutline(0.5);
+  return p.done();
+}
+
+/** Slow brown sewer water filling a tile; a few ripples, kept off the edges so tiles join up. */
+function sewerWaterSprite(): HTMLCanvasElement {
+  const p = new Px(16, 16, K);
+  p.rect(0, 0, 16, 16, '#3c4030');
+  for (const [x, y, w] of [[2.5, 5, 2.5], [10, 10.5, 3]] as const) {
+    p.line(x, y, x + w, y, '#4e5440', 0.5);
+    p.line(x + 0.6, y + 0.6, x + w - 0.4, y + 0.6, '#33372a', 0.4);
+  }
+  p.dot(12.5, 3.5, '#5e6046'); p.dot(6, 12, '#565a42'); // scum
+  return p.done();
+}
+
+/** A big iron valve wheel on a pipe stand, with a chain running off to the sluices. */
+function valveSprite(): HTMLCanvasElement {
+  const p = new Px(16, 18, K);
+  p.rect(6.8, 9, 2.4, 7, '#5a5e64'); p.rect(4.5, 15, 7, 2, '#4a4e54'); // stand
+  p.ellipse(8, 7.5, 5.4, 5.4, (_x, _y, nx, ny) => {
+    const r = Math.hypot(nx, ny);
+    if (r > 0.78) return nx + ny < 0 ? '#c86a3a' : '#8a3e26';
+    if (r < 0.26) return '#6a6e74';
+    const a = Math.atan2(ny, nx);
+    return Math.abs(Math.sin(a * 2)) < 0.2 ? '#a8502e' : null; // spokes
+  });
+  p.dot(8, 7.5, '#c8ccd0');
+  for (let i = 0; i < 4; i++) p.ellipse(12 + i * 1.2, 14 + (i % 2) * 0.6, 0.7, 0.5, '#7a7a80'); // chain
+  p.light(0.16, 0.16);
+  p.softOutline(0.55);
+  return p.done();
+}
+
+/** The mouth of an old overflow pipe in the wall: a dark round opening with a rusty rim and a trickle. */
+function sewerPipeSprite(): HTMLCanvasElement {
+  const p = new Px(16, 16, K);
+  p.rect(0, 2, 16, 12, '#6a5e54'); p.rect(0, 2, 16, 1.2, '#8a7c70'); // the wall face
+  for (const y of [6, 10]) p.rect(0, y, 16, 0.5, '#54483e');
+  p.ellipse(8, 8.5, 5.2, 4.6, (_x, _y, nx, ny) => (Math.hypot(nx, ny) > 0.78 ? (nx + ny < 0 ? '#b0703e' : '#7a4a2a') : '#1a1410'));
+  p.ellipse(8, 9.6, 3, 1.6, '#2a241c');
+  p.rect(7.4, 12.6, 1.2, 3, '#4e5440'); p.ellipse(8, 15, 2.4, 0.8, '#3c4030'); // the trickle
+  p.light(0.12, 0.16);
+  p.softOutline(0.5);
+  return p.done();
+}
+
+/** An iron sluice gate across the tunnel: riveted plates between two stone posts. */
+function sluiceSprite(): HTMLCanvasElement {
+  const p = new Px(16, 22, K);
+  // Full tile width, so a row of them reads as one gate.
+  p.rect(0, 6, 16, 15, '#5e5a54');
+  for (const y of [9, 13, 17]) p.rect(0, y, 16, 0.8, '#3e3a36');
+  for (let x = 2; x < 16; x += 4) for (const y of [7, 11, 15, 19]) p.dot(x, y, '#9a948a');
+  p.rect(0, 6, 16, 1, '#7e7870');
+  p.rect(0, 19.5, 16, 1.5, '#6a4a2e'); // rust line where the water sits
+  p.light(0.12, 0.18);
+  return p.done();
+}
+
+/** A raised sluice gate: just the iron edge in its stone slot, and a puddle. */
+function sluiceOpenSprite(): HTMLCanvasElement {
+  const p = new Px(16, 16, K);
+  p.rect(0, 0, 16, 1.6, '#5e5a54'); p.rect(0, 1.2, 16, 0.6, '#3e3a36');
+  p.ellipse(8, 9, 5, 2.4, '#454a36'); p.line(6, 9, 9, 9, '#5a6046', 0.4);
+  p.softOutline(0.3);
+  return p.done();
+}
+
+/** Grisk's throne: a heap of spoons, buckles, a teapot and string, crowned with a cushion. */
+function junkThroneSprite(): HTMLCanvasElement {
+  const p = new Px(24, 24, K);
+  p.ellipse(12, 19, 10, 4.5, (_x, _y, nx, ny) => (nx + ny < -0.3 ? '#8a7a5a' : ny > 0.4 ? '#4a3e30' : '#6a5a44'));
+  p.rect(5, 6, 14, 12, '#7a5a3a'); p.rect(5, 6, 14, 2, '#9a7448'); // the back: an old crate
+  p.tri(5, 6, 8, 1, 11, 6, '#d8b048'); p.tri(10, 6, 12, 0.5, 14, 6, '#d8b048'); p.tri(13, 6, 16, 1, 19, 6, '#d8b048'); // bent cutlery crown
+  p.ellipse(12, 14, 5, 2.2, '#a8483c'); p.ellipse(12, 13.5, 4, 1.4, '#c86a5a'); // cushion
+  p.ellipse(5, 17, 2, 1.6, '#4a7ac8'); p.rect(2.8, 16, 1.2, 0.8, '#4a7ac8'); // teapot
+  p.line(15, 18, 21, 16, '#c8ccd0', 0.6); p.ellipse(21, 16, 1, 0.7, '#c8ccd0'); // spoon
+  p.line(7, 20, 18, 21, '#c8a870', 0.4); // string
+  p.dot(9, 18.5, '#e8c848'); p.dot(17, 19, '#e8c848'); // buttons and buckles
+  p.light(0.16, 0.16);
+  p.softOutline(0.55);
+  return p.done();
+}
+
+/** A heap of old bones. */
+function bonePileSprite(): HTMLCanvasElement {
+  const p = new Px(16, 14, K);
+  p.ellipse(8, 10.5, 6.5, 2.6, '#5a5044');
+  for (const [x0, y0, x1, y1] of [[3, 10, 10, 8], [6, 7, 13, 10], [4, 8.5, 9, 11.5], [9, 6.5, 12, 11]] as const) {
+    p.line(x0, y0, x1, y1, '#e0d8c0', 1);
+    p.ellipse(x0, y0, 0.9, 0.8, '#ece4cc'); p.ellipse(x1, y1, 0.9, 0.8, '#c8c0a8');
+  }
+  p.ellipse(11.5, 8, 1.6, 1.3, '#e8e0c8'); p.dot(11, 8, '#4a4038'); p.dot(12, 8, '#4a4038'); // a little skull
+  p.softOutline(0.5);
+  return p.done();
+}
+
 const SCENERY: Record<string, () => HTMLCanvasElement> = {
   baker_stall: () => stallSprite('#c8743e', ['#d8a058', '#e8c070', '#c88a48', '#f0d090']),
   silk_stall: () => stallSprite('#8a4aa0', ['#c84a8a', '#4a7ac8', '#e8c848', '#4aa88a']),
@@ -738,6 +871,14 @@ const SCENERY: Record<string, () => HTMLCanvasElement> = {
   wheat_blight: () => wheatSprite(false, true),
   tombstone: tombstoneSprite,
   sewer_grate: sewerGrateSprite,
+  sewer_ladder: sewerLadderSprite,
+  sewer_water: sewerWaterSprite,
+  valve: valveSprite,
+  sluice: sluiceSprite,
+  sewer_pipe: sewerPipeSprite,
+  sluice_open: sluiceOpenSprite,
+  junk_throne: junkThroneSprite,
+  bone_pile: bonePileSprite,
   gate: gateSprite,
   well: wellSprite,
   snagged_pot: snaggedPotSprite,

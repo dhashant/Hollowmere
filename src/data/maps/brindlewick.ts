@@ -1,4 +1,5 @@
 import type { MapBuilder, TileCode } from './builder';
+import { GOOSE_TRAPDOOR, TOWN_GRATE } from './sewers';
 
 /** Brindlewick's home area: walking into it makes the chapel your respawn point. */
 export const BRINDLEWICK_AREA = { x: 40, y: 42, w: 50, h: 70, name: 'Brindlewick' };
@@ -58,6 +59,8 @@ export function buildBrindlewick(m: MapBuilder, riverY: (x: number) => number) {
   m.house(47, 43, 9, 6, 51, 'thatch', true); // the Gilded Goose
   m.obj(54, 44, 'range'); m.obj(48, 44, 'barrel'); m.obj(49, 44, 'barrel'); m.obj(48, 46, 'table'); m.obj(53, 46, 'table'); m.obj(50, 45, 'rug_green');
   m.spawn(51, 45, 'pell');
+  m.obj(GOOSE_TRAPDOOR.x, GOOSE_TRAPDOOR.y, 'trapdoor'); // Rats in the Cellar
+  m.link(GOOSE_TRAPDOOR.x, GOOSE_TRAPDOOR.y, 'sewers', 4, 3, 'object', 'You climb down into the cellar. It smells of spilt ale and wet fur.');
   road(51, 49, 51, 61);
   m.house(57, 43, 6, 5, 59, 'terracotta'); // general store
   m.obj(58, 44, 'crate'); m.obj(61, 44, 'cupboard'); m.obj(58, 45, 'barrel');
@@ -94,7 +97,8 @@ export function buildBrindlewick(m: MapBuilder, riverY: (x: number) => number) {
   for (const [x, y] of [[58, 68], [60, 68], [58, 71], [60, 71], [62, 68], [58, 73], [61, 73]] as const) m.obj(x, y, 'tombstone');
   m.spawn(62, 71, 'moss');
   m.spawn(59, 70, 'duchess'); // A Hen's Tale: Odo's runaway hen
-  m.obj(67, 72, 'sewer_grate');
+  m.obj(TOWN_GRATE.x, TOWN_GRATE.y, 'sewer_grate');
+  m.link(TOWN_GRATE.x, TOWN_GRATE.y, 'sewers', 41, 21, 'object', 'You lift the grate and climb down the rungs into the dark.');
   m.house(70, 65, 6, 5, 72, 'slate'); // militia post
   m.obj(71, 66, 'crate'); m.obj(74, 66, 'barrel');
   m.spawn(73, 67, 'cord');

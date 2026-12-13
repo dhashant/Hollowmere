@@ -242,6 +242,15 @@ function draw(key: string): HiCanvas {
       p.dot(5.3, 7.7, '#ffffff'); p.dot(10.1, 7.7, '#ffffff');
       break;
     }
+    case 'crown': // Grisk's crown: a bent drain cover, polished gold at the points
+      p.ellipse(8, 12, 6, 2.6, (_x, _y, nx) => (nx < -0.3 ? '#a8a8a0' : nx > 0.4 ? '#6a6a64' : '#8a8a82'));
+      for (const [x, h] of [[3.5, 5], [6, 7.5], [8.5, 8.5], [11, 7.5], [13, 5]] as const) {
+        p.tri(x - 1.4, 11.5, x + 1.4, 11.5, x, 11.5 - h, (_x, _y) => (_x < x ? '#b8b8ae' : '#7a7a72'));
+        p.ellipse(x, 11.6 - h, 0.9, 0.9, '#e8c048');
+      }
+      for (let x = 4; x <= 12; x += 2) p.rect(x, 11.4, 0.7, 1.8, '#5a5a54'); // the drain slots
+      p.ellipse(8, 12.4, 1, 0.8, '#c84a3a');
+      break;
     case 'tinderbox':
       p.rect(3, 6, 10, 7, '#8a6444'); p.rect(3, 6, 10, 1.5, '#a8805a'); p.rect(4, 8, 8, 4, '#5a4030');
       p.rect(9, 3, 4, 2, '#a8acb4'); p.dot(8, 4, '#f8d060'); p.dot(7, 3, '#f8a040');
@@ -590,6 +599,11 @@ function draw(key: string): HiCanvas {
         p.rect(1, 12.4, 14, 2.8, '#3a8ad0'); p.rect(1, 12.4, 14, 0.8, '#7ac4f0'); // the sea it rises from
         for (let t = Math.PI * 1.05; t < Math.PI * 2.15; t += 0.12) p.ellipse(7.5 + Math.cos(t) * 5.6, 8 + Math.sin(t) * 5.6, 0.9, 0.9, '#f4fbff'); // foam along the crest
         p.ellipse(12.8, 8.6, 1, 1, '#f4fbff'); p.dot(11.5, 11, '#ffffff'); p.dot(3, 14, '#f4fbff');
+      } else if (a === 'home') { // Lantern's Return: a little lantern glowing over a cottage roof
+        p.ellipse(8, 8, 7, 7, (_x, _y, nx, ny) => (Math.hypot(nx, ny) > 0.6 ? null : '#fff2c0'));
+        p.tri(2.5, 11, 13.5, 11, 8, 6.5, '#c8604a'); p.rect(4, 11, 8, 4, '#e8d8b0'); p.rect(7, 12.3, 2, 2.7, '#8a5a3a');
+        p.rect(7, 1.5, 2, 1, '#5a4434'); p.rect(6.2, 2.5, 3.6, 4, '#f4c040'); p.rect(7, 3.2, 2, 2.6, '#fff8d8');
+        p.rect(6, 6.4, 4, 0.8, '#5a4434');
       } else { // any spell without its own picture: a softly glowing orb
         p.ellipse(8, 8, 5, 5, (_x, _y, nx, ny) => (nx + ny < -0.6 ? '#ffffff' : Math.hypot(nx, ny) > 0.7 ? '#7a9ac0' : '#b8d0ea'));
       }

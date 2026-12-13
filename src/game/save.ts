@@ -1,5 +1,5 @@
 import { QUESTS } from '../data/quests';
-import { GRAVESTONE_TICKS, SAVE_KEY, SAVE_VERSION } from '../core/constants';
+import { GRAVESTONE_TICKS, HOME_TP_COOLDOWN, SAVE_KEY, SAVE_VERSION } from '../core/constants';
 import { EQUIP_SLOTS, ITEMS, type EquipSlot } from '../data/items';
 import { BLESSING, SPELL } from '../data/magic';
 import { OBJECTS } from '../data/objects';
@@ -40,6 +40,8 @@ export interface SaveData {
     favBlessings?: string[];
     /** World-map fog per map, 4 cells to a hex digit (added in Phase 1, S7; older saves start fogged). */
     explored?: Record<string, string>;
+    /** Tick from which the home teleport is ready again (S8). */
+    homeTpAt?: number;
   };
   /** What each shop holds, by shop id then item id (added in Phase 1). */
   shops?: Record<string, Record<string, number>>;
@@ -71,7 +73,7 @@ export function serialize(g: Game): SaveData {
       quests: { ...p.quests }, trackedQuests: [...p.trackedQuests], questVars: structuredClone(p.questVars), flags: { ...p.flags }, explored: packExplored(p.explored),
       appearance: { ...p.appearance },
       ammoQty: p.ammoQty, spell: p.spell, devPoints: p.devPoints, blessings: [...p.blessings],
-      junk: [...p.junk], favBlessings: [...p.favBlessings],
+      junk: [...p.junk], favBlessings: [...p.favBlessings], homeTpAt: p.homeTpAt,
     },
     shops: structuredClone(g.shopStock),
     gravestone: gs ? { x: gs.obj.x, y: gs.obj.y, items: gs.obj.items ?? [], ticksLeft: (gs.obj.expiresAt ?? 0) - g.tickCount, map: gs.area.map.id } : undefined,
@@ -146,6 +148,7 @@ export function apply(g: Game, raw: SaveData) {
   p.questVars = structuredClone(sp.questVars ?? {});
   p.flags = { ...sp.flags };
   p.explored = unpackExplored(sp.explored);
+  p.homeTpAt = num(sp.homeTpAt, 0, 0, g.tickCount + HOME_TP_COOLDOWN);
   // Only a look the player chose is restored (there is no character creator yet), so older saves
   // pick up art-style changes to the default look.
   if (sp.appearance && sp.appearance.custom === true && typeof sp.appearance.hairStyle === 'string') Object.assign(p.appearance, sp.appearance);

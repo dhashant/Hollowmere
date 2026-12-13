@@ -376,4 +376,43 @@ export const QUESTS: Record<string, QuestDef> = {
       },
     },
   },
+
+  rats_in_cellar: {
+    id: 'rats_in_cellar',
+    name: 'Rats in the Cellar',
+    difficulty: 'Novice',
+    renown: 2,
+    completeStage: 100,
+    start: 'Talk to Innkeeper Pell in the Gilded Goose, north of the Brindlewick market.',
+    requirements: ['Combat level 10 recommended'],
+    rewards: ['2 Renown', '300 coins', '500 Strength XP', '300 Vitality XP', 'The sewer shortcut: the grate by the graveyard opens into Grisk\'s antechamber'],
+    journal: {
+      0: 'Innkeeper Pell keeps the Gilded Goose. Something is living in the cellar.',
+      10: 'Rats are drinking Pell\'s ale, whole barrels a night. Pell gave me the cellar key: the <b>trapdoor</b> is in the corner of the inn. I should kill <b>4 giant rats</b> in the cellar.',
+      20: 'The rats came through a <b>hole in the cellar wall</b>, into the town sewers. Something down there is organising them. I should follow the tunnels and find out what. A <b>valve</b> should lift the sluice gate, or a nimble adventurer could squeeze through the old pipe.',
+      30: 'A crowned rat the size of a dog calls himself <b>Rat-King Grisk</b>. He has to be stopped. He <b>winds up</b> before his big attacks: step off the glowing tiles, or hit him hard while he gnashes to break his focus.',
+      40: 'Grisk is beaten. I should tell <b>Pell</b>.',
+      100: 'Pell\'s ale is safe, and the Goose is quiet again. Sergeant Cord unlocked the <b>sewer grate</b> by the graveyard for me: it drops straight into Grisk\'s antechamber. They say a new king always crawls up out of the dark.',
+    },
+    markers: {
+      0: { npc: 'pell', map: 'mainland', label: 'Talk to Innkeeper Pell' },
+      10: { x: 54, y: 47, map: 'mainland', label: 'Climb down to the cellar: kill 4 giant rats' },
+      30: { x: 37, y: 28, map: 'sewers', label: 'Defeat Rat-King Grisk' },
+      40: { npc: 'pell', map: 'mainland', label: 'Tell Pell' },
+    },
+    tasks: {
+      20: {
+        kind: 'visit', next: 30, done: 'A throne of junk, and on it a rat in a crown. This is the one giving the orders.',
+        places: [{ id: 'lair', x: 37, y: 25, map: 'sewers', r: 4, label: "The rats' lair" }],
+      },
+    },
+    onEvent: (g, ev) => {
+      if (ev.type !== 'kill') return;
+      const s = g.questStage('rats_in_cellar');
+      if (s === 10 && ev.npc === 'giant_rat' && g.map.id === 'sewers') {
+        if (g.incQuestVar('rats_in_cellar', 'rats') >= 4) advance(g, 'rats_in_cellar', 20, 'The rats came through a hole in the cellar wall. Follow it into the sewers.');
+      }
+      if (s >= 10 && s <= 30 && ev.npc === 'grisk') advance(g, 'rats_in_cellar', 40, 'The Rat-King falls! Tell Innkeeper Pell.');
+    },
+  },
 };

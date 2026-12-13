@@ -1,7 +1,49 @@
 import type { Bonuses } from '../game/combat';
 
 /** Animal sprites drawn by render/sprites.ts. */
-export type CreatureKind = 'rat' | 'chicken' | 'goat' | 'gull' | 'cow';
+export type CreatureKind = 'rat' | 'chicken' | 'goat' | 'gull' | 'cow' | 'rat_king';
+
+/**
+ * A boss's special attack (docs/08 system 6). Every special is telegraphed: the boss winds up for
+ * `windup` ticks while the tiles it will hit are marked, then strikes them.
+ */
+export interface BossAttack {
+  id: string;
+  /** Said (overhead and in chat) as the wind-up starts. */
+  line: string;
+  windup: number;
+  /**
+   * Which tiles it hits: `area` is a square of radius `r` around where the player stood when the
+   * wind-up began; `reach` is every tile next to the boss (diagonals too).
+   */
+  shape: 'area' | 'reach';
+  r?: number;
+  /** Damage as a share of the player's maximum HP, so Defence and better gear don't soften it. */
+  share: number;
+  /** Interruptible: any damaging hit during the wind-up cancels it and stuns the boss this many ticks. */
+  interrupt?: number;
+  /** Ticks after the strike before the next special. */
+  cooldown: number;
+}
+
+/** A stage of a boss fight, entered when the boss's HP falls to `below` (a share of its max). */
+export interface BossPhase {
+  below: number;
+  line?: string;
+  /** Adds called in when the phase starts. They don't respawn. */
+  summon?: { npc: string; count: number };
+  /** The specials used in this phase, in turn. */
+  attacks: string[];
+}
+
+export interface BossDef {
+  /** Said when the fight starts and when the boss falls. */
+  intro: string;
+  defeat: string;
+  attacks: BossAttack[];
+  /** In order; the first has `below: 1`. */
+  phases: BossPhase[];
+}
 
 export interface DropEntry { item: string; min?: number; max?: number }
 export interface DropTable {
@@ -40,6 +82,8 @@ export interface NpcDef {
   /** Shop id from data/shops: gives the NPC a Trade option. */
   shop?: string;
   thieving?: { level: number; xp: number; loot: DropTable; stunTicks: number; damage: number };
+  /** A boss: specials, phases and lines (game.ts `bossTick`). */
+  boss?: BossDef;
   combat?: {
     level: number;
     hp: number;
@@ -204,6 +248,33 @@ const defs: NpcDef[] = [
     id: 'farm_rat', name: 'Farm rat', examine: 'Fat on stolen grain.', sprite: 'rat', wander: 4,
     combat: { level: 2, hp: 4, atk: 2, str: 2, def: 1, bonuses: { atk: 0, str: 0, def: 0 }, speed: 4, respawnTicks: 25,
       drops: { always: [{ item: 'bones' }], main: [{ weight: 5, drop: null }, { weight: 3, drop: { item: 'coins', min: 1, max: 6 } }, { weight: 2, drop: { item: 'rat_tail' } }, { weight: 1, drop: { item: 'grain' } }] } },
+  },
+  // ─── the Brindlewick Sewers (Rats in the Cellar) ───
+  {
+    id: 'sewer_rat', name: 'Sewer rat', examine: 'Wet, bold and bigger than a cat.', sprite: 'rat', wander: 3,
+    combat: { level: 6, hp: 7, atk: 5, str: 4, def: 3, bonuses: { atk: 0, str: 0, def: 0 }, speed: 4, aggressive: true, aggroRange: 3, respawnTicks: 30,
+      drops: { always: [{ item: 'bones' }], main: [{ weight: 5, drop: null }, { weight: 4, drop: { item: 'coins', min: 2, max: 12 } }, { weight: 2, drop: { item: 'rat_tail' } }] } },
+  },
+  {
+    id: 'grisk', name: 'Rat-King Grisk', examine: 'A rat the size of a pony, wearing a crown made from a drain cover.', sprite: 'rat_king', wander: 2,
+    combat: { level: 18, hp: 50, atk: 12, str: 10, def: 8, bonuses: { atk: 10, str: 5, def: 5 }, speed: 4, aggressive: true, aggroRange: 5, respawnTicks: 100,
+      drops: {
+        always: [{ item: 'bones' }, { item: 'coins', min: 30, max: 80 }],
+        main: [{ weight: 4, drop: { item: 'rat_tail', min: 2, max: 4 } }, { weight: 3, drop: { item: 'herring', min: 2, max: 3 } }, { weight: 2, drop: { item: 'iron_helm' } }, { weight: 1, drop: { item: 'iron_platelegs' } }],
+        rare: [{ chance: 12, drop: { item: 'iron_sword' } }, { chance: 64, drop: { item: 'grisk_crown' } }],
+      } },
+    boss: {
+      intro: 'Who dares the royal drain? Subjects, behold: lunch!',
+      defeat: 'The crown... it was... a lovely crown...',
+      attacks: [
+        { id: 'slam', line: 'Grisk raises his tail high!', windup: 3, shape: 'area', r: 1, share: 0.3, cooldown: 7 },
+        { id: 'gnash', line: 'Grisk rears up, gnashing his teeth!', windup: 3, shape: 'reach', share: 0.4, interrupt: 5, cooldown: 7 },
+      ],
+      phases: [
+        { below: 1, attacks: ['slam', 'gnash'] },
+        { below: 0.5, line: 'To me, my subjects! TO ME!', summon: { npc: 'sewer_rat', count: 2 }, attacks: ['gnash', 'slam', 'slam'] },
+      ],
+    },
   },
   {
     // A Hen's Tale: Farmer Odo's runaway hen, who insists she is a cursed baron. Not for eating.

@@ -1,6 +1,6 @@
 # Phase 1 · Economy, new tabs and the mainland — developer log
 
-In progress (S1 `e17a33f`, S2 `57c0d03`, S3 `4f5563a`; S4 built 2026-12-13, uncommitted). Times are local (AEDT, UTC+11). The plan and the session list are in
+In progress (S1 `e17a33f` … S7 `76afcd1`; S8 built 2026-12-13, uncommitted). Times are local (AEDT, UTC+11). The plan and the session list are in
 [docs/08-mainland-phase1.md](../../docs/08-mainland-phase1.md#10-development-sessions).
 [Back to the index](../README.md).
 
@@ -16,7 +16,7 @@ Each session gets one entry here when it's built, and an audit report beside thi
 | S5 | M1 | Ferry and Gullwind Port | 2026-12-13 | [audit-s5.md](audit-s5.md) |
 | S6 | M2 | Brindlewick map and services | 2026-12-13 | [audit-s6.md](audit-s6.md) |
 | S7 | M2 | Brindlewick quests and quest helpers | 2026-12-13 | [audit-s7.md](audit-s7.md) |
-| S8 | M3 | Sewers and the boss framework | — | — |
+| S8 | M3 | Sewers and the boss framework | 2026-12-13 | [audit-s8.md](audit-s8.md) |
 | S9 | M4 | Smarter monsters and the Mossgrove map | — | — |
 | S10 | M4 | Mossgrove quests and tool tiers | — | — |
 | S11 | M5 | Copperhill and the smithing climb | — | — |
@@ -548,3 +548,58 @@ they will playtest up to the boss).
   src/game/save.ts, src/render/renderer.ts, src/render/characters.ts, src/render/icons.ts,
   src/render/sprites.ts, src/ui/ui.ts, src/ui/style.css, tests/quests-s7.test.ts (new),
   tests/data.test.ts
+
+### 00:30 · S8: the Sewers, the boss framework and Rat-King Grisk → M3
+**Request:** build S8, then the user playtests.
+- **The Brindlewick Sewers** (`data/maps/sewers.ts`, 50 × 35, dark): Pell's cellar under the Gilded
+  Goose (a new trapdoor in the inn's corner), a tunnel beside a channel of sewer water, a junction
+  whose **valve** lifts the **sluice gate** south (a second valve on the far side, so a reload never
+  shuts anyone in), the rat runs (sewer rats), Grisk's antechamber and his lair. A **narrow pipe**
+  (Agility 5) drops from the first tunnel into the rat runs. The antechamber's rusty rungs climb to
+  the **town grate** by the graveyard: both ends stay bolted until *Rats in the Cellar* is done.
+- **Boss framework (system 6):** `NpcDef.boss` lists specials and phases.
+  - Every special is telegraphed: the boss winds up for `windup` ticks while the tiles it will hit
+    glow red and fill in, then strikes them.
+  - *area* specials mark a square around where you stood; *reach* specials mark every tile next to
+    the boss.
+  - Damage is a share of max HP, so armour doesn't soften it. *Interruptible* wind-ups are cancelled
+    by any damaging hit, which stuns the boss.
+  - Phases start at an HP share, with a shouted line and summoned adds that don't respawn.
+  - Leaving, dying or the leash resets the fight (full heal, adds gone). Bosses are always
+    aggressive.
+  - In the renderer: a boss health bar at the top, HIT! / MOVE! / dazed cues, and speech bubbles.
+- **Rat-King Grisk** (level 18, 50 HP):
+  - *slam*, an area special, 3×3 around you; *gnash*, a reach special, interruptible.
+  - Below half HP he calls two sewer rats and slams more often.
+  - Drops: iron helm and platelegs as stand-ins for Warbone until S13; an iron sword at 1/12; his
+    crown (a `crowned` head item) at 1/64.
+- ***Rats in the Cellar*** (Pell, Novice, 2 Renown):
+  1. Kill 4 giant rats in the cellar.
+  2. Find the lair (a visit task).
+  3. Beat Grisk.
+  4. Tell Pell.
+  Reward: coins, Strength and Vitality XP, and the sewer shortcut (flag `sewer_shortcut`).
+- **Lantern's Return (system 7):** a Magic-tab teleport to your respawn point (Brindlewick's chapel
+  once you've been there). It's free, can't be cast within 10 ticks of combat, and has a 20-minute
+  cooldown (`homeTpAt`, saved). The tile shows the minutes left.
+- **Fight simulator** (`game/bossSim.ts`): runs a boss fight headless with a bot.
+  - The *skilled* bot dodges telegraphs, swings at interruptible wind-ups (stepping out on the last
+    tick if it missed), kills adds first and eats at half HP.
+  - The *careless* bot just attacks and eats.
+  - Results over 100 seeds: skilled wins 100/100 in iron and in bronze, taking about 4.4 minutes;
+    careless in iron wins 0/100.
+- **Debug:** `boss slam|gnash|say|daze [hp%]` puts the nearest boss mid-fight, for screenshots.
+- **Art:** the Rat-King, sewer water, valve, sluice gate (shut and raised), pipe, rungs, junk throne,
+  bones, crown icon and Lantern's Return icon. Checked in screenshots on phone and desktop.
+- **Tests:** new `tests/sewers.test.ts` (12): reachability before and after the valve, the valve,
+  the pipe, the quest from start to finish with the shortcut locked then open, telegraphs, the
+  interrupt stun, a share-of-HP strike, phase 2 adds and the reset, adds leaving when he falls, the
+  teleport and its saved cooldown. New `tests/boss.test.ts` (4): the simulator checks and their
+  determinism. Tests: 164.
+- **Docs:** docs/08 (§1 the first boss's tier, S8 built), docs/04, CLAUDE.md.
+- Files: src/data/maps/sewers.ts (new), src/data/maps/index.ts, src/data/maps/brindlewick.ts,
+  src/data/npcs.ts, src/data/items.ts, src/data/objects.ts, src/data/quests.ts,
+  src/data/dialogues.ts, src/core/constants.ts, src/game/game.ts, src/game/entities.ts,
+  src/game/save.ts, src/game/debug.ts, src/game/bossSim.ts (new), src/render/renderer.ts,
+  src/render/sprites.ts, src/render/icons.ts, src/ui/ui.ts, src/ui/style.css,
+  tests/sewers.test.ts (new), tests/boss.test.ts (new)

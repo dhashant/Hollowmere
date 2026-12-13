@@ -31,6 +31,7 @@ with what is already built:
 | Gullwind services | Shops only | Gullwind also has a **bank chest** (in the harbourmaster's office) and a **range** (in the Salt & Lantern), so fishing there works before Brindlewick exists | Playable on its own (M1) |
 | Ferry fare | 10 coins for the return trip | First crossing free (Wren pays); every later crossing 10 coins each way, but free to go back for a gravestone on the far side | Respawn stayed on Saltmarrow until S6 |
 | Respawn | Brindlewick | You respawn on Saltmarrow until you first walk into Brindlewick; from then on at Brindlewick's chapel. **Gravedigger Moss** fetches a gravestone from anywhere for max(10, 5% of its value) coins, paid from the bag, then the bank; the items go to the bank | A new player who dies on the ferry's far side isn't sent somewhere they've never been |
+| First boss's tier | Grisk drops Warbone (the Sewers are the tier 1 ranged dungeon) | Until Warbone exists (S13), Grisk drops **iron** helm and platelegs as stand-ins. The simulator checks him against iron (the tier below Warbone) and, stricter, bronze. The careless check reruns with Warbone in S13 | Warbone pieces aren't designed yet |
 | Glyphs | From Inscription (Phase 2) | Sold in Gullwind once *Spellbound* is done; Sister Maren stays the free fallback | Magic needs a supply before Inscription exists |
 
 ---
@@ -640,6 +641,24 @@ work starts.
   Interruptible wind-ups and attacks that deal a share of max HP become framework features.
 - **Done when:** Grisk can be beaten with readable telegraphs, both simulator checks pass for him,
   and the quest unlocks the sewer shortcut.
+- **Built 2026-12-13.**
+  - **The Sewers:** reached by a trapdoor in the Gilded Goose. Pell's cellar (giant rats), a tunnel
+    beside the channel, a valve that lifts the sluice gate (a second wheel beyond it), the rat runs
+    (sewer rats; a pipe squeeze at Agility 5 drops into them), the antechamber and Grisk's lair. The
+    rungs from the antechamber to the town grate open with the quest.
+  - **Boss framework:** `boss` on an NPC lists specials and phases. Specials wind up for a few ticks
+    over marked tiles (*area*: around you, *reach*: around the boss) and deal a share of max HP.
+    Interruptible ones are broken by any damaging hit, which stuns the boss. Phases start at an HP
+    share, with a shout and adds that don't respawn. Leaving or dying resets the fight. On screen: a
+    boss bar, HIT! / MOVE! cues and speech bubbles.
+  - **Rat-King Grisk:** slam (3×3 around you, 30% of max HP) and gnash (all around him, 40%,
+    interruptible). At half HP he calls two sewer rats.
+  - ***Rats in the Cellar*** (Pell): 4 cellar rats, find the lair, beat Grisk, tell Pell. Reward:
+    2 Renown, 300 coins, Strength and Vitality XP, the grate shortcut.
+  - **Lantern's Return** in the Magic tab: home to your respawn point, 20-minute cooldown, not
+    mid-fight.
+  - **Fight simulator** (`game/bossSim.ts`, `tests/boss.test.ts`): skilled bot 100/100 in iron and
+    in bronze (about 4.4 minutes); careless bot 0/100 in iron.
 
 ### S9 · Smarter monsters (system 5) + Mossgrove map
 - Ranged and magic attackers, wander areas, packs.

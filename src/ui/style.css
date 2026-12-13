@@ -308,6 +308,8 @@ ul.unlocks li.locked img { filter: grayscale(0.7); }
 .ability.on img { filter: drop-shadow(0 0 3px #fff6c0); }
 .ability.locked { opacity: 0.5; }
 .ability.locked img { filter: grayscale(0.8); }
+.ability.cooling img { filter: grayscale(0.6) brightness(0.8); }
+.ability.cooling small { color: #b08a5a; }
 .ability .fav { position: absolute; right: 4px; top: 2px; font-style: normal; font-size: 11px; color: var(--gold); text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6); }
 .devbar { margin-bottom: 5px; }
 .devbar .bar { position: relative; height: 18px; border-radius: 9px; background: #2e4a5a; border: 2px solid var(--wood); overflow: hidden; }

@@ -1,9 +1,10 @@
-import { AUTOSAVE_TICKS, GRAVESTONE_TICKS } from '../core/constants';
+import { AUTOSAVE_TICKS, GRAVESTONE_TICKS, HOME_TP_COOLDOWN } from '../core/constants';
 import { mulberry32, type Rng } from '../core/rng';
 import { DIALOGUES } from '../data/dialogues';
 import { EQUIP_SLOTS, ITEMS, item, type EquipSlot } from '../data/items';
 import type { MapData, MapLink } from '../data/maps/builder';
 import { MAP_BUILDERS } from '../data/maps';
+import { SHORTCUT_FLAG } from '../data/maps/sewers';
 import { NPCS, type DropTable } from '../data/npcs';
 import { BLESSING, SPELL } from '../data/magic';
 import { COOKING, type CookDef, OBJECTS, type ResourceDef } from '../data/objects';
@@ -515,6 +516,28 @@ export class Game {
     this.touch();
   }
 
+  /** Ticks until Lantern's Return can be cast again (0 = ready). */
+  get homeTpWait(): number { return Math.max(0, this.player.homeTpAt - this.tickCount); }
+
+  /**
+   * Lantern's Return (docs/08 system 7): home to where you respawn (Brindlewick's chapel once you've
+   * been there), free, once every 20 minutes. Not in the middle of a fight.
+   */
+  homeTeleport() {
+    const p = this.player, t = this.tickCount;
+    if (this.travel || p.curHp <= 0) return;
+    const wait = this.homeTpWait;
+    if (wait > 0) {
+      const m = Math.ceil((wait * 0.6) / 60);
+      this.message(`The Lantern's light is still gathering. Lantern's Return is ready in ${m} minute${m === 1 ? '' : 's'}.`, 'warn');
+      return;
+    }
+    if (t - p.lastCombatTick < 10) { this.message("You can't find the calm for it in the middle of a fight.", 'warn'); return; }
+    const home = this.areaFor(this.respawnMap)!;
+    p.homeTpAt = t + HOME_TP_COOLDOWN;
+    this.startTravel(home.map.id, home.map.respawn.x, home.map.respawn.y, 'You close your marked hand around a light only you can see. The world folds away...');
+  }
+
   /** How many times the player's glyphs (in the bag) let them cast a spell. */
   castsLeft(id: string): number {
     const inv = this.player.inventory;
@@ -956,6 +979,8 @@ export class Game {
   private processTimers() {
     const t = this.tickCount;
     const p = this.player;
+    // Refresh the Magic tab's teleport countdown each minute, and when it is ready.
+    if (p.homeTpAt >= t && (p.homeTpAt - t) % 100 === 0) this.touch();
     // Regen: 1 HP per 100 ticks (60 s), or twice as fast with Rapid Recovery.
     const regen = p.blessings.some((id) => BLESSING[id].regen) ? 50 : 100;
     if (t % regen === 0 && p.curHp < p.maxHp) { p.curHp++; this.touch(); }
@@ -1184,14 +1209,21 @@ export class Game {
     if (!this.world.walkable(tx, ty)) { this.message('You need to approach it straight on.', 'warn'); return; }
     p.stepTo(tx, ty); // px/py still hold the start tile, so the hop animates across
     this.addXp('agility', ag.xp);
-    this.message('You hop nimbly across the stones.');
+    this.message(ag.text ?? 'You hop nimbly across the stones.');
   }
 
   private objectOption(o: WorldObject, option: string) {
     const p = this.player;
     if (o.def.agility) { this.crossAgility(o); return; }
     const link = this.linkAt(o.x, o.y, 'object');
-    if (link) { this.startTravel(link.to, link.tx, link.ty, link.text); return; }
+    if (link) {
+      if ((o.def.id === 'sewer_grate' || o.def.id === 'sewer_ladder') && !p.flags[SHORTCUT_FLAG]) {
+        this.message(o.def.id === 'sewer_grate' ? 'The grate is bolted shut. The militia keep the key.' : 'The grate at the top is bolted shut from above.', 'warn');
+        return;
+      }
+      this.startTravel(link.to, link.tx, link.ty, link.text);
+      return;
+    }
     if (o.def.stall) {
       if (option === 'Steal-from') this.stealFromStall(o);
       else this.openShop(o.def.stall.shop);
@@ -1215,6 +1247,14 @@ export class Game {
           if (st === 30) this.setQuestStage('tall_tales', 40);
           this.message('You haul up the rope. A battered lobster pot! No sign of any giant lobster.', 'quest');
         } else this.message('Just rope and weed, snagged on the stones.');
+        return;
+      }
+      case 'valve': { // the Sewers: one wheel lifts every sluice gate on the map
+        const gates = [...this.world.objects.values()].filter((g) => g.def.id === 'sluice');
+        if (!gates.length) { this.message('The wheel spins freely. The gates are already up.'); return; }
+        for (const g of gates) g.def = OBJECTS.sluice_open;
+        p.face(o);
+        this.message('You heave the wheel round. Somewhere a chain rattles, and the sluice gates grind upward.');
         return;
       }
       case 'signpost':
@@ -1573,6 +1613,7 @@ export class Game {
     else {
       const dmg = Math.min(n.curHp, rollMelee(this.playerCombatant(), this.npcCombatant(n), this.rng));
       this.hit(n, dmg);
+      this.hitBoss(n, dmg);
       const xp = meleeXp(p.style, dmg);
       for (const [s, v] of Object.entries(xp) as [Skill, number][]) this.addXp(s, v);
     }
@@ -1642,6 +1683,7 @@ export class Game {
       h.npc.splats.push({ dmg: h.dmg, tick: this.tickCount, offset });
       if (h.npc.splats.length > 6) h.npc.splats.shift();
       h.npc.lastCombatTick = this.tickCount;
+      this.hitBoss(h.npc, h.dmg);
       if (h.npc.curHp <= 0) this.killNpc(h.npc, h.mode);
     }
   }
@@ -1655,7 +1697,9 @@ export class Game {
 
   private killNpc(n: Npc, mode: AttackMode) {
     const c = n.def.combat!;
-    n.dead = true;
+    n.dead = true; // before resetBoss, which heals only a living boss
+    if (n.def.boss) { this.message(`${n.def.name}: "${n.def.boss.defeat}"`, 'npc'); this.resetBoss(n); }
+    if (n.summoned) this.area.npcs = this.npcs.filter((m) => m !== n);
     n.target = null;
     n.respawnAt = this.tickCount + c.respawnTicks;
     if (this.player.combatTarget === n) this.player.combatTarget = null;
@@ -1705,8 +1749,11 @@ export class Game {
     const p = this.player;
     if (n.talkingUntil > this.tickCount) return;
 
+    if (n.boss && !n.target) this.resetBoss(n); // the player left or fell: the fight starts over
+
     if (c && n.target) {
-      if (chebyshev(n, n.spawn) > NPC_LEASH || p.curHp <= 0) { n.target = null; return; }
+      if (chebyshev(n, n.spawn) > NPC_LEASH || p.curHp <= 0) { n.target = null; if (n.boss) this.resetBoss(n); return; }
+      if (n.def.boss && this.bossTick(n)) return;
       if (!isCardinalAdjacent(n, p)) {
         // Step toward the player; avoid stepping onto them.
         this.npcStep(n, p);
@@ -1725,7 +1772,7 @@ export class Game {
       return;
     }
 
-    if (c?.aggressive && chebyshev(n, p) <= (c.aggroRange ?? 3) && this.combatLevel <= c.level * 2 + 1 && p.curHp > 0) {
+    if (c?.aggressive && chebyshev(n, p) <= (c.aggroRange ?? 3) && (n.def.boss || this.combatLevel <= c.level * 2 + 1) && p.curHp > 0) {
       n.target = p;
       return;
     }
@@ -1738,6 +1785,97 @@ export class Game {
       const g = dirs[Math.floor(this.rng() * 4)];
       if (chebyshev(g, n.spawn) <= wander && this.world.walkable(g.x, g.y) && !this.occupied(g.x, g.y, n)) n.stepTo(g.x, g.y);
     }
+  }
+
+  // ─── bosses (docs/08 system 6) ───
+
+  /**
+   * A boss's turn: phase changes, then its telegraphed specials. Returns true while it is busy
+   * (winding up, striking or stunned), which skips its ordinary attack and movement.
+   */
+  private bossTick(n: Npc): boolean {
+    const b = n.def.boss!, t = this.tickCount, p = this.player;
+    if (!n.boss) { n.boss = { phase: 0, cast: null, nextSpecial: t + 5, turn: 0, stunnedUntil: 0 }; this.bossSay(n, b.intro); }
+    const s = n.boss;
+    while (s.phase + 1 < b.phases.length && n.curHp / n.maxHp <= b.phases[s.phase + 1].below) {
+      const ph = b.phases[++s.phase];
+      s.turn = 0;
+      if (ph.line) this.bossSay(n, ph.line);
+      if (ph.summon) this.summon(n, ph.summon.npc, ph.summon.count);
+    }
+    if (t < s.stunnedUntil) return true;
+    if (s.cast) {
+      if (t < s.cast.release) return true;
+      const { atk, tiles } = s.cast;
+      s.cast = null;
+      s.nextSpecial = t + atk.cooldown;
+      n.lastAttackTick = t;
+      n.attackCooldown = Math.max(n.attackCooldown, 2);
+      if (tiles.some((q) => q.x === p.x && q.y === p.y)) {
+        // A share of max HP: Defence and armour don't soften it, so dodging matters at any tier.
+        this.hit(p, Math.min(p.curHp, Math.ceil(atk.share * p.maxHp)));
+        p.lastCombatTick = t;
+        this.touch();
+        if (p.curHp <= 0) this.playerDeath();
+      }
+      return true;
+    }
+    const ph = b.phases[s.phase];
+    if (t >= s.nextSpecial && ph.attacks.length) {
+      const atk = b.attacks.find((a) => a.id === ph.attacks[s.turn % ph.attacks.length])!;
+      if (chebyshev(n, p) <= (atk.shape === 'area' ? 4 : 1)) {
+        s.turn++;
+        const tiles: Pt[] = [];
+        if (atk.shape === 'area') {
+          const r = atk.r ?? 1;
+          for (let y = p.y - r; y <= p.y + r; y++) for (let x = p.x - r; x <= p.x + r; x++) if (this.world.walkable(x, y)) tiles.push({ x, y });
+        } else tiles.push(...neighbours8(n).filter((q) => this.world.walkable(q.x, q.y)));
+        s.cast = { atk, release: t + atk.windup, tiles };
+        n.face(p);
+        this.message(atk.interrupt ? `${atk.line} Hit him to interrupt, or get clear!` : `${atk.line} Get off the marked ground!`, 'warn');
+        this.touch();
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /** A damaging hit during an interruptible wind-up cancels it and stuns the boss. */
+  private hitBoss(n: Npc, dmg: number) {
+    const cast = n.boss?.cast;
+    if (!cast?.atk.interrupt || dmg <= 0) return;
+    n.boss!.cast = null;
+    n.boss!.stunnedUntil = this.tickCount + cast.atk.interrupt;
+    n.boss!.nextSpecial = this.tickCount + cast.atk.interrupt + cast.atk.cooldown;
+    this.message(`You knock ${n.def.name} off balance! He's dazed.`, 'quest');
+  }
+
+  /** A boss shout: over its head for a few ticks, and in chat. */
+  private bossSay(n: Npc, text: string) {
+    n.say = { text, until: this.tickCount + 6 };
+    this.message(`${n.def.name}: "${text}"`, 'npc');
+  }
+
+  /** Call in adds next to the boss. They attack at once and don't respawn. */
+  private summon(boss: Npc, id: string, count: number) {
+    const spots = [...neighbours8(boss), ...neighbours8(boss).flatMap((q) => neighbours4(q))]
+      .filter((q, i, all) => all.findIndex((o) => o.x === q.x && o.y === q.y) === i && this.world.walkable(q.x, q.y) && !this.occupied(q.x, q.y, boss));
+    for (let i = 0; i < count && i < spots.length; i++) {
+      const add = new Npc(NPCS[id], spots[i * 2 < spots.length ? i * 2 : i]);
+      add.summoned = true;
+      add.target = this.player;
+      this.npcs.push(add);
+    }
+  }
+
+  /** The fight is over without a winner: heal the boss, send its adds away. */
+  private resetBoss(n: Npc) {
+    n.boss = null;
+    n.say = null;
+    if (!n.dead) n.curHp = n.maxHp;
+    this.area.npcs = this.npcs.filter((m) => !m.summoned);
+    this.pendingHits = this.pendingHits.filter((h) => !h.npc.summoned); // no loot from an arrow still in flight
+    if (this.player.combatTarget?.summoned) this.player.combatTarget = null;
   }
 
   // ─── death ───
