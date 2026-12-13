@@ -1,4 +1,4 @@
-﻿import type { ArmourLook, ArmourStyle, ItemDef } from '../data/items';
+import type { ArmourLook, ArmourStyle, ItemDef } from '../data/items';
 import { C } from './palette';
 import { Px, mix, shade, type HiCanvas } from './px';
 

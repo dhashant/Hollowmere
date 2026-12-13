@@ -9,6 +9,7 @@ import { portraitUrl } from '../render/characters';
 import { iconUrl } from '../render/icons';
 import { playerGear, type Renderer } from '../render/renderer';
 import { Controls } from './controls';
+import { bindPress, escapeHtml, fmt, h, isDragging, qtyLabel, stripTags } from './dom';
 
 export type Tab = 'inv' | 'equip' | 'skills' | 'combat' | 'quests' | 'settings';
 
@@ -21,74 +22,13 @@ export interface UICallbacks {
   reset: () => void;
 }
 
-const LONG_PRESS_MS = 450;
 const TYPE_CPS = 55; // dialogue typewriter speed (characters per second)
 const JOYSTICK_KEY = 'hollowmere.joystick';
 const TRACKER_KEY = 'hollowmere.tracker.folded';
 const BANK_VIEW_KEY = 'hollowmere.bankview';
-type BankSort = 'custom' | 'value' | 'qty' | 'name' | 'type';
+const BANK_SORTS = ['custom', 'value', 'qty', 'name', 'type'] as const;
+type BankSort = (typeof BANK_SORTS)[number];
 
-/** Dragging an item: `icon` is the picture that follows the finger; `drop` gets where it was let go. */
-export interface DragOpts { icon: string; drop: (x: number, y: number) => void }
-
-/** True while an item is being dragged: panels hold off redrawing so the dragged slot stays put. */
-let dragActive = false;
-
-/**
- * Tap / long-press / right-click on an element. Long-press and right-click both open the menu.
- * With `drag`, moving the finger (or mouse) a little way picks the item up instead.
- */
-export function bindPress(el: HTMLElement, tap: (e: PointerEvent) => void, menu?: (x: number, y: number) => void, drag?: DragOpts) {
-  let timer = 0, startX = 0, startY = 0, longFired = false, down = false;
-  let ghost: HTMLElement | null = null;
-  const endDrag = () => { ghost?.remove(); ghost = null; dragActive = false; el.classList.remove('dragging'); };
-  el.addEventListener('lostpointercapture', () => { if (ghost && !down) endDrag(); });
-  el.addEventListener('pointerdown', (e) => {
-    if (e.button === 2) return;
-    down = true; longFired = false; startX = e.clientX; startY = e.clientY;
-    if (menu && e.pointerType !== 'mouse') {
-      timer = window.setTimeout(() => { longFired = true; menu(startX, startY); }, LONG_PRESS_MS);
-    }
-  });
-  el.addEventListener('pointermove', (e) => {
-    if (!down) return;
-    const moved = Math.hypot(e.clientX - startX, e.clientY - startY) > 10;
-    if (moved) clearTimeout(timer);
-    if (drag && moved && !ghost && !longFired) {
-      el.setPointerCapture(e.pointerId);
-      ghost = document.createElement('img');
-      ghost.className = 'dragghost';
-      (ghost as HTMLImageElement).src = drag.icon;
-      document.body.append(ghost);
-      dragActive = true;
-      el.classList.add('dragging');
-    }
-    if (ghost) { ghost.style.left = `${e.clientX}px`; ghost.style.top = `${e.clientY}px`; }
-  });
-  el.addEventListener('pointerup', (e) => {
-    clearTimeout(timer);
-    if (!down) return;
-    down = false;
-    if (ghost) { endDrag(); drag!.drop(e.clientX, e.clientY); return; }
-    if (!longFired && e.button !== 2) tap(e);
-  });
-  el.addEventListener('pointercancel', () => { clearTimeout(timer); down = false; endDrag(); });
-  el.addEventListener('contextmenu', (e) => {
-    e.preventDefault();
-    if (menu) menu(e.clientX, e.clientY);
-  });
-}
-
-const h = (tag: string, cls = '', html = '') => {
-  const el = document.createElement(tag);
-  if (cls) el.className = cls;
-  if (html) el.innerHTML = html;
-  return el;
-};
-
-const fmt = (n: number) => Math.floor(n).toLocaleString('en-US');
-const qtyLabel = (n: number) => (n >= 10_000_000 ? `${Math.floor(n / 1e6)}M` : n >= 100_000 ? `${Math.floor(n / 1e3)}K` : String(n));
-const stripTags = (s: string) => s.replace(/<[^>]*>/g, '');
 const STARS: Record<string, number> = { Novice: 1, Adept: 2, Veteran: 3, Master: 4, Legend: 5 };
 const stars = (d: string) => '★'.repeat(STARS[d] ?? 1) + '☆'.repeat(5 - (STARS[d] ?? 1));
 
@@ -130,11 +70,9 @@ export class UI {
   private trackerFolded = localStorage.getItem(TRACKER_KEY) === '1';
 
   private seenVersion = -1;
-  private seenMsgs = -1;
-  private lastMsgTick = -1;
+  private seenMsgSeq = -1;
   private seenDialogue = '';
   private seenBank = false;
-  private seenXpDrop = 0;
   private orbCache = '';
   // Typewriter state
   private typeFull = '';
@@ -226,7 +164,7 @@ export class UI {
       const t = this.renderer.minimapToTile(this.minimap, e.clientX, e.clientY);
       this.game.walkTo(t.x, t.y);
     });
-    this.chat.addEventListener('click', () => { this.chat.classList.toggle('expanded'); this.seenMsgs = -1; });
+    this.chat.addEventListener('click', () => { this.chat.classList.toggle('expanded'); this.seenMsgSeq = -1; });
 
     bindPress(this.dialogue, () => {
       if (this.typeShown < this.typeFull.length) { this.typeShown = this.typeFull.length; return; } // finish typing first
@@ -244,7 +182,7 @@ export class UI {
     input.addEventListener('keydown', (e) => {
       e.stopPropagation();
       if (e.key === 'Enter' && input.value.trim()) {
-        out.textContent = `> ${input.value}\n${runCommand(this.game, input.value)}\n` + out.textContent;
+        out.textContent = `> ${input.value}\n${runCommand(this.game, input.value)}\n${out.textContent}`;
         input.value = '';
       } else if (e.key === 'Escape' || e.key === '`') {
         this.toggleConsole();
@@ -361,7 +299,7 @@ export class UI {
       : 0;
     this.updateOrbs();
     if (this.joystickOn) this.controls.update();
-    if (g.uiVersion !== this.seenVersion && !dragActive) {
+    if (g.uiVersion !== this.seenVersion && !isDragging()) {
       this.seenVersion = g.uiVersion;
       this.renderPanel();
       if (g.bankOpen) this.renderBank();
@@ -369,7 +307,7 @@ export class UI {
       if (this.skillInfo) this.renderGuide();
     }
     if (g.choice) this.showChoice();
-    if (g.messages.length !== this.seenMsgs || (g.messages.length && g.messages[g.messages.length - 1].tick !== this.lastMsgTick)) this.renderChat();
+    if (g.messageSeq !== this.seenMsgSeq) this.renderChat();
     const dKey = g.dialogue ? `${g.dialogue.npc.uid}:${g.dialogue.nodeId}` : '';
     if (dKey !== this.seenDialogue) { this.seenDialogue = dKey; this.renderDialogue(); }
     this.tickTypewriter(dt);
@@ -380,8 +318,7 @@ export class UI {
       this.renderPanel();
     }
     this.renderTracker();
-    while (this.seenXpDrop < g.xpDrops.length) this.spawnXpDrop(g.xpDrops[this.seenXpDrop++]);
-    if (g.xpDrops.length > 50) { g.xpDrops.splice(0, g.xpDrops.length - 10); this.seenXpDrop = g.xpDrops.length; }
+    for (const d of g.xpDrops.splice(0)) this.spawnXpDrop(d);
   }
 
   private updateOrbs() {
@@ -462,8 +399,7 @@ export class UI {
 
   private renderChat() {
     const msgs = this.game.messages;
-    this.seenMsgs = msgs.length;
-    this.lastMsgTick = msgs.length ? msgs[msgs.length - 1].tick : -1;
+    this.seenMsgSeq = this.game.messageSeq;
     const n = this.chat.classList.contains('expanded') ? 60 : this.compact ? 3 : 7;
     this.chat.innerHTML = msgs.slice(-n).map((m) => `<div class="m ${m.kind}">${m.text}</div>`).join('');
     this.chat.scrollTop = this.chat.scrollHeight;
@@ -882,7 +818,7 @@ export class UI {
     if (!d) { this.typeEl = null; return; }
     const node = g.dialogueNode!;
     const isNpc = node.speaker === 'npc';
-    const who = isNpc ? d.npc.def.name : g.player.name;
+    const who = isNpc ? d.npc.def.name : escapeHtml(g.player.name);
     const look = isNpc ? d.npc.def.look : g.player.appearance;
     const face = look ? `<div class="face"><img src="${portraitUrl(look, isNpc ? {} : playerGear(g))}" alt=""></div>` : '';
     this.dialogue.className = `box ${isNpc ? 'npc' : 'player'}`;
@@ -1018,7 +954,7 @@ export class UI {
     }
     if (!shown.length) {
       grid.append(h('div', 'small empty', !bank.length ? 'Your bank is empty. Tap items in your inventory to deposit them.'
-        : query ? `Nothing called "${query}" here.` : 'Nothing in this tab yet.'));
+        : query ? `Nothing called "${escapeHtml(query)}" here.` : 'Nothing in this tab yet.'));
     }
     b.append(grid);
     grid.scrollTop = scroll;
@@ -1046,7 +982,13 @@ export class UI {
   }
 
   private bankView: { tab: 'all' | ItemCategory; sort: BankSort } = (() => {
-    try { return { tab: 'all', sort: 'custom', ...JSON.parse(localStorage.getItem(BANK_VIEW_KEY) ?? '{}') }; } catch { return { tab: 'all', sort: 'custom' }; }
+    const view: { tab: 'all' | ItemCategory; sort: BankSort } = { tab: 'all', sort: 'custom' };
+    try {
+      const saved = JSON.parse(localStorage.getItem(BANK_VIEW_KEY) ?? '{}');
+      if (saved.tab === 'all' || ITEM_CATEGORIES.includes(saved.tab)) view.tab = saved.tab;
+      if (BANK_SORTS.includes(saved.sort)) view.sort = saved.sort;
+    } catch { /* corrupt or missing: use the defaults */ }
+    return view;
   })();
 
   private saveBankView() { localStorage.setItem(BANK_VIEW_KEY, JSON.stringify(this.bankView)); }

@@ -27,7 +27,8 @@ self.addEventListener('fetch', (e) => {
           if (res.ok) cache.put(req, res.clone());
           return res;
         })
-        .catch(() => cached);
+        // Offline and never cached: answer with a network error rather than nothing.
+        .catch(() => cached ?? Response.error());
       return cached || network;
     }),
   );

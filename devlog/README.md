@@ -1,0 +1,67 @@
+# Hollowmere developer log
+
+Every change to the game, one log per phase, with the audits for that phase beside it. Times are
+local (AEDT, UTC+11). The design plan and its phases are in
+[docs/00-overview.md](../docs/00-overview.md).
+
+| Phase | Scope | Status | Log | Audits |
+|---|---|---|---|---|
+| Planning | Design docs 00–07 | Done, 2026-12-13 | [devlog](planning/devlog.md) | — |
+| Phase 0 | Engine foundation, Saltmarrow Isle tutorial island | Done. Commit `7ab2831` | [devlog](phase-0/devlog.md) | Covered by the Phase 0.5 audit |
+| Phase 0.5 | Playtest polish, Phase 1 plan, first full audit | Polish in `7198b1c` and `3ee3d5d`. Audit not committed | [devlog](phase-0.5/devlog.md) | [audit](phase-0.5/audit.md) (full codebase) |
+| Phase 1 | Economy, new tabs, mainland early game, 18 sessions | Planned | [devlog](phase-1/devlog.md) | One per session |
+| Phase 2–4 | Mid game, late game and raids, endgame | Planned | — | — |
+
+## Writing log entries
+
+Add an entry to the current phase's `devlog.md` after every change:
+
+```
+### HH:MM · Short title
+**Request:** what was asked, in a sentence or two.
+
+**Done:**
+- what changed, grouped by area
+- Tests: N (when the count changes)
+- Files: the main files touched
+```
+
+When a phase starts, create `phase-N/devlog.md`, add it to the table above, and update the status
+of the phase before it.
+
+## Audits
+
+An audit runs after each session build. Each audit covers **only the code that changed** since the
+last one, so nothing already checked is checked again.
+
+**How it works**
+- [audit-ledger.json](audit-ledger.json) records every auditable file (`src/`, `tests/`,
+  `scripts/`, `public/` and the root config files): a hash of the exact content that was audited,
+  how deeply it was checked, and which report covered it.
+- **Depth:**
+  - `full`: read line by line
+  - `partial`: read in part (the report says which part)
+  - `automated`: covered only by type-checking, lint, tests and screenshots
+- Hashes ignore line endings, so a CRLF checkout doesn't count as a change.
+
+**Steps for each audit**
+1. `npm run audit:scope` lists:
+   - files **changed** since they were audited: audit these
+   - **new** files: audit these
+   - **deleted** files: check nothing still depends on them
+   - unchanged files below `full` depth: optional, only to deepen coverage
+2. Audit only those files, plus whatever they call that the change affects. Start from section 4 of
+   the previous reports, so accepted items aren't raised again.
+3. Run `npm run check` and screenshot anything visual.
+4. Write the report as `phase-N/audit-s<session>.md`, using the same sections as the
+   [Phase 0.5 audit](phase-0.5/audit.md): method, findings and fixes, coverage, accepted and
+   deferred, verification.
+5. Stamp the ledger:
+   `npm run audit:stamp -- devlog/phase-N/audit-sX.md` (paths are from the project root)
+   - changed and new files are recorded as `full`
+   - name exceptions with `--partial a.ts,b.ts` or `--automated c.ts`
+   - add `--full d.ts` to upgrade an unchanged file you read in full
+6. Add the audit to the phase table above and to the session row in that phase's devlog.
+
+Fixes made during an audit change files after they're read, which is fine: the stamp records the
+fixed content as audited.

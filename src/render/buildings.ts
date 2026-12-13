@@ -26,7 +26,6 @@ const LOOKS: Record<BuildingStyle, Look> = {
 };
 
 /** Roof colour, for the minimap. */
-export const roofColor = (s: BuildingStyle) => LOOKS[s].roof[0];
 /** Roof [base, dark, light], for the wall tops of the floor plan seen from inside. */
 export const roofTones = (s: BuildingStyle) => LOOKS[s].roof;
 

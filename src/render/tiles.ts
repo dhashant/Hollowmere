@@ -44,7 +44,7 @@ const fbm = (x: number, y: number, seed: number) => vnoise(x, y, seed) * 0.62 + 
 function distanceField(w: number, h: number, hit: (i: number) => boolean, cap = 40): Float32Array {
   const d = new Float32Array(w * h);
   for (let i = 0; i < d.length; i++) d[i] = hit(i) ? 0 : cap;
-  const D = 1.414;
+  const D = Math.SQRT2;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const i = y * w + x;
     let v = d[i];
@@ -321,18 +321,4 @@ export function renderGround(world: World): HTMLCanvasElement[] {
     frames.push(p.done());
   }
   return frames;
-}
-
-/** One pixel per tile, for the minimap. */
-export function minimapColor(code: TileCode): string {
-  switch (code) {
-    case '~': return C.water[0];
-    case ':': return C.sand[0];
-    case '=': return C.path[0];
-    case 's': return C.stone[0];
-    case '#': return C.wallTop;
-    case '_': case 'D': return C.plank[0];
-    case 'x': return C.fence;
-    default: return C.grass[0];
-  }
 }

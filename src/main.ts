@@ -4,9 +4,10 @@ import { ITEMS } from './data/items';
 import { buildSaltmarrow } from './data/maps/saltmarrow';
 import { runCommand } from './game/debug';
 import { Game } from './game/game';
-import { apply, clearStorage, loadFromStorage, saveToStorage, serialize, type SaveData } from './game/save';
+import { apply, clearStorage, isSaveData, loadFromStorage, saveToStorage, serialize, writeSave } from './game/save';
 import { charSprite, type Facing } from './render/characters';
 import { Renderer } from './render/renderer';
+import { escapeHtml } from './ui/dom';
 import { setupCanvasInput } from './ui/input';
 import { UI } from './ui/ui';
 
@@ -35,7 +36,8 @@ if (new URLSearchParams(location.search).get('bankfill') === '1') {
 
 // Dev helper: ?cmd=tele 31 21;give bronze_sword runs console commands at startup.
 const devCmds = new URLSearchParams(location.search).get('cmd');
-if (devCmds) for (const c of devCmds.split(';')) game.message(runCommand(game, c), 'warn');
+// Replies echo the command back, and chat lines are HTML, so escape them: a crafted link must not inject markup.
+if (devCmds) for (const c of devCmds.split(';')) game.message(escapeHtml(runCommand(game, c)), 'warn');
 
 const save = () => { if (saveToStorage(game)) game.message('Game saved.'); };
 game.onSave = () => saveToStorage(game);
@@ -53,9 +55,9 @@ const ui = new UI(root, game, renderer, {
   },
   importSave: async (file) => {
     try {
-      const data = JSON.parse(await file.text()) as SaveData;
-      if (!data?.player?.xp) throw new Error('not a save file');
-      localStorage.setItem('hollowmere.save.0', JSON.stringify(data));
+      const data: unknown = JSON.parse(await file.text());
+      if (!isSaveData(data)) throw new Error('not a save file');
+      if (!writeSave(data)) throw new Error('storage full');
       location.reload();
     } catch {
       game.message('That file is not a valid Hollowmere save.', 'warn');
@@ -81,10 +83,12 @@ if (params.get('sprites') === '1') {
   sheet.style.cssText = 'position:fixed;inset:0;z-index:99;background:#cfe0b8;image-rendering:pixelated;width:100vw;height:100vh;object-fit:contain';
   const ctx = sheet.getContext('2d')!;
   ctx.imageSmoothingEnabled = false;
-  dirs.forEach((d, r) => ([0, 1, 2] as const).forEach((f) => {
-    const img = charSprite(game.player.appearance, d, f);
-    ctx.drawImage(img, (f * 20 + 2) * S, (r * 24 + 1) * S, 16 * S, 21 * S);
-  }));
+  dirs.forEach((d, r) => {
+    for (const f of [0, 1, 2] as const) {
+      const img = charSprite(game.player.appearance, d, f);
+      ctx.drawImage(img, (f * 20 + 2) * S, (r * 24 + 1) * S, 16 * S, 21 * S);
+    }
+  });
   document.body.append(sheet);
 }
 

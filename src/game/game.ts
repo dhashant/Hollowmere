@@ -18,10 +18,14 @@ import { World } from './world';
 
 export type MessageKind = 'game' | 'quest' | 'level' | 'warn' | 'npc';
 export interface GameMessage { text: string; kind: MessageKind; tick: number }
-export interface XpDrop { skill: Skill; amount: number; time: number }
+/** An XP gain for the UI to show; the UI takes these off the queue as it displays them. */
+export interface XpDrop { skill: Skill; amount: number }
 
 const GROUND_ITEM_TICKS = 300;
 const NPC_LEASH = 12;
+const MAX_MESSAGES = 100;
+/** Undisplayed XP drops kept at most (only reached when no UI is draining the queue, e.g. tests). */
+const MAX_XP_DROPS = 50;
 
 export class Game {
   readonly world: World;
@@ -30,6 +34,8 @@ export class Game {
   groundItems: GroundItem[] = [];
   tickCount = 0;
   messages: GameMessage[] = [];
+  /** Count of every message ever sent; the UI compares it to spot new ones, even once old ones scroll off. */
+  messageSeq = 0;
   xpDrops: XpDrop[] = [];
   dialogue: ActiveDialogue | null = null;
   bankOpen = false;
@@ -67,7 +73,8 @@ export class Game {
 
   message(text: string, kind: MessageKind = 'game') {
     this.messages.push({ text, kind, tick: this.tickCount });
-    if (this.messages.length > 100) this.messages.shift();
+    this.messageSeq++;
+    if (this.messages.length > MAX_MESSAGES) this.messages.shift();
   }
 
   rngPick<T>(arr: T[]): T { return arr[Math.floor(this.rng() * arr.length)]; }
@@ -85,7 +92,8 @@ export class Game {
     const before = p.levels[skill];
     p.xp[skill] = Math.min(200_000_000, p.xp[skill] + amount);
     p.levels[skill] = levelForXp(p.xp[skill]);
-    this.xpDrops.push({ skill, amount, time: performance.now() });
+    this.xpDrops.push({ skill, amount });
+    if (this.xpDrops.length > MAX_XP_DROPS) this.xpDrops.shift();
     if (p.levels[skill] > before) {
       if (skill === 'vitality') p.curHp += p.levels[skill] - before;
       if (skill === 'devotion') p.devPoints += p.levels[skill] - before;
@@ -152,7 +160,8 @@ export class Game {
   }
   questVar(id: string, key: string) { return this.player.questVars[id]?.[key] ?? 0; }
   incQuestVar(id: string, key: string) {
-    const v = (this.player.questVars[id] ??= {});
+    this.player.questVars[id] ??= {};
+    const v = this.player.questVars[id];
     v[key] = (v[key] ?? 0) + 1;
     return v[key];
   }
@@ -412,7 +421,7 @@ export class Game {
         if (n.def.dialogue) return { label: 'Talk', action: { type: 'npc', npc: n, option: 'Talk-to' } };
       }
       const o = this.world.objectAt(t.x, t.y);
-      if (o && o.def.actions.length) return { label: o.def.actions[0].split(' ')[0], action: { type: 'object', obj: o, option: o.def.actions[0] } };
+      if (o?.def.actions.length) return { label: o.def.actions[0].split(' ')[0], action: { type: 'object', obj: o, option: o.def.actions[0] } };
       const gi = this.groundItems.find((g) => g.x === t.x && g.y === t.y);
       if (gi) return { label: 'Take', action: { type: 'pickup', gi } };
     }
@@ -533,7 +542,8 @@ export class Game {
     }
     this.groundItems = this.groundItems.filter((g) => g.expiresAt > t);
     for (const n of this.npcs) {
-      if (n.dead && t >= n.respawnAt) {
+      // Respawn when due, but not on top of the player or another NPC (it waits a tick instead).
+      if (n.dead && t >= n.respawnAt && !this.occupied(n.spawn.x, n.spawn.y, n)) {
         n.dead = false;
         n.curHp = n.maxHp;
         n.x = n.px = n.spawn.x;
@@ -834,7 +844,7 @@ export class Game {
     if (kind === 'none') return 1;
     let best = 0;
     const consider = (id?: string) => { const t = id ? ITEMS[id]?.tool : undefined; if (t?.kind === kind) best = Math.max(best, t.power); };
-    p.inventory.forEach((s) => consider(s?.id));
+    for (const s of p.inventory) consider(s?.id);
     consider(p.equipment.weapon);
     return best;
   }
@@ -1165,7 +1175,8 @@ export class Game {
   }
 
   private processNpc(n: Npc) {
-    if (n.dead) return;
+    // curHp can reach 0 a tick before death: an arrow or spell has reserved the killing blow but not landed yet.
+    if (n.dead || n.curHp <= 0) return;
     const c = n.def.combat;
     const p = this.player;
     if (n.talkingUntil > this.tickCount) return;
@@ -1212,7 +1223,7 @@ export class Game {
     this.message('Oh dear, you are dead!', 'warn');
     // Gather everything; keep the 3 most valuable stacks (by unit value).
     const all: Stack[] = [];
-    p.inventory.forEach((s) => s && all.push({ ...s }));
+    for (const s of p.inventory) if (s) all.push({ ...s });
     for (const slot of EQUIP_SLOTS) { const id = p.equipment[slot]; if (id) all.push({ id, qty: slot === 'ammo' ? p.ammoQty : 1 }); }
     p.ammoQty = 0;
     p.blessings = [];

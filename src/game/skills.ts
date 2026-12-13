@@ -51,7 +51,7 @@ const XP_TABLE: number[] = (() => {
   const t = [0, 0]; // t[L] = total xp required for level L; levels start at 1
   let acc = 0;
   for (let l = 1; l < MAX_LEVEL; l++) {
-    acc += Math.floor(l + 300 * Math.pow(2, l / 8.5));
+    acc += Math.floor(l + 300 * 2 ** (l / 8.5));
     t.push(Math.floor(acc / 4));
   }
   return t;

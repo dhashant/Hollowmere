@@ -27,7 +27,7 @@ export class World {
   walkable = (x: number, y: number): boolean => {
     if (!this.inBounds(x, y) || BLOCKING_TILES.has(this.tile(x, y))) return false;
     const o = this.objectAt(x, y);
-    return !(o && o.def.blocks);
+    return !o?.def.blocks;
   };
 
   /** Nearest walkable tile to (x, y) without an object on it, searching outward in rings. */

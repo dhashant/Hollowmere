@@ -3,14 +3,16 @@
 An offline, single-player, tick-based 2D pixel-art RPG for desktop browsers and iPhone.
 Design docs are in [docs/](docs/00-overview.md).
 
-**Status:** Phase 0 is done: the engine and the full Saltmarrow Isle tutorial island, with six quests. Phase 0.5 playtest polish is in progress. See [DEVLOG.md](DEVLOG.md) for the full history.
+**Status:** Phase 0 is done: the engine and the full Saltmarrow Isle tutorial island, with six quests. Phase 0.5 (playtest polish and the first full audit) is done, and Phase 1 is planned. See [devlog/](devlog/README.md) for the full history and the audits.
 
 ## Run it
 
 ```sh
 npm install
 npm run dev        # http://localhost:5173, also reachable from your phone on the same Wi-Fi
-npm test           # unit + headless gameplay tests
+npm test           # unit, data-integrity and headless gameplay tests
+npm run lint       # Biome linter
+npm run check      # typecheck + lint + tests + build (run before committing)
 npm run build      # production build in dist/
 npm run preview    # serve the build (service worker / offline mode active here)
 ```
@@ -44,5 +46,6 @@ src/
   game/        simulation: tick loop, combat, skills, pathfinding, save/load (no DOM, so it's testable)
   render/      procedural pixel art (tiles, sprites, icons) + canvas renderer
   ui/          HTML overlay: panels, menus, dialogue, bank, input
-tests/         vitest: math, pathfinding, and headless gameplay (chop, fish, cook, fight, die, quest, save)
+tests/         vitest: math, pathfinding, data cross-references, and headless gameplay (chop, fish, cook,
+               fight, die, quest, save)
 ```

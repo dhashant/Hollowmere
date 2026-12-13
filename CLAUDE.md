@@ -17,24 +17,31 @@ desktop and on **iPhone in landscape** (installable web app with a service worke
 - Long grind is fine (about 30 hours to 99 in one skill). Story choices branch and decide gear drops.
 
 Design docs are in [docs/](docs/00-overview.md). The history of every change is in
-[DEVLOG.md](DEVLOG.md).
+[devlog/](devlog/README.md), one log per phase, with that phase's audits beside it.
 
 ## Commands
 
 ```sh
-npm run dev       # Vite dev server on :5173, also on the LAN (for testing on the phone)
-npm test          # vitest: unit tests and headless gameplay tests
-npm run build     # tsc --noEmit, then vite build into dist/
-npm run preview   # serve dist/ (service worker active)
-npx tsc --noEmit  # type-check only
+npm run dev        # Vite dev server on :5173, also on the LAN (for testing on the phone)
+npm run check      # everything below in order: typecheck, lint, tests, build
+npm run typecheck  # tsc --noEmit
+npm run lint       # Biome linter (lint:fix applies safe fixes)
+npm test           # vitest: unit, data-integrity and headless gameplay tests (test:watch to watch)
+npm run build      # tsc --noEmit, then vite build into dist/
+npm run preview    # serve dist/ (service worker active)
+npm run audit:scope              # files changed or new since they were last audited
+npm run audit:stamp -- <report>  # record an audit in devlog/audit-ledger.json
 ```
 
 On Windows PowerShell, `npm` may be blocked by the execution policy. Use `npm.cmd`, or run
 `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once.
 
-Before reporting a change as done, run all three: `npx tsc --noEmit`, `npx vitest run` and
-`npx vite build`. `tsconfig.json` sets `noUnusedLocals` and `noUnusedParameters`, so prefix an unused
-parameter with `_`.
+Before reporting a change as done, run `npm run check`. It must pass with no errors.
+- **TypeScript** is strict, with `noUnusedLocals`, `noUnusedParameters`, `noImplicitReturns` and
+  `noImplicitOverride`. Prefix an unused parameter with `_`.
+- **Linting uses Biome, not ESLint.** typescript-eslint doesn't support TypeScript 7. Biome only
+  lints here; its formatter is off. Rules turned off in `biome.json` are turned off on purpose.
+- **Line endings are LF everywhere** (`.gitattributes`, `.editorconfig`). Files have no BOM.
 
 ## Code layout
 
@@ -50,11 +57,14 @@ src/
              px.ts (pixel canvas helper), palette, tiles, buildings, characters,
              sprites (scenery, creatures, weapon overlays), icons, renderer.ts
   ui/        HTML/CSS overlay: ui.ts (panels, bank, dialogue, map, tracker, XP bar),
-             controls (joystick, keys), input (tap / long-press / drag), style.css
-tests/       core.test.ts (math, pathfinding), game.test.ts (headless gameplay)
+             dom.ts (element helpers, escaping, tap / long-press / drag), controls (joystick,
+             keys), input (canvas taps → game actions), style.css
+tests/       core.test.ts (math, pathfinding, UI text helpers), data.test.ts (cross-references
+             between content files), game.test.ts (headless gameplay and regressions)
 docs/        design docs 00–08
+devlog/      developer log per phase, audit reports, audit-ledger.json
 public/      manifest, service worker (sw.js), app icons
-scripts/     make-icons.mjs (app icons)
+scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the last audit)
 ```
 
 ## Architecture notes
@@ -63,7 +73,15 @@ scripts/     make-icons.mjs (app icons)
   interpolates between ticks. Gameplay rules belong in `src/game`, never in the renderer or UI.
 - **Content is data.** Add items, NPCs, objects, quests, dialogue and recipes in `src/data`. Quests
   have stages; `setQuestStage` also pins newly started quests to the on-screen tracker.
-- **Save.** JSON in `localStorage` under `hollowmere.save.<slot>`. When a field is added, make it
+  `tests/data.test.ts` checks that every id one file uses exists in another, so run the tests after
+  adding content.
+- **Game → UI queues.** The game appends messages (`messageSeq` counts them) and XP drops
+  (`xpDrops`); the UI drains `xpDrops` as it shows them. The simulation never reads the wall clock.
+- **HTML safety.** Chat lines, menus and panels are built with `innerHTML`. Anything the player
+  typed, a URL carried, or a save file contained must go through `escapeHtml` (`ui/dom.ts`) first.
+  Save loading also cleans the player name (`cleanName`) and clamps numbers.
+- **Save.** JSON in `localStorage` under `hollowmere.save.<slot>`. Read and write it only through
+  `game/save.ts` (`writeSave`, `loadFromStorage`, `isSaveData`). When a field is added, make it
   optional in the save type and give older saves a sensible default on load (see `trackedQuests`).
   UI preferences use their own keys (`hollowmere.joystick`, `hollowmere.bankview`,
   `hollowmere.tracker.folded`).
@@ -136,8 +154,17 @@ scripts/     make-icons.mjs (app icons)
 ## Working rules
 
 - **Do not commit** unless the user asks. Report uncommitted changes in summaries.
-- **Log every change.** After each change, add an entry to [DEVLOG.md](DEVLOG.md) under the current
-  phase and date: what was asked, what changed, and the files touched.
+- **Log every change.** After each change, add an entry to the current phase's log
+  (`devlog/phase-N/devlog.md`): what was asked, what changed, and the files touched. The format is
+  in [devlog/README.md](devlog/README.md).
+- **Audit after each session build, and only what changed.** Run `npm run audit:scope` and audit only
+  the files it lists as changed or new. Don't re-audit unchanged files, and don't re-raise items in
+  section 4 of earlier reports.
+  - Write the report as `devlog/phase-N/audit-s<N>.md`, in the same shape as
+    `devlog/phase-0.5/audit.md`.
+  - Then run `npm run audit:stamp -- <report>` (with `--partial` / `--automated` for files not
+    read in full).
+  - The full steps are in [devlog/README.md](devlog/README.md#audits).
 - **Keep the docs in step.** If a change alters the design, update the matching file in `docs/`.
   Section 1 of `docs/08-mainland-phase1.md` lists decisions that override the older docs.
 - **Editing in PowerShell.** `Get-Content` / `Set-Content` corrupt UTF-8 (the source uses `─`, `✦`,

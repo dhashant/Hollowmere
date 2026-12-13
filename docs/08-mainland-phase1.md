@@ -448,7 +448,8 @@ can play.
 **Every session ends with:**
 - type-check, tests and build all passing
 - screenshots on phone and desktop
-- a [DEVLOG](../DEVLOG.md) entry
+- an entry in the [Phase 1 devlog](../devlog/phase-1/devlog.md)
+- an audit of only what changed (`npm run audit:scope`), written up as `devlog/phase-1/audit-s<N>.md`
 - a suggested commit point
 
 The economy and the new tabs come first, so they can be played on Saltmarrow before any mainland
@@ -471,7 +472,8 @@ work starts.
 - **Data and logic:**
   - New `src/data/shops.ts` (shop definitions: kind, which categories it buys, buy and sell rates,
     base stock).
-  - Move the bank's item categories from `ui.ts` into `src/data` so shops and the bank share them.
+  - Reuse the item categories in `src/data/items.ts` (`itemCategory`), which the bank already uses,
+    for what each shop buys.
   - In `game.ts`: `buy()` and `sell()`, per-shop stock with saturation pricing, and a restock drift
     on the tick.
   - Add shop stock and junk marks to the save, with defaults for older saves.
@@ -596,7 +598,7 @@ work starts.
 - Region name banners. Procedurally generated music, one calm track per region.
 - An economy and XP balance pass against the coin-per-hour targets.
 - A full fresh-save playthrough using the console speed-ups, then fixes.
-- **Done when:** Phase 1 is complete (8–12 hours), and the docs and DEVLOG are updated.
+- **Done when:** Phase 1 is complete (8–12 hours), and the docs and devlog are updated.
 
 ---
 

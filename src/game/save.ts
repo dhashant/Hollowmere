@@ -62,19 +62,36 @@ export function serialize(g: Game): SaveData {
   };
 }
 
+/** Player names are shown in the UI: keep letters, digits, spaces, apostrophes and hyphens only. */
+export function cleanName(raw: unknown): string {
+  const s = typeof raw === 'string' ? raw.replace(/[^\p{L}\p{N} '-]/gu, '').trim().slice(0, 20) : '';
+  return s || 'Adventurer';
+}
+
+const num = (v: unknown, fallback: number, min: number, max: number) =>
+  typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : fallback;
+
+/** A quick shape check for data that claims to be a save (imported files, localStorage). */
+export function isSaveData(d: unknown): d is SaveData {
+  const p = (d as SaveData | null)?.player;
+  return !!p && typeof p === 'object' && typeof p.xp === 'object' && Array.isArray(p.inventory) && Array.isArray(p.bank);
+}
+
 const validStack = (s: Stack | null): Stack | null => (s && ITEMS[s.id] && s.qty > 0 ? { id: s.id, qty: Math.floor(s.qty) } : null);
 
 export function apply(g: Game, raw: SaveData) {
   const data = migrate(raw);
   const p = g.player;
   const sp = data.player;
-  g.tickCount = data.tick ?? 0;
-  p.name = sp.name;
-  for (const s of SKILLS) p.xp[s as Skill] = Math.max(0, sp.xp[s] ?? 0);
+  g.tickCount = num(data.tick, 0, 0, Number.MAX_SAFE_INTEGER);
+  p.name = cleanName(sp.name);
+  for (const s of SKILLS) p.xp[s as Skill] = num(sp.xp[s], 0, 0, 200_000_000);
   if (!sp.xp.vitality) p.xp.vitality = xpForLevel(10);
   g.recalcLevels();
   p.inventory = emptyInventory();
-  sp.inventory.slice(0, p.inventory.length).forEach((s, i) => (p.inventory[i] = validStack(s)));
+  sp.inventory.slice(0, p.inventory.length).forEach((s, i) => {
+    p.inventory[i] = validStack(s);
+  });
   p.equipment = {};
   for (const slot of EQUIP_SLOTS) { const id = sp.equipment[slot]; if (id && ITEMS[id]) p.equipment[slot] = id; }
   p.ammoQty = p.equipment.ammo ? Math.max(1, Math.floor(sp.ammoQty ?? 1)) : 0;
@@ -83,22 +100,21 @@ export function apply(g: Game, raw: SaveData) {
   p.blessings = (sp.blessings ?? []).filter((b) => BLESSING[b]);
   p.bank = sp.bank.map(validStack).filter((s): s is Stack => !!s);
   p.style = (['accurate', 'aggressive', 'defensive'].includes(sp.style) ? sp.style : 'accurate') as typeof p.style;
-  p.autoRetaliate = sp.autoRetaliate;
-  p.running = sp.running;
-  p.runEnergy = sp.runEnergy;
+  p.autoRetaliate = sp.autoRetaliate !== false;
+  p.running = sp.running === true;
+  p.runEnergy = num(sp.runEnergy, 100, 0, 100);
   p.quests = { ...sp.quests };
   // Saves from before the tracker pin every quest in progress.
   p.trackedQuests = (sp.trackedQuests ?? Object.keys(p.quests).filter((id) => QUESTS[id] && p.quests[id] > 0 && p.quests[id] < QUESTS[id].completeStage))
     .filter((id) => QUESTS[id]);
   p.questVars = structuredClone(sp.questVars ?? {});
   p.flags = { ...sp.flags };
-  // Only keep look fields from saves made after the anime restyle (older saves had no hairStyle).
   // Only a look the player chose is restored (there is no character creator yet), so older saves
   // pick up art-style changes to the default look.
   if (sp.appearance && sp.appearance.custom === true && typeof sp.appearance.hairStyle === 'string') Object.assign(p.appearance, sp.appearance);
   const pos = g.world.walkable(sp.x, sp.y) ? { x: sp.x, y: sp.y } : g.map.respawn;
   g.teleport(pos.x, pos.y);
-  p.curHp = Math.min(Math.max(1, sp.hp), p.maxHp);
+  p.curHp = num(sp.hp, p.maxHp, 1, p.maxHp);
   if (data.gravestone && data.gravestone.ticksLeft > 0) {
     const gs = data.gravestone;
     const at = g.world.nearestFree(gs.x, gs.y);
@@ -111,19 +127,25 @@ export function apply(g: Game, raw: SaveData) {
   g.touch();
 }
 
-export function saveToStorage(g: Game, slot = 0) {
+/** Write save data to a slot. Returns false if storage is full or unavailable. */
+export function writeSave(data: SaveData, slot = 0): boolean {
   try {
-    localStorage.setItem(`${SAVE_KEY}.${slot}`, JSON.stringify(serialize(g)));
+    localStorage.setItem(`${SAVE_KEY}.${slot}`, JSON.stringify(data));
     return true;
   } catch {
     return false;
   }
 }
 
+export function saveToStorage(g: Game, slot = 0) {
+  return writeSave(serialize(g), slot);
+}
+
 export function loadFromStorage(slot = 0): SaveData | null {
   try {
     const raw = localStorage.getItem(`${SAVE_KEY}.${slot}`);
-    return raw ? (JSON.parse(raw) as SaveData) : null;
+    const data: unknown = raw ? JSON.parse(raw) : null;
+    return isSaveData(data) ? data : null;
   } catch {
     return null;
   }

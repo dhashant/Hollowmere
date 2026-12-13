@@ -3,14 +3,25 @@
   "private": true,
   "version": "0.0.1",
   "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "dev": "vite --host",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host",
     "test": "vitest run",
-    "icons": "node scripts/make-icons.mjs"
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome lint",
+    "lint:fix": "biome lint --write",
+    "check": "npm run typecheck && npm run lint && npm test && vite build",
+    "icons": "node scripts/make-icons.mjs",
+    "audit:scope": "node scripts/audit-scope.mjs",
+    "audit:stamp": "node scripts/audit-scope.mjs --stamp"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.11",
     "typescript": "^7.0.2",
     "vite": "^8.4.2",
     "vitest": "^5.1.2"

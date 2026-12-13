@@ -3,7 +3,8 @@ import { item } from '../data/items';
 import type { Npc } from '../game/entities';
 import type { Game } from '../game/game';
 import type { Renderer } from '../render/renderer';
-import { bindPress, type MenuOption, type UI } from './ui';
+import { bindPress } from './dom';
+import type { MenuOption, UI } from './ui';
 
 interface TileOption extends MenuOption { kind: 'npc' | 'obj' | 'item' | 'walk' | 'examine' }
 

@@ -247,14 +247,14 @@ export function parseColor(c: string): [number, number, number, number] {
 export function shade(c: string, amt: number): string {
   const [r, g, b] = parseColor(c);
   const f = (v: number) => Math.max(0, Math.min(255, Math.round(amt > 0 ? v + (255 - v) * amt : v * (1 + amt))));
-  return '#' + [f(r), f(g), f(b)].map((v) => v.toString(16).padStart(2, '0')).join('');
+  return `#${[f(r), f(g), f(b)].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
 }
 
 /** Blend two hex colours (t = 0 gives a, 1 gives b). */
 export function mix(a: string, b: string, t: number): string {
   const [r1, g1, b1] = parseColor(a), [r2, g2, b2] = parseColor(b);
   const f = (u: number, v: number) => Math.round(u + (v - u) * t).toString(16).padStart(2, '0');
-  return '#' + f(r1, r2) + f(g1, g2) + f(b1, b2);
+  return `#${f(r1, r2)}${f(g1, g2)}${f(b1, b2)}`;
 }
 
 export function mirror(src: HTMLCanvasElement): HiCanvas {

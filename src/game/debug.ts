@@ -1,5 +1,6 @@
 import { ITEMS } from '../data/items';
 import { NPCS } from '../data/npcs';
+import { QUESTS } from '../data/quests';
 import type { Game } from './game';
 import { Npc } from './entities';
 import { SKILLS, xpForLevel, type Skill } from './skills';
@@ -10,7 +11,7 @@ export function runCommand(g: Game, line: string): string {
   const p = g.player;
   switch (cmd) {
     case 'help':
-      return 'Commands: tele x y · give id [qty] · setlvl skill lvl · heal · spawn npc · pos · items · quest id stage · wear id · face dir · use itemA itemB · talk npc · bank';
+      return 'Commands: tele x y · give id [qty] · setlvl skill lvl · xp skill n · heal · spawn npc · talk npc · bank · wear id · face dir · use itemA itemB · walk x y · act x y · pos · items · quest id stage';
     case 'tele': {
       const x = +args[0], y = +args[1];
       if (!g.world.walkable(x, y)) return 'That tile is not walkable.';
@@ -20,7 +21,7 @@ export function runCommand(g: Game, line: string): string {
     case 'give': {
       const id = args[0];
       if (!ITEMS[id]) return `Unknown item "${id}". Try "items".`;
-      g.giveItem(id, Math.max(1, +(args[1] ?? 1)));
+      g.giveItem(id, Math.max(1, Math.floor(+(args[1] ?? 1)) || 1));
       return `Gave ${id}.`;
     }
     case 'setlvl': {
@@ -101,6 +102,8 @@ export function runCommand(g: Game, line: string): string {
     case 'items':
       return Object.keys(ITEMS).join(', ');
     case 'quest':
+      if (!QUESTS[args[0]]) return `Unknown quest. Quests: ${Object.keys(QUESTS).join(', ')}`;
+      if (!Number.isInteger(+args[1]) || +args[1] < 0) return 'quest id stage (stage is a whole number)';
       g.setQuestStage(args[0], +args[1]);
       return `Quest ${args[0]} set to stage ${args[1]}.`;
     default:

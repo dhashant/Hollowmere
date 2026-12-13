@@ -3,7 +3,7 @@ import { ITEMS, itemCategory } from '../src/data/items';
 import { buildSaltmarrow } from '../src/data/maps/saltmarrow';
 import { Game } from '../src/game/game';
 import { add, count } from '../src/game/inventory';
-import { apply, serialize } from '../src/game/save';
+import { apply, cleanName, isSaveData, serialize } from '../src/game/save';
 import { findPath, neighbours8 } from '../src/game/pathfinding';
 
 const newGame = () => new Game(buildSaltmarrow(), 42);
@@ -373,5 +373,70 @@ describe('quest tracker', () => {
     expect(g2.player.trackedQuests).toEqual(['ore_and_anvil', 'washed_ashore']);
     g.setQuestStage('washed_ashore', 999);
     expect(g.isTracked('washed_ashore')).toBe(false);
+  });
+});
+
+describe('audit regressions', () => {
+  const rat = (g: Game) => g.npcs.find((n) => n.def.id === 'giant_rat')!;
+
+  it('an NPC whose killing blow is still in flight does not attack', () => {
+    const g = newGame();
+    const r = rat(g);
+    const tile = g.world.nearestFree(r.x + 1, r.y);
+    g.teleport(tile.x, tile.y);
+    r.x = tile.x - 1; r.y = tile.y; // cardinally adjacent
+    r.target = g.player;
+    r.curHp = 0; // an arrow has reserved the last hitpoint but not landed
+    const hp = g.player.curHp;
+    run(g, 10);
+    expect(g.player.curHp).toBe(hp);
+  });
+
+  it('a dead NPC waits to respawn while the player stands on its spawn tile', () => {
+    const g = newGame();
+    const r = rat(g);
+    r.dead = true;
+    r.respawnAt = g.tickCount + 1;
+    g.teleport(r.spawn.x, r.spawn.y);
+    run(g, 5);
+    expect(r.dead).toBe(true);
+    const away = g.world.nearestFree(r.spawn.x + 3, r.spawn.y);
+    g.teleport(away.x, away.y);
+    run(g, 2);
+    expect(r.dead).toBe(false);
+  });
+
+  it('loads a hostile or damaged save safely', () => {
+    const g = newGame();
+    const data = serialize(g);
+    data.player.name = '<img src=x onerror=alert(1)>';
+    data.player.hp = Number.NaN;
+    data.player.runEnergy = 1e9;
+    (data.player.xp as Record<string, unknown>).attack = 'lots';
+    const g2 = newGame();
+    apply(g2, data);
+    expect(g2.player.name).not.toMatch(/[<>]/);
+    expect(g2.player.curHp).toBe(g2.player.maxHp);
+    expect(g2.player.runEnergy).toBe(100);
+    expect(g2.player.xp.attack).toBe(0);
+  });
+
+  it('cleans names and recognises save files', () => {
+    expect(cleanName("Wren O'Hara-Lee")).toBe("Wren O'Hara-Lee");
+    expect(cleanName('<b>x</b>')).toBe('bxb');
+    expect(cleanName(42)).toBe('Adventurer');
+    expect(isSaveData(serialize(newGame()))).toBe(true);
+    expect(isSaveData({ player: { xp: {} } })).toBe(false);
+    expect(isSaveData(null)).toBe(false);
+  });
+
+  it('counts messages past the history cap, and caps undisplayed xp drops', () => {
+    const g = newGame();
+    const before = g.messageSeq;
+    for (let i = 0; i < 150; i++) g.message(`m${i}`);
+    expect(g.messages.length).toBe(100);
+    expect(g.messageSeq).toBe(before + 150);
+    for (let i = 0; i < 80; i++) g.addXp('cooking', 1);
+    expect(g.xpDrops.length).toBeLessThanOrEqual(50);
   });
 });

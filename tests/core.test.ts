@@ -91,9 +91,25 @@ describe('pathfinding', () => {
     }
   });
   it('returns null when unreachable, or the closest point with fallback', () => {
-    const blocked = (x: number, y: number) => x < 3 && y < 3 && !(x === 1 && y === 1) ? true : false;
+    const blocked = (x: number, y: number) => x < 3 && y < 3 && !(x === 1 && y === 1);
     expect(findPath(blocked, { x: 0, y: 0 }, [{ x: 1, y: 1 }])).toBeNull();
     const fb = findPath(blocked, { x: 0, y: 0 }, [{ x: 1, y: 1 }], { closestFallback: true, target: { x: 1, y: 1 } });
     expect(fb?.length).toBeGreaterThan(0);
+  });
+});
+
+describe('UI text helpers', () => {
+  it('formats numbers and stack sizes', async () => {
+    const { fmt, qtyLabel } = await import('../src/ui/dom');
+    expect(fmt(1234567.9)).toBe('1,234,567');
+    expect(qtyLabel(99_999)).toBe('99999');
+    expect(qtyLabel(100_000)).toBe('100K');
+    expect(qtyLabel(12_500_000)).toBe('12M');
+  });
+
+  it('escapes HTML and strips tags', async () => {
+    const { escapeHtml, stripTags } = await import('../src/ui/dom');
+    expect(escapeHtml('<img src=x onerror="a()">&\'')).toBe('&#60;img src=x onerror=&#34;a()&#34;&#62;&#38;&#39;');
+    expect(stripTags('You get <b>logs</b>.')).toBe('You get logs.');
   });
 });

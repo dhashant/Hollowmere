@@ -18,5 +18,3 @@ export function hash2(x: number, y: number, seed = 0): number {
 }
 
 export type Rng = () => number;
-
-export const randInt = (rng: Rng, min: number, max: number) => min + Math.floor(rng() * (max - min + 1));

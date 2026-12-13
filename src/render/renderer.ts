@@ -1,8 +1,8 @@
-﻿import { TICK_MS, TILE } from '../core/constants';
+import { TICK_MS, TILE } from '../core/constants';
 import { hash2 } from '../core/rng';
 import { item } from '../data/items';
 import { QUESTS } from '../data/quests';
-import { Npc, Player, type Mob } from '../game/entities';
+import { type Npc, Player, type Mob } from '../game/entities';
 import type { Game } from '../game/game';
 import type { Building } from '../data/maps/builder';
 import { buildingArt, doorLeaf, type BuildingArt } from './buildings';
@@ -40,7 +40,6 @@ export class Renderer {
   /** CSS pixels covered by UI on the right; the camera centres the player in the remaining area. */
   insetRight = 0;
   private insetSmooth = 0;
-  hoverText = '';
 
   private doors: { x: number; y: number; orient: 'h' | 'v' }[] = [];
   private clouds = buildCloudTexture();
@@ -555,7 +554,7 @@ export class Renderer {
         ctx.drawImage(leaf, a.doorX * k, a.doorY * k, lw(leaf) * k, lh(leaf) * k);
       } });
     }
-    items.sort((p, q) => p.y - q.y).forEach((i) => i.draw());
+    for (const i of items.sort((p, q) => p.y - q.y)) i.draw();
     this.mapArt = c;
     return c;
   }

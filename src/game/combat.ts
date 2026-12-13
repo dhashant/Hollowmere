@@ -85,10 +85,6 @@ export function rollRanged(rangedLevel: number, b: Bonuses, d: Combatant, rng: R
   return Math.floor(rng() * (maxHit(effective(rangedLevel, 0), b.rngStr ?? 0) + 1));
 }
 
-export function rangedMaxHit(rangedLevel: number, b: Bonuses) {
-  return maxHit(effective(rangedLevel, 0), b.rngStr ?? 0);
-}
-
 /** One spell: accuracy from the Magic level; the spell sets the max hit. */
 export function rollMagic(magicLevel: number, b: Bonuses, spellMax: number, d: Combatant, rng: Rng): number {
   const att = attackRoll(effective(magicLevel, 0), b.mag ?? 0);
