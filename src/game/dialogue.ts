@@ -6,8 +6,8 @@ export interface DialogueOption {
   text: string | ((g: Game) => string);
   next: string | null; // null ends the conversation
   if?: (g: Game) => boolean;
-  /** Runs when chosen, after the conversation moves on (or ends). */
-  action?: (g: Game) => void;
+  /** Runs when chosen, after the conversation moves on (or ends). `npc` is who you were talking to. */
+  action?: (g: Game, npc: Npc) => void;
 }
 
 export interface DialogueNode {
@@ -21,7 +21,7 @@ export interface DialogueNode {
 
 export interface DialogueDef {
   /** Chooses the opening node from game state (quest stage, flags...). */
-  start: (g: Game) => string;
+  start: (g: Game, npc: Npc) => string;
   nodes: Record<string, DialogueNode>;
 }
 

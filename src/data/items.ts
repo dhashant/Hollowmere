@@ -15,9 +15,9 @@ export interface ArmourLook {
   style?: ArmourStyle;
 }
 
-export type ToolKind = 'axe' | 'pickaxe' | 'net' | 'rod' | 'pot';
+export type ToolKind = 'axe' | 'pickaxe' | 'net' | 'rod' | 'flyrod' | 'pot';
 /** Specialist trades: a shop that lists one buys every item marked with it. */
-export type ItemTrade = 'fish' | 'craft';
+export type ItemTrade = 'fish' | 'craft' | 'metal' | 'bakery' | 'silk' | 'gems' | 'spice';
 
 export interface ItemDef {
   id: string;
@@ -67,8 +67,15 @@ const defs: ItemDef[] = [
   { id: 'herring', name: 'Herring', examine: 'Smoky and rich.', icon: 'fish:herring:cooked', value: 12, food: { heals: 5 }, trade: 'fish' },
   { id: 'raw_trout', name: 'Raw trout', examine: 'Speckled, with a pink stripe. Needs cooking.', icon: 'fish:trout:raw', value: 14, trade: 'fish' },
   { id: 'trout', name: 'Trout', examine: 'Flaky and sweet.', icon: 'fish:trout:cooked', value: 20, food: { heals: 7 }, trade: 'fish' },
+  { id: 'raw_salmon', name: 'Raw salmon', examine: 'A fine fat salmon. Needs cooking.', icon: 'fish:salmon:raw', value: 24, trade: 'fish' },
+  { id: 'salmon', name: 'Salmon', examine: 'Pink, rich and smoky.', icon: 'fish:salmon:cooked', value: 34, food: { heals: 9 }, trade: 'fish' },
   { id: 'raw_lobster', name: 'Raw lobster', examine: 'It is not happy about this. Needs cooking.', icon: 'lobster:raw', value: 40, trade: 'fish' },
   { id: 'lobster', name: 'Lobster', examine: 'A feast in a shell.', icon: 'lobster:cooked', value: 60, food: { heals: 12 }, trade: 'fish' },
+  { id: 'raw_beef', name: 'Raw beef', examine: 'Cook it first.', icon: 'meat:raw', value: 3 },
+  { id: 'cooked_beef', name: 'Cooked beef', examine: 'Hearty.', icon: 'meat:cooked', value: 7, food: { heals: 4 } },
+  { id: 'bread', name: 'Bread', examine: 'Still warm from the oven.', icon: 'bread', value: 6, food: { heals: 4 }, trade: 'bakery' },
+  { id: 'cake', name: 'Honey cake', examine: 'Sticky, golden and gone too soon.', icon: 'cake', value: 14, food: { heals: 6 }, trade: 'bakery' },
+  { id: 'grain', name: 'Grain', examine: 'A sheaf of wheat. The mill turns it into flour.', icon: 'grain', value: 2, trade: 'bakery' },
   { id: 'ale', name: 'Salt & Lantern ale', examine: 'Dark, sweet and a little salty. Takes the chill off.', icon: 'ale', value: 3, food: { heals: 2 } },
   { id: 'raw_chicken', name: 'Raw chicken', examine: 'Cook it first!', icon: 'meat:raw', value: 2 },
   { id: 'cooked_chicken', name: 'Cooked chicken', examine: 'Smells great.', icon: 'meat:cooked', value: 5, food: { heals: 3 } },
@@ -83,22 +90,26 @@ const defs: ItemDef[] = [
   { id: 'small_net', name: 'Small fishing net', examine: 'For catching small fish.', icon: 'net', value: 5, tool: { kind: 'net', power: 1 } },
   { id: 'fishing_rod', name: 'Fishing rod', examine: 'For bait fishing. Each catch uses up one bait.', icon: 'rod', value: 10, tool: { kind: 'rod', power: 1 } },
   { id: 'fishing_bait', name: 'Fishing bait', examine: 'Squirming lugworms. Fish love them; nobody else does.', icon: 'bait', value: 1, stackable: true },
+  { id: 'fly_rod', name: 'Fly rod', examine: 'A light rod for river fishing. Tie a feather on as a lure; each catch uses one.', icon: 'rod:fly', value: 25, tool: { kind: 'flyrod', power: 1 } },
+  { id: 'tinderbox', name: 'Tinderbox', examine: 'Flint, steel and a little dry moss.', icon: 'tinderbox', value: 3 },
+  { id: 'bucket', name: 'Bucket', examine: 'An empty wooden bucket.', icon: 'bucket', value: 2 },
+  { id: 'jug', name: 'Jug', examine: 'An empty clay jug.', icon: 'jug', value: 3 },
   { id: 'lobster_pot', name: 'Lobster pot', examine: 'A wicker trap. Lobsters crawl in and can\'t work out how to leave.', icon: 'pot', value: 40, tool: { kind: 'pot', power: 1 } },
   { id: 'brannicks_pot', name: "Brannick's pot", examine: 'Weedy, battered and very much not stolen by a giant lobster.', icon: 'pot', value: 0, tradeable: false },
 
-  { id: 'bronze_dagger', name: 'Bronze dagger', examine: 'Short and sharp.', icon: 'dagger:bronze', value: 15,
+  { id: 'bronze_dagger', trade: 'metal', name: 'Bronze dagger', examine: 'Short and sharp.', icon: 'dagger:bronze', value: 15,
     equip: { slot: 'weapon', bonuses: { atk: 4, str: 3 }, speed: 4 } },
-  { id: 'bronze_sword', name: 'Bronze sword', examine: 'A basic sword.', icon: 'sword:bronze', value: 26,
+  { id: 'bronze_sword', trade: 'metal', name: 'Bronze sword', examine: 'A basic sword.', icon: 'sword:bronze', value: 26,
     equip: { slot: 'weapon', bonuses: { atk: 6, str: 5 }, speed: 4 } },
-  { id: 'iron_sword', name: 'Iron sword', examine: 'A solid iron sword.', icon: 'sword:iron', value: 78,
+  { id: 'iron_sword', trade: 'metal', name: 'Iron sword', examine: 'A solid iron sword.', icon: 'sword:iron', value: 78,
     equip: { slot: 'weapon', reqs: { attack: 10 }, bonuses: { atk: 10, str: 9 }, speed: 4 } },
   { id: 'wooden_shield', name: 'Wooden shield', examine: 'Better than nothing.', icon: 'shield:wood', value: 20,
     equip: { slot: 'shield', bonuses: { def: 4 } } },
-  { id: 'bronze_helm', name: 'Bronze helm', examine: 'Protects your head.', icon: 'helm:bronze', value: 24,
+  { id: 'bronze_helm', trade: 'metal', name: 'Bronze helm', examine: 'Protects your head.', icon: 'helm:bronze', value: 24,
     equip: { slot: 'head', bonuses: { def: 3 } } },
-  { id: 'bronze_platebody', name: 'Bronze platebody', examine: 'Heavy bronze armour.', icon: 'body:bronze', value: 80,
+  { id: 'bronze_platebody', trade: 'metal', name: 'Bronze platebody', examine: 'Heavy bronze armour.', icon: 'body:bronze', value: 80,
     equip: { slot: 'body', bonuses: { def: 10 } } },
-  { id: 'bronze_platelegs', name: 'Bronze platelegs', examine: 'Bronze leg armour.', icon: 'legs:bronze', value: 52,
+  { id: 'bronze_platelegs', trade: 'metal', name: 'Bronze platelegs', examine: 'Bronze leg armour.', icon: 'legs:bronze', value: 52,
     equip: { slot: 'legs', bonuses: { def: 6 } } },
   { id: 'leather_boots', name: 'Leather boots', examine: 'Comfy.', icon: 'boots:leather', value: 9,
     equip: { slot: 'feet', bonuses: { def: 1, rng: 1 } } },
@@ -127,6 +138,11 @@ const defs: ItemDef[] = [
   { id: 'gale_glyph', name: 'Gale glyph', examine: 'A chip of slate carved with the sign of wind. Spells use it up.', icon: 'glyph:gale', value: 2, stackable: true },
   { id: 'tide_glyph', name: 'Tide glyph', examine: 'A chip of slate carved with the sign of water. Spells use it up.', icon: 'glyph:tide', value: 3, stackable: true },
   { id: 'goat_hide', name: 'Goat hide', examine: 'Tan it on a tanning rack to make leather.', icon: 'hide', value: 3, trade: 'craft' },
+  { id: 'cowhide', name: 'Cowhide', examine: 'Tan it on a tanning rack to make leather.', icon: 'hide:cow', value: 5, trade: 'craft' },
+  { id: 'silk', name: 'Silk', examine: 'A bolt of fine silk, smooth as water.', icon: 'silk', value: 20, trade: 'silk' },
+  { id: 'spice', name: 'Spice', examine: 'A twist of paper full of something hot and red.', icon: 'spice', value: 10, trade: 'spice' },
+  { id: 'sapphire', name: 'Uncut sapphire', examine: 'A rough blue stone. A jeweller could cut it.', icon: 'gem:sapphire', value: 50, trade: 'gems' },
+  { id: 'emerald', name: 'Uncut emerald', examine: 'A rough green stone. A jeweller could cut it.', icon: 'gem:emerald', value: 100, trade: 'gems' },
   { id: 'leather', name: 'Leather', examine: 'Tanned hide, ready to stitch with a needle.', icon: 'leather', value: 6, trade: 'craft' },
   ...armourSet('iron', 'Iron', 10, 1.6, 3, 'Sturdy iron'),
   ...armourSet('steel', 'Steel', 20, 2.3, 8, 'Polished steel'),
@@ -146,11 +162,11 @@ const defs: ItemDef[] = [
 function armourSet(mat: string, name: string, level: number, k: number, price: number, flavour: string): ItemDef[] {
   const reqs = { defence: level };
   return [
-    { id: `${mat}_helm`, name: `${name} helm`, examine: `${flavour} helm.`, icon: `helm:${mat}`, value: 24 * price,
+    { id: `${mat}_helm`, trade: 'metal', name: `${name} helm`, examine: `${flavour} helm.`, icon: `helm:${mat}`, value: 24 * price,
       equip: { slot: 'head', reqs, bonuses: { def: Math.round(3 * k) } } },
-    { id: `${mat}_platebody`, name: `${name} platebody`, examine: `${flavour} armour.`, icon: `body:${mat}`, value: 80 * price,
+    { id: `${mat}_platebody`, trade: 'metal', name: `${name} platebody`, examine: `${flavour} armour.`, icon: `body:${mat}`, value: 80 * price,
       equip: { slot: 'body', reqs, bonuses: { def: Math.round(10 * k) } } },
-    { id: `${mat}_platelegs`, name: `${name} platelegs`, examine: `${flavour} leg armour.`, icon: `legs:${mat}`, value: 52 * price,
+    { id: `${mat}_platelegs`, trade: 'metal', name: `${name} platelegs`, examine: `${flavour} leg armour.`, icon: `legs:${mat}`, value: 52 * price,
       equip: { slot: 'legs', reqs, bonuses: { def: Math.round(6 * k) } } },
   ];
 }
@@ -162,11 +178,11 @@ export const ITEM_CATEGORIES = ['gear', 'ammo', 'food', 'materials', 'tools', 'm
 export type ItemCategory = (typeof ITEM_CATEGORIES)[number];
 
 export function itemCategory(d: ItemDef): ItemCategory {
-  if (d.tool || ['hammer', 'knife', 'needle', 'thread', 'fishing_bait'].includes(d.id)) return 'tools';
+  if (d.tool || ['hammer', 'knife', 'needle', 'thread', 'fishing_bait', 'tinderbox', 'bucket', 'jug'].includes(d.id)) return 'tools';
   if (d.equip?.slot === 'ammo' || d.id.includes('arrow') || d.id.endsWith('_glyph')) return 'ammo';
   if (d.equip) return 'gear';
   if (d.food || d.id.startsWith('raw_') || d.id === 'burnt_food') return 'food';
-  if (/_ore$|logs$|_bar$|hide$|^leather$|^marrowleaf$|^feather$|^bones$/.test(d.id)) return 'materials';
+  if (/_ore$|logs$|_bar$|hide$|^leather$|^marrowleaf$|^feather$|^bones$|^silk$|^spice$|^grain$|^sapphire$|^emerald$/.test(d.id)) return 'materials';
   return 'misc';
 }
 

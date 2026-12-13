@@ -50,6 +50,11 @@ export interface MapData {
   backdrop?: string;
   /** Underground: the renderer darkens everything away from the player. */
   dark?: boolean;
+  /**
+   * A town (Brindlewick): once the player walks into this rectangle, they respawn at this map's
+   * `respawn` point instead of on the home map.
+   */
+  homeArea?: { x: number; y: number; w: number; h: number; name: string };
 }
 
 export class MapBuilder {
@@ -169,7 +174,7 @@ export class MapBuilder {
   }
 
   build(id: string, name: string, playerStart: { x: number; y: number }, respawn: { x: number; y: number },
-    extra: { backdrop?: string; dark?: boolean } = {}): MapData {
+    extra: { backdrop?: string; dark?: boolean; homeArea?: MapData['homeArea'] } = {}): MapData {
     return {
       id, name, width: this.width, height: this.height, tiles: this.tiles,
       objects: [...this.objects].map(([k, oid]) => ({ x: k % this.width, y: Math.floor(k / this.width), id: oid })),

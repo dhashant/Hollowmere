@@ -48,14 +48,17 @@ describe('the mainland map', () => {
     for (const s of map.spawns) expect(world.walkable(s.x, s.y), `${s.npc} at (${s.x}, ${s.y})`).toBe(true);
   });
 
-  it('can reach every Gullwind spot and NPC from the ferry, but not cross the broken bridge', () => {
+  it('can reach every Gullwind NPC and Brindlewick from the ferry, but nothing past the barred gates', () => {
     const from = FERRY_LANDING.mainland;
     const reach = (x: number, y: number) => findPath(world.walkable, from, [{ x, y }], { maxNodes: 20000 }) !== null;
     for (const id of ['brannick', 'marisol', 'corra', 'dunn', 'nell', 'tobiah']) {
       const s = map.spawns.find((p) => p.npc === id)!;
       expect(reach(s.x, s.y), id).toBe(true);
     }
-    expect(reach(64, 62), 'Brindlewick, over the broken bridge').toBe(false);
+    expect(reach(64, 62), 'Brindlewick, over the bridge').toBe(true);
+    expect(reach(64, 25), 'Mossgrove, past the north gate').toBe(false);
+    expect(reach(140, 26), 'Copperhill, past the east gate').toBe(false);
+    expect(reach(140, 100), 'Fenwick, past the east gate').toBe(false);
   });
 
   it('has net, bait, lobster and trout spots that you can stand next to', () => {

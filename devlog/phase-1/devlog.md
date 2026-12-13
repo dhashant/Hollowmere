@@ -14,7 +14,7 @@ Each session gets one entry here when it's built, and an audit report beside thi
 | S3 | M1 | Several maps and moving between them | 2026-12-13 | [audit-s3.md](audit-s3.md) |
 | S4 | M1 | Chunked ground rendering | 2026-12-13 | [audit-s4.md](audit-s4.md) |
 | S5 | M1 | Ferry and Gullwind Port | 2026-12-13 | [audit-s5.md](audit-s5.md) |
-| S6 | M2 | Brindlewick map and services | — | — |
+| S6 | M2 | Brindlewick map and services | 2026-12-13 | [audit-s6.md](audit-s6.md) |
 | S7 | M2 | Brindlewick quests and quest helpers | — | — |
 | S8 | M3 | Sewers and the boss framework | — | — |
 | S9 | M4 | Smarter monsters and the Mossgrove map | — | — |
@@ -471,3 +471,42 @@ milestone gear (60, 70, 80, 90, 99), and 9 × 3 dungeons, monsters and zones for
   src/game/dialogue.ts, src/game/shop.ts, src/render/renderer.ts, src/render/sprites.ts,
   src/render/icons.ts, src/ui/ui.ts, tests/gullwind.test.ts (new), tests/data.test.ts,
   tests/ground.test.ts
+
+### 23:00 · S6: Brindlewick, the hub
+**Request:** commence S6 (the user playtests after).
+- **Map:** Brindlewick is built into the mainland map (`src/data/maps/brindlewick.ts`), east of Gull
+  Water. The Gullwind bridge is rebuilt; the barricade and the "Bridge out" landmark are gone.
+  - Market square with 4 stalls and a well; bank, *Gilded Goose* (range), general store, Fen's,
+    chapel (altar), Hobb's, forge yard (furnace, anvil), militia post, cottages.
+  - South of the square: graveyard and Moss, sewer grate, windmill and wheat field; over the river,
+    Odo's farm (tanning rack), chicken coop, cow pasture, farm rats.
+  - A fence rings the town. Roads north and east end at closed gates with a guard each, until
+    Mossgrove, Copperhill and Fenwick are built. Where a road runs along the fence, only the first 3
+    gates are kept.
+- **Respawn:** walking into the map's `homeArea` sets `home_mainland`; from then on you respawn at
+  the chapel (`respawnMap`). Before that, still Saltmarrow.
+- **Gravestone fee:** Moss fetches your gravestone from any map for max(10, 5% of its value), paid
+  from the bag, then the bank. The items go to the bank.
+- **Stalls:** *Steal-from* (Thieving 5/10/15/20, chance 60% +1%/level, max 95%) or *Trade*. Caught:
+  a 3-tick stun and a 200-tick trade ban for that stall (not saved).
+- **Shops:** Gus's general store (buys anything at 40%), Hobb's (buys metal at 60%), the baker,
+  silk, spice and gem stalls. Corra now also buys silk and gems; Marisol sells the fly rod.
+- **Fishing:** river spots offer Bait (trout) or **Lure** (fly rod and feathers: salmon 30).
+- **Other:** the chapel altar works like the shrine; wheat is Foraging (grain); cowhide tans to
+  leather at the rack (the rack only offers recipes you can make). Dialogue `start` and option
+  actions now get the NPC (used by stall-holders and gate guards). Townsfolk gossip at random, with
+  lines that appear once quests are done.
+- **Items:** salmon, beef, bread, cake, grain, fly rod, tinderbox, bucket, jug, cowhide, silk, spice,
+  sapphire, emerald, each with an icon. New trades: metal, bakery, silk, gems, spice.
+- **Art:** cow, stalls (4 awnings), altar, windmill, wheat (and cut), tombstone, sewer grate, gate,
+  well. Checked in screenshots (world map, market, chapel, mill, farm, gates).
+- **Tests:** new `tests/brindlewick.test.ts` (10): reachability, gates, respawn before and after
+  reaching town, Moss's fee from bag and bank, stall bans and theft, shop buying, fly fishing,
+  altar, tanning. The Gullwind reach test now expects Brindlewick reachable and the unbuilt regions
+  not. Tests: 135.
+- **Docs:** docs/08 (decisions: access, respawn; 3.2 built; shops; S6 built), CLAUDE.md.
+- Files: src/data/maps/brindlewick.ts (new), src/data/maps/mainland.ts, src/data/maps/builder.ts,
+  src/data/items.ts, src/data/objects.ts, src/data/npcs.ts, src/data/dialogues.ts,
+  src/data/recipes.ts, src/data/shops.ts, src/game/game.ts, src/game/dialogue.ts,
+  src/render/sprites.ts, src/render/icons.ts, tests/brindlewick.test.ts (new),
+  tests/gullwind.test.ts

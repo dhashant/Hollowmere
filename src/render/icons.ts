@@ -141,7 +141,7 @@ function draw(key: string): HiCanvas {
       } else {
         // raw colours per species: sardine blue, herring silver, trout olive with a pink stripe
         const rawCol: Record<string, [string, string, string]> = {
-          herring: ['#b4c4d0', '#4a6a8a', '#f2f6f8'], trout: ['#a8a070', '#6a6a3e', '#f0e0c8'],
+          herring: ['#b4c4d0', '#4a6a8a', '#f2f6f8'], trout: ['#a8a070', '#6a6a3e', '#f0e0c8'], salmon: ['#c8b0a8', '#6a6a7a', '#f8e0d8'],
         };
         const [rb, rk, rl] = rawCol[a] ?? ['#8aa8c4', '#5a7a9a', '#e4ecf2'];
         const body = raw ? rb : '#c08a52', back = raw ? rk : '#8a5a30', belly = raw ? rl : '#e8c890';
@@ -155,6 +155,7 @@ function draw(key: string): HiCanvas {
         });
         p.line(4, 6.2, 4.6, 9.5, shade(body, -0.3), 0.5); // gill
         p.dot(2.5, 7, '#ffffff'); p.dot(3, 7, '#1e1814'); p.dot(3, 7.5, '#1e1814');
+        if (a === 'salmon') p.ellipse(7, 8.4, 3.6, 1.4, raw ? '#f0a088' : '#e88a5a'); // pink flesh showing
         if (a === 'trout') p.line(3.5, 8.2, 11.5, 8.2, raw ? '#e89a9a' : '#e8a070', 0.7); // the pink stripe (golden once cooked)
         if (raw && a === 'trout') { for (const [x, y] of [[6, 6.4], [8.5, 6.8], [10, 6.2], [7.2, 5.8]] as const) p.dot(x, y, '#3a3a22'); }
         if (!raw) for (const x of [6, 8.5]) p.line(x, 5.5, x + 1.6, 10, '#6a3a1a', 0.5); // grill marks
@@ -177,8 +178,55 @@ function draw(key: string): HiCanvas {
       p.line(2, 14.5, 13, 2, '#8a6444', 0.9); p.line(2, 14.5, 5, 11, '#4a3424', 1.4); // rod and grip
       p.ellipse(5.5, 11.5, 1.3, 1.3, '#a8acb4'); // reel
       for (let t = 0; t <= 1; t += 0.02) p.dot(13 + t * 1.5, 2 + t * 10 + Math.sin(t * 3) * 0.6, '#e8e4d8'); // line
-      p.ellipse(14.5, 12.5, 0.9, 1.1, '#d8503e'); p.dot(14.5, 11.9, '#ffffff'); // float
+      if (a === 'fly') { p.line(14, 12, 15.5, 11, '#e8d070', 0.8); p.line(14, 12, 15.5, 13.2, '#c84a3a', 0.8); } // the feather fly
+      else { p.ellipse(14.5, 12.5, 0.9, 1.1, '#d8503e'); p.dot(14.5, 11.9, '#ffffff'); } // float
       break;
+    case 'bread':
+      p.ellipse(8, 10, 6.5, 4, (_x, _y, nx, ny) => (nx + ny < -0.6 ? '#f0c880' : ny > 0.5 ? '#a8682e' : '#d89a50'));
+      for (const x of [5, 8, 11]) p.line(x - 1, 8, x + 1, 9.5, '#f4dca0', 0.6);
+      break;
+    case 'cake':
+      p.rect(3, 8, 10, 6, '#e8b060'); p.rect(3, 8, 10, 1.5, '#fff0c8'); p.rect(3, 11, 10, 0.8, '#f0d890');
+      p.ellipse(8, 8, 5, 1.6, '#ffe8b0'); p.ellipse(8, 6.5, 1.2, 1, '#d8402e'); p.dot(7.7, 6.2, '#ffffff');
+      for (const x of [4, 7, 10]) p.line(x, 9, x + 0.5, 11, '#d89a2e', 0.6); // honey drips
+      break;
+    case 'grain':
+      for (let i = 0; i < 5; i++) {
+        const x = 5 + i * 1.6;
+        p.line(8, 15, x, 4, '#c8a050', 0.5);
+        p.ellipse(x, 4.5, 0.9, 2.2, (_x, _y, nx) => (nx < 0 ? '#f6d878' : '#d8a840'));
+      }
+      p.rect(6.5, 10, 3, 1.2, '#8a5a2e');
+      break;
+    case 'tinderbox':
+      p.rect(3, 6, 10, 7, '#8a6444'); p.rect(3, 6, 10, 1.5, '#a8805a'); p.rect(4, 8, 8, 4, '#5a4030');
+      p.rect(9, 3, 4, 2, '#a8acb4'); p.dot(8, 4, '#f8d060'); p.dot(7, 3, '#f8a040');
+      break;
+    case 'bucket':
+      p.rect(3.5, 6, 9, 8.5, '#a8784a'); p.rect(3.5, 6, 2, 8.5, '#c8986a'); p.rect(10.5, 6, 2, 8.5, '#8a5a32');
+      for (const y of [7.5, 12.5]) p.rect(3.5, y, 9, 0.8, '#6a6a72');
+      for (let t = 0; t <= 1; t += 0.04) p.dot(3.5 + t * 9, 6 - Math.sin(t * Math.PI) * 4, '#6a6a72');
+      break;
+    case 'jug':
+      p.ellipse(8, 10, 5, 5, (_x, _y, nx, ny) => (nx + ny < -0.6 ? '#e8a878' : nx + ny > 0.6 ? '#9a5a36' : '#c8784a'));
+      p.rect(6, 2.5, 4, 3.5, '#c8784a'); p.rect(6, 2.5, 4, 1, '#e8a878');
+      p.line(12.5, 6, 14, 8, '#9a5a36', 1); p.line(14, 8, 12.5, 12, '#9a5a36', 1);
+      break;
+    case 'silk':
+      p.ellipse(8, 9, 6, 4.5, (_x, _y, nx, ny, fx) => (Math.sin(fx * 1.4) > 0.6 ? '#e8a8d8' : nx + ny < -0.5 ? '#f8d8f0' : '#c87ab8'));
+      p.ellipse(8, 9, 1.6, 4.5, '#a85a98');
+      break;
+    case 'spice':
+      p.tri(2, 13, 14, 13, 8, 4, '#e8dcc0'); p.tri(4, 13, 12, 13, 8, 7, '#d8502e');
+      p.dot(7, 10, '#f0a040'); p.dot(9, 11, '#a83a1e'); p.line(8, 4, 8, 2, '#8a6a4a', 0.6);
+      break;
+    case 'gem': {
+      const gem = a === 'emerald' ? '#3ac870' : '#4a6ae8';
+      p.tri(4, 7, 12, 7, 8, 14, shade(gem, -0.25)); p.tri(5.5, 4, 10.5, 4, 8, 7, shade(gem, 0.3));
+      p.tri(4, 7, 5.5, 4, 8, 7, gem); p.tri(12, 7, 10.5, 4, 8, 7, shade(gem, 0.1));
+      p.dot(6.5, 5, '#ffffff');
+      break;
+    }
     case 'bait':
       p.ellipse(8, 11, 5.5, 3.6, (_x, _y, nx, ny) => (nx + ny < -0.6 ? '#b49870' : ny > 0.5 ? '#6a5236' : '#8a6e4a')); // tin of earth
       for (const [x0, y0, x1, y1] of [[4, 9, 8, 7], [8, 10, 12, 8.5], [6, 12, 10, 11]] as const) {
@@ -446,7 +494,8 @@ function draw(key: string): HiCanvas {
     }
     case 'hide':
     case 'leather': {
-      const base = kind === 'hide' ? '#e2d6be' : '#a87048', spot = kind === 'hide' ? '#c8b89a' : '#8a5636';
+      const cow = a === 'cow';
+      const base = kind === 'hide' ? (cow ? '#f0ece4' : '#e2d6be') : '#a87048', spot = kind === 'hide' ? (cow ? '#5a3a26' : '#c8b89a') : '#8a5636';
       const hi = shade(base, 0.25);
       p.ellipse(8, 8, 5.8, 5.4, (_x, _y, nx, ny, fx, fy) => (nx + ny < -0.7 ? hi : Math.sin(fx * 2.1) * Math.cos(fy * 1.7) > 0.75 ? spot : base));
       for (const [x, y] of [[2.6, 3.4], [13.4, 3.4], [2.6, 12.6], [13.4, 12.6]] as const) p.ellipse(x, y, 1.6, 1.4, base); // legs of the pelt

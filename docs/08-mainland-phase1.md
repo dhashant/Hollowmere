@@ -27,9 +27,10 @@ with what is already built:
 | Gear tiers | 8 smithable tiers up to Emberforged at 70, plus boss uniques | **9 smithable tiers** worn at 1, 10, 20 … 80 (Smithing bands end at 99) and **9 drop-only tiers** at 15, 25 … 95. Every dungeon and boss can be beaten with the tier below the one it drops. Combat favours technique over gear ([03 · 1.1 and 3](03-combat-and-gear.md#3-gear-tiers)). Phase 1 adds Warbone, Rootwoven and Mirewrought | Asked for 2026-12-13 |
 | Dungeons and bosses | 5 dungeons and 3 bosses in Phase 1; one list of dungeons and bosses for the whole game | **A dungeon per style per drop tier** (27 in all) and **a boss per style per milestone** (60, 70, 80, 90, 99: 15 in all) ([04 · 0](04-mobs-dungeons-bosses-raids.md#0-content-matrix-a-dungeon-per-style-a-boss-per-milestone-decided-2026-12-13)). Phase 1 has 9 dungeons: Goblin Warren, Sewers and *Lighthouse Undercroft* (tier 1); Old Quarry Depths, Gnarlroot Hollow and *Wisp Hollows* (tier 2); *Kobold Warrens*, *Smugglers' Tunnel* and the Mire (tier 3). This adds S18 and S19 | Asked for 2026-12-13 |
 | Shard sets | Not planned | **7 Shard sets**, one per Shard boss, very rare (1/64–1/96 per kill, from pieces you don't have yet), 4 pieces each, dropping in the Path variant chosen at that Shard ([03 · 3](03-combat-and-gear.md#shard-sets-7-very-rare-from-the-shard-bosses)). Phase 1 adds **Thornheart** (Shard I, Old Gnarl) | Asked for 2026-12-13 |
-| Gullwind's access | One big map, all reachable | Gullwind sits on a headland cut off by **Gull Water**, a tidal inlet. The bridge east to Brindlewick is washed out until S6; the other regions are rough terrain until their sessions | Lets the mainland map grow one region per session |
+| Gullwind's access | One big map, all reachable | Gullwind sits on a headland cut off by **Gull Water**, a tidal inlet. The bridge east to Brindlewick was washed out until S6 (now open); the other regions sit behind Brindlewick's **fence**, with closed gates on the roads north and east, until their sessions | Lets the mainland map grow one region per session |
 | Gullwind services | Shops only | Gullwind also has a **bank chest** (in the harbourmaster's office) and a **range** (in the Salt & Lantern), so fishing there works before Brindlewick exists | Playable on its own (M1) |
-| Ferry fare | 10 coins for the return trip | First crossing free (Wren pays); every later crossing 10 coins each way, but free to go back for a gravestone on the far side | Respawn stays on Saltmarrow until S6 |
+| Ferry fare | 10 coins for the return trip | First crossing free (Wren pays); every later crossing 10 coins each way, but free to go back for a gravestone on the far side | Respawn stayed on Saltmarrow until S6 |
+| Respawn | Brindlewick | You respawn on Saltmarrow until you first walk into Brindlewick; from then on at Brindlewick's chapel. **Gravedigger Moss** fetches a gravestone from anywhere for max(10, 5% of its value) coins, paid from the bag, then the bank; the items go to the bank | A new player who dies on the ferry's far side isn't sent somewhere they've never been |
 | Glyphs | From Inscription (Phase 2) | Sold in Gullwind once *Spellbound* is done; Sister Maren stays the free fallback | Magic needs a supply before Inscription exists |
 
 ---
@@ -160,6 +161,20 @@ secret.
 
 - **Secret:** a loose stone in the chapel crypt holds a Lantern Order journal page (lore, plus a
   later quest key).
+- **Built in S6:**
+  - on the mainland map, east of Gull Water across the rebuilt bridge
+  - the market square (4 stalls and a well), the bank (banker Tilda), the *Gilded Goose* (range),
+    the general store, Fen's map shop, the chapel (altar), Hobb's, the forge yard (furnace and
+    anvil), the militia post, cottages
+  - the graveyard and Moss, the sewer grate (closed until S8), the windmill and wheat field (wheat
+    is Foraging), Odo's farm with a tanning rack, the chicken coop and the cow pasture
+  - river fishing: Bait for trout, or **Lure** with a fly rod and feathers for salmon (30)
+  - NPCs: Aldous, Bess, Pell, Odo, Hobb, Wynne, Moss, Yara, Fen, Cord, Tilda, Gus, 4 stall-holders,
+    6 townsfolk (gossip that changes with finished quests) and 2 gate guards. The quest givers have
+    only dialogue until S7.
+  - monsters: cows, chickens and farm rats on the farm edges
+  - a fence round the town; the roads north (Mossgrove) and east (Copperhill, Fenwick) end at
+    closed, guarded gates until those regions are built
 
 ### 3.3 Mossgrove Woods
 
@@ -372,9 +387,9 @@ Every item already has a `value` (its base price, in `src/data/items.ts`). The e
 | Fishmonger Marisol | Gullwind | Fish, raw or cooked (60%) | Rods, fly rod, bait, nets; eel trap later | **S5** (nets, rods, bait, raw shrimp and sardines) |
 | Corra's chandlery (crafting) | Gullwind | Hides, leather, silk, gems (60%) | Thread, needles, moulds, cape dyes | **S5** (thread, needles, knives, hammers, leather, feathers) |
 | Salt & Lantern tavern | Gullwind | — (no Sell tab) | Food, ale | **S5** (ale, shrimp, herring, trout) |
-| General store | Brindlewick | Anything (40%) | Tools, tinderbox, buckets, jugs | S6 |
-| Hobb's Arms & Armour | Brindlewick | Metal weapons and armour (60%) | Bronze to steel gear | S6 |
-| Market stalls ×4 (baker, silk, gem, spice) | Brindlewick | Their own goods (60%) | Their own goods. Getting caught stealing from a stall means that stall won't trade with you for 2 minutes | S6 |
+| General store | Brindlewick | Anything (40%) | Tools, tinderbox, buckets, jugs | **S6** |
+| Hobb's Arms & Armour | Brindlewick | Metal weapons and armour (60%) | Bronze to steel gear | **S6** |
+| Market stalls ×4 (baker, silk, gem, spice) | Brindlewick | Their own goods (60%) | Their own goods. Getting caught stealing from a stall means that stall won't trade with you for 2 minutes | **S6** |
 | Woodcutters' camp | Mossgrove | Logs and planks (60%) | Iron and steel axes; turns logs into planks for a fee | S9 |
 | Ranger Ilsa's lodge | Mossgrove | Bows, arrows, feathers, pelts (60%) | Oak and willow bows, arrows (after *Lost in the Woods*) | S10 |
 | Ore merchant | Copperhill | Ore and bars (60%) | Pickaxes; coal at a premium | S11 |
@@ -580,6 +595,17 @@ work starts.
 - Respawn point moves here, with the gravestone retrieval fee (the first coin sink).
 - Townsfolk gossip.
 - **Done when:** Brindlewick works as a home base, and dying on the mainland respawns you there.
+- **Built 2026-12-13.**
+  - Brindlewick on the mainland map ([3.2](#32-brindlewick-main-hub)); the Gullwind bridge is open.
+  - Walking into town (`homeArea` on the map) moves your respawn point to the chapel for good.
+  - Moss fetches a gravestone for a fee (the first coin sink); see [section 1](#1-decisions-that-change-the-older-docs).
+  - Stalls: *Steal-from* (Thieving 5/10/15/20) or *Trade*. Success is 60% at the level, +1% per
+    level above, up to 95%. Caught: a 3-tick stun, and that stall won't trade for 200 ticks
+    (2 minutes). Bans aren't saved.
+  - The chapel altar works like Saltmarrow's shrine (bones on the altar).
+  - New items: salmon, beef, bread, cake, grain, fly rod, tinderbox, bucket, jug, cowhide, silk,
+    spice, sapphire, emerald. Cowhide tans to leather at the rack.
+  - Shops can also buy by trade `metal`, `bakery`, `silk`, `gems` and `spice`.
 
 ### S7 · Brindlewick quests and quest helpers (system 8) → **M2**
 - Quest steps for "bring N of X", "talk to N people" and "visit a place".

@@ -616,4 +616,170 @@ export const DIALOGUES: Record<string, DialogueDef> = {
       c: { speaker: 'npc', text: "Marisol pays more for fish than anyone. Corra's for thread and leather. Dunn's for ale. That's all of Gullwind, really." },
     },
   },
+
+  // ─── Brindlewick ───
+
+  aldous: {
+    start: () => 'a',
+    nodes: {
+      a: {
+        speaker: 'npc', text: "Welcome to the Lantern Order's chapel, traveller. Rest here a while. Should you fall anywhere near, the Lantern will lead you back to this door.",
+        options: [
+          { text: 'What is the Lantern Order?', next: 'order' },
+          { text: 'Can I use the altar?', next: 'altar' },
+          { text: 'Goodbye.', next: null },
+        ],
+      },
+      order: { speaker: 'npc', text: "We keep the old lights burning, the ones that hold back the dark. Fewer each year, I'm sorry to say. The lighthouse at Gullwind was one of ours.", next: 'a' },
+      altar: { speaker: 'npc', text: 'Of course. Offer your bones there and the Lantern will hear you, or simply pray to restore your strength of spirit.', next: 'a' },
+    },
+  },
+
+  bess: {
+    start: () => 'a',
+    nodes: {
+      a: { speaker: 'npc', text: "Mind the sails, love, they don't stop for anyone. Wheat from the field there, flour from the mill, bread for the whole village. When the mill behaves, that is." },
+    },
+  },
+
+  pell: {
+    start: () => 'a',
+    nodes: {
+      a: { speaker: 'npc', text: "Welcome to the Gilded Goose! Warm beds, hot food, and the range in the corner is yours to cook on. Just... don't go down to the cellar. Something's living down there." },
+    },
+  },
+
+  odo: {
+    start: () => 'a',
+    nodes: {
+      a: { speaker: 'npc', text: "You haven't seen a hen, have you? Brown, bossy, answers to Duchess? No? Well. The cows are south past the river, if you need hides. They don't bite. Much." },
+    },
+  },
+
+  hobb: {
+    start: () => 'a',
+    nodes: {
+      a: {
+        speaker: 'npc', text: "Hobb's Arms & Armour. If it's metal and it's meant for hitting or not being hit, I sell it. I'll buy yours too, at a fair rate. The forge out back is free to use.",
+        options: [
+          { text: "Let's trade.", next: null, action: (g) => g.openShop('hobb') },
+          { text: 'Goodbye.', next: null },
+        ],
+      },
+    },
+  },
+
+  wynne: {
+    start: () => 'a',
+    nodes: {
+      a: { speaker: 'npc', text: "Mind where you step, those are my marrowleaf beds. Herbs for this, herbs for that. If you ever find yourself out in Fenwick, you'll want something for poison. Ask me then." },
+    },
+  },
+
+  moss: {
+    start: (g) => (g.gravestoneAt ? 'grave' : 'a'),
+    nodes: {
+      a: { speaker: 'npc', text: "Quiet lot, my neighbours here. If you ever take a tumble and leave your things lying in a gravestone, come and see me. For a fee, I'll have them fetched to your bank." },
+      grave: {
+        speaker: 'npc', text: (g) => `Left your things behind, have you? I can have them fetched to your bank for ${g.gravestoneFee()} coins. From your pack first, then the bank.`,
+        options: [
+          { text: (g) => `Yes, fetch them (${g.gravestoneFee()} coins).`, next: null, action: (g) => { g.fetchGravestone(); } },
+          { text: "No, I'll fetch them myself.", next: null },
+        ],
+      },
+    },
+  },
+
+  yara: {
+    start: () => 'a',
+    nodes: {
+      a: { speaker: 'npc', text: "Jugs, bowls, pots. Everything starts as mud, you know. My kiln's not fired today, but come back when you've a bit of Crafting in your fingers." },
+    },
+  },
+
+  fen: {
+    start: () => 'a',
+    nodes: {
+      a: { speaker: 'npc', text: "Half my map of the mainland is blank, and the other half is wrong. Gullwind, Brindlewick, I've got those. Past the gates? Guesswork. One day I'll pay someone to walk it all for me." },
+    },
+  },
+
+  cord: {
+    start: () => 'a',
+    nodes: {
+      a: {
+        speaker: 'npc', text: "Sergeant Cord, Brindlewick militia. The gates stay barred: wolves in Mossgrove to the north, bandits on the east road. Nobody goes through until I say so.",
+        options: [
+          { text: 'When will the gates open?', next: 'when' },
+          { text: 'Goodbye.', next: null },
+        ],
+      },
+      when: { speaker: 'npc', text: "When the Ranger says the woods are safe, and when I've enough spears for the road. Not today. Train up on the farm rats meanwhile, if you're itching to hit something." },
+    },
+  },
+
+  tilda: {
+    start: () => 'a',
+    nodes: {
+      a: {
+        speaker: 'npc', text: "Bank of Brindlewick. Everything you left with Pip on Saltmarrow is here too. Don't ask how. Banker's secret.",
+        options: [
+          { text: 'Open my bank.', next: null, action: (g) => g.openBank() },
+          { text: 'Goodbye.', next: null },
+        ],
+      },
+    },
+  },
+
+  gus: {
+    start: () => 'a',
+    nodes: {
+      a: {
+        speaker: 'npc', text: "Gus's General Store! Tools, buckets, jugs, tinderboxes. I'll buy anything you've got, though I won't pay much for it. Specialists pay better, if you can be bothered to walk.",
+        options: [
+          { text: "Let's trade.", next: null, action: (g) => g.openShop('general') },
+          { text: 'Goodbye.', next: null },
+        ],
+      },
+    },
+  },
+
+  stallkeeper: {
+    start: () => 'a',
+    nodes: {
+      a: {
+        speaker: 'npc', text: 'Fresh today, the finest in Brindlewick! Have a look.',
+        options: [
+          { text: "Let's trade.", next: null, action: (g, npc) => { if (npc.def.shop) g.openShop(npc.def.shop); } },
+          { text: 'Just looking.', next: null },
+        ],
+      },
+    },
+  },
+
+  townsfolk: {
+    start: () => 'a',
+    nodes: {
+      a: {
+        speaker: 'npc', text: (g) => g.rngPick([
+          "Welcome to Brindlewick! Market's in the square, chapel's to the east, and the Goose does the best stew this side of the river.",
+          'The bridge to Gullwind is mended at last. Fresh fish again! I was getting sick of bread.',
+          "Sergeant Cord won't open the gates. Wolves to the north, bandits to the east. Can't say I blame him.",
+          'Steal from the market stalls and the stall-holders won\'t serve you. Not that I\'d know.',
+          "Moss the gravedigger will fetch your belongings back if you come to grief. For a price. Everything's for a price with Moss.",
+          "Farmer Odo's lost a hen again. Third time this month.",
+          ...(g.questStage('tall_tales') >= 100 ? ["I hear old Brannick finally got his lobster pot back. Now he won't stop talking about it."] : []),
+          ...(g.player.flags.wreck_searched ? ["You came in on the ferry from Saltmarrow? Shipwrecked, they say. Lucky the Lantern was watching."] : []),
+        ]),
+      },
+    },
+  },
+
+  gate_guard: {
+    start: (_g, npc) => (npc.x > 85 ? 'east' : 'north'),
+    nodes: {
+      north: { speaker: 'npc', text: "Mossgrove Woods, beyond this gate. Wolves have been bold, and the Ranger's asked us to keep folk out for now. Sergeant's orders." },
+      east: { speaker: 'npc', text: "East road to Copperhill and Fenwick. Bandits on it, bold as you like. Nobody through until the Sergeant says." },
+    },
+  },
 };

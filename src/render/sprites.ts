@@ -92,7 +92,25 @@ function drawGull(p: Px, f: 0 | 1) {
   p.dot(12, 6.2, '#1e1612');
 }
 
-const CREATURES = { rat: drawRat, chicken: drawChicken, goat: drawGoat, gull: drawGull };
+/** Cow: a big cream body with brown patches, a pink nose, little horns and a swishing tail. */
+function drawCow(p: Px, f: 0 | 1) {
+  const W = '#f4efe4', S = '#d8cfbe', B = '#7a5236', K2 = '#3a3028';
+  const legs: [number, number][] = f ? [[2.5, 0.5], [4.5, -0.5], [9.5, -0.5], [11.5, 0.5]] : [[2.5, 0], [4.5, 0], [9.5, 0], [11.5, 0]];
+  legs.forEach(([x, d], i) => { p.line(x, 11, x + d, 14.6, i % 2 ? S : W, 1.3); p.rect(x + d - 0.6, 14.6, 1.3, 0.9, K2); });
+  p.line(0.8, 7.5, 0.4, 11 + (f ? 0.6 : 0), S, 0.6); p.ellipse(0.4, 11.4, 0.6, 0.8, B); // tail
+  p.ellipse(6.8, 8.8, 6.2, 3.4, (_x, _y, nx, ny, fx, fy) => {
+    if (ny > 0.55) return S;
+    const patch = Math.sin(fx * 0.9) + Math.cos(fy * 1.3 + fx * 0.4) > 1.1;
+    return patch ? B : nx + ny < -0.7 ? '#ffffff' : W;
+  });
+  p.ellipse(13, 6.8, 2.4, 2.4, (_x, _y, nx, ny) => (nx + ny < -0.5 ? '#ffffff' : W)); // head
+  p.ellipse(14.4, 8.2, 1.5, 1.2, '#e8a8a0'); p.dot(14.2, 8, '#8a4a44'); p.dot(15, 8.2, '#8a4a44'); // nose
+  p.line(12, 4.6, 11.4, 3.4, '#e8dcb8', 0.7); p.line(13.8, 4.6, 14.4, 3.4, '#e8dcb8', 0.7); // horns
+  p.ellipse(11.2, 5.6, 1.2, 0.6, B); // ear
+  p.dot(13.4, 6.2, '#1e1612'); p.dot(13.4, 5.8, '#ffffff');
+}
+
+const CREATURES = { rat: drawRat, chicken: drawChicken, goat: drawGoat, gull: drawGull, cow: drawCow };
 
 export function creature(kind: CreatureKind, facing: 'down' | 'up' | 'left' | 'right', frame: 0 | 1): HTMLCanvasElement {
   const left = facing === 'left';
@@ -573,18 +591,6 @@ function snaggedPotSprite(): HTMLCanvasElement {
   return p.done();
 }
 
-/** A striped wooden barricade on two trestles. */
-function barricadeSprite(): HTMLCanvasElement {
-  const p = new Px(16, 16, K);
-  for (const x of [3, 12]) { p.line(x - 1.5, 15, x, 6, C.trunkDark, 1); p.line(x + 1.5, 15, x, 6, C.trunk, 1); }
-  p.rect(0.5, 6, 15, 3.5, '#f0e6d0');
-  for (let x = 0.5; x < 15; x += 3.5) p.tri(x, 9.5, x + 1.8, 6, x + 3.4, 6, '#c8503e');
-  p.rect(0.5, 9, 15, 0.6, '#8a7a62');
-  p.light(0.14, 0.16);
-  p.softOutline(0.55);
-  return p.done();
-}
-
 /** A wooden signpost with two arrow boards. */
 function signpostSprite(): HTMLCanvasElement {
   const p = new Px(16, 20, K);
@@ -611,9 +617,125 @@ function coldLampSprite(): HTMLCanvasElement {
   return p.done();
 }
 
+/** A market stall: a wooden counter of goods under a striped awning on two poles. */
+function stallSprite(awning: string, goods: string[]): HTMLCanvasElement {
+  const p = new Px(32, 30, K);
+  for (const x of [2, 29]) p.rect(x, 6, 1.5, 22, C.trunkDark);
+  for (let x = 0; x < 32; x += 4) p.rect(x, 2, 4, 6, (x / 4) % 2 ? '#f6eedc' : awning); // awning
+  for (let x = 0; x < 32; x += 4) p.tri(x, 8, x + 4, 8, x + 2, 10.5, (x / 4) % 2 ? '#f6eedc' : awning); // scalloped edge
+  p.rect(1, 18, 30, 10, C.plank[0]); p.rect(1, 18, 30, 2, C.plank[2]); p.rect(1, 26, 30, 2, C.plank[1]);
+  goods.forEach((g, i) => { const x = 5 + i * 6; p.ellipse(x, 16.5, 2.6, 2, g); p.dot(x - 1, 15.6, shade(g, 0.5)); });
+  p.light(0.14, 0.16);
+  p.softOutline(0.55);
+  return p.done();
+}
+
+/** The Lantern Order's altar: a pale stone table with a lantern burning on it. */
+function altarSprite(): HTMLCanvasElement {
+  const p = new Px(24, 20, K);
+  p.rect(2, 10, 20, 9, '#d8d0c0'); p.rect(2, 10, 20, 2, '#f0ead8'); p.rect(19, 10, 3, 9, '#b8b0a0');
+  p.rect(1, 9, 22, 1.5, '#c8a040'); // gold trim
+  p.rect(10, 3, 4, 6, '#c8a040'); p.rect(10.8, 4, 2.4, 4, '#ffe8a0'); p.dot(12, 5.5, '#fff8e0');
+  p.tri(9.5, 3, 14.5, 3, 12, 0.5, '#a8802a');
+  p.light(0.14, 0.16);
+  p.softOutline(0.5);
+  return p.done();
+}
+
+/** A windmill: a round stone tower with a cap and four canvas sails. */
+function windmillSprite(): HTMLCanvasElement {
+  const p = new Px(48, 72, K);
+  p.tri(14, 70, 34, 70, 24, 22, '#e8dcc4'); p.rect(14, 46, 20, 24, '#e8dcc4');
+  p.ellipse(24, 46, 10, 24, (_x, _y, nx) => (nx < -0.5 ? '#f4ead8' : nx > 0.5 ? '#c8b89e' : '#e2d4ba'));
+  p.rect(21, 60, 6, 10, '#6a4a2e'); p.ellipse(24, 60, 3, 2, '#6a4a2e'); // door
+  p.rect(22, 40, 4, 4, '#4a5a6a'); // window
+  p.ellipse(24, 22, 9, 5, '#8a5a3a'); p.ellipse(24, 21, 8, 3.5, '#a86a42'); // cap
+  const sail = (ang: number) => {
+    const cx = 24, cy = 24, c = Math.cos(ang), s2 = Math.sin(ang);
+    for (let t = 2; t < 22; t += 0.5) {
+      const x = cx + c * t, y = cy + s2 * t;
+      p.line(x - s2 * 0, y, x - s2 * 4, y + c * 4, t % 4 < 0.5 ? '#8a6444' : '#f4eee0', 0.6);
+    }
+    p.line(cx, cy, cx + c * 22, cy + s2 * 22, '#6a4a2e', 0.8);
+  };
+  for (const a of [0.4, 0.4 + Math.PI / 2, 0.4 + Math.PI, 0.4 + Math.PI * 1.5]) sail(a);
+  p.ellipse(24, 24, 1.6, 1.6, '#4a3424');
+  p.light(0.12, 0.16);
+  p.softOutline(0.5);
+  return p.done();
+}
+
+/** A clump of ripe wheat, or its stubble once picked. */
+function wheatSprite(cut: boolean): HTMLCanvasElement {
+  const p = new Px(16, 18, K);
+  for (let i = 0; i < 7; i++) {
+    const x = 2.5 + i * 1.9, top = cut ? 13 : 3 + (i % 3);
+    p.line(x, 17, x + (i % 2 ? 0.6 : -0.6), top, cut ? '#c8a860' : '#d8b450', 0.6);
+    if (!cut) p.ellipse(x + (i % 2 ? 0.6 : -0.6), top, 0.9, 2, (_x, _y, nx) => (nx < 0 ? '#f6d878' : '#d8a840'));
+  }
+  p.softOutline(0.45);
+  return p.done();
+}
+
+/** An old, mossy tombstone. */
+function tombstoneSprite(): HTMLCanvasElement {
+  const p = new Px(16, 18, K);
+  p.rect(4, 6, 8, 10, '#a8a8a0'); p.ellipse(8, 6, 4, 3, '#a8a8a0'); p.rect(10, 6, 2, 10, '#8a8a84');
+  p.line(6, 8, 10, 8, '#7a7a74', 0.5); p.line(6, 10, 9, 10, '#7a7a74', 0.5);
+  p.ellipse(5, 15.5, 2, 1, '#7aa04e'); p.dot(4.5, 9, '#7aa04e');
+  p.ellipse(8, 16.8, 5, 1, '#6a8a4a');
+  p.light(0.14, 0.16);
+  p.softOutline(0.5);
+  return p.done();
+}
+
+/** A rusty sewer grate set in the ground. */
+function sewerGrateSprite(): HTMLCanvasElement {
+  const p = new Px(16, 16, K);
+  p.rect(2, 2, 12, 12, '#5a5a58'); p.rect(3, 3, 10, 10, '#1e1a18');
+  for (let x = 4; x < 13; x += 2) p.rect(x, 3, 0.8, 10, '#8a6a4a');
+  p.softOutline(0.4);
+  return p.done();
+}
+
+/** A barred wooden gate between two posts. */
+function gateSprite(): HTMLCanvasElement {
+  const p = new Px(16, 20, K);
+  for (const x of [1, 13]) { p.rect(x, 3, 2.5, 16, C.trunkDark); p.rect(x, 3, 2.5, 1.5, C.trunk); }
+  for (const y of [7, 11, 15]) p.rect(3, y, 10, 1.6, C.plank[0]);
+  p.line(3.5, 16, 12.5, 7.5, C.plank[1], 1.2);
+  p.light(0.14, 0.16);
+  p.softOutline(0.55);
+  return p.done();
+}
+
+/** A stone well with a little roof and a bucket. */
+function wellSprite(): HTMLCanvasElement {
+  const p = new Px(20, 24, K);
+  for (const x of [3, 15.5]) p.rect(x, 6, 1.5, 10, C.trunkDark);
+  p.tri(1, 7, 19, 7, 10, 1, '#a8483c'); p.tri(3, 7, 17, 7, 10, 2.5, '#c8604a');
+  p.ellipse(10, 18, 8, 4.5, (_x, _y, nx, ny) => (nx + ny < -0.4 ? C.stone[2] : ny > 0.4 ? C.stone[3] : C.stone[0]));
+  p.ellipse(10, 16.5, 6, 2.5, '#2a3a4a');
+  p.line(10, 7, 10, 12, '#8a7a5a', 0.5); p.rect(8.8, 12, 2.4, 2, '#8a6444');
+  p.light(0.14, 0.16);
+  p.softOutline(0.5);
+  return p.done();
+}
+
 const SCENERY: Record<string, () => HTMLCanvasElement> = {
+  baker_stall: () => stallSprite('#c8743e', ['#d8a058', '#e8c070', '#c88a48', '#f0d090']),
+  silk_stall: () => stallSprite('#8a4aa0', ['#c84a8a', '#4a7ac8', '#e8c848', '#4aa88a']),
+  spice_stall: () => stallSprite('#c8402e', ['#d8502e', '#e8a030', '#8a5a2e', '#c8c040']),
+  gem_stall: () => stallSprite('#2e5a8a', ['#4a6ae8', '#3ac870', '#e84a6a', '#a8a8c8']),
+  altar: altarSprite,
+  windmill: windmillSprite,
+  wheat: () => wheatSprite(false),
+  wheat_cut: () => wheatSprite(true),
+  tombstone: tombstoneSprite,
+  sewer_grate: sewerGrateSprite,
+  gate: gateSprite,
+  well: wellSprite,
   snagged_pot: snaggedPotSprite,
-  barricade: barricadeSprite,
   signpost: signpostSprite,
   lamp_cold: coldLampSprite,
   tree: () => treeSprite(C.leaf, 30, 42, 3),

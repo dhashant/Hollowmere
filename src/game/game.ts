@@ -35,6 +35,9 @@ const MAX_XP_DROPS = 50;
 /** One map's live state. Only the current map ticks; the others catch up from their timestamps on return. */
 export interface Area { map: MapData; world: World; npcs: Npc[]; groundItems: GroundItem[] }
 
+/** How long a market stall refuses to trade after catching you stealing (2 minutes). */
+export const STALL_BAN_TICKS = 200;
+
 /** Chance of burning food at the level it can first be cooked. */
 export const BURN_START = 1 / 3;
 
@@ -63,6 +66,8 @@ export class Game {
   bankOpen = false;
   /** Id of the open shop, or null. */
   shopOpen: string | null = null;
+  /** Market stalls that caught the player stealing, by shop id: the tick their ban ends (not saved). */
+  stallBans: Record<string, number> = {};
   /** What each shop holds now, by item id (created from its normal stock on first visit). */
   shopStock: Record<string, Record<string, number>> = {};
   /** Arrows and spells in flight (drawn by the renderer). */
@@ -540,10 +545,22 @@ export class Game {
 
   openShop(id: string) {
     if (!SHOPS[id]) return;
+    if ((this.stallBans[id] ?? 0) > this.tickCount) {
+      if (this.dialogue) this.endDialogue();
+      this.message(`${SHOPS[id].name}: "Not to you, thief! Come back when I've forgotten your face."`, 'warn');
+      return;
+    }
     if (this.dialogue) this.endDialogue(); // also frees the NPC to wander again
     this.bankOpen = false;
     this.shopOpen = id;
     this.shopHeld(id);
+    this.touch();
+  }
+
+  openBank() {
+    if (this.dialogue) this.endDialogue();
+    this.shopOpen = null;
+    this.bankOpen = true;
     this.touch();
   }
 
@@ -727,7 +744,7 @@ export class Game {
     npc.talkingUntil = this.tickCount + 9999;
     npc.face(this.player);
     this.player.face(npc);
-    this.showNode({ def, npc, nodeId: def.start(this) });
+    this.showNode({ def, npc, nodeId: def.start(this, npc) });
   }
 
   private showNode(d: ActiveDialogue) {
@@ -766,7 +783,7 @@ export class Game {
     }
     if (next) this.showNode({ ...d, nodeId: next });
     else this.endDialogue();
-    chosen?.action?.(this);
+    chosen?.action?.(this, d.npc);
   }
 
   endDialogue() {
@@ -787,6 +804,7 @@ export class Game {
     this.landProjectiles();
     if (!this.travel) {
       this.processPlayer();
+      this.checkHomeArea();
       const step = this.linkAt(p.x, p.y, 'step');
       if (step) this.startTravel(step.to, step.tx, step.ty, step.text);
     }
@@ -975,6 +993,27 @@ export class Game {
     this.objectOption(a.obj, a.option);
   }
 
+  /** Thieving from a market stall; getting caught bans you from trading there for a while. */
+  private stealFromStall(o: WorldObject) {
+    const st = o.def.stall!;
+    const p = this.player;
+    if (p.levels.thieving < st.level) { this.message(`You need Thieving level ${st.level} to steal from this stall.`, 'warn'); return; }
+    if (freeSlots(p.inventory) === 0) { this.message('Your inventory is too full.', 'warn'); return; }
+    p.face(o);
+    p.lastActionTick = this.tickCount;
+    const chance = Math.min(0.95, 0.6 + (p.levels.thieving - st.level) * 0.01);
+    if (this.rng() < chance) {
+      for (const d of this.rollDrops(st.loot)) this.giveItem(d.id, d.qty);
+      this.addXp('thieving', st.xp);
+      this.message(`You swipe something from the ${o.def.name.toLowerCase()}.`);
+    } else {
+      this.stallBans[st.shop] = this.tickCount + STALL_BAN_TICKS;
+      p.stunnedUntil = this.tickCount + 3;
+      this.message(`${SHOPS[st.shop]?.name ?? o.def.name}: "Thief! Away from my stall!" They won't trade with you for a while.`, 'warn');
+    }
+    this.touch();
+  }
+
   private pickpocket(n: Npc) {
     const t = n.def.thieving;
     const p = this.player;
@@ -1015,6 +1054,11 @@ export class Game {
     if (o.def.agility) { this.crossAgility(o); return; }
     const link = this.linkAt(o.x, o.y, 'object');
     if (link) { this.startTravel(link.to, link.tx, link.ty, link.text); return; }
+    if (o.def.stall) {
+      if (option === 'Steal-from') this.stealFromStall(o);
+      else this.openShop(o.def.stall.shop);
+      return;
+    }
     const res = o.def.methods?.[option] ?? o.def.resource;
     if (res) { this.startGather(o, res); return; }
     switch (o.def.id) {
@@ -1039,11 +1083,10 @@ export class Game {
         this.message(o.def.examine);
         return;
       case 'bank_booth':
-        this.shopOpen = null;
-        this.bankOpen = true;
-        this.touch();
+        this.openBank();
         return;
       case 'shrine':
+      case 'altar':
         if (option === 'Pray' || count(p.inventory, 'bones') === 0) { this.pray(); return; }
         p.activity = { type: 'offer', timer: 0 };
         return;
@@ -1077,7 +1120,7 @@ export class Game {
 
   private useItemOnObject(itemId: string, o: WorldObject) {
     if (o.def.id === 'range' && COOKING.some((c) => c.raw === itemId)) { this.startCook(o, itemId); return; }
-    if (o.def.id === 'shrine' && itemId === 'bones') { this.player.activity = { type: 'offer', timer: 0 }; return; }
+    if ((o.def.id === 'shrine' || o.def.id === 'altar') && itemId === 'bones') { this.player.activity = { type: 'offer', timer: 0 }; return; }
     const station = o.def.id as Recipe['station'];
     const rs = recipesAt(station).filter((r) => itemId in r.inputs || r.tool === itemId);
     if (rs.length) { this.offerRecipes(o.def.name, rs, o); return; }
@@ -1128,6 +1171,8 @@ export class Game {
   /** Start straight away if there is only one thing to make, otherwise ask. */
   private offerRecipes(title: string, rs: Recipe[], obj?: WorldObject) {
     const makeable = rs.filter((r) => this.canMake(r) > 0);
+    // A tanning rack only ever tans: offer just the hides you have (goat or cow), no menu for one.
+    if (obj?.def.id === 'tanning_rack' && makeable.length) rs = makeable;
     if (makeable.length === 1 && rs.length === 1) { this.startMake(makeable[0].id, obj); return; }
     this.choice = { title, recipes: rs, obj };
     this.touch();
@@ -1168,7 +1213,7 @@ export class Game {
       return;
     }
     if (!this.bestTool(r.tool)) {
-      const names = { axe: 'an axe', pickaxe: 'a pickaxe', net: 'a fishing net', rod: 'a fishing rod', pot: 'a lobster pot', none: '' };
+      const names = { axe: 'an axe', pickaxe: 'a pickaxe', net: 'a fishing net', rod: 'a fishing rod', flyrod: 'a fly rod', pot: 'a lobster pot', none: '' };
       this.message(`You need ${names[r.tool]} to do that.`, 'warn');
       return;
     }
@@ -1562,11 +1607,58 @@ export class Game {
     for (const n of this.npcs) if (n.target === p) n.target = null;
     p.curHp = p.maxHp;
     p.splats = [];
-    // Respawn on the home map.
-    const home = this.areaFor(this.homeMap)!;
+    // Respawn at home: Brindlewick's chapel once you've reached it, Saltmarrow before that.
+    const home = this.areaFor(this.respawnMap)!;
     if (home === this.area) this.teleport(home.map.respawn.x, home.map.respawn.y);
-    else this.enterMap(this.homeMap, home.map.respawn.x, home.map.respawn.y);
+    else this.enterMap(home.map.id, home.map.respawn.x, home.map.respawn.y);
     this.touch();
+  }
+
+  /** The map the player respawns on: one whose home area they have reached (Brindlewick), else the home map. */
+  get respawnMap(): string {
+    return this.player.flags.home_mainland ? 'mainland' : this.homeMap;
+  }
+
+  /** Reaching a map's home area makes it where you respawn. */
+  private checkHomeArea() {
+    const a = this.map.homeArea, p = this.player, flag = `home_${this.map.id}`;
+    if (!a || p.flags[flag] || p.x < a.x || p.y < a.y || p.x >= a.x + a.w || p.y >= a.y + a.h) return;
+    p.flags[flag] = true;
+    this.message(`Welcome to ${a.name}. From now on, if you fall, you'll wake at its chapel.`, 'quest');
+  }
+
+  /** Coins Gravedigger Moss charges to fetch your gravestone: 5% of what's in it, at least 10. */
+  gravestoneFee(): number {
+    const gs = this.gravestoneAt;
+    if (!gs?.obj.items) return 0;
+    const value = gs.obj.items.reduce((n, s) => n + item(s.id).value * s.qty, 0);
+    return Math.max(10, Math.ceil(value * 0.05));
+  }
+
+  /**
+   * Have your gravestone's contents brought to your bank, for gravestoneFee() coins from your bag,
+   * then your bank. Returns false (with a message) if there's nothing to fetch or you can't pay.
+   */
+  fetchGravestone(): boolean {
+    const gs = this.gravestoneAt;
+    if (!gs?.obj.items) { this.message("You don't have a gravestone anywhere."); return false; }
+    const fee = this.gravestoneFee();
+    const p = this.player;
+    const bag = count(p.inventory, 'coins');
+    const banked = p.bank.find((b) => b.id === 'coins');
+    if (bag + (banked?.qty ?? 0) < fee) { this.message(`You need ${fee} coins for that.`, 'warn'); return false; }
+    const fromBag = Math.min(bag, fee);
+    remove(p.inventory, 'coins', fromBag);
+    if (fee > fromBag && banked) banked.qty -= fee - fromBag;
+    p.bank = p.bank.filter((b) => b.qty > 0);
+    for (const s of gs.obj.items) {
+      const b = p.bank.find((x) => x.id === s.id);
+      if (b) b.qty += s.qty; else p.bank.push({ id: s.id, qty: s.qty });
+    }
+    gs.area.world.objects.delete(gs.area.world.key(gs.obj.x, gs.obj.y));
+    this.message(`Moss sends a lad for your things. They're in your bank now. (${fee} coins)`, 'quest');
+    this.touch();
+    return true;
   }
 
   /** The player's gravestone and the map it's on, wherever it is. */

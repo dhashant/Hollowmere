@@ -1,4 +1,5 @@
 import { hash2 } from '../../core/rng';
+import { BRINDLEWICK_AREA, BRINDLEWICK_RESPAWN, buildBrindlewick } from './brindlewick';
 import { MapBuilder, type MapData } from './builder';
 
 /** Map width and height in tiles (docs/08 §2). */
@@ -40,10 +41,10 @@ function inEastLand(x: number, y: number): boolean {
 }
 
 /**
- * The mainland (176 × 128, docs/08 §2). Gullwind Port fills the western headland and is built in
- * full; Gull Water, a tidal inlet, cuts it off from the rest until the Brindlewick bridge is mended
- * (S6). East of the inlet the regions are rough terrain for now (woods, river, hills), so the maps
- * read right; each is built in its own session (S6–S16).
+ * The mainland (176 × 128, docs/08 §2). Gullwind Port fills the western headland; Gull Water, a
+ * tidal inlet, separates it from Brindlewick, joined by the west road's bridge. Brindlewick's fence
+ * and barred gates close off the rest, which is rough terrain for now (woods, river, hills) so the
+ * maps read right; each region is built in its own session (S9–S16).
  */
 export function buildMainland(): MapData {
   const m = new MapBuilder(W, H, '~');
@@ -62,11 +63,9 @@ export function buildMainland(): MapData {
   }
   m.blob(28, 91.5, 2.2, 1.8, '~', 0.1, 20); // the spring pool it rises from
 
-  // Rough terrain beyond the inlet: the river through Brindlewick into Fenwick's pools.
-  for (let x = 44; x <= 150; x++) {
-    const y = 80 + Math.round(wobble(x, 23, 9) * 2) + (x > 120 ? Math.round((x - 120) / 3) : 0);
-    for (let w = 0; w < 3; w++) m.set(x, y + w, '~');
-  }
+  // The river: from Gull Water east through Brindlewick into Fenwick's pools.
+  const riverY = (x: number) => 80 + Math.round(wobble(x, 23, 9) * 2) + (x > 120 ? Math.round((x - 120) / 3) : 0);
+  for (let x = 34; x <= 150; x++) for (let w = 0; w < 3; w++) m.set(x, riverY(x) + w, '~');
   for (let i = 0; i < 9; i++) m.blob(128 + hash2(i, 0, 25) * 34, 90 + hash2(i, 1, 25) * 22, 1.5 + hash2(i, 2, 25) * 2.5, 1 + hash2(i, 3, 25) * 2, '~', 0.3, 30 + i, ['.']);
 
   m.edge('.', '~', ':', 1); // beaches and sandy banks
@@ -166,9 +165,9 @@ export function buildMainland(): MapData {
   m.spawn(9, 52, 'poppy');
   m.spawn(17, 62, 'gullwinder'); m.spawn(22, 88, 'gullwinder');
 
-  // The broken bridge over Gull Water.
+  // The bridge over Gull Water, mended by Brindlewick's crews (S6).
   const be = gullEast(62);
-  for (const y of [62, 63]) { m.set(be + 1, y, '_'); m.set(eastWest(y) - 1, y, '_'); m.obj(be, y, 'barricade'); }
+  for (const y of [62, 63]) for (let x = be; x < eastWest(y) + 1; x++) if (m.get(x, y) !== '=') m.set(x, y, '_');
   m.obj(be - 1, 60, 'signpost');
 
   // ── beyond the inlet: rough terrain until each region is built ──
@@ -177,11 +176,12 @@ export function buildMainland(): MapData {
   m.line(156, 64, 152, 90, '=', 2, [...soft]); // down to Fenwick
   m.line(64, 62, 64, 40, '=', 2, [...soft]); // north into Mossgrove
   m.line(64, 40, 136, 30, '=', 2, [...soft]); // to Copperhill
-  for (let x = 62; x <= 66; x++) for (let y = 78; y <= 86; y++) if (m.get(x, y) === '~' && y < 84) m.set(x, y, '='); // river bridge
   for (let i = 0; i < 420; i++) {
     const x = 38 + Math.floor(hash2(i, 0, 71) * 72), y = 6 + Math.floor(hash2(i, 1, 71) * 34);
     if (m.get(x, y) === '.' && !m.hasObj(x, y)) m.obj(x, y, hash2(i, 2, 71) > 0.85 ? 'oak' : 'tree');
   }
+
+  buildBrindlewick(m, riverY);
 
   // ── landmarks ──
   m.landmark(3, 62, 'dock', 'Ferry to Saltmarrow');
@@ -195,7 +195,6 @@ export function buildMainland(): MapData {
   m.landmark(5, 42, 'lighthouse', 'Gullwind light (dark)');
   m.landmark(15, 77, 'combat', 'Dock yard');
   m.landmark(20, 42, 'woodcutting', 'Cliff trees');
-  m.landmark(be, 62, 'wreck', 'Bridge out');
 
-  return m.build('mainland', 'The Mainland', { x: 5, y: 62 }, { x: 5, y: 62 });
+  return m.build('mainland', 'The Mainland', { x: 5, y: 62 }, BRINDLEWICK_RESPAWN, { homeArea: BRINDLEWICK_AREA });
 }

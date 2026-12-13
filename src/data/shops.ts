@@ -42,13 +42,14 @@ export const SHOPS: Record<string, ShopDef> = {
     stock: [
       { item: 'small_net', qty: 5 },
       { item: 'fishing_rod', qty: 5 },
+      { item: 'fly_rod', qty: 3 },
       { item: 'fishing_bait', qty: 500 },
       { item: 'raw_shrimp', qty: 20 },
       { item: 'raw_sardine', qty: 10 },
     ],
   },
   chandler: {
-    id: 'chandler', name: "Corra's Chandlery", owner: 'corra', buys: ['craft'], buyRate: 0.6, sellRate: 1.2,
+    id: 'chandler', name: "Corra's Chandlery", owner: 'corra', buys: ['craft', 'silk', 'gems'], buyRate: 0.6, sellRate: 1.2,
     stock: [
       { item: 'needle', qty: 5 },
       { item: 'thread', qty: 200 },
@@ -67,4 +68,46 @@ export const SHOPS: Record<string, ShopDef> = {
       { item: 'trout', qty: 5 },
     ],
   },
+  // Brindlewick
+  general: {
+    id: 'general', name: "Gus's General Store", owner: 'gus', buys: 'all', buyRate: 0.4, sellRate: 1.2,
+    stock: [
+      { item: 'bronze_axe', qty: 3 },
+      { item: 'bronze_pickaxe', qty: 3 },
+      { item: 'small_net', qty: 3 },
+      { item: 'hammer', qty: 3 },
+      { item: 'knife', qty: 3 },
+      { item: 'needle', qty: 3 },
+      { item: 'tinderbox', qty: 5 },
+      { item: 'bucket', qty: 5 },
+      { item: 'jug', qty: 5 },
+      { item: 'bread', qty: 10 },
+    ],
+  },
+  hobb: {
+    id: 'hobb', name: "Hobb's Arms & Armour", owner: 'hobb', buys: ['metal'], buyRate: 0.6, sellRate: 1.3,
+    stock: [
+      { item: 'bronze_dagger', qty: 3 },
+      { item: 'bronze_sword', qty: 3 },
+      { item: 'bronze_helm', qty: 2 },
+      { item: 'bronze_platebody', qty: 2 },
+      { item: 'bronze_platelegs', qty: 2 },
+      { item: 'iron_sword', qty: 2 },
+      { item: 'iron_helm', qty: 2 },
+      { item: 'iron_platebody', qty: 1 },
+      { item: 'iron_platelegs', qty: 1 },
+      { item: 'steel_helm', qty: 1 },
+      { item: 'steel_platebody', qty: 1 },
+      { item: 'steel_platelegs', qty: 1 },
+    ],
+  },
+  baker: stallShop('baker', "Baker's stall", 'bakery', [{ item: 'bread', qty: 10 }, { item: 'cake', qty: 5 }]),
+  silk: stallShop('silk', 'Silk stall', 'silk', [{ item: 'silk', qty: 8 }]),
+  spice: stallShop('spice', 'Spice stall', 'spice', [{ item: 'spice', qty: 10 }]),
+  gems: stallShop('gems', 'Gem stall', 'gems', [{ item: 'sapphire', qty: 3 }, { item: 'emerald', qty: 1 }]),
 };
+
+/** A Brindlewick market stall: it buys and sells its own goods (60%), and its keeper shares its id. */
+function stallShop(id: string, name: string, trade: ItemTrade, stock: ShopDef['stock']): ShopDef {
+  return { id, name, owner: `${id}_keeper`, buys: [trade], buyRate: 0.6, sellRate: 1.25, stock };
+}

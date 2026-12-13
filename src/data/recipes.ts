@@ -58,6 +58,8 @@ export const RECIPES: Recipe[] = [
   // Crafting
   { id: 'leather', label: 'Leather', skill: 'crafting', level: 1, xp: 3, inputs: { goat_hide: 1 }, output: 'leather', qty: 1,
     station: 'tanning_rack', ticks: 3, verb: 'You scrape and tan the hide into leather.' },
+  { id: 'leather_cow', label: 'Leather (cowhide)', skill: 'crafting', level: 1, xp: 4, inputs: { cowhide: 1 }, output: 'leather', qty: 1,
+    station: 'tanning_rack', ticks: 3, verb: 'You scrape and tan the cowhide into leather.' },
   { id: 'leather_gloves', label: 'Leather gloves', skill: 'crafting', level: 1, xp: 14, inputs: { leather: 1 }, output: 'leather_gloves', qty: 1,
     tool: 'needle', ticks: 3, verb: 'You stitch a pair of leather gloves.' },
   { id: 'leather_boots', label: 'Leather boots', skill: 'crafting', level: 5, xp: 16, inputs: { leather: 1 }, output: 'leather_boots', qty: 1,

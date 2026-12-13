@@ -1,5 +1,6 @@
 import type { Skill } from '../game/skills';
 import type { ToolKind } from './items';
+import type { DropTable } from './npcs';
 
 export interface ResourceDef {
   skill: Skill;
@@ -32,6 +33,11 @@ export interface ObjectDef {
   onWater?: boolean;
   /** Drawn flat on the floor under everything (rugs); its sprite's top-left sits on the tile. */
   flat?: boolean;
+  /**
+   * A market stall: Trade opens `shop`; Steal-from is a Thieving attempt. Getting caught means the
+   * stall won't trade with you for STALL_BAN_TICKS.
+   */
+  stall?: { shop: string; level: number; xp: number; loot: DropTable };
 }
 
 const tree = (id: string, name: string, item: string, level: number, xp: number, deplete: number, respawn: number): ObjectDef => ({
@@ -53,6 +59,11 @@ function fish(tool: ToolKind, yields: ResourceDef['yields'], interval: number, l
 
 /** Rod and bait at sea: herring. */
 const BAIT_SEA = fish('rod', [{ item: 'raw_herring', level: 10, xp: 30 }], 5, 0.28, 0.85, 'You cast your line out.', 'fishing_bait');
+
+/** A market stall that sells from shop `shop` and can be stolen from at Thieving `level`. */
+function stall(id: string, name: string, examine: string, shop: string, level: number, xp: number, loot: DropTable): ObjectDef {
+  return { id, name, examine, sprite: id, blocks: true, actions: ['Trade', 'Steal-from'], stall: { shop, level, xp, loot } };
+}
 
 /** A sea fishing spot worked with a net (shrimp, then sardines at 5). */
 function seaSpot(id: string): ObjectDef {
@@ -78,9 +89,10 @@ const defs: ObjectDef[] = [
     methods: { Bait: BAIT_SEA },
   },
   {
-    id: 'river_spot', name: 'Fishing spot', examine: 'Trout flicker where the brook meets the sea.', sprite: 'fishing_spot', blocks: true, onWater: true,
-    actions: ['Bait'],
-    resource: fish('rod', [{ item: 'raw_trout', level: 20, xp: 50 }], 5, 0.25, 0.8, 'You cast your line into the brook.', 'fishing_bait'),
+    id: 'river_spot', name: 'Fishing spot', examine: 'Trout flicker in the running water.', sprite: 'fishing_spot', blocks: true, onWater: true,
+    actions: ['Bait', 'Lure'],
+    resource: fish('rod', [{ item: 'raw_trout', level: 20, xp: 50 }], 5, 0.25, 0.8, 'You cast your line into the stream.', 'fishing_bait'),
+    methods: { Lure: fish('flyrod', [{ item: 'raw_salmon', level: 30, xp: 70 }, { item: 'raw_trout', level: 20, xp: 50 }], 5, 0.22, 0.8, 'You flick your lure across the water.', 'feather') },
   },
   {
     id: 'herb_bush', name: 'Herb patch', examine: 'Wild marrowleaf grows here.', sprite: 'herb_bush', blocks: true, actions: ['Forage'],
@@ -124,9 +136,27 @@ const defs: ObjectDef[] = [
   { id: 'net_pile', name: 'Fishing nets', examine: 'A tangle of nets waiting to be mended.', sprite: 'net_pile', blocks: true, actions: [] },
   // Gullwind
   { id: 'snagged_pot', name: 'Tangled rope', examine: 'Rope and weed, snagged on the last stone of the breakwater.', sprite: 'snagged_pot', blocks: true, actions: ['Pull up'] },
-  { id: 'barricade', name: 'Barricade', examine: 'The bridge beyond is washed out. Brindlewick\'s crews are working on it.', sprite: 'barricade', blocks: true, actions: [] },
-  { id: 'signpost', name: 'Signpost', examine: 'East: Brindlewick (bridge out). West: the ferry.', sprite: 'signpost', blocks: true, actions: ['Read'] },
+  { id: 'signpost', name: 'Signpost', examine: 'East: Brindlewick, over the new bridge. West: the ferry.', sprite: 'signpost', blocks: true, actions: ['Read'] },
   { id: 'lamp_cold', name: 'Cold lamp', examine: 'The great lamp of Gullwind light. Dark for years, and nobody will say why.', sprite: 'lamp_cold', blocks: true, actions: [] },
+  // Brindlewick
+  { id: 'altar', name: 'Lantern altar', examine: 'The Lantern Order\'s altar. Offer bones here, or pray to restore Devotion points.', sprite: 'altar', blocks: true, actions: ['Offer bones', 'Pray'] },
+  stall('baker_stall', "Baker's stall", 'Loaves, buns and honey cakes, all smelling wonderful.', 'baker', 5, 16,
+    { main: [{ weight: 3, drop: { item: 'bread' } }, { weight: 1, drop: { item: 'cake' } }] }),
+  stall('silk_stall', 'Silk stall', 'Bolts of silk in every colour of the sea and sky.', 'silk', 10, 24, { always: [{ item: 'silk' }] }),
+  stall('spice_stall', 'Spice stall', 'Your nose tingles from three paces away.', 'spice', 15, 36, { always: [{ item: 'spice' }] }),
+  stall('gem_stall', 'Gem stall', 'Rough stones that glint when the light finds them.', 'gems', 20, 54,
+    { main: [{ weight: 6, drop: { item: 'sapphire' } }, { weight: 1, drop: { item: 'emerald' } }] }),
+  {
+    id: 'wheat', name: 'Wheat', examine: 'Golden and ready to pick.', sprite: 'wheat', blocks: false, actions: ['Pick'],
+    resource: { skill: 'foraging', tool: 'none', yields: [{ item: 'grain', level: 1, xp: 6 }], interval: 3, successLow: 0.7, successHigh: 1,
+      depleteChance: 1, depletedAs: 'wheat_cut', respawnTicks: 60, verb: 'You start picking wheat.' },
+  },
+  { id: 'wheat_cut', name: 'Stubble', examine: 'Someone has picked this clean. It will grow back.', sprite: 'wheat_cut', blocks: false, actions: [] },
+  { id: 'windmill', name: 'Windmill', examine: 'Its sails creak round and round. Miller Bess grinds the village\'s flour here.', sprite: 'windmill', blocks: true, actions: [] },
+  { id: 'tombstone', name: 'Tombstone', examine: 'The name has worn away.', sprite: 'tombstone', blocks: true, actions: [] },
+  { id: 'sewer_grate', name: 'Sewer grate', examine: 'Rusted shut. Something down there is squeaking.', sprite: 'sewer_grate', blocks: false, flat: true, actions: [] },
+  { id: 'gate_closed', name: 'Gate', examine: 'Barred shut. The militia guard it.', sprite: 'gate', blocks: true, actions: [] },
+  { id: 'well', name: 'Well', examine: 'Deep, cold and full of wishes.', sprite: 'well', blocks: true, actions: [] },
   { id: 'gravestone', name: 'Gravestone', examine: 'Your belongings rest here. Hurry.', sprite: 'gravestone', blocks: true, actions: ['Loot'] },
 ];
 
@@ -139,5 +169,7 @@ export const COOKING: CookDef[] = [
   { raw: 'raw_chicken', cooked: 'cooked_chicken', level: 1, xp: 30, stopBurn: 25 },
   { raw: 'raw_herring', cooked: 'herring', level: 10, xp: 50, stopBurn: 40 },
   { raw: 'raw_trout', cooked: 'trout', level: 20, xp: 70, stopBurn: 50 },
+  { raw: 'raw_beef', cooked: 'cooked_beef', level: 1, xp: 30, stopBurn: 25 },
+  { raw: 'raw_salmon', cooked: 'salmon', level: 30, xp: 90, stopBurn: 58 },
   { raw: 'raw_lobster', cooked: 'lobster', level: 40, xp: 120, stopBurn: 70 },
 ];

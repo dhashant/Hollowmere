@@ -1,7 +1,7 @@
 import type { Bonuses } from '../game/combat';
 
 /** Animal sprites drawn by render/sprites.ts. */
-export type CreatureKind = 'rat' | 'chicken' | 'goat' | 'gull';
+export type CreatureKind = 'rat' | 'chicken' | 'goat' | 'gull' | 'cow';
 
 export interface DropEntry { item: string; min?: number; max?: number }
 export interface DropTable {
@@ -194,6 +194,64 @@ const defs: NpcDef[] = [
     id: 'gullwinder', name: 'Gullwinder', examine: 'A local, smelling faintly of tar and kippers.', sprite: 'humanoid', wander: 4, dialogue: 'gullwinder',
     look: { skin: SKIN.fair, hair: '#4a3a2a', hairStyle: 'long', eyes: '#3a4a2a', shirt: '#7a8aa8', legs: '#4a4a52', boots: '#3a2a1e' },
   },
+  // ─── Brindlewick ───
+  {
+    id: 'cow', name: 'Cow', examine: 'Chewing thoughtfully. Mostly grass, occasionally you.', sprite: 'cow', wander: 4,
+    combat: { level: 2, hp: 8, atk: 1, str: 2, def: 1, bonuses: { atk: -10, str: 0, def: 0 }, speed: 6, respawnTicks: 30,
+      drops: { always: [{ item: 'bones' }, { item: 'cowhide' }, { item: 'raw_beef' }] } },
+  },
+  {
+    id: 'farm_rat', name: 'Farm rat', examine: 'Fat on stolen grain.', sprite: 'rat', wander: 4,
+    combat: { level: 2, hp: 4, atk: 2, str: 2, def: 1, bonuses: { atk: 0, str: 0, def: 0 }, speed: 4, respawnTicks: 25,
+      drops: { always: [{ item: 'bones' }], main: [{ weight: 5, drop: null }, { weight: 3, drop: { item: 'coins', min: 1, max: 6 } }, { weight: 2, drop: { item: 'rat_tail' } }, { weight: 1, drop: { item: 'grain' } }] } },
+  },
+  person('aldous', 'Brother Aldous', 'A Lantern Order brother, round-faced and kind, with ink on his fingers.', 'aldous',
+    { skin: SKIN.fair, hair: '#8a7a6a', hairStyle: 'none', eyes: '#4a3a2a', shirt: '#e8dcb8', legs: '#c8b88a', boots: '#7a5a3a', beard: true }),
+  person('bess', 'Miller Bess', 'Dusted head to toe in flour, and proud of it.', 'bess',
+    { skin: SKIN.fair, hair: '#e8d8a0', hairStyle: 'bun', eyes: '#3a5a7a', shirt: '#e8e0d0', legs: '#8a7a5a', boots: '#5a4030' }),
+  person('pell', 'Innkeeper Pell', 'Keeps the Gilded Goose warm, full and mostly quiet.', 'pell',
+    { skin: SKIN.tan, hair: '#3a2a20', hairStyle: 'short', eyes: '#3a2a1e', shirt: '#a85a3a', legs: '#3a3430', boots: '#2e2420', beard: true }),
+  person('odo', 'Farmer Odo', 'Mud on his boots and worry on his brow. Something about a hen.', 'odo',
+    { skin: SKIN.tan, hair: '#a86a3a', hairStyle: 'spiky', eyes: '#3a4a2a', shirt: '#7a8a4a', legs: '#5a4a34', boots: '#4a3424' }, { wander: 3 }),
+  person('hobb', 'Smith Hobb', 'Broad as a door and twice as solid.', 'hobb',
+    { skin: SKIN.deep, hair: '#2a2420', hairStyle: 'short', eyes: '#3a2a1e', shirt: '#5a4a40', legs: '#3a3430', boots: '#2e2420', beard: true }, { shop: 'hobb' }),
+  person('wynne', 'Herbalist Wynne', 'Smells of rosemary and something you can\'t name.', 'wynne',
+    { skin: SKIN.fair, hair: '#5a7a3a', hairStyle: 'long', eyes: '#4a7a4a', shirt: '#6a8a5a', legs: '#5a4a3e', boots: '#4a3424' }),
+  person('moss', 'Gravedigger Moss', 'Leans on his spade like it\'s an old friend. It probably is.', 'moss',
+    { skin: SKIN.fair, hair: '#9a9a8a', hairStyle: 'short', eyes: '#3a3a3a', shirt: '#4a4a52', legs: '#3a3a3a', boots: '#2e2420', beard: true }),
+  person('yara', 'Potter Yara', 'Clay to the elbows, humming.', 'yara',
+    { skin: SKIN.deep, hair: '#1e1a18', hairStyle: 'ponytail', eyes: '#3a2a1e', shirt: '#c8743e', legs: '#5a4a3e', boots: '#4a3424' }),
+  person('fen', 'Cartographer Fen', 'Squints at everything as if measuring it. Usually is.', 'fen',
+    { skin: SKIN.tan, hair: '#6a4a2a', hairStyle: 'ponytail', eyes: '#3a5a4a', shirt: '#3a5a6a', legs: '#4a4a52', boots: '#3a2a1e' }),
+  person('cord', 'Sergeant Cord', 'Brindlewick\'s militia, all of it that matters.', 'cord',
+    { skin: SKIN.tan, hair: '#4a3020', hairStyle: 'short', eyes: '#3a2a1e', shirt: '#7a3a2e', legs: '#3a3a44', boots: '#2e2420' }),
+  person('tilda', 'Tilda the Banker', 'Brindlewick\'s banker. Her ledger is neater than anyone\'s handwriting.', 'tilda',
+    { skin: SKIN.fair, hair: '#c8a060', hairStyle: 'bun', eyes: '#3a4a5a', shirt: '#3a4a7a', legs: '#2e2e3e', boots: '#2e2420' }),
+  person('gus', 'Gus', 'Runs the general store. Has one of everything, and opinions on all of it.', 'gus',
+    { skin: SKIN.fair, hair: '#6a5a4a', hairStyle: 'none', eyes: '#3a3a2a', shirt: '#8a7a5a', legs: '#4a3e34', boots: '#3a2a1e', beard: true }, { shop: 'general' }),
+  person('baker_keeper', 'Baker', 'Flour on the nose, a smile for everyone, and one eye on the buns.', 'stallkeeper',
+    { skin: SKIN.tan, hair: '#4a2e22', hairStyle: 'bun', eyes: '#3a2a1e', shirt: '#f0e8d8', legs: '#7a6a5a', boots: '#4a3424' }, { shop: 'baker', wander: 0 }),
+  person('silk_keeper', 'Silk merchant', 'Dressed in their own wares, head to toe.', 'stallkeeper',
+    { skin: SKIN.fair, hair: '#2a2420', hairStyle: 'long', eyes: '#5a4aa0', shirt: '#a84a8a', legs: '#4a3a6a', boots: '#3a2a1e' }, { shop: 'silk', wander: 0 }),
+  person('spice_keeper', 'Spice seller', 'Their sneezes are legendary.', 'stallkeeper',
+    { skin: SKIN.deep, hair: '#1e1a18', hairStyle: 'short', eyes: '#3a2a1e', shirt: '#c8502e', legs: '#5a4030', boots: '#3a2a1e', beard: true }, { shop: 'spice', wander: 0 }),
+  person('gems_keeper', 'Gem trader', 'Looks at your hands before your face.', 'stallkeeper',
+    { skin: SKIN.fair, hair: '#d8d0c0', hairStyle: 'ponytail', eyes: '#3a5a7a', shirt: '#2e4a5a', legs: '#2e2e3e', boots: '#2e2420' }, { shop: 'gems', wander: 0 }),
+  person('townsfolk', 'Villager', 'A Brindlewick local, out and about.', 'townsfolk',
+    { skin: SKIN.fair, hair: '#9a4a2c', hairStyle: 'long', eyes: '#3a4a2a', shirt: '#6a8aa8', legs: '#5a4a3e', boots: '#4a3424' }, { wander: 5 }),
+  person('townsfolk2', 'Villager', 'Carrying a basket of eggs very carefully.', 'townsfolk',
+    { skin: SKIN.tan, hair: '#3e3028', hairStyle: 'spiky', eyes: '#3a2a20', shirt: '#a8a050', legs: '#4a4a52', boots: '#4a3424' }, { wander: 5 }),
+  person('townsfolk3', 'Villager', 'Whistling a tune you almost know.', 'townsfolk',
+    { skin: SKIN.deep, hair: '#2a2420', hairStyle: 'bun', eyes: '#3a2a1e', shirt: '#8a5a8a', legs: '#5a4a3e', boots: '#3a2a1e' }, { wander: 5 }),
+  person('townsfolk4', 'Villager', 'Old, slow, and in no hurry at all.', 'townsfolk',
+    { skin: SKIN.fair, hair: '#e0dcd0', hairStyle: 'short', eyes: '#3a4a5a', shirt: '#7a6a5a', legs: '#4a3e34', boots: '#3a2a1e', beard: true }, { wander: 3 }),
+  person('gate_guard', 'Militia guard', 'Leaning on a spear, trying to look fierce.', 'gate_guard',
+    { skin: SKIN.tan, hair: '#5a3a22', hairStyle: 'short', eyes: '#3a2a1e', shirt: '#7a3a2e', legs: '#3a3a44', boots: '#2e2420' }, { wander: 0 }),
 ];
+
+/** A talking townsperson (no combat). Wanders 1 tile unless told otherwise. */
+function person(id: string, name: string, examine: string, dialogue: string, look: Look, opts: { shop?: string; wander?: number } = {}): NpcDef {
+  return { id, name, examine, sprite: 'humanoid', look, dialogue, shop: opts.shop, wander: opts.wander ?? 1 };
+}
 
 export const NPCS: Record<string, NpcDef> = Object.fromEntries(defs.map((d) => [d.id, d]));

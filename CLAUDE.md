@@ -51,6 +51,7 @@ src/
   data/      content as data: items, npcs, objects, quests, dialogues, recipes, magic,
              unlocks (skill guides), shops, maps/ (builder, index = every map by id,
              saltmarrow, cellar, mainland = Gullwind Port and the regions to come,
+             brindlewick = the hub, built into the mainland map,
              testfield = a 176×128 dev map for the ground benchmark)
   game/      simulation with no DOM, so tests can run it headless:
              game.ts (tick loop and every action), entities, combat, skills (XP curve),
@@ -66,7 +67,8 @@ src/
 tests/       core.test.ts (math, pathfinding, UI text helpers), data.test.ts (cross-references
              between content files), game.test.ts (headless gameplay and regressions),
              shop.test.ts, gear.test.ts, maps.test.ts (moving between maps), gullwind.test.ts
-             (ferry, bait fishing, Gullwind shops, Tall Tales), ground.test.ts
+             (ferry, bait fishing, Gullwind shops, Tall Tales), brindlewick.test.ts (respawn,
+             gravestone fee, stalls and theft, fly fishing, altar), ground.test.ts
              (chunks match a whole-map paint pixel for pixel)
 docs/        design docs 00–08
 devlog/      developer log per phase, audit reports, audit-ledger.json
@@ -99,15 +101,18 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
     (a tile you walk onto).
   - `startTravel` moves the player on the next tick so the UI can fade (`travel` and `mapSeq`).
     `enterMap` moves at once.
-  - The save stores `map`. The player respawns on `homeMap`.
+  - The save stores `map`. The player respawns on `respawnMap`: `homeMap` until they first walk
+    into a map's `homeArea` (Brindlewick), which sets the flag `home_<mapId>`.
   - The ferry is dialogue, not a link: Old Tamsin's options call `startTravel` (`sail` in
     `dialogues.ts`, with `FERRY_LANDING` and `FERRY_FARE`).
   - Quest markers name their map (`markers[stage].map`, Saltmarrow when left out); a marker shows
     only on its own map.
 - **Gathering methods.** An object's `resource` is its first action. Extra actions with their own
   yields go in `methods` (a fishing spot you can Net or Bait). A `bait` item is used up per catch.
-- **Specialist shops** buy bank categories and/or item trades (`trade: 'fish' | 'craft'` on items).
+- **Specialist shops** buy bank categories and/or item trades (`trade` on items: fish, craft, metal, bakery, …).
   A shop with `buys: []` (the tavern) has no Sell tab.
+- **Market stalls** are objects with `stall` (shop, Thieving level, XP, loot): *Steal-from* or
+  *Trade*. Getting caught bans that shop for `STALL_BAN_TICKS` (`stallBans`, not saved).
 - **Ground rendering.** `render/ground.ts` paints the ground in 32 × 32-tile chunks as they're needed.
   - Chunks in view are painted at once (on arrival, while the screen is faded). Chunks within 10 tiles
     of the view, and then the rest of the map, are painted in the background: `paintGroundChunk`
