@@ -77,24 +77,36 @@ function drawSprite(look: Look, dir: 'down' | 'up' | 'side', frame: 0 | 1 | 2, g
   if (style === 'long') side ? p.rect(3, 9, 5, 6, hairDark) : p.rect(2, 9, 12, dir === 'up' ? 7 : 5, hairDark);
   if (style === 'ponytail' && side) p.ellipse(2.6, 10.5, 1.9, 3.2, hairDark);
 
-  // ── stubby legs
+  // ── stubby legs, always joined to the body by a hip row (row 17) so they never float
   if (side) {
     if (frame === 0) { p.rect(6, 17, 4, 2, legs); p.rect(6, 19, 5, 1, boots); }
     else {
-      p.rect(4, 17, 2, 2, shade(legs, -0.2)); p.rect(3, 19, 3, 1, shade(boots, -0.2));
-      p.rect(9, 17, 2, 2, legs); p.rect(9, 19, 3, 1, boots);
+      // Mid-stride: the legs fan out from the hips like an upside-down V, one back and one forward,
+      // both feet pointing the way we walk (toes to the right; the left view is mirrored). The near
+      // leg is the lighter one and swaps between frames 1 and 2, so the stride alternates.
+      const near = (c: string, back: boolean) => (back === (frame === 1) ? shade(c, -0.2) : c);
+      const legLine = (back: boolean) => {
+        const hx = back ? 7 : 8.4, fx = back ? 5.2 : 10.2;
+        p.line(hx, 17, fx, 18.4, near(legs, back), 1.6);
+        p.rect(fx - 0.4, 19, 2.6, 1, near(boots, back)); // foot, toes forward
+      };
+      const order = frame === 1 ? [true, false] : [false, true]; // far leg first
+      p.rect(6.5, 17, 3.5, 1, legs); // hips
+      legLine(order[0]); legLine(order[1]);
     }
   } else if (frame === 0) {
-    p.rect(5, 17, 2, 2, legs); p.rect(9, 17, 2, 2, shade(legs, -0.15));
+    p.rect(5, 17, 6, 1, legs); // hips
+    p.rect(5, 18, 2, 1, legs); p.rect(9, 18, 2, 1, shade(legs, -0.15));
+    p.rect(9, 17, 2, 1, shade(legs, -0.15));
     p.rect(5, 19, 2, 1, boots); p.rect(9, 19, 2, 1, boots);
   } else {
-    // Walking toward or away from the camera: one leg planted, the other lifted (its foot two rows
-    // higher and a little wider), alternating between frames 1 and 2.
+    // Walking toward or away from the camera: one leg planted, the other stepping (its foot lifted
+    // a row, straight under its own hip), alternating between frames 1 and 2.
     const upX = frame === 1 ? 9 : 5, downX = frame === 1 ? 5 : 9;
-    const upOut = frame === 1 ? 1 : -1;
-    p.rect(downX, 17, 2, 2, downX === 9 ? shade(legs, -0.15) : legs); p.rect(downX, 19, 2, 1, boots);
-    p.rect(upX + upOut, 17, 2, 1, shade(legs, upX === 9 ? -0.25 : -0.1));
-    p.rect(upX + upOut, 18, 2, 1, shade(boots, -0.15));
+    const tone = (x: number) => (x === 9 ? shade(legs, -0.15) : legs);
+    p.rect(5, 17, 6, 1, legs); p.rect(9, 17, 2, 1, tone(9)); // hips
+    p.rect(downX, 18, 2, 1, tone(downX)); p.rect(downX, 19, 2, 1, boots);
+    p.rect(upX, 18, 2, 1, shade(boots, -0.1)); // lifted foot tucked up under the hip
   }
   if (gear.legs && !side) p.set(5, 17, shade(legs, 0.35));
   if (gear.legs && side) p.set(9, 17, shade(legs, 0.35));
@@ -155,7 +167,7 @@ function drawSprite(look: Look, dir: 'down' | 'up' | 'side', frame: 0 | 1 | 2, g
       p.ellipse(8, 8, 6.9, 6.1, (x, y) => (y <= 13 ? ms(x, y) : null));
       p.rect(3, 13, 10, 1, rim);
     } else if (side) {
-      p.ellipse(8, 8, 6.9, 6.1, (x, y, nx, ny) => (ny < -0.1 || nx < 0.05 ? ms(x, y) : null));
+      p.ellipse(8, 8, 6.9, 6.1, (x, y, nx) => (y <= 7 || nx < 0.05 ? ms(x, y) : null)); // whole rows down to the rim
       p.rect(2, 8, 13, 1, rim);
       p.rect(2, 9, 4, 4, mDark); // neck guard
     } else {
@@ -184,10 +196,9 @@ function drawSprite(look: Look, dir: 'down' | 'up' | 'side', frame: 0 | 1 | 2, g
       if (style !== 'long' && style !== 'helm') for (let x = 4; x <= 11; x++) if (x % 3 !== 1) hp(x, 14); // nape
     } else if (side) {
       // crown and back of the head; the face is the front lower quarter
-      p.ellipse(8, 8, 6.5, 5.8, (x, y, nx, ny) => (ny < -0.3 || nx < 0 || (nx < 0.3 && ny < 0) ? hs(x, y) : null));
-      for (let x = 8; x <= 13; x++) hp(x, 7); // fringe falling forward
-      hp(9, 8); hp(10, 8); hp(13, 8);
-      p.set(6, 10, skin); p.set(7, 10, skinShade); // ear
+      p.ellipse(8, 8, 6.5, 5.8, (x, y, nx, ny) => (y <= 6 || nx < 0 || (nx < 0.3 && ny < 0) ? hs(x, y) : null)); // whole logical rows, so no sliver of forehead shows
+      p.ellipse(8, 8, 6.5, 5.8, (x, y) => (y === 7 && x >= 8 ? hs(x, y) : null)); // fringe to the brow
+      hp(9, 8); hp(10, 8);
     } else {
       p.ellipse(8, 7.4, 6.9, 5.4, (x, y) => (y <= 7 ? hs(x, y) : null));
       const fringe = [2, 1, 1, 2, 1, 1, 2, 1, 1, 2]; // soft clumps, x=3..12
@@ -196,7 +207,7 @@ function drawSprite(look: Look, dir: 'down' | 'up' | 'side', frame: 0 | 1 | 2, g
     }
     if (style === 'spiky') {
       const tufts = side
-        ? [[6, 4, 4, 1], [9, 3, 10, 0], [4, 8, 1, 7]]
+        ? [[6, 3.5, 2, 2.5], [9, 3, 5.5, 1], [4, 7, 0.5, 6.5]] // swept back, so they don't read as ears
         : dir === 'up'
           ? [[5, 4, 4, 1], [8, 3, 8, 0], [11, 4, 12, 1]]
           : [[5, 4, 4, 1], [8, 3, 8, 0], [11, 4, 12, 1], [3, 8, 1, 7], [12, 8, 14, 7]];
@@ -229,7 +240,6 @@ function drawSprite(look: Look, dir: 'down' | 'up' | 'side', frame: 0 | 1 | 2, g
   } else if (side) {
     p.set(11, 9, look.monster ? look.eyes : ink); p.set(11, 10, ink);
     if (!look.monster) p.dot(11.5, 9, '#ffffff');
-    p.dot(12, 8.5, shade(look.hair, -0.35));
     if (!look.monster) p.ellipse(12.5, 11.5, 0.8, 0.5, BLUSH);
     if (look.beard) p.rect(9, 11, 5, 2, hair);
     else p.dot(12.5, 12, shade(skin, -0.35));
@@ -252,9 +262,8 @@ function drawSprite(look: Look, dir: 'down' | 'up' | 'side', frame: 0 | 1 | 2, g
   if (dir === 'down' && !look.monster) p.dot(3.5, 9.5, shade(skin, 0.3));
   if (!side && !plate) { p.dot(7, 14.5, shirtShade); p.dot(8.5, 15.5, shirtShade); p.dot(5.5, 13.5, shirtLight); }
   if (side && !plate) { p.dot(8, 14.5, shirtShade); p.dot(9.5, 13.5, shirtLight); }
-  if (!side) { p.dot(5, 19, shade(boots, 0.35)); p.dot(9, 19, shade(boots, 0.35)); }
+  if (!side && frame === 0) { p.dot(5, 19, shade(boots, 0.35)); p.dot(9, 19, shade(boots, 0.35)); } // toe glints, only with both feet down
 
-  p.light(0.14, 0.14);
   p.softOutline(0.6);
   return p.done();
 }

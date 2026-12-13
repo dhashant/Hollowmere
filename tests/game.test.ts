@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ITEMS, itemCategory } from '../src/data/items';
 import { buildSaltmarrow } from '../src/data/maps/saltmarrow';
 import { Game } from '../src/game/game';
-import { count } from '../src/game/inventory';
+import { add, count } from '../src/game/inventory';
 import { apply, serialize } from '../src/game/save';
 import { findPath, neighbours8 } from '../src/game/pathfinding';
 
@@ -324,5 +324,54 @@ describe('gameplay loop', () => {
     expect(g2.player.xp.mining).toBe(5000);
     expect(g2.questStage('washed_ashore')).toBe(20);
     expect(g2.player.bank).toEqual([{ id: 'logs', qty: 40 }]);
+  });
+});
+
+describe('two-handed weapons', () => {
+  it('a bow takes the shield off, and a shield takes the bow off', () => {
+    const g = newGame();
+    g.player.inventory.fill(null);
+    add(g.player.inventory, 'wooden_shield', 1);
+    add(g.player.inventory, 'shortbow', 1);
+    g.equip(0);
+    expect(g.player.equipment.shield).toBe('wooden_shield');
+    g.equip(1);
+    expect(g.player.equipment.weapon).toBe('shortbow');
+    expect(g.player.equipment.shield).toBeUndefined();
+    expect(g.player.inventory.some((x) => x?.id === 'wooden_shield')).toBe(true);
+    const i = g.player.inventory.findIndex((x) => x?.id === 'wooden_shield');
+    g.equip(i);
+    expect(g.player.equipment.shield).toBe('wooden_shield');
+    expect(g.player.equipment.weapon).toBeUndefined();
+    expect(g.player.inventory.some((x) => x?.id === 'shortbow')).toBe(true);
+  });
+
+  it('refuses when there is no room for the item coming off', () => {
+    const g = newGame();
+    g.player.inventory.fill({ id: 'logs', qty: 1 });
+    g.player.equipment.shield = 'wooden_shield';
+    g.player.equipment.weapon = 'bronze_sword';
+    g.player.inventory[0] = { id: 'shortbow', qty: 1 };
+    g.equip(0); // the sword would take the bow's slot, but the shield has nowhere to go
+    expect(g.player.equipment.weapon).toBe('bronze_sword');
+    expect(g.player.equipment.shield).toBe('wooden_shield');
+  });
+});
+
+describe('quest tracker', () => {
+  it('pins a quest when it starts, unpins it when done, and saves the choice', () => {
+    const g = newGame();
+    expect(g.player.trackedQuests).toEqual([]);
+    g.setQuestStage('washed_ashore', 10);
+    expect(g.isTracked('washed_ashore')).toBe(true);
+    g.toggleTrack('ore_and_anvil'); // a quest not started yet can be pinned too
+    g.toggleTrack('washed_ashore');
+    expect(g.player.trackedQuests).toEqual(['ore_and_anvil']);
+    g.toggleTrack('washed_ashore');
+    const g2 = newGame();
+    apply(g2, serialize(g));
+    expect(g2.player.trackedQuests).toEqual(['ore_and_anvil', 'washed_ashore']);
+    g.setQuestStage('washed_ashore', 999);
+    expect(g.isTracked('washed_ashore')).toBe(false);
   });
 });

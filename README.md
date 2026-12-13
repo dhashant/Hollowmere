@@ -3,7 +3,7 @@
 An offline, single-player, tick-based 2D pixel-art RPG for desktop browsers and iPhone.
 Design docs are in [docs/](docs/00-overview.md).
 
-**Status:** Phase 0 (engine foundation) with a small Saltmarrow Isle test map and the prologue quest *Washed Ashore*.
+**Status:** Phase 0 is done: the engine and the full Saltmarrow Isle tutorial island, with six quests. Phase 0.5 playtest polish is in progress. See [DEVLOG.md](DEVLOG.md) for the full history.
 
 ## Run it
 

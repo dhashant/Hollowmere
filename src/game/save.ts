@@ -1,3 +1,4 @@
+import { QUESTS } from '../data/quests';
 import { SAVE_KEY, SAVE_VERSION } from '../core/constants';
 import { EQUIP_SLOTS, ITEMS, type EquipSlot } from '../data/items';
 import { BLESSING, SPELL } from '../data/magic';
@@ -23,6 +24,7 @@ export interface SaveData {
     running: boolean;
     runEnergy: number;
     quests: Record<string, number>;
+    trackedQuests?: string[];
     questVars: Record<string, Record<string, number>>;
     flags: Record<string, boolean>;
     appearance: Record<string, unknown>;
@@ -52,7 +54,7 @@ export function serialize(g: Game): SaveData {
       inventory: p.inventory.map((s) => (s ? { ...s } : null)),
       equipment: { ...p.equipment }, bank: p.bank.map((s) => ({ ...s })),
       style: p.style, autoRetaliate: p.autoRetaliate, running: p.running, runEnergy: p.runEnergy,
-      quests: { ...p.quests }, questVars: structuredClone(p.questVars), flags: { ...p.flags },
+      quests: { ...p.quests }, trackedQuests: [...p.trackedQuests], questVars: structuredClone(p.questVars), flags: { ...p.flags },
       appearance: { ...p.appearance },
       ammoQty: p.ammoQty, spell: p.spell, devPoints: p.devPoints, blessings: [...p.blessings],
     },
@@ -85,6 +87,9 @@ export function apply(g: Game, raw: SaveData) {
   p.running = sp.running;
   p.runEnergy = sp.runEnergy;
   p.quests = { ...sp.quests };
+  // Saves from before the tracker pin every quest in progress.
+  p.trackedQuests = (sp.trackedQuests ?? Object.keys(p.quests).filter((id) => QUESTS[id] && p.quests[id] > 0 && p.quests[id] < QUESTS[id].completeStage))
+    .filter((id) => QUESTS[id]);
   p.questVars = structuredClone(sp.questVars ?? {});
   p.flags = { ...sp.flags };
   // Only keep look fields from saves made after the anime restyle (older saves had no hairStyle).

@@ -24,6 +24,7 @@ export interface UICallbacks {
 const LONG_PRESS_MS = 450;
 const TYPE_CPS = 55; // dialogue typewriter speed (characters per second)
 const JOYSTICK_KEY = 'hollowmere.joystick';
+const TRACKER_KEY = 'hollowmere.tracker.folded';
 const BANK_VIEW_KEY = 'hollowmere.bankview';
 type BankSort = 'custom' | 'value' | 'qty' | 'name' | 'type';
 
@@ -118,6 +119,15 @@ export class UI {
   private menuEl = h('div', 'box hidden');
   private useHint = h('div', 'box');
   private consoleEl = h('div', 'box hidden');
+  private tracker = h('div', 'hidden');
+  private xpBar = h('div', 'box');
+  private xpBarSkill: Skill | null = null;
+  private xpBarLevel = 0;
+  private xpBarShownAt = 0;
+  private xpBarHide = 0;
+  private xpBarUp = -1e9;
+  private trackerKey = '';
+  private trackerFolded = localStorage.getItem(TRACKER_KEY) === '1';
 
   private seenVersion = -1;
   private seenMsgs = -1;
@@ -190,9 +200,11 @@ export class UI {
     this.menuEl.id = 'ctxmenu';
     this.useHint.id = 'usehint';
     this.consoleEl.id = 'console';
+    this.tracker.id = 'tracker';
+    this.xpBar.id = 'xpbar';
     const rotate = h('div', '', '<div>Rotate your device to landscape to play Hollowmere.</div>');
     rotate.id = 'rotate';
-    r.append(this.hover, hud, this.chat, this.xpdrops, this.panel, this.tabbar, this.dialogue, this.journal, this.guide, this.bank, this.useHint, this.consoleEl, this.menuEl, this.worldMap, rotate);
+    r.append(this.hover, hud, this.tracker, this.chat, this.xpBar, this.xpdrops, this.panel, this.tabbar, this.dialogue, this.journal, this.guide, this.bank, this.useHint, this.consoleEl, this.menuEl, this.worldMap, rotate);
 
     const tabs: [Tab, string, string][] = [
       ['combat', 'sword:steel', 'Combat'], ['skills', 'tab:skills', 'Skills'], ['quests', 'tab:quests', 'Quests'],
@@ -367,6 +379,7 @@ export class UI {
       if (g.bankOpen) { this.closeJournal(); this.closeGuide(); this.renderBank(); if (!this.panelOpen || this.tab !== 'inv') this.selectTab('inv', true); }
       this.renderPanel();
     }
+    this.renderTracker();
     while (this.seenXpDrop < g.xpDrops.length) this.spawnXpDrop(g.xpDrops[this.seenXpDrop++]);
     if (g.xpDrops.length > 50) { g.xpDrops.splice(0, g.xpDrops.length - 10); this.seenXpDrop = g.xpDrops.length; }
   }
@@ -405,10 +418,46 @@ export class UI {
   }
 
   private spawnXpDrop(d: { skill: Skill; amount: number }) {
-    const el = h('div', 'xpdrop', `+${fmt(d.amount)} ${SKILL_NAMES[d.skill]}`);
-    el.style.top = `${(this.xpdrops.childElementCount % 3) * 16}px`;
+    const el = h('div', 'xpdrop', `<img src="${iconUrl(`skill:${d.skill}`)}" alt="">+${fmt(d.amount)}`);
+    el.style.left = `${((this.xpdrops.childElementCount % 3) - 1) * 46}px`;
     this.xpdrops.append(el);
     setTimeout(() => el.remove(), 1600);
+    this.showXpBar(d.skill);
+  }
+
+  /**
+   * The XP bar (top centre): the skill you just trained, its level, and how far it is to the next.
+   * Combat also gives Vitality xp on the same hit; the bar sticks with the main skill.
+   */
+  private showXpBar(skill: Skill) {
+    const now = performance.now();
+    if (skill === 'vitality' && this.xpBarSkill && this.xpBarSkill !== 'vitality' && now - this.xpBarShownAt < 250) return;
+    const p = this.game.player;
+    const lvl = p.levels[skill];
+    const cur = xpForLevel(lvl), nxt = xpForLevel(lvl + 1);
+    const frac = lvl >= 99 ? 1 : Math.max(0, Math.min(1, (p.xp[skill] - cur) / (nxt - cur)));
+    const levelled = skill === this.xpBarSkill && lvl > this.xpBarLevel;
+    const switched = skill !== this.xpBarSkill;
+    this.xpBarSkill = skill;
+    this.xpBarLevel = lvl;
+    this.xpBarShownAt = now;
+    if (levelled) this.xpBarUp = now;
+    const up = now - this.xpBarUp < 2500;
+    const left = up ? 'Level up!' : lvl >= 99 ? 'Max level' : `${fmt(nxt - p.xp[skill])} xp to Lv ${lvl + 1}`;
+    const b = this.xpBar;
+    if (switched || !b.querySelector('.xf')) {
+      b.innerHTML = `<img src="${iconUrl(`skill:${skill}`)}" alt=""><div class="xb"><div class="xt"><b></b><span></span></div><div class="xr"><i class="xf"></i></div></div>`;
+      b.querySelector<HTMLElement>('.xf')!.style.transition = 'none';
+    }
+    b.querySelector('.xt b')!.innerHTML = `${SKILL_NAMES[skill]} <small>Lv ${lvl}${up ? ' ✦' : ''}</small>`;
+    b.querySelector('.xt span')!.textContent = left;
+    const fill = b.querySelector<HTMLElement>('.xf')!;
+    fill.style.width = `${Math.round(frac * 1000) / 10}%`;
+    requestAnimationFrame(() => { fill.style.transition = ''; });
+    b.classList.toggle('up', up);
+    b.classList.add('show');
+    clearTimeout(this.xpBarHide);
+    this.xpBarHide = window.setTimeout(() => b.classList.remove('show', 'up'), up ? 5000 : 3500);
   }
 
   private renderChat() {
@@ -673,6 +722,52 @@ export class UI {
     return s === 0 ? 0 : s >= q.completeStage ? 2 : 1;
   }
 
+  /** A small Track / Tracking toggle that pins a quest to the on-screen tracker. */
+  private trackButton(id: string) {
+    const on = this.game.isTracked(id);
+    const b = h('button', `track${on ? ' on' : ''}`, on ? '✓ Tracking' : '+ Track');
+    b.title = on ? 'Stop showing this quest on screen' : 'Show this quest on screen';
+    b.addEventListener('click', (e) => { e.stopPropagation(); this.game.toggleTrack(id); });
+    return b;
+  }
+
+  /** The step to show for a quest: its latest journal entry, or how to start it. */
+  private questStep(id: string): string {
+    const q = QUESTS[id];
+    const stage = this.game.questStage(id);
+    if (stage === 0) return q.start;
+    const k = Object.keys(q.journal).map(Number).filter((n) => n > 0 && n <= stage).sort((a, b) => b - a)[0];
+    return k === undefined ? q.start : q.journal[k];
+  }
+
+  /** On-screen tracker (top left): the pinned quests and what to do next in each. */
+  private renderTracker() {
+    const g = this.game;
+    const ids = g.player.trackedQuests.filter((id) => QUESTS[id]);
+    const key = `${this.trackerFolded}|${ids.map((id) => `${id}:${g.questStage(id)}`).join(',')}`;
+    if (key === this.trackerKey) return;
+    this.trackerKey = key;
+    const t = this.tracker;
+    t.classList.toggle('hidden', ids.length === 0);
+    t.classList.toggle('folded', this.trackerFolded);
+    t.innerHTML = '';
+    const head = h('div', 'th', `<img src="${iconUrl('tab:quests')}" alt=""><span>Quests</span><i>${ids.length}</i><b>${this.trackerFolded ? '▸' : '▾'}</b>`);
+    head.title = this.trackerFolded ? 'Show tracked quests' : 'Hide tracked quests';
+    head.addEventListener('click', () => {
+      this.trackerFolded = !this.trackerFolded;
+      localStorage.setItem(TRACKER_KEY, this.trackerFolded ? '1' : '0');
+      this.renderTracker();
+    });
+    t.append(head);
+    if (this.trackerFolded) return;
+    for (const id of ids) {
+      const row = h('div', 'tq', `<div class="tn">${QUESTS[id].name}</div><div class="ts">${this.questStep(id)}</div>`);
+      row.title = 'Open the journal';
+      row.addEventListener('click', () => this.openJournal(id));
+      t.append(row);
+    }
+  }
+
   private renderQuests(root: HTMLElement) {
     const g = this.game;
     const all = Object.values(QUESTS);
@@ -687,10 +782,11 @@ export class UI {
       const card = h('div', `qcard q-${st}${this.journalQuest === q.id ? ' sel' : ''}`,
         `<span class="qi">${icon}</span><div class="qt"><div class="qn">${q.name}</div><div class="qm">${stars(q.difficulty)} · ${label}</div></div>`);
       card.addEventListener('click', () => this.openJournal(q.id));
+      if (st !== 2) card.append(this.trackButton(q.id));
       list.append(card);
     }
     root.append(list);
-    root.append(h('div', 'tip', 'Gold marks on the map show where each quest starts. More quests arrive on the mainland in Phase 1.'));
+    root.append(h('div', 'tip', 'Track a quest to keep its next step on screen. Gold marks on the map show where each quest starts. More quests arrive on the mainland in Phase 1.'));
   }
 
   openJournal(id: string) {
@@ -720,6 +816,7 @@ export class UI {
     const head = h('header', '', `<div><div class="jt">${q.name}</div><div class="jm">${stars(q.difficulty)} ${q.difficulty} · ${q.renown} Renown</div></div>`);
     const close = h('button', 'x', '✕');
     close.addEventListener('click', () => this.closeJournal());
+    if (st !== 2) head.append(this.trackButton(id));
     head.append(close);
     j.append(head);
     const body = h('div', 'jbody');

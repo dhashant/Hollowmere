@@ -415,61 +415,61 @@ export function door(orient: 'h' | 'v', open: boolean): HTMLCanvasElement {
   return cached(`door|${orient}|${open}`, () => doorSprite(orient, open));
 }
 
+/** Two-tone blade (lit upper face, shaded lower face) coming to a point. */
+function bladeShape(p: Px, gx: number, gy: number, tx: number, ty: number, w: number, color: string) {
+  const L = Math.hypot(tx - gx, ty - gy);
+  let nx = -(ty - gy) / L, ny = (tx - gx) / L;
+  if (nx + ny > 0) { nx = -nx; ny = -ny; }
+  p.tri(gx + nx * w / 2, gy + ny * w / 2, gx, gy, tx, ty, shade(color, 0.4));
+  p.tri(gx, gy, gx - nx * w / 2, gy - ny * w / 2, tx, ty, shade(color, -0.08));
+}
+
 /**
- * Weapon in hand, 8x10. The grip is at the bottom-left (about x=2, y=9) and the head points up and
- * to the right, away from a right-facing character. Pass `flip` for the mirror image (grip at
- * bottom-right, pointing left).
+ * Weapon in hand, 9x11. The grip is at the bottom-left (about x=2, y=10) and the head points up
+ * and to the right, away from a right-facing character. Pass `flip` for the mirror image (grip at
+ * bottom-right, pointing left). Every shape stays a pixel inside the canvas so its outline isn't
+ * clipped.
  */
 export function weaponOverlay(color: string, kind: string, flip = false, forward = false): HTMLCanvasElement {
   return cached(`wpn|${color}|${kind}|${flip}|${forward}`, () => {
+    let p: Px;
     if (forward) {
-      // Held out in front (side views), 11x8: grip at (1, 6), head pointing forward and a little up.
-      const p = new Px(11, 8, K);
+      // Held out in front (side views), 13x9: grip at (1.5, 7), head pointing forward and a little up.
+      p = new Px(13, 9, K);
       if (kind === 'bow') {
-        // held upright in front, string toward the body
-        for (let y = 0; y < 8; y++) { const t = (y - 3.5) / 3.5; p.set(Math.round(3 + 2 * (1 - t * t)), y, color); }
-        p.line(3, 0, 3, 7, '#f0ecdc');
-        p.softOutline(0.6);
-        const c = p.done();
-        return flip ? mirror(c) : c;
-      }
-      if (kind === 'staff') {
-        p.line(0, 7, 8, 1, color);
-        p.ellipse(9, 1, 1.6, 1.6, '#9ad0f0'); p.set(9, 0, '#ffffff');
-        p.softOutline(0.6);
-        const c = p.done();
-        return flip ? mirror(c) : c;
-      }
-      if (kind === 'axe' || kind === 'pickaxe') {
-        p.line(0, 7, 7, 3, C.trunk);
-        if (kind === 'axe') { p.rect(7, 0, 3, 4, color); p.set(9, 0, shade(color, 0.4)); }
-        else p.line(6, 0, 9, 5, color);
+        for (let y = 1; y <= 8; y += 0.25) { const t = (y - 4.5) / 3.5; p.dot(3.2 + 2.2 * (1 - t * t), y, color); p.dot(3.7 + 2.2 * (1 - t * t), y, shade(color, 0.2)); }
+        p.line(3.2, 1, 3.2, 8, '#f0ecdc', 0.5);
+      } else if (kind === 'staff') {
+        p.line(1, 8, 9, 2, color, 1);
+        p.ellipse(10, 1.8, 1.4, 1.4, (_x, _y, nx, ny) => (nx + ny < -0.3 ? '#ffffff' : '#9ad0f0'));
+      } else if (kind === 'axe' || kind === 'pickaxe') {
+        p.line(1, 8, 8, 3.5, C.trunk, 1);
+        if (kind === 'axe') p.ellipse(8.6, 2.6, 1.8, 1.8, (_x, _y, nx) => (nx < -0.3 ? null : nx > 0.5 ? shade(color, 0.5) : color));
+        else { p.line(6.5, 1, 8.5, 2.6, color, 0.8); p.line(8.5, 2.6, 10, 5.5, color, 0.8); }
       } else {
-        const len = kind === 'dagger' ? 5 : 8;
-        p.line(2, 6, 2 + len, 6 - len * 0.45, color);
-        p.line(2, 5, 2 + len, 5 - len * 0.45, shade(color, 0.45));
-        p.line(1, 4, 1, 7, '#6a4a2e'); // crossguard
+        const tip = kind === 'dagger' ? [7.5, 4.6] : [11.6, 2.4];
+        bladeShape(p, 2.6, 6.4, tip[0], tip[1], 2.1, color);
+        p.line(1.8, 4.9, 2.8, 7.9, '#7a5a34', 0.8); // crossguard
+        p.line(1, 7.4, 2, 7, '#5a3a1e', 0.8); // grip
       }
-      p.softOutline(0.6);
-      const c = p.done();
-      return flip ? mirror(c) : c;
-    }
-    const p = new Px(8, 10, K);
-    if (kind === 'bow') {
-      for (let y = 0; y < 10; y++) { const t = (y - 4.5) / 4.5; p.set(Math.round(2 + 3 * (1 - t * t)), y, color); }
-      p.line(2, 0, 2, 9, '#f0ecdc');
-    } else if (kind === 'staff') {
-      p.line(1, 9, 5, 1, color);
-      p.ellipse(5.5, 1.5, 1.6, 1.6, '#9ad0f0'); p.set(5, 0, '#ffffff');
-    } else if (kind === 'axe' || kind === 'pickaxe') {
-      p.line(1, 9, 5, 2, C.trunk);
-      if (kind === 'axe') { p.rect(4, 0, 3, 3, color); p.set(6, 0, shade(color, 0.4)); }
-      else p.line(2, 1, 7, 3, color);
     } else {
-      const len = kind === 'dagger' ? 4 : 7;
-      p.line(2, 9, 2 + len * 0.6, 9 - len, color);
-      p.line(3, 9, 3 + len * 0.6, 9 - len, shade(color, 0.45));
-      p.line(0, 8, 4, 8, '#6a4a2e'); // crossguard
+      p = new Px(9, 11, K);
+      if (kind === 'bow') {
+        for (let y = 1; y <= 10; y += 0.25) { const t = (y - 5.5) / 4.5; p.dot(2.2 + 3 * (1 - t * t), y, color); p.dot(2.7 + 3 * (1 - t * t), y, shade(color, 0.2)); }
+        p.line(2.2, 1, 2.2, 10, '#f0ecdc', 0.5);
+      } else if (kind === 'staff') {
+        p.line(1.5, 10, 5.5, 2.5, color, 1);
+        p.ellipse(6, 2, 1.4, 1.4, (_x, _y, nx, ny) => (nx + ny < -0.3 ? '#ffffff' : '#9ad0f0'));
+      } else if (kind === 'axe' || kind === 'pickaxe') {
+        p.line(1.5, 10, 5.5, 3, C.trunk, 1);
+        if (kind === 'axe') p.ellipse(6, 2.4, 1.8, 1.8, (_x, _y, nx) => (nx < -0.3 ? null : nx > 0.5 ? shade(color, 0.5) : color));
+        else { p.line(2.5, 2, 5.5, 2.5, color, 0.8); p.line(5.5, 2.5, 7.5, 4.5, color, 0.8); }
+      } else {
+        const tip = kind === 'dagger' ? [5, 4.5] : [6.6, 1.2];
+        bladeShape(p, 2.6, 9, tip[0], tip[1], 1.7, color);
+        p.line(1, 9, 4.4, 9, '#7a5a34', 0.8); // crossguard
+        p.line(2.3, 9.6, 2.1, 10.2, '#5a3a1e', 0.8); // grip
+      }
     }
     p.softOutline(0.6);
     const c = p.done();

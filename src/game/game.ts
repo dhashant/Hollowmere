@@ -131,7 +131,25 @@ export class Game {
   // ───────────────────────────── quests ─────────────────────────────
 
   questStage(id: string) { return this.player.quests[id] ?? 0; }
-  setQuestStage(id: string, stage: number) { this.player.quests[id] = stage; this.touch(); }
+  setQuestStage(id: string, stage: number) {
+    const p = this.player;
+    const before = p.quests[id] ?? 0;
+    p.quests[id] = stage;
+    // Starting a quest pins it to the tracker; finishing it takes it off.
+    const q = QUESTS[id];
+    if (q && stage >= q.completeStage) p.trackedQuests = p.trackedQuests.filter((t) => t !== id);
+    else if (before === 0 && stage > 0 && !p.trackedQuests.includes(id)) p.trackedQuests.push(id);
+    this.touch();
+  }
+
+  isTracked(id: string) { return this.player.trackedQuests.includes(id); }
+
+  /** Pin a quest to the on-screen tracker, or unpin it. */
+  toggleTrack(id: string) {
+    const p = this.player;
+    p.trackedQuests = this.isTracked(id) ? p.trackedQuests.filter((t) => t !== id) : [...p.trackedQuests, id];
+    this.touch();
+  }
   questVar(id: string, key: string) { return this.player.questVars[id]?.[key] ?? 0; }
   incQuestVar(id: string, key: string) {
     const v = (this.player.questVars[id] ??= {});
@@ -204,8 +222,24 @@ export class Game {
       this.touch();
       return;
     }
+    // Two-handed weapons (bows) and shields don't go together: wielding one takes the other off.
+    const clash: EquipSlot | null =
+      slot === 'weapon' && def.equip.twoHanded && p.equipment.shield ? 'shield'
+      : slot === 'shield' && p.equipment.weapon && item(p.equipment.weapon).equip?.twoHanded ? 'weapon'
+      : null;
+    const clashId = clash ? p.equipment[clash]! : null;
+    if (clashId) {
+      // it needs a bag slot of its own, unless the item being equipped frees one and nothing else goes back
+      const free = p.inventory.filter((x) => !x).length + (prev ? 0 : 1);
+      if (free < 1) { this.message("You don't have enough inventory space to take that off.", 'warn'); return; }
+    }
     p.inventory[slotIndex] = prev ? { id: prev, qty: 1 } : null;
     p.equipment[slot] = s.id;
+    if (clash && clashId) {
+      delete p.equipment[clash];
+      add(p.inventory, clashId, 1);
+      this.message(clash === 'shield' ? 'You need both hands for that, so you take off your shield.' : 'You put away your bow to hold the shield.');
+    }
     if (slot === 'weapon' && p.spell) {
       // Picking up a bow or sword means you want to use it: stop casting.
       if (def.equip.range || def.equip.bonuses.str) { p.spell = null; this.message('You stop casting spells.'); }
@@ -827,6 +861,29 @@ export class Game {
     this.player.activity = { type: 'cook', obj: o, raw, timer: 1 };
   }
 
+  /**
+   * What the player is busy doing, for the progress bar over their head: the skill, a short label,
+   * and where they are in the current attempt (`period` ticks long, `timer` ticks to go).
+   */
+  activityStatus(): { skill: Skill; label: string; period: number; timer: number } | null {
+    const act = this.player.activity;
+    if (!act) return null;
+    switch (act.type) {
+      case 'gather': {
+        const r = act.obj.def.resource;
+        if (!r) return null;
+        const verbs: Partial<Record<Skill, string>> = { woodcutting: 'Chopping', mining: 'Mining', fishing: 'Fishing', foraging: 'Foraging' };
+        return { skill: r.skill, label: verbs[r.skill] ?? SKILL_NAMES[r.skill], period: r.interval, timer: act.timer };
+      }
+      case 'cook': return { skill: 'cooking', label: 'Cooking', period: 4, timer: act.timer };
+      case 'offer': return { skill: 'devotion', label: 'Offering', period: 2, timer: act.timer };
+      case 'make': {
+        const r = RECIPE[act.recipe];
+        return { skill: r.skill, label: item(r.output).name, period: r.ticks, timer: act.timer };
+      }
+    }
+  }
+
   private processActivity() {
     const p = this.player;
     const act = p.activity!;
@@ -837,6 +894,7 @@ export class Game {
       p.face(o);
       if (--act.timer > 0) return;
       act.timer = r.interval;
+      p.lastActionTick = this.tickCount;
       const lvl = p.levels[r.skill];
       const options = r.yields.filter((y) => y.level <= lvl);
       // Try the best yield first, falling back to easier ones.
@@ -865,6 +923,7 @@ export class Game {
       p.face(act.obj);
       if (--act.timer > 0) return;
       act.timer = 4;
+      p.lastActionTick = this.tickCount;
       const c = COOKING.find((c) => c.raw === act.raw)!;
       if (count(p.inventory, c.raw) === 0) { p.activity = null; return; }
       if (p.levels.cooking < c.level) { this.message(`You need Cooking level ${c.level}.`, 'warn'); p.activity = null; return; }
@@ -886,6 +945,7 @@ export class Game {
     if (act.type === 'offer') {
       if (--act.timer > 0) return;
       act.timer = 2;
+      p.lastActionTick = this.tickCount;
       if (count(p.inventory, 'bones') === 0) { p.activity = null; return; }
       remove(p.inventory, 'bones', 1);
       this.addXp('devotion', item('bones').offerXp ?? 0);
@@ -899,6 +959,7 @@ export class Game {
       if (--act.timer > 0) return;
       const r = RECIPE[act.recipe];
       act.timer = r.ticks;
+      p.lastActionTick = this.tickCount;
       const n = Math.min(this.canMake(r), r.batch ?? 1);
       if (n <= 0) { p.activity = null; return; }
       const made = r.qty * n;

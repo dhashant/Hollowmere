@@ -81,6 +81,21 @@ export function runCommand(g: Game, line: string): string {
     case 'walk':
       g.walkTo(+args[0], +args[1]);
       return `Walking to ${args[0]},${args[1]}.`;
+    case 'xp': {
+      // gain xp in a skill as if by playing, e.g. "xp woodcutting 25" (shows the drop and the xp bar)
+      const sk = args[0] as Skill;
+      if (!SKILLS.includes(sk)) return `No skill called ${args[0]}.`;
+      g.addXp(sk, +args[1] || 10);
+      return `+${+args[1] || 10} ${sk} xp.`;
+    }
+    case 'act': {
+      // do the first option of the object on a tile (walks there first), e.g. "act 18 12" to chop a tree
+      const o = g.world.objects.get(g.world.key(+args[0], +args[1]));
+      if (!o) return `Nothing at ${args[0]},${args[1]}.`;
+      g.interact({ type: 'object', obj: o, option: o.def.actions[0] });
+      g.tick(); // start right away if already next to it
+      return `${o.def.actions[0]} ${o.def.name}.`;
+    }
     case 'pos':
       return `You are at ${p.x},${p.y}.`;
     case 'items':

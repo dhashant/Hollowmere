@@ -2,7 +2,7 @@
 import { hash2 } from '../core/rng';
 import { item } from '../data/items';
 import { QUESTS } from '../data/quests';
-import { Npc, type Mob } from '../game/entities';
+import { Npc, Player, type Mob } from '../game/entities';
 import type { Game } from '../game/game';
 import type { Building } from '../data/maps/builder';
 import { buildingArt, doorLeaf, type BuildingArt } from './buildings';
@@ -209,6 +209,7 @@ export class Renderer {
     // Overlays: HP bars and hit splats
     for (const n of game.npcs) if (!n.dead && inView(n.x, n.y)) this.drawCombatOverlay(n, this.mobPos(n, t));
     this.drawCombatOverlay(p, pp);
+    this.drawActivity(pp, t);
 
     this.drawMarker(now);
   }
@@ -284,8 +285,10 @@ export class Renderer {
 
   /** Small lunge toward the facing direction just after an attack. */
   private lunge(m: Mob) {
-    const since = (this.game.tickCount - m.lastAttackTick);
-    if (since !== 0) return { dx: 0, dy: 0 };
+    const since = this.game.tickCount - m.lastAttackTick;
+    // skilling attempts (each axe swing, hammer blow, cast of the net) nudge the player the same way
+    const acted = m instanceof Player && this.game.tickCount === m.lastActionTick;
+    if (since !== 0 && !acted) return { dx: 0, dy: 0 };
     const d = 2;
     return { dx: m.facing === 'left' ? -d : m.facing === 'right' ? d : 0, dy: m.facing === 'up' ? -d : m.facing === 'down' ? d : 0 };
   }
@@ -321,14 +324,17 @@ export class Renderer {
     // and back views at x=4 / x=11; side views reach forward to x=11 so the blade is clear of the face.
     const f2 = p.facing;
     const wpn = !weapon ? null
-      : f2 === 'right' ? { img: weaponOverlay(weapon.color, weapon.kind, false, true), dx: 10, dy: 4, front: true }
-      : f2 === 'left' ? { img: weaponOverlay(weapon.color, weapon.kind, true, true), dx: -5, dy: 4, front: true }
-      : f2 === 'down' ? { img: weaponOverlay(weapon.color, weapon.kind, true), dx: -1, dy: 1, front: true }
-      : { img: weaponOverlay(weapon.color, weapon.kind), dx: 9, dy: 1, front: false };
+      : f2 === 'right' ? { img: weaponOverlay(weapon.color, weapon.kind, false, true), dx: 9.5, dy: 3, front: true }
+      : f2 === 'left' ? { img: weaponOverlay(weapon.color, weapon.kind, true, true), dx: -6.5, dy: 3, front: false } // far arm: behind the body
+      : f2 === 'down' ? { img: weaponOverlay(weapon.color, weapon.kind, true), dx: -2, dy: 0, front: true }
+      : { img: weaponOverlay(weapon.color, weapon.kind), dx: 9, dy: 0, front: false };
     const shd = !shield ? null
       : f2 === 'down' ? { dx: 8, dy: 7, front: true }
       : f2 === 'up' ? { dx: 1, dy: 7, front: false }
-      : { dx: f2 === 'right' ? 3 : 6, dy: 8, front: false }; // far arm, behind the body
+      // Side views: the shield is held out in front of the chest on the left arm. Facing right that
+      // arm is the far one (behind the body and the sword); facing left it's the near one (in front).
+      : f2 === 'right' ? { dx: 9, dy: 3.5, front: false }
+      : { dx: 0.5, dy: 4, front: true };
     const drawWeapon = (front: boolean) => { if (wpn && wpn.front === front) this.blit(wpn.img, x + wpn.dx, y + wpn.dy); };
     const drawShield = (front: boolean) => { if (shield && shd && shd.front === front) this.blit(shieldOverlay(shield), x + shd.dx, y + shd.dy); };
 
@@ -449,6 +455,59 @@ export class Renderer {
       ctx.textBaseline = 'middle';
       ctx.fillText(String(sp.dmg), cx, cy + s * 0.5);
     }
+  }
+
+  /**
+   * While skilling: a small bar over the player's head that fills over each attempt (one swing of
+   * the axe, one batch at the anvil) and starts again, with the skill's icon and a short label above it, so
+   * it's always clear the character is still at it.
+   */
+  private drawActivity(pos: { x: number; y: number }, t: number) {
+    const st = this.game.activityStatus();
+    if (!st) return;
+    const { ctx } = this;
+    const s = this.scale;
+    const frac = Math.max(0, Math.min(1, (st.period - st.timer + Math.min(1, t)) / st.period));
+    const bw = 16, bh = 3; // world pixels
+    const x0 = pos.x + TILE / 2 - (bw + 9) / 2 + 9, y0 = pos.y - 12;
+    const bx = this.sx(x0), by = this.sy(y0), W = bw * s, H = bh * s, r = H / 2;
+    const round = (x: number, y: number, w: number, h: number) => {
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h);
+    };
+    // track
+    ctx.fillStyle = 'rgba(40, 32, 22, 0.75)';
+    round(bx - s * 0.5, by - s * 0.5, W + s, H + s);
+    ctx.fill();
+    ctx.fillStyle = '#f2ead4';
+    round(bx, by, W, H);
+    ctx.fill();
+    // fill, with a lighter top edge
+    if (frac > 0.02) {
+      const fw = Math.max(H, W * frac);
+      const g = ctx.createLinearGradient(0, by, 0, by + H);
+      g.addColorStop(0, '#b8e08a'); g.addColorStop(1, '#5c9a3e');
+      ctx.fillStyle = g;
+      round(bx, by, fw, H);
+      ctx.fill();
+    }
+    // skill icon to the left
+    const icon = iconCanvas(`skill:${st.skill}`);
+    const isz = 10;
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(icon, this.sx(x0 - isz - 0.5), this.sy(y0 + bh / 2 - isz / 2), isz * s, isz * s);
+    ctx.imageSmoothingEnabled = false;
+    // label above the bar
+    ctx.font = `700 ${Math.round(4.2 * s)}px ui-rounded, 'SF Pro Rounded', 'Nunito', system-ui, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = Math.max(2, s * 0.9);
+    ctx.strokeStyle = 'rgba(34, 28, 18, 0.85)';
+    const lx = bx + W / 2, ly = by - H - 4.6 * s;
+    ctx.strokeText(st.label, lx, ly);
+    ctx.fillStyle = '#fff8e6';
+    ctx.fillText(st.label, lx, ly);
   }
 
   private drawMarker(now: number) {

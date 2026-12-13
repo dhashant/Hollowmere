@@ -27,6 +27,8 @@ export interface ItemDef {
     slot: EquipSlot; reqs?: Partial<Record<Skill, number>>; bonuses: Partial<Bonuses>; speed?: number;
     /** Bows: attack range in tiles. They fire the arrows in the ammo slot. */
     range?: number;
+    /** Needs both hands: can't be wielded with a shield (bows). */
+    twoHanded?: boolean;
     /** Overrides the look derived from the icon's material (e.g. for boss uniques). */
     look?: Partial<ArmourLook>;
   };
@@ -95,8 +97,8 @@ const defs: ItemDef[] = [
   { id: 'headless_arrow', name: 'Headless arrow', examine: 'Needs an arrowtip.', icon: 'arrow:headless', value: 1, stackable: true },
   { id: 'bronze_arrow', name: 'Bronze arrows', examine: 'Fired from a bow. Wear them in your ammo slot.', icon: 'arrow:bronze', value: 1, stackable: true,
     equip: { slot: 'ammo', bonuses: { rngStr: 7 } } },
-  { id: 'shortbow', name: 'Shortbow', examine: 'A simple bow. Wield it with arrows in your ammo slot.', icon: 'bow:wood', value: 50,
-    equip: { slot: 'weapon', bonuses: { rng: 8 }, speed: 4, range: 7 } },
+  { id: 'shortbow', name: 'Shortbow', examine: 'A simple bow. Takes both hands. Wield it with arrows in your ammo slot.', icon: 'bow:wood', value: 50,
+    equip: { slot: 'weapon', bonuses: { rng: 8 }, speed: 4, range: 7, twoHanded: true } },
   { id: 'driftwood_staff', name: 'Driftwood staff', examine: 'Sea-smoothed and humming faintly. Helps you aim spells.', icon: 'staff:wood', value: 15,
     equip: { slot: 'weapon', bonuses: { mag: 6, atk: 1, str: 1 }, speed: 5 } },
   { id: 'gale_glyph', name: 'Gale glyph', examine: 'A chip of slate carved with the sign of wind. Spells use it up.', icon: 'glyph:gale', value: 2, stackable: true },

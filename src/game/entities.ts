@@ -116,12 +116,16 @@ export class Player extends Mob {
   destination: Pt | null = null;
   action: PlayerAction | null = null;
   activity: Activity | null = null;
+  /** Tick of the last skilling attempt (a swing of the axe, a hammer blow), for the swing animation. */
+  lastActionTick = -999;
   combatTarget: Npc | null = null;
   eatCooldownUntil = 0;
   stunnedUntil = 0;
   /** Direction held on the joystick / keyboard, or null. */
   heldDir: { dx: number; dy: number } | null = null;
   quests: Record<string, number> = {};
+  /** Quests pinned to the on-screen tracker, in the order they were pinned. */
+  trackedQuests: string[] = [];
   questVars: Record<string, Record<string, number>> = {};
   flags: Record<string, boolean> = {};
   appearance: Look = { skin: '#f8d6b8', hair: '#4a3426', hairStyle: 'spiky', eyes: '#3a2a1e', shirt: '#c8503a', legs: '#4a5a78', boots: '#5a3a24' };
