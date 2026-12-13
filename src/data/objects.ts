@@ -25,6 +25,8 @@ export interface ObjectDef {
   /** Agility shortcut: hop across this tile to the opposite side. */
   agility?: { level: number; xp: number };
   onWater?: boolean;
+  /** Drawn flat on the floor under everything (rugs); its sprite's top-left sits on the tile. */
+  flat?: boolean;
 }
 
 const tree = (id: string, name: string, item: string, level: number, xp: number, deplete: number, respawn: number): ObjectDef => ({
@@ -80,6 +82,18 @@ const defs: ObjectDef[] = [
   // Ways between maps: the destination is a link on the map (see MapLink in maps/builder.ts).
   { id: 'trapdoor', name: 'Trapdoor', examine: 'A hatch in the floor. Cool air rises from below.', sprite: 'trapdoor', blocks: true, actions: ['Climb-down'] },
   { id: 'ladder_up', name: 'Ladder', examine: 'It leads back up to the kitchen.', sprite: 'ladder', blocks: true, actions: ['Climb-up'] },
+  // Furniture
+  { id: 'rug_red', name: 'Rug', examine: 'Hand-woven, and only a little sandy.', sprite: 'rug_red', blocks: false, flat: true, actions: [] },
+  { id: 'rug_blue', name: 'Rug', examine: 'A blue rug, faded where the sun reaches it.', sprite: 'rug_blue', blocks: false, flat: true, actions: [] },
+  { id: 'rug_green', name: 'Rug', examine: 'Green as a spring meadow.', sprite: 'rug_green', blocks: false, flat: true, actions: [] },
+  { id: 'bed', name: 'Bed', examine: 'Neatly made, with a patchwork quilt.', sprite: 'bed', blocks: true, actions: [] },
+  { id: 'bed_blue', name: 'Bed', examine: 'It smells faintly of sea salt.', sprite: 'bed_blue', blocks: true, actions: [] },
+  { id: 'bookshelf', name: 'Bookshelf', examine: 'Tide tables, ledgers and a well-thumbed book of sea shanties.', sprite: 'bookshelf', blocks: true, actions: [] },
+  { id: 'table', name: 'Table', examine: 'A mug of something still warm.', sprite: 'table', blocks: true, actions: [] },
+  { id: 'chair', name: 'Chair', examine: 'Comfortable enough.', sprite: 'chair', blocks: true, actions: [] },
+  { id: 'cupboard', name: 'Cupboard', examine: 'The good plates live up here.', sprite: 'cupboard', blocks: true, actions: [] },
+  { id: 'potted_plant', name: 'Potted plant', examine: 'Someone waters this every day.', sprite: 'potted_plant', blocks: true, actions: [] },
+  { id: 'net_pile', name: 'Fishing nets', examine: 'A tangle of nets waiting to be mended.', sprite: 'net_pile', blocks: true, actions: [] },
   { id: 'gravestone', name: 'Gravestone', examine: 'Your belongings rest here. Hurry.', sprite: 'gravestone', blocks: true, actions: ['Loot'] },
 ];
 
@@ -87,7 +101,7 @@ export const OBJECTS: Record<string, ObjectDef> = Object.fromEntries(defs.map((d
 
 export interface CookDef { raw: string; cooked: string; level: number; xp: number; stopBurn: number }
 export const COOKING: CookDef[] = [
-  { raw: 'raw_shrimp', cooked: 'shrimp', level: 1, xp: 30, stopBurn: 34 },
-  { raw: 'raw_sardine', cooked: 'sardine', level: 1, xp: 40, stopBurn: 38 },
-  { raw: 'raw_chicken', cooked: 'cooked_chicken', level: 1, xp: 30, stopBurn: 34 },
+  { raw: 'raw_shrimp', cooked: 'shrimp', level: 1, xp: 30, stopBurn: 25 },
+  { raw: 'raw_sardine', cooked: 'sardine', level: 1, xp: 40, stopBurn: 30 },
+  { raw: 'raw_chicken', cooked: 'cooked_chicken', level: 1, xp: 30, stopBurn: 25 },
 ];

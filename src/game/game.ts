@@ -6,7 +6,7 @@ import type { MapData, MapLink } from '../data/maps/builder';
 import { MAP_BUILDERS } from '../data/maps';
 import { NPCS, type DropTable } from '../data/npcs';
 import { BLESSING, SPELL } from '../data/magic';
-import { COOKING, OBJECTS } from '../data/objects';
+import { COOKING, type CookDef, OBJECTS } from '../data/objects';
 import { QUESTS } from '../data/quests';
 import { RECIPE, recipesAt, recipesForPair, type Recipe } from '../data/recipes';
 import { SHOPS } from '../data/shops';
@@ -34,6 +34,14 @@ const MAX_XP_DROPS = 50;
 
 /** One map's live state. Only the current map ticks; the others catch up from their timestamps on return. */
 export interface Area { map: MapData; world: World; npcs: Npc[]; groundItems: GroundItem[] }
+
+/** Chance of burning food at the level it can first be cooked. */
+export const BURN_START = 1 / 3;
+
+/** Chance of burning `c` at Cooking level `lvl`: BURN_START at its level, falling to 0 at its stopBurn level. */
+export function burnChance(c: CookDef, lvl: number): number {
+  return lvl >= c.stopBurn ? 0 : BURN_START * (1 - (lvl - c.level) / (c.stopBurn - c.level));
+}
 
 export class Game {
   readonly player = new Player(0, 0);
@@ -1225,8 +1233,7 @@ export class Game {
       if (p.levels.cooking < c.level) { this.message(`You need Cooking level ${c.level}.`, 'warn'); p.activity = null; return; }
       remove(p.inventory, c.raw, 1);
       const lvl = p.levels.cooking;
-      const burnChance = lvl >= c.stopBurn ? 0 : 0.55 * (1 - (lvl - c.level) / (c.stopBurn - c.level));
-      if (this.rng() < burnChance) {
+      if (this.rng() < burnChance(c, lvl)) {
         add(p.inventory, 'burnt_food', 1);
         this.message(`You accidentally burn the ${item(c.cooked).name.toLowerCase()}.`);
       } else {

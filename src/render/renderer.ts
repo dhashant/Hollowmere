@@ -173,7 +173,12 @@ export class Renderer {
     const inView = (x: number, y: number, m = 3) =>
       x * TILE > this.camX - m * TILE && x * TILE < this.camX + viewW + m * TILE && y * TILE > this.camY - m * TILE && y * TILE < this.camY + viewH + m * TILE;
 
-    // Ground items (under everything)
+    // Flat furnishings (rugs), then ground items: under everything else
+    for (const o of game.world.objects.values()) {
+      if (!o.def.flat || !inView(o.x, o.y, 4)) continue;
+      const img = scenery(o.def.sprite);
+      if (img) this.blit(img, o.x * TILE, o.y * TILE);
+    }
     for (const gi of game.groundItems) {
       if (!inView(gi.x, gi.y)) continue;
       const icon = iconCanvas(item(gi.id).icon);
@@ -184,7 +189,7 @@ export class Renderer {
     // Depth-sorted scenery + mobs
     const list: Drawable[] = [];
     for (const o of game.world.objects.values()) {
-      if (!inView(o.x, o.y)) continue;
+      if (o.def.flat || !inView(o.x, o.y)) continue;
       const wx = o.x * TILE, wy = o.y * TILE;
       if (o.def.id === 'fishing_spot') {
         list.push({ x: o.x, y: o.y - 0.5, draw: () => this.drawFishingSpot(wx, wy, now) });

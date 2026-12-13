@@ -371,3 +371,35 @@ milestone gear (60, 70, 80, 90, 99), and 9 × 3 dungeons, monsters and zones for
 - **Phase 1** gains Thornheart, built in S14.
 - Files: docs/00-overview.md, docs/03-combat-and-gear.md, docs/04-mobs-dungeons-bosses-raids.md,
   docs/07-story-branching.md, docs/08-mainland-phase1.md
+
+### 21:40 · Furnished house interiors
+**Request:** make building interiors less barren.
+
+**Done:**
+- **11 new furniture sprites:** three rugs (red 3×2, blue and green 2×1), two beds, a bookshelf, a
+  table with a mug and candle, a chair, a painted cupboard with plates, a potted plant and a heap of
+  fishing nets.
+- **Rugs are `flat` objects.** They're drawn under everything, before ground items, and you can walk
+  over them. A tap on a rug walks there.
+- **Placement in all five Saltmarrow houses:** the lighthouse, the bank, the kitchen, the islander's
+  home and Orla's cottage. Furniture keeps to the walls, clear of doors, NPC spawn points and the
+  tiles you stand on to use things.
+- The reachability test still passes. Tests: 110.
+- **Audit:** not done yet. These files will show in the next `audit:scope`, to be covered with S5.
+- Files: src/render/sprites.ts, src/render/renderer.ts, src/data/objects.ts,
+  src/data/maps/saltmarrow.ts
+
+### 21:55 · Kitchen layout and a gentler burn rate
+**Request:** the kitchen looked odd, and burning felt too harsh (7 of 9 shrimp burnt).
+
+**Done:**
+- **Kitchen:** removed the cupboard, which was jammed against the low range, and the chair that only
+  showed its back. The range now stands between its two barrels, with the table and the rug opposite.
+- **Burning:**
+  - The chance at a food's first level drops from 55% to 1 in 3 (`BURN_START`), still falling to 0.
+  - Shrimp and chicken stop burning at level 25 (was 34), sardines at 30 (was 38). The Cooking guide
+    is updated to match.
+  - The formula now lives in `burnChance()`, shared by the game and a new test.
+- Tests: 111.
+- Files: src/data/maps/saltmarrow.ts, src/data/objects.ts, src/data/unlocks.ts, src/game/game.ts,
+  tests/game.test.ts

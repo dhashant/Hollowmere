@@ -22,6 +22,10 @@ export function buildSaltmarrow(): MapData {
   m.spawn(29, 20, 'juno');
   m.obj(29, 5, 'barrel');
   m.obj(33, 5, 'crate');
+  m.obj(30, 5, 'bookshelf');
+  m.obj(32, 5, 'table');
+  m.obj(33, 7, 'potted_plant');
+  m.obj(30, 7, 'rug_blue');
 
   // Main north–south road and a loose cobbled green rather than a straight plaza strip
   const soft = ['.', ',', ':'] as const;
@@ -35,6 +39,10 @@ export function buildSaltmarrow(): MapData {
   m.house(21, 13, 7, 6, 24, 'slate'); // bank house
   m.obj(24, 14, 'bank_booth');
   m.obj(22, 14, 'crate');
+  m.obj(26, 14, 'bookshelf');
+  m.obj(25, 14, 'cupboard');
+  m.obj(22, 17, 'potted_plant');
+  m.obj(23, 16, 'rug_red');
   m.line(24, 19, 27, 21, '=', 1, [...soft]);
   m.house(35, 12, 7, 6, 37, 'terracotta', true); // kitchen
   m.obj(38, 13, 'range');
@@ -42,12 +50,23 @@ export function buildSaltmarrow(): MapData {
   m.link(40, 15, 'saltmarrow_cellar', 2, 2, 'object', 'You climb down into the cellar.');
   m.obj(36, 13, 'barrel');
   m.obj(40, 13, 'barrel');
+  m.obj(36, 15, 'table');
+  m.obj(37, 16, 'rug_green');
   m.line(37, 18, 35, 20, '=', 1, [...soft]);
   m.house(23, 23, 6, 4, 25, 'thatch'); // islander's home
   m.obj(24, 24, 'barrel');
+  m.obj(27, 24, 'bed');
+  m.obj(26, 24, 'table');
+  m.obj(24, 25, 'potted_plant');
+  m.obj(26, 25, 'rug_green');
   m.line(25, 27, 30, 27, '=', 1, [...soft]);
   m.house(40, 24, 6, 5, 42, 'moss', true); // the net-mender's cottage
   m.obj(44, 25, 'tanning_rack');
+  m.obj(41, 25, 'bed_blue');
+  m.obj(43, 25, 'net_pile');
+  m.obj(44, 27, 'chair');
+  m.obj(41, 27, 'potted_plant');
+  m.obj(42, 27, 'rug_blue');
   m.spawn(42, 26, 'orla');
   m.spawn(25, 16, 'pip'); // in the bank
   m.spawn(33, 26, 'maren'); // by the shrine

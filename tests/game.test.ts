@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { ITEMS, itemCategory } from '../src/data/items';
 import { buildSaltmarrow } from '../src/data/maps/saltmarrow';
-import { Game } from '../src/game/game';
+import { COOKING } from '../src/data/objects';
+import { burnChance, Game } from '../src/game/game';
 import { add, count } from '../src/game/inventory';
 import { apply, cleanName, isSaveData, serialize } from '../src/game/save';
 import { findPath, neighbours8 } from '../src/game/pathfinding';
@@ -507,5 +508,15 @@ describe('Magic and Devotion tabs (S2)', () => {
     delete data.player.favBlessings;
     apply(g2, data);
     expect(g2.player.favBlessings).toEqual([]);
+  });
+});
+
+describe('cooking burn rate', () => {
+  it('burns about 1 in 3 shrimp at level 1, and none from level 25', () => {
+    const shrimp = COOKING.find((c) => c.raw === 'raw_shrimp')!;
+    const chance = (lvl: number) => burnChance(shrimp, lvl);
+    expect(chance(1)).toBeCloseTo(1 / 3);
+    expect(chance(13)).toBeCloseTo(1 / 6);
+    expect(chance(25)).toBe(0);
   });
 });
