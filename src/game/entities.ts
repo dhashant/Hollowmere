@@ -78,9 +78,10 @@ export interface GroundItem { x: number; y: number; id: string; qty: number; exp
 
 export type PlayerAction =
   | { type: 'object'; obj: WorldObject; option: string }
-  | { type: 'npc'; npc: Npc; option: 'Attack' | 'Talk-to' | 'Pickpocket' }
+  | { type: 'npc'; npc: Npc; option: 'Attack' | 'Talk-to' | 'Pickpocket' | 'Trade' }
   | { type: 'pickup'; gi: GroundItem }
-  | { type: 'use-on-object'; itemId: string; obj: WorldObject };
+  | { type: 'use-on-object'; itemId: string; obj: WorldObject }
+  | { type: 'use-on-npc'; itemId: string; npc: Npc };
 
 export type Activity =
   | { type: 'gather'; obj: WorldObject; timer: number }
@@ -128,6 +129,8 @@ export class Player extends Mob {
   trackedQuests: string[] = [];
   questVars: Record<string, Record<string, number>> = {};
   flags: Record<string, boolean> = {};
+  /** Item ids marked as junk: shops offer to sell all of them in one tap. */
+  junk: string[] = [];
   appearance: Look = { skin: '#f8d6b8', hair: '#4a3426', hairStyle: 'spiky', eyes: '#3a2a1e', shirt: '#c8503a', legs: '#4a5a78', boots: '#5a3a24' };
 
   get hp() { return this.curHp; }

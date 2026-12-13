@@ -19,6 +19,7 @@ export function buildSaltmarrow(): MapData {
   // Lighthouse
   m.house(28, 4, 7, 5, 31, 'lighthouse');
   m.spawn(31, 6, 'wren');
+  m.spawn(29, 20, 'juno');
   m.obj(29, 5, 'barrel');
   m.obj(33, 5, 'crate');
 
@@ -151,6 +152,7 @@ export function buildSaltmarrow(): MapData {
   m.landmark(44, 26, 'crafting', 'Tanning rack');
   m.landmark(51, 31, 'goats', 'Goat meadow');
   m.landmark(21, 22, 'archery', 'Bowyer');
+  m.landmark(29, 20, 'shop', "Juno's cart");
 
   return m.build('saltmarrow', 'Saltmarrow Isle', { x: 12, y: 34 }, { x: 31, y: 21 });
 }

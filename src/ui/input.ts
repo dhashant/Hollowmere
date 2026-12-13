@@ -25,6 +25,15 @@ function optionsAt(game: Game, renderer: Renderer, ui: UI, clientX: number, clie
         run: () => { ui.clearSelection(); game.interact({ type: 'use-on-object', itemId: game.player.inventory[slot]?.id ?? s.id, obj: o }); },
       }];
     }
+    // Using an item on a shopkeeper sells it.
+    const keeper = game.npcs.find((n) => !n.dead && n.def.shop && n.x === tile.x && n.y === tile.y) ?? renderer.npcNear(clientX, clientY, t);
+    if (s && keeper?.def.shop) {
+      const slot = ui.selectedSlot;
+      return [{
+        kind: 'npc', label: `Use ${item(s.id).name} → <span class="npc">${keeper.def.name}</span>`,
+        run: () => { ui.clearSelection(); game.interact({ type: 'use-on-npc', itemId: game.player.inventory[slot]?.id ?? s.id, npc: keeper }); },
+      }];
+    }
   }
 
   // NPCs: exact tile first, else the closest drawn NPC (finger-friendly).
@@ -35,6 +44,7 @@ function optionsAt(game: Game, renderer: Renderer, ui: UI, clientX: number, clie
     const name = `<span class="npc">${n.def.name}${n.def.combat ? ` (level-${n.def.combat.level})` : ''}</span>`;
     if (n.def.combat) opts.push({ kind: 'npc', label: `Attack ${name}`, run: () => game.interact({ type: 'npc', npc: n, option: 'Attack' }) });
     if (n.def.dialogue) opts.push({ kind: 'npc', label: `Talk-to ${name}`, run: () => game.interact({ type: 'npc', npc: n, option: 'Talk-to' }) });
+    if (n.def.shop) opts.push({ kind: 'npc', label: `Trade ${name}`, run: () => game.interact({ type: 'npc', npc: n, option: 'Trade' }) });
     if (n.def.thieving) opts.push({ kind: 'npc', label: `Pickpocket ${name}`, run: () => game.interact({ type: 'npc', npc: n, option: 'Pickpocket' }) });
     examines.push({ kind: 'examine', label: `Examine ${name}`, run: () => game.examineNpc(n) });
   }

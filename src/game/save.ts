@@ -3,8 +3,10 @@ import { SAVE_KEY, SAVE_VERSION } from '../core/constants';
 import { EQUIP_SLOTS, ITEMS, type EquipSlot } from '../data/items';
 import { BLESSING, SPELL } from '../data/magic';
 import { OBJECTS } from '../data/objects';
+import { SHOPS } from '../data/shops';
 import type { Game } from './game';
 import { emptyInventory, type Stack } from './inventory';
+import { sellable } from './shop';
 import { SKILLS, xpForLevel, type Skill } from './skills';
 
 export interface SaveData {
@@ -32,7 +34,11 @@ export interface SaveData {
     spell?: string | null;
     devPoints?: number;
     blessings?: string[];
+    /** Item ids marked as junk (added in Phase 1). */
+    junk?: string[];
   };
+  /** What each shop holds, by shop id then item id (added in Phase 1). */
+  shops?: Record<string, Record<string, number>>;
   gravestone?: { x: number; y: number; items: Stack[]; ticksLeft: number };
 }
 
@@ -57,7 +63,9 @@ export function serialize(g: Game): SaveData {
       quests: { ...p.quests }, trackedQuests: [...p.trackedQuests], questVars: structuredClone(p.questVars), flags: { ...p.flags },
       appearance: { ...p.appearance },
       ammoQty: p.ammoQty, spell: p.spell, devPoints: p.devPoints, blessings: [...p.blessings],
+      junk: [...p.junk],
     },
+    shops: structuredClone(g.shopStock),
     gravestone: gs ? { x: gs.x, y: gs.y, items: gs.items ?? [], ticksLeft: (gs.expiresAt ?? 0) - g.tickCount } : undefined,
   };
 }
@@ -79,6 +87,23 @@ export function isSaveData(d: unknown): d is SaveData {
 
 const validStack = (s: Stack | null): Stack | null => (s && ITEMS[s.id] && s.qty > 0 ? { id: s.id, qty: Math.floor(s.qty) } : null);
 
+/** Shop stock from a save: known shops and items only, whole non-negative counts. Missing shops refill from normal stock. */
+function cleanShops(raw: unknown): Record<string, Record<string, number>> {
+  const out: Record<string, Record<string, number>> = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (const [shopId, held] of Object.entries(raw as Record<string, unknown>)) {
+    if (!SHOPS[shopId] || !held || typeof held !== 'object') continue;
+    const clean: Record<string, number> = {};
+    for (const [id, n] of Object.entries(held as Record<string, unknown>)) {
+      if (ITEMS[id] && typeof n === 'number' && Number.isFinite(n)) clean[id] = Math.min(1_000_000, Math.max(0, Math.floor(n)));
+    }
+    // Lines added to a shop since the save was written start at normal stock.
+    for (const s of SHOPS[shopId].stock) if (!(s.item in clean)) clean[s.item] = s.qty;
+    out[shopId] = clean;
+  }
+  return out;
+}
+
 export function apply(g: Game, raw: SaveData) {
   const data = migrate(raw);
   const p = g.player;
@@ -98,6 +123,8 @@ export function apply(g: Game, raw: SaveData) {
   p.spell = sp.spell && SPELL[sp.spell] ? sp.spell : null;
   p.devPoints = Math.min(p.levels.devotion, Math.max(0, sp.devPoints ?? p.levels.devotion));
   p.blessings = (sp.blessings ?? []).filter((b) => BLESSING[b]);
+  p.junk = [...new Set(Array.isArray(sp.junk) ? sp.junk : [])].filter((id) => typeof id === 'string' && ITEMS[id] && sellable(ITEMS[id]));
+  g.shopStock = cleanShops(data.shops);
   p.bank = sp.bank.map(validStack).filter((s): s is Stack => !!s);
   p.style = (['accurate', 'aggressive', 'defensive'].includes(sp.style) ? sp.style : 'accurate') as typeof p.style;
   p.autoRetaliate = sp.autoRetaliate !== false;

@@ -342,6 +342,11 @@ Every item already has a `value` (its base price, in `src/data/items.ts`). The e
 - **Price info:** examine text and the bank's value view show "General store X · Specialist Y".
 - **Safety:** a confirm prompt appears before selling anything worth 500+ coins, or anything you're
   wearing a tier of.
+- **Built in S1:** the shop screen, junk marks (a ✗ on the slot), Sell junk, item-on-shopkeeper
+  selling (sales of 500+ coins open the shop to confirm instead), the 500-coin confirm and examine
+  prices ("shops pay G–S", or "can't be sold"). Shops charge 3% more per copy below normal stock.
+  **Still to do:** a typed amount on long-press (S1 offers 1 / 5 / 10 / All), the "wearing a tier
+  of" confirm, and prices in the bank's value view.
 
 ### 7.3 Shops in Phase 1
 

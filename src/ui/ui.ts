@@ -3,7 +3,9 @@ import { BLESSINGS, SPELLS } from '../data/magic';
 import { QUESTS } from '../data/quests';
 import { SKILL_UNLOCKS } from '../data/unlocks';
 import { runCommand } from '../game/debug';
-import type { Game } from '../game/game';
+import { SELL_CONFIRM_COINS, type Game } from '../game/game';
+import { count } from '../game/inventory';
+import { SHOPS } from '../data/shops';
 import { SKILLS, SKILL_HOWTO, SKILL_NAMES, xpForLevel, type Skill } from '../game/skills';
 import { portraitUrl } from '../render/characters';
 import { iconUrl } from '../render/icons';
@@ -40,6 +42,9 @@ export class UI {
   journalQuest: string | null = null;
   skillInfo: Skill | null = null;
   withdrawQty = 1;
+  /** How many a tap buys or sells in the shop screen. */
+  shopQty = 1;
+  private shopTab: 'buy' | 'sell' = 'buy';
   readonly controls: Controls;
 
   private hover = h('div');
@@ -56,6 +61,7 @@ export class UI {
   private journal = h('div', 'box modal hidden');
   private guide = h('div', 'box modal hidden');
   private bank = h('div', 'box modal hidden');
+  private shop = h('div', 'box modal hidden');
   private menuEl = h('div', 'box hidden');
   private useHint = h('div', 'box');
   private consoleEl = h('div', 'box hidden');
@@ -73,6 +79,7 @@ export class UI {
   private seenMsgSeq = -1;
   private seenDialogue = '';
   private seenBank = false;
+  private seenShop: string | null = null;
   private orbCache = '';
   // Typewriter state
   private typeFull = '';
@@ -135,6 +142,7 @@ export class UI {
     this.journal.id = 'journal';
     this.guide.id = 'guide';
     this.bank.id = 'bank';
+    this.shop.id = 'shop';
     this.menuEl.id = 'ctxmenu';
     this.useHint.id = 'usehint';
     this.consoleEl.id = 'console';
@@ -142,7 +150,7 @@ export class UI {
     this.xpBar.id = 'xpbar';
     const rotate = h('div', '', '<div>Rotate your device to landscape to play Hollowmere.</div>');
     rotate.id = 'rotate';
-    r.append(this.hover, hud, this.tracker, this.chat, this.xpBar, this.xpdrops, this.panel, this.tabbar, this.dialogue, this.journal, this.guide, this.bank, this.useHint, this.consoleEl, this.menuEl, this.worldMap, rotate);
+    r.append(this.hover, hud, this.tracker, this.chat, this.xpBar, this.xpdrops, this.panel, this.tabbar, this.dialogue, this.journal, this.guide, this.bank, this.shop, this.useHint, this.consoleEl, this.menuEl, this.worldMap, rotate);
 
     const tabs: [Tab, string, string][] = [
       ['combat', 'sword:steel', 'Combat'], ['skills', 'tab:skills', 'Skills'], ['quests', 'tab:quests', 'Quests'],
@@ -211,7 +219,7 @@ export class UI {
     }
     if (e.key === 'Escape') {
       this.closeMenu(); this.clearSelection(); this.closeJournal(); this.closeGuide();
-      this.game.bankOpen = false; this.game.endDialogue();
+      this.game.bankOpen = false; this.game.shopOpen = null; this.game.endDialogue();
     }
   }
 
@@ -280,7 +288,7 @@ export class UI {
     const s = this.game.player.inventory[i];
     if (!s) return;
     this.selectedSlot = i;
-    this.useHint.innerHTML = `Use <b>${item(s.id).name}</b> with... <small>(tap an object)</small>`;
+    this.useHint.innerHTML = `Use <b>${item(s.id).name}</b> with... <small>(tap an object or a shopkeeper)</small>`;
     this.useHint.style.display = 'block';
     this.renderPanel();
   }
@@ -303,6 +311,7 @@ export class UI {
       this.seenVersion = g.uiVersion;
       this.renderPanel();
       if (g.bankOpen) this.renderBank();
+      if (g.shopOpen) this.renderShop();
       if (this.journalQuest) this.renderJournal();
       if (this.skillInfo) this.renderGuide();
     }
@@ -315,6 +324,12 @@ export class UI {
       this.seenBank = g.bankOpen;
       this.bank.classList.toggle('hidden', !g.bankOpen);
       if (g.bankOpen) { this.closeJournal(); this.closeGuide(); this.renderBank(); if (!this.panelOpen || this.tab !== 'inv') this.selectTab('inv', true); }
+      this.renderPanel();
+    }
+    if (g.shopOpen !== this.seenShop) {
+      this.seenShop = g.shopOpen;
+      this.shop.classList.toggle('hidden', !g.shopOpen);
+      if (g.shopOpen) { this.closeJournal(); this.closeGuide(); this.renderShop(); if (!this.panelOpen || this.tab !== 'inv') this.selectTab('inv', true); }
       this.renderPanel();
     }
     this.renderTracker();
@@ -444,6 +459,7 @@ export class UI {
       const el = this.itemSlot(s?.id ?? null, s?.qty ?? 0);
       el.dataset.slot = String(i);
       if (this.selectedSlot === i) el.classList.add('sel');
+      if (s && g.isJunk(s.id)) { el.insertAdjacentHTML('beforeend', '<span class="junk">✗</span>'); el.title += ' (junk)'; }
       if (s) {
         bindPress(el, () => this.inventoryTap(i), (x, y) => this.inventoryMenu(i, x, y), {
           icon: iconUrl(item(s.id).icon),
@@ -471,11 +487,22 @@ export class UI {
         { label: `Examine ${name}`, run: () => g.examineItem(s.id) },
       ];
     }
+    if (g.shopOpen) {
+      const n = count(g.player.inventory, s.id);
+      const sells = [1, 5, 10, Infinity].filter((q) => q === 1 || (q === Infinity ? n > 1 : q < n))
+        .map((q) => ({ label: `Sell-${q === Infinity ? 'All' : q} ${name} <small>(${fmt(g.sellQuote(s.id, Math.min(q, n)))} coins)</small>`, run: () => this.sellItem(s.id, q) }));
+      return [
+        ...(g.sellQuote(s.id, 1) > 0 || (d.value === 0 && d.tradeable !== false) ? sells : []),
+        { label: `${g.isJunk(s.id) ? 'Unmark' : 'Mark'} ${name} as junk`, run: () => g.toggleJunk(s.id) },
+        { label: `Examine ${name}`, run: () => g.examineItem(s.id) },
+      ];
+    }
     const opts: MenuOption[] = [];
     if (d.food) opts.push({ label: `Eat ${name}`, run: () => g.eat(i) });
     if (d.equip) opts.push({ label: `${d.equip.slot === 'weapon' || d.equip.slot === 'shield' ? 'Wield' : 'Wear'} ${name}`, run: () => g.equip(i) });
     opts.push({ label: `Use ${name}`, run: () => this.selectSlot(i) });
     opts.push({ label: `Drop ${name}`, run: () => { this.clearSelection(); g.drop(i); } });
+    opts.push({ label: `${g.isJunk(s.id) ? 'Unmark' : 'Mark'} ${name} as junk`, run: () => g.toggleJunk(s.id) });
     opts.push({ label: `Examine ${name}`, run: () => g.examineItem(s.id) });
     return opts;
   }
@@ -489,6 +516,8 @@ export class UI {
       if (sel !== i && a && b) this.game.useItemOnItem(sel, i);
       return;
     }
+    const s = this.game.player.inventory[i];
+    if (this.game.shopOpen && s) { this.sellItem(s.id, this.shopQty); return; }
     this.inventoryOptions(i)[0]?.run();
   }
 
@@ -979,6 +1008,108 @@ export class UI {
     foot.append(deps);
     b.append(foot);
     if (canDrag && bank.length > 1) b.append(h('div', 'small bhint', 'Tip: drag items to rearrange them in "My order".'));
+  }
+
+  // ───────────────────────────── shop ─────────────────────────────
+
+  /** Ask before a sale worth a lot of coins; otherwise sell straight away. */
+  private confirmSale(coins: number, what: string, sell: () => void) {
+    if (coins < SELL_CONFIRM_COINS) { sell(); return; }
+    this.openMenu(window.innerWidth / 2, window.innerHeight / 2, `Sell ${what} for ${fmt(coins)} coins?`, [
+      { label: 'Yes, sell', run: sell },
+      { label: 'No', run: () => {} },
+    ]);
+  }
+
+  private sellItem(id: string, qty: number) {
+    const g = this.game;
+    const n = Math.min(qty, count(g.player.inventory, id));
+    if (n <= 0) return;
+    this.confirmSale(g.sellQuote(id, n), `${n > 1 ? `${fmt(n)} × ` : ''}${item(id).name.toLowerCase()}`, () => g.sell(id, n));
+  }
+
+  private renderShop() {
+    const g = this.game;
+    const shop = g.shopOpen ? SHOPS[g.shopOpen] : undefined;
+    const b = this.shop;
+    if (!shop) return;
+    const scroll = b.querySelector('.grid')?.scrollTop ?? 0;
+    b.innerHTML = '';
+    const coins = count(g.player.inventory, 'coins');
+    const head = h('header', 'bhead');
+    head.append(h('div', 'btitle', `<h3>${shop.name}</h3><span class="small">You have <b>${qtyLabel(coins)}</b> coins</span>`));
+    const close = h('button', 'x', '✕');
+    close.addEventListener('click', () => g.closeShop());
+    head.append(close);
+    b.append(head);
+
+    // Buy / Sell tabs
+    const bag = [...new Set(g.player.inventory.filter((s) => s && s.id !== 'coins').map((s) => s!.id))];
+    const shelf = g.shopShelf(shop.id);
+    const tabs = h('div', 'btabs');
+    for (const [t, icon, label, n] of [['buy', 'coins', 'Buy', shelf.filter((x) => x.qty > 0).length], ['sell', 'tab:bag', 'Sell', bag.length]] as const) {
+      const btn = h('button', this.shopTab === t ? 'on' : '', `<img src="${iconUrl(icon)}" alt=""><span>${label}</span><i>${n}</i>`);
+      btn.addEventListener('click', () => { this.shopTab = t; this.renderShop(); });
+      tabs.append(btn);
+    }
+    b.append(tabs);
+
+    const grid = h('div', 'grid');
+    if (this.shopTab === 'buy') {
+      for (const x of shelf) {
+        const d = item(x.id);
+        const el = this.itemSlot(x.id, x.qty);
+        el.querySelector('.q')?.remove();
+        el.insertAdjacentHTML('beforeend', `<span class="q">${qtyLabel(x.qty)}</span><span class="v">${qtyLabel(x.price)}</span>`);
+        if (x.qty <= 0) el.classList.add('out');
+        el.title = `${d.name} · ${fmt(x.price)} coins each${x.qty <= 0 ? ' · sold out' : ''}`;
+        const name = `<span class="itm">${d.name}</span>`;
+        bindPress(el, () => g.buy(x.id, this.shopQty), (px, py) => this.openMenu(px, py, `${d.name} · ${fmt(x.price)} coins`, [
+          { label: `Buy-1 ${name}`, run: () => g.buy(x.id, 1) },
+          { label: `Buy-5 ${name}`, run: () => g.buy(x.id, 5) },
+          { label: `Buy-10 ${name}`, run: () => g.buy(x.id, 10) },
+          { label: `Examine ${name}`, run: () => g.examineItem(x.id) },
+        ]));
+        grid.append(el);
+      }
+    } else {
+      for (const id of bag) {
+        const d = item(id);
+        const n = count(g.player.inventory, id);
+        const each = g.sellQuote(id, 1);
+        const el = this.itemSlot(id, n);
+        const takes = each > 0 || (d.value === 0 && d.tradeable !== false);
+        if (takes) el.insertAdjacentHTML('beforeend', `<span class="v">${qtyLabel(each)}</span>`);
+        else el.classList.add('no');
+        if (g.isJunk(id)) el.insertAdjacentHTML('beforeend', '<span class="junk">✗</span>');
+        el.title = takes ? `${d.name} · shop pays ${fmt(each)} coins` : `${d.name} · ${d.tradeable === false ? "can't be sold" : "this shop doesn't buy it"}`;
+        bindPress(el, () => this.sellItem(id, this.shopQty), (px, py) => {
+          const i = g.player.inventory.findIndex((s) => s?.id === id);
+          if (i >= 0) this.openMenu(px, py, d.name, this.inventoryOptions(i));
+        });
+        grid.append(el);
+      }
+      if (!bag.length) grid.append(h('div', 'small empty', 'Your pack is empty.'));
+    }
+    b.append(grid);
+    grid.scrollTop = scroll;
+
+    // Footer: amount per tap + sell junk
+    const foot = h('div', 'bfoot');
+    const qtys = h('div', 'bqty', `<span class="small">${this.shopTab === 'buy' ? 'Buy' : 'Sell'}</span>`);
+    for (const q of [1, 5, 10, Infinity]) {
+      const btn = h('button', this.shopQty === q ? 'on' : '', q === Infinity ? 'All' : `${q}`);
+      btn.addEventListener('click', () => { this.shopQty = q; this.renderShop(); });
+      qtys.append(btn);
+    }
+    foot.append(qtys);
+    const junk = g.junkQuote();
+    const jb = h('button', 'bjunk', junk.items ? `Sell junk · <b>${fmt(junk.coins)}</b>` : 'Sell junk');
+    jb.title = junk.items ? `Sell ${junk.items} junk item${junk.items === 1 ? '' : 's'} for ${fmt(junk.coins)} coins` : 'Long-press an item in your pack to mark it as junk';
+    (jb as HTMLButtonElement).disabled = !junk.items;
+    jb.addEventListener('click', () => this.confirmSale(junk.coins, 'all your junk', () => g.sellJunk()));
+    foot.append(jb);
+    b.append(foot);
   }
 
   private bankView: { tab: 'all' | ItemCategory; sort: BankSort } = (() => {

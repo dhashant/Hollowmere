@@ -6,6 +6,8 @@ export interface DialogueOption {
   text: string;
   next: string | null; // null ends the conversation
   if?: (g: Game) => boolean;
+  /** Runs when chosen, after the conversation moves on (or ends). */
+  action?: (g: Game) => void;
 }
 
 export interface DialogueNode {

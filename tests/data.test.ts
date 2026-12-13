@@ -7,6 +7,7 @@ import { type DropTable, NPCS } from '../src/data/npcs';
 import { COOKING, OBJECTS } from '../src/data/objects';
 import { QUESTS } from '../src/data/quests';
 import { RECIPES } from '../src/data/recipes';
+import { SHOPS } from '../src/data/shops';
 import { SKILL_UNLOCKS } from '../src/data/unlocks';
 import { SKILLS } from '../src/game/skills';
 import dialoguesSrc from '../src/data/dialogues.ts?raw';
@@ -153,6 +154,40 @@ describe('Saltmarrow map data', () => {
       const k = `${o.x},${o.y}`;
       expect(seen.has(k), `two objects at ${k}`).toBe(false);
       seen.add(k);
+    }
+  });
+});
+
+describe('shops and item values', () => {
+  it('every shop has a real owner who points back at it, and stocks real items', () => {
+    for (const [id, shop] of Object.entries(SHOPS)) {
+      expect(shop.id).toBe(id);
+      const owner = NPCS[shop.owner];
+      expect(owner, `${id} owner`).toBeTruthy();
+      expect(owner.shop, `${shop.owner}.shop`).toBe(id);
+      for (const s of shop.stock) {
+        expect(isItem(s.item), `${id} stocks ${s.item}`).toBe(true);
+        expect(ITEMS[s.item].tradeable, `${id} stocks untradeable ${s.item}`).not.toBe(false);
+        expect(s.qty).toBeGreaterThan(0);
+      }
+      expect(shop.buyRate).toBeLessThan(shop.sellRate);
+    }
+    for (const n of Object.values(NPCS)) if (n.shop) expect(SHOPS[n.shop], `${n.id}.shop`).toBeTruthy();
+  });
+
+  it('processing never loses value: what a recipe makes is worth at least what it uses', () => {
+    for (const r of RECIPES) {
+      const cost = Object.entries(r.inputs).reduce((n, [id, q]) => n + ITEMS[id].value * q, 0);
+      expect(ITEMS[r.output].value * r.qty, `${r.id}: ${ITEMS[r.output].value}×${r.qty} vs ${cost}`).toBeGreaterThanOrEqual(cost);
+    }
+    for (const c of COOKING) expect(ITEMS[c.cooked].value, c.cooked).toBeGreaterThanOrEqual(ITEMS[c.raw].value);
+  });
+
+  it('metal tiers climb: each armour tier is worth more than the one below', () => {
+    const tiers = ['bronze', 'iron', 'steel', 'cobalt'];
+    for (const piece of ['helm', 'platebody', 'platelegs']) {
+      const values = tiers.map((t) => ITEMS[`${t}_${piece}`]?.value ?? 0);
+      for (let i = 1; i < values.length; i++) expect(values[i], `${tiers[i]}_${piece}`).toBeGreaterThan(values[i - 1]);
     }
   });
 });

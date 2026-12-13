@@ -126,7 +126,7 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
 **Developer console.**
 - Open it with `` ` `` or from Settings.
 - Commands: `help`, `tele x y`, `give id [n]`, `setlvl skill n`, `xp skill n`, `heal`, `spawn id`,
-  `talk npc`, `bank`, `wear id`, `face dir`, `use`, `walk x y`, `act x y`, `pos`, `items`, `quest`.
+  `talk npc`, `bank`, `shop id`, `wear id`, `face dir`, `use`, `walk x y`, `act x y`, `pos`, `items`, `quest`.
 
 **URL parameters** (combine freely):
 

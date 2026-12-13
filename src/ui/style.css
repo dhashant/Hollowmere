@@ -210,32 +210,38 @@ button.danger:active { background: linear-gradient(180deg, #f0a088, #d0704e); co
 .modal header h3 { margin: 0; font-size: 13px; }
 .modal header button.x { min-height: 28px; padding: 2px 10px; flex: none; }
 /* ── Bank ── */
-#bank { width: min(620px, 56vw); }
-#bank .bhead { align-items: center; }
-#bank .btitle { display: flex; align-items: baseline; gap: 8px; flex: none; }
-#bank .btitle b { color: var(--gold); }
-#bank .bsearch { flex: 1; min-width: 60px; max-width: 200px; margin-left: auto; font: inherit; font-size: 16px; padding: 3px 8px; border-radius: 14px;
+:is(#bank, #shop) { width: min(620px, 56vw); }
+:is(#bank, #shop) .bhead { align-items: center; }
+:is(#bank, #shop) .btitle { display: flex; align-items: baseline; gap: 8px; flex: none; }
+:is(#bank, #shop) .btitle b { color: var(--gold); }
+:is(#bank, #shop) .bsearch { flex: 1; min-width: 60px; max-width: 200px; margin-left: auto; font: inherit; font-size: 16px; padding: 3px 8px; border-radius: 14px;
   border: 1px solid var(--well-edge); background: rgba(255, 255, 255, 0.65); color: var(--text); }
-#bank .btabs { display: flex; gap: 3px; margin-top: 6px; overflow-x: auto; scrollbar-width: none; flex: none; }
-#bank .btabs button { flex: 1 1 auto; min-width: 0; min-height: 0; padding: 3px 5px; justify-content: center; display: flex; align-items: center; gap: 4px; font-size: 11px; border-radius: 8px 8px 3px 3px; }
-#bank .btabs button img { width: 16px; height: 16px; image-rendering: pixelated; }
-#bank .btabs button i { font-style: normal; font-size: 9px; color: var(--muted); background: rgba(120, 94, 52, 0.12); border-radius: 6px; padding: 0 4px; }
-#bank .btabs button.on i { color: #fff; background: rgba(0, 0, 0, 0.18); }
-#bank .btabs button.empty { opacity: 0.55; }
-#bank .bsort, #bank .bqty { display: flex; align-items: center; gap: 3px; flex-wrap: wrap; }
-#bank .bsort { margin-top: 5px; flex: none; }
-#bank .bsort .small, #bank .bqty .small { margin-right: 2px; }
-#bank .bsort button, #bank .bqty button { min-height: 0; padding: 2px 8px; font-size: 11px; border-radius: 12px; }
-#bank .grid { display: grid; grid-template-columns: repeat(auto-fill, var(--slot)); gap: 3px; overflow-y: auto; flex: 1; min-height: 60px; margin: 6px 0;
+:is(#bank, #shop) .btabs { display: flex; gap: 3px; margin-top: 6px; overflow-x: auto; scrollbar-width: none; flex: none; }
+:is(#bank, #shop) .btabs button { flex: 1 1 auto; min-width: 0; min-height: 0; padding: 3px 5px; justify-content: center; display: flex; align-items: center; gap: 4px; font-size: 11px; border-radius: 8px 8px 3px 3px; }
+:is(#bank, #shop) .btabs button img { width: 16px; height: 16px; image-rendering: pixelated; }
+:is(#bank, #shop) .btabs button i { font-style: normal; font-size: 9px; color: var(--muted); background: rgba(120, 94, 52, 0.12); border-radius: 6px; padding: 0 4px; }
+:is(#bank, #shop) .btabs button.on i { color: #fff; background: rgba(0, 0, 0, 0.18); }
+:is(#bank, #shop) .btabs button.empty { opacity: 0.55; }
+:is(#bank, #shop) .bsort, :is(#bank, #shop) .bqty { display: flex; align-items: center; gap: 3px; flex-wrap: wrap; }
+:is(#bank, #shop) .bsort { margin-top: 5px; flex: none; }
+:is(#bank, #shop) .bsort .small, :is(#bank, #shop) .bqty .small { margin-right: 2px; }
+:is(#bank, #shop) .bsort button, :is(#bank, #shop) .bqty button { min-height: 0; padding: 2px 8px; font-size: 11px; border-radius: 12px; }
+:is(#bank, #shop) .grid { display: grid; grid-template-columns: repeat(auto-fill, var(--slot)); gap: 3px; overflow-y: auto; flex: 1; min-height: 60px; margin: 6px 0;
   align-content: start; padding: 5px; background: rgba(120, 94, 52, 0.08); border: 1px solid var(--well-edge); border-radius: 8px; }
-#bank .grid .empty { grid-column: 1 / -1; padding: 8px 2px; }
-#bank .grid .slot { touch-action: pan-y; }
-#bank .slot .v { position: absolute; right: 2px; bottom: 0; font-size: 9px; color: #ffe48a; text-shadow: 0 1px 1px #000, 0 0 2px #000; pointer-events: none; }
-#bank .bfoot { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; flex: none; }
-#bank .bdep { display: flex; gap: 4px; }
-#bank .bdep button { min-height: 30px; padding: 3px 9px; display: flex; align-items: center; gap: 4px; font-size: 12px; }
-#bank .bdep button img { width: 16px; height: 16px; image-rendering: pixelated; }
-#bank .bhint { margin-top: 3px; flex: none; }
+:is(#bank, #shop) .grid .empty { grid-column: 1 / -1; padding: 8px 2px; }
+:is(#bank, #shop) .grid .slot { touch-action: pan-y; }
+:is(#bank, #shop) .slot .v { position: absolute; right: 2px; bottom: 0; font-size: 9px; color: #ffe48a; text-shadow: 0 1px 1px #000, 0 0 2px #000; pointer-events: none; }
+:is(#bank, #shop) .bfoot { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; flex: none; }
+:is(#bank, #shop) .bdep { display: flex; gap: 4px; }
+:is(#bank, #shop) .bdep button { min-height: 30px; padding: 3px 9px; display: flex; align-items: center; gap: 4px; font-size: 12px; }
+:is(#bank, #shop) .bdep button img { width: 16px; height: 16px; image-rendering: pixelated; }
+:is(#bank, #shop) .bhint { margin-top: 3px; flex: none; }
+#shop .slot .v { color: #ffe48a; }
+#shop .slot.no { opacity: 0.4; filter: grayscale(0.7); }
+#shop .slot.out img { opacity: 0.35; }
+.slot .junk { position: absolute; left: 2px; bottom: 0; font-size: 9px; font-weight: bold; color: #ffb08a; text-shadow: 0 1px 1px #000, 0 0 2px #000; pointer-events: none; }
+#shop .bjunk { min-height: 30px; padding: 3px 9px; font-size: 12px; }
+#shop .bjunk b { color: var(--gold); }
 
 /* ── Drag and drop ── */
 .inv .slot { touch-action: none; }
@@ -388,11 +394,12 @@ ul.rw li::marker { color: var(--gold); }
   .modal { left: calc(var(--gap) + var(--safe-l)); right: calc(var(--right) + var(--gap)); width: auto; transform: none;
     top: calc(var(--gap) + var(--safe-t)); bottom: calc(var(--gap) + var(--safe-b)); max-height: none; padding: 7px; }
   #journal .jt, #guide .jt { font-size: 15px; }
-  #bank { width: auto; }
-  #bank .btabs button span { display: none; }
-  #bank .btabs { margin-top: 4px; }
-  #bank .grid { margin: 4px 0; padding: 3px; }
-  #bank .bhint { display: none; }
+  :is(#bank, #shop) { width: auto; }
+  :is(#bank, #shop) .btabs button span { display: none; }
+  :is(#bank, #shop) .btabs { margin-top: 4px; }
+  :is(#bank, #shop) .grid { margin: 4px 0; padding: 3px; }
+  :is(#bank, #shop) .bhint { display: none; }
+  #shop .btabs button span { display: inline; }
   #guide .ghead img { width: 24px; height: 24px; }
   ul.unlocks li { padding: 1px 3px; }
   .pills button { min-height: 30px; }

@@ -1,0 +1,36 @@
+import type { ItemCategory } from './items';
+
+/**
+ * NPC shops. Selling rules are in docs/08-mainland-phase1.md §7: general stores buy anything
+ * tradeable for 40% of its value; specialists buy only their own categories, for 60%.
+ */
+export interface ShopDef {
+  id: string;
+  name: string;
+  /** NPC who runs it (their Trade option opens it). */
+  owner: string;
+  /** What the shop buys from the player: everything tradeable, or only some bank categories. */
+  buys: 'all' | ItemCategory[];
+  /** Share of an item's value the shop pays (before saturation). */
+  buyRate: number;
+  /** Markup on the shop's own stock: 1.3 = 130% of value. */
+  sellRate: number;
+  /** Normal stock. Bought-out items restock toward it; items the player sells drift back down to it. */
+  stock: { item: string; qty: number }[];
+}
+
+export const SHOPS: Record<string, ShopDef> = {
+  juno: {
+    id: 'juno', name: "Juno's Pedlar Cart", owner: 'juno', buys: 'all', buyRate: 0.4, sellRate: 1.3,
+    stock: [
+      { item: 'bronze_axe', qty: 2 },
+      { item: 'bronze_pickaxe', qty: 2 },
+      { item: 'small_net', qty: 3 },
+      { item: 'hammer', qty: 2 },
+      { item: 'knife', qty: 2 },
+      { item: 'needle', qty: 3 },
+      { item: 'feather', qty: 300 },
+      { item: 'shrimp', qty: 10 },
+    ],
+  },
+};

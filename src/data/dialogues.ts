@@ -2,10 +2,29 @@ import type { DialogueDef } from '../game/dialogue';
 import type { Game } from '../game/game';
 import { count } from '../game/inventory';
 
-const has = (g: Game, id: string) => count(g.player.inventory, id) > 0 || Object.values(g.player.equipment).includes(id);
+/** Owned anywhere (bag, bank or worn): teachers only replace what the player has really lost. */
+const has = (g: Game, id: string) => g.owned(id) > 0;
+/** Give an item only if the player owns none anywhere. */
+const replace = (g: Game, id: string) => { if (!has(g, id)) g.giveItem(id); };
 const hasPickaxe = (g: Game) => has(g, 'bronze_pickaxe');
 
 export const DIALOGUES: Record<string, DialogueDef> = {
+  juno: {
+    start: (g) => (g.player.flags.met_juno ? 'again' : 'intro'),
+    nodes: {
+      intro: { speaker: 'npc', text: "Oh! A customer, and a damp one. Juno, travelling pedlar. The storm stranded my cart here the same as you.", action: (g) => { g.player.flags.met_juno = true; }, next: 'intro2' },
+      intro2: { speaker: 'npc', text: "I'll buy near anything, though not at a fine price. A cart only holds so much, and the more of one thing I've got, the less I'll pay for another.", next: 'again' },
+      again: {
+        speaker: 'npc', text: 'Buying, selling, or just sheltering under my awning?',
+        options: [
+          { text: "Let's trade.", next: null, action: (g) => g.openShop('juno') },
+          { text: 'How does selling work?', next: 'help' },
+          { text: 'Just passing.', next: null },
+        ],
+      },
+      help: { speaker: 'npc', text: "Tap a thing in your pack to sell it to me. Hold it to choose how many, or mark it as junk, and one tap of Sell junk clears the lot. I pay less for things I'm already stacked with, and my shelves fill back up slowly.", next: 'again' },
+    },
+  },
   wren: {
     start: (g) => {
       const s = g.questStage('washed_ashore');
@@ -29,7 +48,7 @@ export const DIALOGUES: Record<string, DialogueDef> = {
       },
       tools: {
         speaker: 'npc', text: 'Hah, nobody does when they wash up. Take these. Mind you bring them back. Or don\'t, I have a dozen.',
-        action: (g) => { g.player.flags.wren_tools = true; g.giveItem('bronze_axe'); g.giveItem('small_net'); g.giveItem('bronze_pickaxe'); },
+        action: (g) => { g.player.flags.wren_tools = true; replace(g, 'bronze_axe'); replace(g, 'small_net'); replace(g, 'bronze_pickaxe'); },
         next: 'accept',
       },
       accept: { speaker: 'npc', text: 'The range is in the village kitchen, the east building. Tap the trees and the fishing spots and you\'ll keep at it until your pack is full. Off you go.', action: (g) => g.setQuestStage('washed_ashore', 10) },
@@ -254,7 +273,7 @@ export const DIALOGUES: Record<string, DialogueDef> = {
         } as Record<number, string>)[g.questStage('lanterns_light')] ?? 'The Lantern is patient.',
         options: [
           { text: 'I will.', next: null },
-          { text: 'I need more glyphs.', next: 'refill', if: (g) => g.questStage('lanterns_light') >= 30 && count(g.player.inventory, 'gale_glyph') < 5 },
+          { text: 'I need more glyphs.', next: 'refill', if: (g) => g.questStage('lanterns_light') >= 30 && g.owned('gale_glyph') < 5 },
         ],
       },
       staff: {
@@ -269,7 +288,7 @@ export const DIALOGUES: Record<string, DialogueDef> = {
       after: {
         speaker: 'npc', text: 'May the Lantern light your way. New blessings come with Devotion, new spells with Magic.',
         options: [
-          { text: 'I need more glyphs.', next: 'refill', if: (g) => count(g.player.inventory, 'gale_glyph') < 10 },
+          { text: 'I need more glyphs.', next: 'refill', if: (g) => g.owned('gale_glyph') < 10 },
           { text: 'Thank you, Sister.', next: null },
         ],
       },

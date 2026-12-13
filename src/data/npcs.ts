@@ -34,6 +34,8 @@ export interface NpcDef {
   look?: Look;
   wander?: number; // tiles from spawn
   dialogue?: string;
+  /** Shop id from data/shops: gives the NPC a Trade option. */
+  shop?: string;
   thieving?: { level: number; xp: number; loot: DropTable; stunTicks: number; damage: number };
   combat?: {
     level: number;
@@ -88,6 +90,10 @@ const defs: NpcDef[] = [
   {
     id: 'wren', name: 'Wren', examine: 'The lighthouse keeper. Keen-eyed and salt-weathered.', sprite: 'humanoid',
     look: { skin: SKIN.fair, hair: '#dcdad0', hairStyle: 'long', eyes: '#3a5a7a', shirt: '#3a5a84', legs: '#3a3a4a', boots: '#4a3424' }, dialogue: 'wren',
+  },
+  {
+    id: 'juno', name: 'Juno', examine: 'A travelling pedlar, stranded with her cart. She is already sizing up your pack.', sprite: 'humanoid',
+    look: { skin: SKIN.tan, hair: '#4a2e22', hairStyle: 'bun', eyes: '#4a3a22', shirt: '#7a5aa0', legs: '#5a4636', boots: '#4a3424' }, dialogue: 'juno', shop: 'juno',
   },
   {
     id: 'tamsin', name: 'Old Tamsin', examine: 'The ferrywoman. She has been rowing since before you were born.', sprite: 'humanoid',

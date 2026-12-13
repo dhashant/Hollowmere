@@ -617,10 +617,10 @@ function mapIcon(kind: string): HiCanvas {
     bank: 'coins', cooking: 'skill:cooking', shrine: 'skill:devotion', fishing: 'skill:fishing', dock: 'skill:fishing',
     mining: 'skill:mining', woodcutting: 'skill:woodcutting', chickens: 'feather', combat: 'skill:attack',
     agility: 'skill:agility', forage: 'skill:foraging',
-    smithing: 'skill:smithing', crafting: 'skill:crafting', goats: 'hide', archery: 'skill:ranged',
+    smithing: 'skill:smithing', crafting: 'skill:crafting', goats: 'hide', archery: 'skill:ranged', shop: 'tab:bag',
   };
   const ring: Record<string, string> = {
-    bank: '#5aa0cc', cooking: '#5aa0cc', shrine: '#5aa0cc', lighthouse: '#5aa0cc',
+    bank: '#5aa0cc', shop: '#5aa0cc', cooking: '#5aa0cc', shrine: '#5aa0cc', lighthouse: '#5aa0cc',
     combat: '#c8503a', quest: '#c8962a', wreck: '#8a6440',
   };
   const p = new Px(22, 22, K);

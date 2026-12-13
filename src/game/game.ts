@@ -8,12 +8,14 @@ import { BLESSING, SPELL } from '../data/magic';
 import { COOKING, OBJECTS } from '../data/objects';
 import { QUESTS } from '../data/quests';
 import { RECIPE, recipesAt, recipesForPair, type Recipe } from '../data/recipes';
+import { SHOPS } from '../data/shops';
 import { ZERO_BONUSES, addBonuses, meleeXp, rollMagic, rollMelee, rollRanged, type AttackMode, type Bonuses, type Combatant } from './combat';
-import type { ActiveDialogue, DialogueNode, QuestEvent } from './dialogue';
+import type { ActiveDialogue, DialogueNode, DialogueOption, QuestEvent } from './dialogue';
 import { Npc, Player, type GroundItem, type Mob, type PlayerAction, type Projectile, type WorldObject } from './entities';
 import { add, count, emptyInventory, freeSlots, hasRoomFor, remove, type Stack } from './inventory';
 import { canStep, chebyshev, findPath, isCardinalAdjacent, neighbours4, neighbours8, type Pt } from './pathfinding';
 import { SKILLS, SKILL_NAMES, combatLevel, levelForXp, xpForLevel, type Skill } from './skills';
+import { RESTOCK_TICKS, UNIQUE_RATE, chargePrice, payTotal, restock, sellable, shopBuys } from './shop';
 import { World } from './world';
 
 export type MessageKind = 'game' | 'quest' | 'level' | 'warn' | 'npc';
@@ -24,6 +26,8 @@ export interface XpDrop { skill: Skill; amount: number }
 const GROUND_ITEM_TICKS = 300;
 const NPC_LEASH = 12;
 const MAX_MESSAGES = 100;
+/** Sales worth at least this many coins ask for confirmation first. */
+export const SELL_CONFIRM_COINS = 500;
 /** Undisplayed XP drops kept at most (only reached when no UI is draining the queue, e.g. tests). */
 const MAX_XP_DROPS = 50;
 
@@ -39,6 +43,10 @@ export class Game {
   xpDrops: XpDrop[] = [];
   dialogue: ActiveDialogue | null = null;
   bankOpen = false;
+  /** Id of the open shop, or null. */
+  shopOpen: string | null = null;
+  /** What each shop holds now, by item id (created from its normal stock on first visit). */
+  shopStock: Record<string, Record<string, number>> = {};
   /** Arrows and spells in flight (drawn by the renderer). */
   projectiles: Projectile[] = [];
   private pendingHits: { npc: Npc; dmg: number; at: number; mode: AttackMode }[] = [];
@@ -121,9 +129,16 @@ export class Game {
 
   takeItem(id: string, qty = 1) { remove(this.player.inventory, id, qty); this.touch(); }
 
+  /** How many the player owns anywhere: bag, bank and worn (including the ammo stack). */
+  owned(id: string): number {
+    const p = this.player;
+    const worn = Object.entries(p.equipment).reduce((n, [slot, e]) => n + (e === id ? (slot === 'ammo' ? p.ammoQty : 1) : 0), 0);
+    return count(p.inventory, id) + (p.bank.find((b) => b.id === id)?.qty ?? 0) + worn;
+  }
+
+  /** True if the player still owns both starter gathering tools somewhere (teachers only replace lost ones). */
   hasAnyTool() {
-    const inv = this.player.inventory;
-    return ['bronze_axe', 'small_net'].every((t) => count(inv, t) > 0 || this.player.equipment.weapon === t);
+    return ['bronze_axe', 'small_net'].every((t) => this.owned(t) > 0);
   }
 
   dropGround(x: number, y: number, id: string, qty: number) {
@@ -321,7 +336,14 @@ export class Game {
     this.touch();
   }
 
-  examineItem(id: string) { this.message(`${item(id).examine} <span style="opacity:.75">(worth ${item(id).value} coins)</span>`); }
+  examineItem(id: string) {
+    const d = item(id);
+    const note = id === 'coins' ? ''
+      : !sellable(d) ? "can't be sold"
+      : d.unique ? `worth ${d.value} coins · shops pay ${Math.floor(d.value * UNIQUE_RATE)}`
+      : `worth ${d.value} coins · shops pay ${Math.max(d.value ? 1 : 0, Math.floor(d.value * 0.4))}–${Math.max(d.value ? 1 : 0, Math.floor(d.value * 0.6))}`;
+    this.message(`${d.examine}${note ? ` <span style="opacity:.75">(${note})</span>` : ''}`);
+  }
 
   /** Drag-and-drop in the inventory: swap two slots (either may be empty). */
   swapInventory(a: number, b: number) {
@@ -387,6 +409,146 @@ export class Game {
     this.touch();
   }
 
+  // ───────────────────────────── shops ─────────────────────────────
+
+  /** A shop's normal stock as a lookup. */
+  shopBase(id: string): Record<string, number> {
+    return Object.fromEntries((SHOPS[id]?.stock ?? []).map((s) => [s.item, s.qty]));
+  }
+
+  /** What a shop holds now (filled from its normal stock the first time it's asked for). */
+  shopHeld(id: string): Record<string, number> {
+    this.shopStock[id] ??= this.shopBase(id);
+    return this.shopStock[id];
+  }
+
+  /** The shop's shelf, normal stock first and then anything the player sold it. */
+  shopShelf(id: string): { id: string; qty: number; price: number }[] {
+    const shop = SHOPS[id];
+    const held = this.shopHeld(id), base = this.shopBase(id);
+    const ids = [...shop.stock.map((s) => s.item), ...Object.keys(held).filter((k) => !(k in base))];
+    return ids.map((i) => ({ id: i, qty: held[i] ?? 0, price: chargePrice(shop, item(i), held[i] ?? 0, base[i] ?? 0) }));
+  }
+
+  openShop(id: string) {
+    if (!SHOPS[id]) return;
+    if (this.dialogue) this.endDialogue(); // also frees the NPC to wander again
+    this.bankOpen = false;
+    this.shopOpen = id;
+    this.shopHeld(id);
+    this.touch();
+  }
+
+  closeShop() { this.shopOpen = null; this.touch(); }
+
+  /** What the open shop would pay for `qty` of an item from the bag right now (0 if it won't buy it). */
+  sellQuote(itemId: string, qty: number): number {
+    const shop = this.shopOpen ? SHOPS[this.shopOpen] : undefined;
+    if (!shop) return 0;
+    qty = Math.min(qty, count(this.player.inventory, itemId)); // never price more than the bag holds (or Infinity)
+    return payTotal(shop, item(itemId), qty, this.shopHeld(shop.id)[itemId] ?? 0, this.shopBase(shop.id)[itemId] ?? 0);
+  }
+
+  /** Buy up to `qty` from the open shop, one at a time while coins, stock and bag space last. */
+  buy(itemId: string, qty: number): number {
+    const shop = this.shopOpen ? SHOPS[this.shopOpen] : undefined;
+    if (!shop) return 0;
+    const p = this.player, d = item(itemId);
+    const held = this.shopHeld(shop.id), base = this.shopBase(shop.id)[itemId] ?? 0;
+    let bought = 0, spent = 0;
+    let stop = '';
+    while (bought < qty) {
+      if ((held[itemId] ?? 0) <= 0) { stop = 'The shop has run out of that.'; break; }
+      const price = chargePrice(shop, d, held[itemId], base);
+      if (count(p.inventory, 'coins') < price) { stop = "You don't have enough coins."; break; }
+      if (!hasRoomFor(p.inventory, itemId)) { stop = "You don't have enough inventory space."; break; }
+      remove(p.inventory, 'coins', price);
+      add(p.inventory, itemId, 1);
+      held[itemId]--;
+      bought++;
+      spent += price;
+    }
+    if (bought) this.message(`You buy ${bought > 1 ? `${bought} × ` : ''}${d.name.toLowerCase()} for ${spent} coins.`);
+    if (stop && bought < qty) this.message(stop, 'warn');
+    this.touch();
+    return bought;
+  }
+
+  /** Sell up to `qty` of an item from the bag to the open shop. Returns coins earned. */
+  sell(itemId: string, qty: number): number {
+    const shop = this.shopOpen ? SHOPS[this.shopOpen] : undefined;
+    if (!shop) return 0;
+    const p = this.player, d = item(itemId);
+    if (!sellable(d)) { this.message(`You can't sell the ${d.name.toLowerCase()}.`, 'warn'); return 0; }
+    if (!shopBuys(shop, d)) { this.message(`${shop.name} doesn't buy that.`, 'warn'); return 0; }
+    const n = Math.min(qty, count(p.inventory, itemId));
+    if (n <= 0) return 0;
+    const held = this.shopHeld(shop.id), base = this.shopBase(shop.id)[itemId] ?? 0;
+    const coins = payTotal(shop, d, n, held[itemId] ?? 0, base);
+    remove(p.inventory, itemId, n);
+    if (coins > 0 && !hasRoomFor(p.inventory, 'coins')) {
+      add(p.inventory, itemId, n); // nowhere to put the coins: undo
+      this.message("You don't have room for the coins.", 'warn');
+      return 0;
+    }
+    if (coins > 0) add(p.inventory, 'coins', coins);
+    held[itemId] = (held[itemId] ?? 0) + n;
+    this.message(`You sell ${n > 1 ? `${n} × ` : ''}${d.name.toLowerCase()} for ${coins} coin${coins === 1 ? '' : 's'}.`);
+    this.touch();
+    return coins;
+  }
+
+  /** Junk in the bag that the open shop will take, and what it would pay for all of it. */
+  junkQuote(): { items: number; coins: number } {
+    const shop = this.shopOpen ? SHOPS[this.shopOpen] : undefined;
+    if (!shop) return { items: 0, coins: 0 };
+    let items = 0, coins = 0;
+    for (const id of this.player.junk) {
+      const n = count(this.player.inventory, id);
+      if (!n || !shopBuys(shop, item(id))) continue;
+      items += n;
+      coins += this.sellQuote(id, n);
+    }
+    return { items, coins };
+  }
+
+  /** Sell every item marked as junk that the open shop buys. */
+  sellJunk(): number {
+    const shop = this.shopOpen ? SHOPS[this.shopOpen] : undefined;
+    if (!shop) return 0;
+    let total = 0;
+    for (const id of this.player.junk) {
+      const n = count(this.player.inventory, id);
+      if (n && shopBuys(shop, item(id))) total += this.sell(id, n);
+    }
+    if (!total) this.message('You have no junk this shop will buy.');
+    return total;
+  }
+
+  isJunk(id: string) { return this.player.junk.includes(id); }
+
+  toggleJunk(id: string) {
+    const p = this.player;
+    if (!sellable(item(id))) { this.message("That can't be sold, so it can't be junk.", 'warn'); return; }
+    p.junk = this.isJunk(id) ? p.junk.filter((j) => j !== id) : [...p.junk, id];
+    this.message(this.isJunk(id) ? `${item(id).name} marked as junk: sell it all at any shop with "Sell junk".` : `${item(id).name} is no longer junk.`);
+    this.touch();
+  }
+
+  /** Using an item on a shopkeeper sells all of it in the bag, unless it's worth a lot (then the shop opens to confirm). */
+  private useItemOnNpc(itemId: string, n: Npc) {
+    const shopId = n.def.shop;
+    if (!shopId) { this.message('Nothing interesting happens.'); return; }
+    this.openShop(shopId);
+    const qty = count(this.player.inventory, itemId);
+    if (!qty) return;
+    if (this.sellQuote(itemId, qty) >= SELL_CONFIRM_COINS) {
+      this.message('That is worth a lot. Sell it from the shop screen to confirm.', 'warn');
+      return;
+    }
+    this.sell(itemId, qty);
+  }
+
   // ───────────────────────────── input → intents ─────────────────────────────
 
   /** Walk to a tile (clears any current action). */
@@ -436,6 +598,7 @@ export class Game {
     p.path = [];
     this.dialogue = null;
     this.bankOpen = false;
+    this.shopOpen = null;
     this.choice = null;
   }
 
@@ -482,12 +645,15 @@ export class Game {
     if (!d) return;
     const node = d.def.nodes[d.nodeId];
     let next: string | null | undefined = node.next;
+    let chosen: DialogueOption | undefined;
     if (node.options) {
       if (optionIndex === undefined) return;
-      next = this.dialogueOptions()[optionIndex]?.next;
+      chosen = this.dialogueOptions()[optionIndex];
+      next = chosen?.next;
     }
     if (next) this.showNode({ ...d, nodeId: next });
     else this.endDialogue();
+    chosen?.action?.(this);
   }
 
   endDialogue() {
@@ -532,6 +698,7 @@ export class Game {
       }
     }
     if (p.attackCooldown > 0) p.attackCooldown--;
+    if (t % RESTOCK_TICKS === 0) for (const [id, held] of Object.entries(this.shopStock)) restock(held, this.shopBase(id));
     // Depleted objects respawn; gravestones expire.
     for (const o of this.world.objects.values()) {
       if (o.restoreAt && t >= o.restoreAt) { o.def = o.base; o.restoreAt = 0; }
@@ -609,7 +776,7 @@ export class Game {
 
     const a = p.action;
     if (a) {
-      if (a.type === 'npc' && a.npc.dead) { p.action = null; }
+      if ((a.type === 'npc' || a.type === 'use-on-npc') && a.npc.dead) { p.action = null; }
       else {
         const reached = this.reached(a);
         if (!reached) {
@@ -631,7 +798,7 @@ export class Game {
   }
 
   private actionTarget(a: PlayerAction): Pt {
-    if (a.type === 'npc') return a.npc;
+    if (a.type === 'npc' || a.type === 'use-on-npc') return a.npc;
     if (a.type === 'pickup') return a.gi;
     return a.obj;
   }
@@ -670,10 +837,16 @@ export class Game {
       this.touch();
       return;
     }
+    if (a.type === 'use-on-npc') {
+      p.face(a.npc);
+      this.useItemOnNpc(a.itemId, a.npc);
+      return;
+    }
     if (a.type === 'npc') {
       p.face(a.npc);
       if (a.option === 'Talk-to') this.startDialogue(a.npc);
       else if (a.option === 'Pickpocket') this.pickpocket(a.npc);
+      else if (a.option === 'Trade') this.openShop(a.npc.def.shop ?? '');
       else this.startCombat(a.npc);
       return;
     }
@@ -729,6 +902,7 @@ export class Game {
         return;
       }
       case 'bank_booth':
+        this.shopOpen = null;
         this.bankOpen = true;
         this.touch();
         return;

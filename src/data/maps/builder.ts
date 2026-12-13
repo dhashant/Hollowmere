@@ -23,7 +23,7 @@ export interface Building {
 /** Kinds of landmark shown with an icon on the minimap and world map. */
 export type LandmarkKind =
   | 'bank' | 'cooking' | 'shrine' | 'lighthouse' | 'fishing' | 'mining' | 'woodcutting'
-  | 'chickens' | 'combat' | 'agility' | 'wreck' | 'forage' | 'dock' | 'smithing' | 'crafting' | 'goats' | 'archery';
+  | 'chickens' | 'combat' | 'agility' | 'wreck' | 'forage' | 'dock' | 'smithing' | 'crafting' | 'goats' | 'archery' | 'shop';
 export interface Landmark { x: number; y: number; kind: LandmarkKind; label: string }
 
 export interface MapData {
