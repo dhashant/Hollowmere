@@ -1,6 +1,7 @@
 import { QUESTS } from '../data/quests';
 import { GRAVESTONE_TICKS, HOME_TP_COOLDOWN, SAVE_KEY, SAVE_VERSION } from '../core/constants';
 import { EQUIP_SLOTS, ITEMS, type EquipSlot } from '../data/items';
+import { LORE } from '../data/lore';
 import { BLESSING, SPELL } from '../data/magic';
 import { OBJECTS } from '../data/objects';
 import { SHOPS } from '../data/shops';
@@ -30,6 +31,8 @@ export interface SaveData {
     trackedQuests?: string[];
     questVars: Record<string, Record<string, number>>;
     flags: Record<string, boolean>;
+    /** Lore journal pieces found (added in Phase 1, S9). */
+    lore?: string[];
     appearance: Record<string, unknown>;
     ammoQty?: number;
     spell?: string | null;
@@ -100,7 +103,7 @@ export function serialize(g: Game): SaveData {
       inventory: p.inventory.map((s) => (s ? { ...s } : null)),
       equipment: { ...p.equipment }, bank: p.bank.map((s) => ({ ...s })),
       style: p.style, autoRetaliate: p.autoRetaliate, running: p.running, runEnergy: p.runEnergy,
-      quests: { ...p.quests }, trackedQuests: [...p.trackedQuests], questVars: structuredClone(p.questVars), flags: { ...p.flags }, explored: packExplored(p.explored),
+      quests: { ...p.quests }, trackedQuests: [...p.trackedQuests], questVars: structuredClone(p.questVars), flags: { ...p.flags }, lore: [...p.lore], explored: packExplored(p.explored),
       appearance: { ...p.appearance },
       ammoQty: p.ammoQty, spell: p.spell, devPoints: p.devPoints, blessings: [...p.blessings],
       junk: [...p.junk], favBlessings: [...p.favBlessings], homeTpAt: p.homeTpAt,
@@ -177,6 +180,7 @@ export function apply(g: Game, raw: SaveData) {
     .filter((id) => QUESTS[id]);
   p.questVars = structuredClone(sp.questVars ?? {});
   p.flags = { ...sp.flags };
+  p.lore = Array.isArray(sp.lore) ? sp.lore.filter((id, i, a) => typeof id === 'string' && Object.hasOwn(LORE, id) && a.indexOf(id) === i) : [];
   p.explored = unpackExplored(sp.explored);
   p.homeTpAt = num(sp.homeTpAt, 0, 0, g.tickCount + HOME_TP_COOLDOWN);
   // Only a look the player chose is restored (there is no character creator yet), so older saves

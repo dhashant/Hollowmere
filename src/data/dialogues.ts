@@ -1,6 +1,7 @@
 import type { DialogueDef } from '../game/dialogue';
 import type { Game } from '../game/game';
 import { count } from '../game/inventory';
+import { canStartQuest } from '../game/trees';
 import { town } from './maps/layout';
 import { SHORTCUT_FLAG } from './maps/sewers';
 
@@ -444,12 +445,14 @@ export const DIALOGUES: Record<string, DialogueDef> = {
       bet: {
         speaker: 'npc', text: "Tall? Hah! I'll wager you can't land three herring of any size. Rod and bait, off the end of the quay.",
         options: [
-          { text: "You're on.", next: 'accept', if: (g) => g.player.levels.fishing >= 10 },
+          { text: "You're on.", next: 'accept', if: (g) => canStartQuest(g, 'tall_tales') },
           { text: "You're on.", next: 'notyet', if: (g) => g.player.levels.fishing < 10 },
+          { text: "You're on.", next: 'nonets', if: (g) => g.player.levels.fishing >= 10 && !canStartQuest(g, 'tall_tales') },
           { text: 'Maybe later.', next: null },
         ],
       },
       notyet: { speaker: 'npc', text: "Hold your horses. A herring won't look at you below Fishing level 10. Net some sardines first, then come and take my bet." },
+      nonets: { speaker: 'npc', text: "Hold on. Can you mend a net? Every Gullwind child learns nets before rods. Orla on Saltmarrow teaches it better than anyone. Come back when she's taught you, and the bet stands." },
       accept: {
         speaker: 'npc', text: "Ha! Here, take my old rod and a fistful of bait, so you can't blame the gear. Each catch eats one bait; Marisol sells more. Three raw herring, mind. No buying them.",
         action: (g) => {
@@ -637,11 +640,13 @@ export const DIALOGUES: Record<string, DialogueDef> = {
         speaker: 'npc', text: "Welcome to the Lantern Order's chapel, traveller. Rest here a while. Should you fall anywhere near, the Lantern will lead you back to this door.",
         options: [
           { text: 'What is the Lantern Order?', next: 'order' },
+          { text: 'Who do you pray to?', next: 'song' },
           { text: 'Can I use the altar?', next: 'altar' },
           { text: 'Goodbye.', next: null },
         ],
       },
       order: { speaker: 'npc', text: "We keep the old lights burning, the ones that hold back the dark. Fewer each year, I'm sorry to say. The Gullwind light was the oldest of ours, and it went out the night of the storm. No oil will light it.", next: 'a' },
+      song: { speaker: 'npc', text: "To the Song that sang the world awake. It died in the Hush, four hundred years ago, and the old wonders died with it. We keep a light for it, the way you'd keep a candle in the window for someone who won't come home. The Lantern's kindness still answers, and that's enough for me.", next: 'a' },
       altar: { speaker: 'npc', text: (g) => (g.questStage('lanterns_call') >= 100 ? 'Of course. Offer your bones there, or pray, and the Lantern will mend your body as well as your spirit.' : 'Of course. Offer your bones there and the Lantern will hear you, or simply pray to restore your strength of spirit.'), next: 'a' },
       intro: { speaker: 'npc', text: 'Welcome, traveller. Wait. Look at the altar flame: it\'s leaning towards you. It does that for very few, and never without a reason.', next: 'intro2' },
       intro2: {

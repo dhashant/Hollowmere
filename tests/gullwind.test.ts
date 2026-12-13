@@ -204,9 +204,21 @@ describe('Tall Tales (S5)', () => {
     expect(g.questStage('tall_tales')).toBe(0);
   });
 
+  it('needs Mending Ways (the tier before it) as well', () => {
+    const g = inGullwind();
+    setLevel(g, 'fishing', 10);
+    g.startDialogue(npc(g, 'brannick'));
+    choose(g, 'tall tale');
+    choose(g, "You're on");
+    expect(g.dialogue?.nodeId).toBe('nonets');
+    talkOn(g);
+    expect(g.questStage('tall_tales')).toBe(0);
+  });
+
   it('runs from the bet to the lobster pot', () => {
     const g = inGullwind();
     setLevel(g, 'fishing', 10);
+    g.setQuestStage('mending_ways', 100);
     const brannick = npc(g, 'brannick');
     g.startDialogue(brannick);
     choose(g, 'tall tale');

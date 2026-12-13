@@ -358,6 +358,38 @@ ul.rw li::marker { color: var(--gold); }
 .q-0 .qi { color: var(--warm); } .q-1 .qi { color: var(--gold); } .q-2 .qi { color: var(--accent); }
 .q-2 .qn { color: #5a8040; }
 
+/* ── Quest trees and lore ── */
+.pills.qviews button { min-height: 26px; }
+.trow { padding: 4px 8px; gap: 7px; }
+.trow img { width: 20px; height: 20px; image-rendering: pixelated; flex: none; }
+.trow .qt { flex: 1; min-width: 0; }
+.trow > b { font-size: 10px; color: var(--muted); }
+.pips { display: flex; gap: 3px; margin-top: 2px; }
+.pips i { width: 9px; height: 9px; border-radius: 50%; border: 1px solid var(--well-edge); background: transparent; }
+.pips i.done { background: var(--accent); border-color: var(--accent); }
+.pips i.active { background: var(--gold); border-color: var(--gold); }
+.pips i.open { border-color: var(--warm); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.6); }
+.pips i.unbuilt { border-style: dashed; }
+ol.tiers > li { padding: 3px 0; border-bottom: 1px dashed var(--well-edge); }
+ol.tiers > li:last-child { border-bottom: 0; }
+ol.tiers li small { color: var(--muted); font-weight: 500; }
+ol.tiers li.link { cursor: pointer; }
+ol.tiers li.link > span > b { text-decoration: underline; text-decoration-color: rgba(138, 122, 94, 0.45); }
+ol.tiers li.t-done { color: var(--muted); }
+ol.tiers li.t-done .mk { color: var(--accent); }
+ol.tiers li.t-active .mk { color: var(--gold); }
+ol.tiers li.t-open .mk { color: var(--warm); }
+ol.tiers li.t-locked, ol.tiers li.t-unbuilt { color: var(--muted); }
+ul.tasks.needs { display: flex; flex-wrap: wrap; gap: 0 10px; font-size: 11px; margin-top: 1px; }
+.jsec.lore p { margin: 0 0 5px; font-style: italic; }
+.jsec.lore p.sig { text-align: right; font-style: normal; color: var(--wood); }
+.jsec.lore.miss { opacity: 0.55; padding: 2px 9px; margin-bottom: 3px; }
+.jsec.lore.miss h4 { margin: 0; }
+#ctxmenu .skpick { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; padding: 5px; }
+#ctxmenu .skpick button { display: flex; flex-direction: column; align-items: center; padding: 3px 2px; min-width: 40px; font-size: 11px; line-height: 1.1; }
+#ctxmenu .skpick img { width: 18px; height: 18px; image-rendering: pixelated; }
+#ctxmenu .skpick small { font-size: 9px; color: var(--muted); }
+
 /* ── Joystick + action button (touch mode) ── */
 #stick, #act { display: none; }
 #ui.touch #stick { display: block; position: fixed; left: calc(var(--gap) * 2 + var(--safe-l)); bottom: calc(var(--gap) * 2 + var(--safe-b));

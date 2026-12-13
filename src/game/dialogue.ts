@@ -1,6 +1,7 @@
 import type { Game } from './game';
 import type { AttackMode } from './combat';
 import type { Npc } from './entities';
+import type { Label } from '../data/trees';
 
 export interface DialogueOption {
   text: string | ((g: Game) => string);
@@ -34,7 +35,8 @@ export interface ActiveDialogue {
 export interface QuestDef {
   id: string;
   name: string;
-  difficulty: 'Novice' | 'Adept' | 'Veteran' | 'Master' | 'Legend';
+  /** The tier's label on the difficulty ladder (data/trees.ts `LADDER`); side quests pick one. */
+  difficulty: Label;
   renown: number;
   /** Where/how the quest begins, shown before it's started. */
   start: string;

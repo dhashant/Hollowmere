@@ -251,6 +251,17 @@ function draw(key: string): HiCanvas {
       for (let x = 4; x <= 12; x += 2) p.rect(x, 11.4, 0.7, 1.8, '#5a5a54'); // the drain slots
       p.ellipse(8, 12.4, 1, 0.8, '#c84a3a');
       break;
+    case 'lamp': { // an XP lamp: a little oil lamp with a spout, a handle and a flame
+      const body = a === 'silver' ? '#b8c4d0' : '#d8a848';
+      const flame = a === 'silver' ? '#8ad0ff' : '#ffb840';
+      p.ellipse(7.5, 11, 5, 2.8, (_x, _y, nx, ny) => (nx + ny < -0.6 ? shade(body, 0.4) : ny > 0.45 ? shade(body, -0.35) : body));
+      p.tri(11, 9.6, 11.5, 12, 15, 9, shade(body, -0.1)); // spout
+      for (let t = 0; t <= 1; t += 0.05) p.dot(2.6 - Math.sin(t * Math.PI) * 2, 9.4 + t * 3, shade(body, -0.3)); // handle
+      p.ellipse(7.5, 8.6, 2.2, 0.9, shade(body, 0.2)); p.rect(7, 7, 1, 1.6, shade(body, -0.2)); // lid and knob
+      p.ellipse(14.6, 7.2, 0.9, 1.6, flame); p.dot(14.6, 7.6, '#fff8e0');
+      p.rect(3.5, 13.6, 8, 0.8, shade(body, -0.45)); // foot
+      break;
+    }
     case 'tinderbox':
       p.rect(3, 6, 10, 7, '#8a6444'); p.rect(3, 6, 10, 1.5, '#a8805a'); p.rect(4, 8, 8, 4, '#5a4030');
       p.rect(9, 3, 4, 2, '#a8acb4'); p.dot(8, 4, '#f8d060'); p.dot(7, 3, '#f8a040');

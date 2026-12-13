@@ -136,6 +136,8 @@ export class Player extends Mob {
   trackedQuests: string[] = [];
   questVars: Record<string, Record<string, number>> = {};
   flags: Record<string, boolean> = {};
+  /** Lore journal: ids of the old-text pieces found (data/lore.ts). */
+  lore: string[] = [];
   /** World-map fog: per map id, one byte per FOG_CELL square, 1 once seen. */
   explored: Record<string, Uint8Array> = {};
   /** Item ids marked as junk: shops offer to sell all of them in one tap. */

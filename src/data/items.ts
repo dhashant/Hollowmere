@@ -47,6 +47,8 @@ export interface ItemDef {
   /** The specialist trade that buys it, besides its bank category (fishmongers, chandlers). */
   trade?: ItemTrade;
   offerXp?: number; // Devotion xp when offered at a shrine
+  /** XP lamps: rub to gain XP in a skill of your choice: `perLevel` × its level, at least `min`. */
+  lamp?: { min: number; perLevel: number };
 }
 
 const defs: ItemDef[] = [
@@ -101,6 +103,8 @@ const defs: ItemDef[] = [
   { id: 'jug', name: 'Jug', examine: 'An empty clay jug.', icon: 'jug', value: 3 },
   { id: 'lobster_pot', name: 'Lobster pot', examine: 'A wicker trap. Lobsters crawl in and can\'t work out how to leave.', icon: 'pot', value: 40, tool: { kind: 'pot', power: 1 } },
   { id: 'blight_sample', name: 'Grey stalk', examine: 'A wheat stalk rotted grey from the root up. It smells of wet bark.', icon: 'stalk:grey', value: 0, tradeable: false },
+  { id: 'lamp_novice', name: 'Lesson lamp', examine: 'A little brass lamp, warm from the hand that gave it. Rub it and think of a skill.', icon: 'lamp:brass', value: 0, tradeable: false, lamp: { min: 250, perLevel: 25 } },
+  { id: 'lamp_adept', name: 'Bright lesson lamp', examine: 'A lamp with a steady blue flame. Rub it and think of a skill: you will learn a great deal.', icon: 'lamp:silver', value: 0, tradeable: false, lamp: { min: 1000, perLevel: 60 } },
   { id: 'hen_charm', name: 'Hen-speak charm', examine: "Wynne's charm of feathers and bone. Chickens make a lot more sense now. Mostly.", icon: 'charm:hen', value: 0, tradeable: false },
   { id: 'grisk_crown', name: "Grisk's crown", examine: 'A drain cover, bent into a crown and polished with great love. A chip of strange glass is set in the front, warm to the touch.', icon: 'crown', value: 0, tradeable: false,
     equip: { slot: 'head', bonuses: { def: 1 }, look: { color: '#8a8a82', trim: '#d8b048', style: 'crowned' } } },

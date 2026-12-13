@@ -198,3 +198,17 @@ Some older side quests became skill-tree tiers:
 - **Flags are global**, so NPCs can comment on what you did in other quests.
 - **Tests:** the tree web has no cycles; every tier can be reached; each tier's label is at least
   that of the tier before it and of every tier it needs.
+- **Built in S9:**
+  - `src/data/trees.ts` holds the 14 trees, the 12 chapters and their needs. A tier's quest is
+    linked once built.
+  - `src/game/trees.ts` decides each tier's state: done, in progress, ready, locked, or not in the
+    world yet. Quest-givers call `canStartQuest` before starting a tier quest.
+  - The Quests tab has three views:
+    - **Quests:** each quest shows its tree and tier, or its chapter.
+    - **Trees:** a pip per tier.
+    - **Lore:** the old texts found.
+  - An unbuilt tier or chapter shows only its number, label and needs, never its name.
+  - **XP lamps** are rubbed from the bag, and the player picks a skill. A lamp gives its XP per
+    level of that skill, with a minimum.
+  - The **waking stage** follows the chapters that wake it.
+  - Level-1 needs are left out of the journal.

@@ -332,7 +332,7 @@ Hosts: Innkeeper Pell; Tobiah; a Shard-hunter of the Rimeholt Wardens.
 | Tier | Quest | Needs | Story | Rewards |
 |---|---|---|---|---|
 | T1 | *Rats in the Cellar* (built) | — | Grisk and his strange chip | T Grisk's drops |
-| T2 | *What Grisk Ate* | Slaying 10 | Tobiah's study shows the chip hums back when you hum. Tune it like a dowsing rod to find two more slivers | L; M Slaying tasks begin |
+| T2 | *What Grisk Ate* | Combat 15 (Slaying can't be trained before this tier starts its tasks) | Tobiah's study shows the chip hums back when you hum. Tune it like a dowsing rod to find two more slivers | L; M Slaying tasks begin |
 | T3 | *The Bold Beasts* | 25 | Measure three oversized beasts without killing them (snares, bait, a weighing net); their sizes point to where the glass lies | M a new task list |
 | T4 | *Free or Fell* | 40; Root & Remedy T3 | Can a beast be freed? Calm a Shard-touched animal | M a "calm" option on some tasks; F |
 | T5 | *The Hunter's Mark* | 55 | A beast that changes its habits each day: predict its route across three regions from what it ate and where it slept | Q task teleports (to the current task's area) |
@@ -447,7 +447,7 @@ runs from the wall clock (see the architecture notes in CLAUDE.md).
 | Built quest | Becomes | Changes (done 2026-12-14 unless marked *later*) |
 |---|---|---|
 | *Washed Ashore* | Main ch1 | Wren notices the player humming (the mark on the hand is gone); Saltmarrow folk say the light out east went dark the night of the storm |
-| *The Lantern's Call* | Main ch2 | The altar flame leans towards the player; Gullwind's light went out the night of the storm and oil won't light it. *Later:* the Vigil's view that the Song died |
+| *The Lantern's Call* | Main ch2 | The altar flame leans towards the player; Gullwind's light went out the night of the storm and oil won't light it. Aldous tells you the Vigil's view that the Song died (S9) |
 | *Ore and Anvil* | The Deep T1 | — |
 | *Feathers and Flight* | Bough & Bow T1 and Straight Shot T1 | — |
 | *The Lantern's Light* | Vigil T1 | Maren speaks of Hesper |

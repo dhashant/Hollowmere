@@ -1,12 +1,15 @@
 import { ITEM_CATEGORIES, item, itemCategory, type EquipSlot, type ItemCategory } from '../data/items';
 import { BLESSING, BLESSINGS, SPELL, SPELLS } from '../data/magic';
+import { LORE, LORE_SET, LORE_SETS } from '../data/lore';
 import { QUESTS } from '../data/quests';
+import { CHAPTERS, LADDER, TREE, TREES } from '../data/trees';
 import { SKILL_UNLOCKS } from '../data/unlocks';
 import { runCommand } from '../game/debug';
 import { SELL_CONFIRM_COINS, type Game } from '../game/game';
 import { changeSign, compareGear } from '../game/gear';
 import { count } from '../game/inventory';
 import { shopBuys } from '../game/shop';
+import { chapterNeeds, questNeeds, questPlaceLine, tierName, tierNeeds, tierState, type TierState } from '../game/trees';
 import { SHOPS } from '../data/shops';
 import { SKILLS, SKILL_HOWTO, SKILL_LAYOUT, SKILL_NAMES, xpForLevel, type Skill } from '../game/skills';
 import { portraitUrl } from '../render/characters';
@@ -33,10 +36,13 @@ const JOYSTICK_KEY = 'hollowmere.joystick';
 const TRACKER_KEY = 'hollowmere.tracker.folded';
 const BANK_VIEW_KEY = 'hollowmere.bankview';
 const HIDE_DONE_KEY = 'hollowmere.quests.hidedone';
+const QUEST_VIEW_KEY = 'hollowmere.quests.view';
+const QUEST_VIEWS = ['list', 'trees', 'lore'] as const;
+type QuestView = (typeof QUEST_VIEWS)[number];
 const BANK_SORTS = ['custom', 'value', 'qty', 'name', 'type'] as const;
 type BankSort = (typeof BANK_SORTS)[number];
 
-const STARS: Record<string, number> = { Novice: 1, Adept: 2, Veteran: 3, Master: 4, Legend: 5 };
+const STARS: Record<string, number> = { Novice: 1, Adept: 2, Veteran: 3, Master: 4, Legend: 5, Grandmaster: 5 };
 const stars = (d: string) => '★'.repeat(STARS[d] ?? 1) + '☆'.repeat(5 - (STARS[d] ?? 1));
 
 export class UI {
@@ -85,6 +91,7 @@ export class UI {
   private trackerKey = '';
   private trackerFolded = localStorage.getItem(TRACKER_KEY) === '1';
   private hideDoneQuests = localStorage.getItem(HIDE_DONE_KEY) === '1';
+  private questView: QuestView = (QUEST_VIEWS as readonly string[]).includes(localStorage.getItem(QUEST_VIEW_KEY) ?? '') ? localStorage.getItem(QUEST_VIEW_KEY) as QuestView : 'list';
 
   private seenVersion = -1;
   private seenMsgSeq = -1;
@@ -337,10 +344,34 @@ export class UI {
       d.addEventListener('click', () => { this.closeMenu(); o.run(); });
       m.append(d);
     }
+    this.placeMenu(x, y);
+  }
+
+  private placeMenu(x: number, y: number) {
+    const m = this.menuEl;
     m.classList.remove('hidden');
     const r = m.getBoundingClientRect();
     m.style.left = `${Math.max(4, Math.min(window.innerWidth - r.width - 4, x - r.width / 2))}px`;
     m.style.top = `${Math.max(4, Math.min(window.innerHeight - r.height - 4, y - 10))}px`;
+  }
+
+  /** The XP lamp's skill picker: every skill with its level and the XP the lamp would give. */
+  private openLampPicker(i: number) {
+    const g = this.game;
+    const s = g.player.inventory[i];
+    if (!s) return;
+    const m = this.menuEl;
+    m.innerHTML = '';
+    m.append(h('div', 't', `${item(s.id).name}: choose a skill`));
+    const grid = h('div', 'skpick');
+    for (const sk of SKILLS) {
+      const b = h('button', '', `<img src="${iconUrl(`skill:${sk}`)}" alt=""><b>${g.player.levels[sk]}</b><small>+${fmt(g.lampXp(s.id, sk))}</small>`);
+      b.title = `${SKILL_NAMES[sk]}: +${fmt(g.lampXp(s.id, sk))} XP`;
+      b.addEventListener('click', () => { this.closeMenu(); g.rubLamp(i, sk); });
+      grid.append(b);
+    }
+    m.append(grid);
+    this.placeMenu(window.innerWidth / 2, window.innerHeight * 0.18);
   }
 
   closeMenu() { this.menuEl.classList.add('hidden'); }
@@ -617,6 +648,7 @@ export class UI {
       ];
     }
     const opts: MenuOption[] = [];
+    if (d.lamp) opts.push({ label: `Rub ${name}`, run: () => this.openLampPicker(i) });
     if (d.food) opts.push({ label: `Eat ${name}`, run: () => g.eat(i) });
     if (d.equip) opts.push({ label: `${d.equip.slot === 'weapon' || d.equip.slot === 'shield' ? 'Wield' : 'Wear'} ${name}`, run: () => g.equip(i) });
     opts.push({ label: `Use ${name}`, run: () => this.selectSlot(i) });
@@ -638,6 +670,19 @@ export class UI {
     const s = this.game.player.inventory[i];
     if (this.game.shopOpen && s) { this.sellItem(s.id, this.shopQty); return; }
     this.inventoryOptions(i)[0]?.run();
+  }
+
+  /** Dev helper (?qview=trees): choose the Quests tab's view. */
+  setQuestView(v: string) {
+    if (!(QUEST_VIEWS as readonly string[]).includes(v)) return;
+    this.questView = v as QuestView;
+    this.renderPanel();
+  }
+
+  /** Dev helper (?lamp=1): open the skill picker of the first XP lamp in the bag. */
+  openFirstLamp() {
+    const i = this.game.player.inventory.findIndex((s) => s && item(s.id).lamp);
+    if (i >= 0) this.openLampPicker(i);
   }
 
   /** Dev helper (?inspect=id): open the long-press menu of the first bag slot holding an item. */
@@ -918,9 +963,23 @@ export class UI {
 
   private renderQuests(root: HTMLElement) {
     const g = this.game;
+    this.panelHead(root, 'Quests', 'tab:quests', `✦ <b>${g.renown}</b> Renown`);
+    const views = h('div', 'pills c3 qviews');
+    for (const [v, label, tip] of [['list', 'Quests', 'Every quest'], ['trees', 'Trees', 'The quest trees and the story'], ['lore', 'Lore', 'Old texts you have found']] as const) {
+      const b = h('button', this.questView === v ? 'on' : '', label);
+      b.title = tip;
+      b.addEventListener('click', () => { this.questView = v; localStorage.setItem(QUEST_VIEW_KEY, v); this.renderPanel(); });
+      views.append(b);
+    }
+    root.append(views);
+    if (this.questView === 'trees') this.renderTreeList(root);
+    else if (this.questView === 'lore') this.renderLoreList(root);
+    else this.renderQuestList(root);
+  }
+
+  private renderQuestList(root: HTMLElement) {
     const all = Object.values(QUESTS);
     const done = all.filter((q) => this.questState(q.id) === 2).length;
-    this.panelHead(root, 'Quests', 'tab:quests', `✦ <b>${g.renown}</b> Renown`);
     root.append(h('div', 'qprog', `<i style="width:${Math.round((done / all.length) * 100)}%"></i><span>${done} / ${all.length} complete</span>`));
     const hide = this.hideDoneQuests;
     const toggle = h('button', `toggle${hide ? ' on' : ''}`, `<span>Hide done</span><i>${hide ? 'On' : 'Off'}</i>`);
@@ -937,10 +996,50 @@ export class UI {
       const icon = ['○', '◐', '●'][st];
       const label = ['Not started', 'In progress', 'Complete'][st];
       const card = h('div', `qcard q-${st}${this.journalQuest === q.id ? ' sel' : ''}`,
-        `<span class="qi">${icon}</span><div class="qt"><div class="qn">${q.name}</div><div class="qm">${stars(q.difficulty)}</div></div>`);
+        `<span class="qi">${icon}</span><div class="qt"><div class="qn">${q.name}</div><div class="qm">${stars(q.difficulty)} · ${questPlaceLine(q.id)}</div></div>`);
       card.title = `${label} · ${q.difficulty} (tap for the journal)`;
       card.addEventListener('click', () => this.openJournal(q.id));
       if (st !== 2) card.append(this.trackButton(q.id));
+      list.append(card);
+    }
+    root.append(list);
+  }
+
+  /** One row per tree (and one for the story): its icon, a pip per tier and how many are done. */
+  private renderTreeList(root: HTMLElement) {
+    const g = this.game;
+    const list = h('div', 'qlist tlist');
+    const row = (key: string, icon: string, name: string, states: TierState[], tip: string) => {
+      const n = states.filter((s) => s === 'done').length;
+      const el = h('div', `qcard trow${this.journalQuest === key ? ' sel' : ''}`,
+        `<img src="${iconUrl(icon)}" alt=""><div class="qt"><div class="qn">${name}</div><div class="pips">${states.map((s) => `<i class="${s}"></i>`).join('')}</div></div><b>${n}/${states.length}</b>`);
+      el.title = `${tip} (tap for the tiers)`;
+      el.addEventListener('click', () => this.openJournal(key));
+      list.append(el);
+    };
+    row('tree:story', 'tab:quests', 'The Story', CHAPTERS.map((c) => this.chapterState(c.n)), 'The main story');
+    for (const t of TREES) row(`tree:${t.id}`, `skill:${t.skills[0]}`, t.name, t.tiers.map((tier) => tierState(g, t, tier)), t.skills.map((sk) => SKILL_NAMES[sk]).join(' · '));
+    root.append(list);
+  }
+
+  private chapterState(n: number): TierState {
+    const q = CHAPTERS[n - 1].quest;
+    if (q && QUESTS[q]) { const st = this.questState(q); if (st) return st === 2 ? 'done' : 'active'; }
+    if (!chapterNeeds(this.game, n).every((x) => x.ok)) return 'locked';
+    return q && QUESTS[q] ? 'open' : 'unbuilt';
+  }
+
+  private renderLoreList(root: HTMLElement) {
+    const found = this.game.player.lore;
+    const sets = LORE_SETS.filter((set) => found.some((id) => LORE[id]?.set === set.id));
+    if (!sets.length) { root.append(h('div', 'jsec', '<p class="dim">Nothing yet. Old letters, rhymes and pages you find are kept here.</p>')); return; }
+    const list = h('div', 'qlist');
+    for (const set of sets) {
+      const have = found.filter((id) => LORE[id]?.set === set.id).length;
+      const card = h('div', `qcard q-${have >= set.size ? 2 : 1}${this.journalQuest === `lore:${set.id}` ? ' sel' : ''}`,
+        `<span class="qi">❧</span><div class="qt"><div class="qn">${set.name}</div><div class="qm">${have} of ${set.size} found</div></div>`);
+      card.title = 'Tap to read';
+      card.addEventListener('click', () => this.openJournal(`lore:${set.id}`));
       list.append(card);
     }
     root.append(list);
@@ -961,25 +1060,101 @@ export class UI {
     this.renderPanel();
   }
 
+  /** The journal's header: a title, a meta line, an optional Track button and the close button. */
+  private journalHead(title: string, meta: string, track?: string) {
+    const head = h('header', '', `<div><div class="jt">${title}</div><div class="jm">${meta}</div></div>`);
+    const close = h('button', 'x', '✕');
+    close.addEventListener('click', () => this.closeJournal());
+    if (track) head.append(this.trackButton(track));
+    head.append(close);
+    return head;
+  }
+
+  /** Needs as a checklist: ✓ met, ○ not yet. */
+  private needList(needs: { text: string; ok: boolean }[]) {
+    return `<ul class="tasks needs">${needs.map((n) => `<li class="${n.ok ? 'ok' : ''}"><i>${n.ok ? '✓' : '○'}</i>${n.text}</li>`).join('')}</ul>`;
+  }
+
+  /** A tree's tiers (or the story's chapters): name once built, label, state and needs. */
+  private renderTreeJournal(key: string) {
+    const g = this.game;
+    const j = this.journal;
+    j.innerHTML = '';
+    const STATE: Record<TierState, [string, string]> = {
+      done: ['✓', 'Done'], active: ['▶', 'In progress'], open: ['○', 'Ready to start'], locked: ['·', 'Locked'], unbuilt: ['…', 'Not in the world yet'],
+    };
+    const rows: { name: string; sub: string; state: TierState; needs: { text: string; ok: boolean }[]; quest?: string }[] = [];
+    let title: string, meta: string;
+    if (key === 'story') {
+      title = 'The Story';
+      meta = `${CHAPTERS.length} chapters`;
+      for (const c of CHAPTERS) {
+        const built = !!(c.quest && QUESTS[c.quest]);
+        rows.push({ name: built ? QUESTS[c.quest!].name : '???', sub: `Chapter ${c.n} · ${stars(c.label)} ${c.label}`, state: this.chapterState(c.n), needs: chapterNeeds(g, c.n), quest: built ? c.quest : undefined });
+      }
+    } else {
+      if (!Object.hasOwn(TREE, key)) { this.closeJournal(); return; }
+      const t = TREE[key];
+      title = t.name;
+      meta = t.skills.map((sk) => SKILL_NAMES[sk]).join(' · ');
+      for (const tier of t.tiers) {
+        const built = !!(tier.quest && QUESTS[tier.quest]);
+        const label = LADDER[tier.tier - 1];
+        rows.push({ name: built ? QUESTS[tier.quest!].name : '???', sub: `${tierName(tier.tier)} · ${stars(label)} ${label}`, state: tierState(g, t, tier), needs: tierNeeds(g, t, tier), quest: built ? tier.quest : undefined });
+      }
+    }
+    j.append(this.journalHead(title, `${meta} · ${rows.filter((r) => r.state === 'done').length}/${rows.length} done`));
+    const body = h('div', 'jbody');
+    const ol = h('ol', 'steps tiers');
+    for (const r of rows) {
+      const [mk, word] = STATE[r.state];
+      const li = h('li', `t-${r.state}${r.quest ? ' link' : ''}`,
+        `<span class="mk">${mk}</span><span><b>${r.name}</b> <small>${r.sub} · ${word}</small>${r.state === 'locked' ? this.needList(r.needs) : ''}</span>`);
+      if (r.quest) { const qid = r.quest; li.title = 'Open the quest journal'; li.addEventListener('click', () => this.openJournal(qid)); }
+      ol.append(li);
+    }
+    const sec = h('div', 'jsec');
+    sec.append(ol);
+    body.append(sec);
+    j.append(body);
+  }
+
+  /** A lore set: the pieces found, in order, with gaps for the missing ones. */
+  private renderLoreJournal(setId: string) {
+    if (!Object.hasOwn(LORE_SET, setId)) { this.closeJournal(); return; }
+    const set = LORE_SET[setId];
+    const found = this.game.player.lore.map((id) => LORE[id]).filter((pc) => pc?.set === setId);
+    const j = this.journal;
+    j.innerHTML = '';
+    j.append(this.journalHead(set.name, `${found.length} of ${set.size} found`));
+    const body = h('div', 'jbody');
+    for (let n = 1; n <= set.size; n++) {
+      const pc = found.find((x) => x.n === n);
+      body.append(pc ? h('div', 'jsec lore', `<h4>${n}. ${pc.title}</h4>${pc.text}`) : h('div', 'jsec lore miss', `<h4>${n}. Missing</h4>`));
+    }
+    j.append(body);
+  }
+
   private renderJournal() {
     const id = this.journalQuest;
     if (!id) return;
+    if (id.startsWith('tree:')) { this.renderTreeJournal(id.slice(5)); return; }
+    if (id.startsWith('lore:')) { this.renderLoreJournal(id.slice(5)); return; }
+    if (!Object.hasOwn(QUESTS, id)) { this.closeJournal(); return; }
     const q = QUESTS[id];
     const g = this.game;
     const stage = g.questStage(id);
     const st = this.questState(id);
     const j = this.journal;
     j.innerHTML = '';
-    const head = h('header', '', `<div><div class="jt">${q.name}</div><div class="jm">${stars(q.difficulty)} ${q.difficulty} · ${q.renown} Renown</div></div>`);
-    const close = h('button', 'x', '✕');
-    close.addEventListener('click', () => this.closeJournal());
-    if (st !== 2) head.append(this.trackButton(id));
-    head.append(close);
-    j.append(head);
+    j.append(this.journalHead(q.name, `${stars(q.difficulty)} ${q.difficulty} · ${questPlaceLine(id)} · ${q.renown} Renown`, st !== 2 ? id : undefined));
     const body = h('div', 'jbody');
     if (st === 0) {
       body.append(h('div', 'jsec', `<h4>How to start</h4><p>${q.start}</p>`));
-      if (q.requirements.length) body.append(h('div', 'jsec', `<h4>Requirements</h4><ul>${q.requirements.map((r) => `<li>${r}</li>`).join('')}</ul>`));
+      // The tree and story needs (met or not), then any other requirements the quest lists.
+      const needs = questNeeds(g, id).filter((n) => n.text);
+      const extra = q.requirements.filter((r) => !needs.some((n) => n.text === r));
+      if (needs.length || extra.length) body.append(h('div', 'jsec', `<h4>Requirements</h4>${needs.length ? this.needList(needs) : ''}${extra.length ? `<ul>${extra.map((r) => `<li>${r}</li>`).join('')}</ul>` : ''}`));
       else body.append(h('div', 'jsec', '<h4>Requirements</h4><p class="dim">None</p>'));
     } else {
       const steps = Object.keys(q.journal).map(Number).filter((k) => k > 0 && k <= stage).sort((a, b) => a - b);

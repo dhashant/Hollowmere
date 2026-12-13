@@ -693,6 +693,24 @@ work starts.
   [lore/04 §7](lore/04-quests.md#7-quests-already-built). Grisk's crown carries its glass chip.
 - **Done when:** the journal shows all 14 trees, the built quests count as their tiers, and the
   data tests pass.
+- **Built 2026-12-14.**
+  - **Tree data** (`data/trees.ts`): 14 trees × 8 tiers and 12 chapters, with needs: skill levels,
+    any one of several skills, combat level, other tiers, chapters, "tier N of any K trees", and
+    either-or routes. The built quests are linked to their tiers and chapters. *Feathers and
+    Flight* counts in both Bough & Bow and Straight Shot.
+  - **Tree rules** (`game/trees.ts`): each tier is done, in progress, ready, locked, or not in the
+    world yet. *Tall Tales* now also needs *Mending Ways*, and Brannick says so.
+  - **Quests tab:** Quests, Trees and Lore views.
+    - The Trees view has a row of pips per tree and one for the story.
+    - A row opens that tree's tiers with their needs. A built tier opens its quest.
+    - A quest's journal shows its tree and tier, and its needs as a checklist.
+  - **XP lamps:** a *Lesson lamp* (25 XP per level, at least 250) and a *Bright lesson lamp* (60 XP
+    per level, at least 1,000). Rub one and pick a skill.
+  - **Lore journal:** seven sets. A set appears once its first piece is found. Saves carry `lore`.
+  - **Waking stage:** Faint, read from the chapters, and can be forced with a flag for testing.
+  - **Aldous** explains the Vigil's belief that the Song died.
+  - *What Grisk Ate* needs combat 15 instead of Slaying 10, because Slaying can't be trained yet.
+  - The tutorial quests' small surprises are left for S10.
 
 ### S10 · Town tier quests (Brindlewick, Gullwind, Saltmarrow) → **M3b**
 - Tier 1: *Wick and Wax*, *Weeds and Wonders*, *Spellbound* (Bind, Tobiah's glyph shop), *Cord's

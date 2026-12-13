@@ -3,6 +3,7 @@ import { mulberry32, type Rng } from '../core/rng';
 import { DIALOGUES } from '../data/dialogues';
 import { EQUIP_SLOTS, ITEMS, item, type EquipSlot } from '../data/items';
 import type { MapData, MapLink } from '../data/maps/builder';
+import { LORE, LORE_SET } from '../data/lore';
 import { MAP_BUILDERS } from '../data/maps';
 import { SHORTCUT_FLAG } from '../data/maps/sewers';
 import { NPCS, type DropTable } from '../data/npcs';
@@ -593,6 +594,35 @@ export class Game {
     p.eatCooldownUntil = this.tickCount + 3;
     p.attackCooldown = Math.max(p.attackCooldown, 3);
     this.message(`You eat the ${item(s.id).name.toLowerCase()}.${p.curHp > before ? ` It heals ${p.curHp - before} hitpoints.` : ''}`);
+    this.touch();
+  }
+
+  /** The XP a lamp would give in a skill: `perLevel` × the skill's level, at least `min`. */
+  lampXp(itemId: string, skill: Skill): number {
+    const l = item(itemId).lamp;
+    return l ? Math.max(l.min, l.perLevel * this.player.levels[skill]) : 0;
+  }
+
+  /** Rub an XP lamp: it's used up and its XP goes to the chosen skill. */
+  rubLamp(slotIndex: number, skill: Skill) {
+    const s = this.player.inventory[slotIndex];
+    if (!s || !item(s.id).lamp || !SKILLS.includes(skill)) return;
+    const xp = this.lampXp(s.id, skill);
+    this.player.inventory[slotIndex] = s.qty > 1 ? { id: s.id, qty: s.qty - 1 } : null;
+    this.message(`The lamp flares, and you remember something you never learned: ${xp.toLocaleString('en-GB')} ${SKILL_NAMES[skill]} XP.`, 'level');
+    this.addXp(skill, xp);
+    this.touch();
+  }
+
+  /** Add an old-text piece to the lore journal (once). */
+  addLore(id: string) {
+    const p = this.player;
+    if (!Object.hasOwn(LORE, id) || p.lore.includes(id)) return;
+    const piece = LORE[id];
+    p.lore.push(id);
+    const set = LORE_SET[piece.set];
+    const have = p.lore.filter((l) => LORE[l]?.set === set.id).length;
+    this.message(`Added to your lore journal: <b>${set.name}</b>, ${have} of ${set.size}.`, 'quest');
     this.touch();
   }
 

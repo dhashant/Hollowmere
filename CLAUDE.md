@@ -49,6 +49,7 @@ Before reporting a change as done, run `npm run check`. It must pass with no err
 src/
   core/      constants (TILE = 16, tick = 0.6 s, SAVE_KEY), seeded RNG
   data/      content as data: items, npcs, objects, quests, dialogues, recipes, magic,
+             trees (quest trees and story chapters), lore (lore-journal texts),
              unlocks (skill guides), shops, maps/ (builder, index = every map by id,
              saltmarrow, cellar, mainland = the 288×240 mainland (Gullwind Port, the outskirts,
              the regions to come), brindlewick = the hub, built into the mainland map,
@@ -57,7 +58,8 @@ src/
   game/      simulation with no DOM, so tests can run it headless:
              game.ts (tick loop and every action), entities, combat, skills (XP curve),
              inventory, pathfinding, dialogue, world, save, shop (pricing), gear (comparing
-             items with what's worn), debug (console commands), bossSim (fight simulator)
+             items with what's worn), debug (console commands), bossSim (fight simulator),
+             trees (tier states and needs, canStartQuest, waking stage)
   render/    procedural art and the canvas renderer:
              px.ts (pixel canvas helper), palette, tiles (ground painter, chunk by chunk),
              ground (chunk cache and map image), buildings, characters, sprites (scenery,
@@ -72,7 +74,8 @@ tests/       core.test.ts (math, pathfinding, UI text helpers), data.test.ts (cr
              gravestone fee, stalls and theft, fly fishing, altar), quests-s7.test.ts (the four
              Brindlewick quests, world-map fog), sewers.test.ts (the Sewers, Rats in the Cellar,
              boss framework, home teleport), boss.test.ts (fight simulator checks), ground.test.ts
-             (chunks match a whole-map paint pixel for pixel)
+             (chunks match a whole-map paint pixel for pixel), trees.test.ts (tree web, labels,
+             lamps, lore journal)
 docs/        design docs 00–08
 devlog/      developer log per phase, audit reports, audit-ledger.json
 public/      manifest, service worker (sw.js), app icons
@@ -90,6 +93,16 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
   show progress.
   `tests/data.test.ts` checks that every id one file uses exists in another, so run the tests after
   adding content.
+- **Quest trees.** `data/trees.ts` lists 14 trees of 8 tiers (tier 8 is Mastery) and 12 story
+  chapters, each with `needs`. A tier's `quest` links it once built.
+  - The quest's `difficulty` must match its tier's label (`LADDER`).
+  - A tier quest's giver checks `canStartQuest` (`game/trees.ts`), which also needs the tier before.
+  - Unbuilt tiers and chapters are shown in-game by number only: keep story names out of the UI.
+  - `tests/trees.test.ts` proves the web has no cycles, every tier can be reached, and labels never
+    drop.
+  - The full stories are spoilers (`docs/lore/`). Don't repeat them in chat.
+- **Lore journal and XP lamps.** `g.addLore(id)` adds a `data/lore.ts` piece (saved as
+  `player.lore`). Items with `lamp` are rubbed from the bag; the player picks a skill.
 - **Game → UI queues.** The game appends messages (`messageSeq` counts them) and XP drops
   (`xpDrops`); the UI drains `xpDrops` as it shows them. The simulation never reads the wall clock.
 - **HTML safety.** Chat lines, menus and panels are built with `innerHTML`. Anything the player
@@ -99,7 +112,7 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
   `game/save.ts` (`writeSave`, `loadFromStorage`, `isSaveData`). When a field is added, make it
   optional in the save type and give older saves a sensible default on load (see `trackedQuests`).
   UI preferences use their own keys (`hollowmere.joystick`, `hollowmere.bankview`,
-  `hollowmere.tracker.folded`, `hollowmere.quests.hidedone`).
+  `hollowmere.tracker.folded`, `hollowmere.quests.hidedone`, `hollowmere.quests.view`).
 - **Maps.** Every map is listed in `data/maps/index.ts` (`MAP_BUILDERS`) and is built on first visit.
   - `Game` keeps one `Area` per visited map (world, NPCs, ground items). Only the current map ticks.
     The others catch up from their tick timestamps on return.
@@ -201,7 +214,7 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
 - Open it with `` ` `` or from Settings.
 - Commands: `help`, `tele x y`, `give id [n]`, `setlvl skill n`, `xp skill n`, `heal`, `spawn id`,
   `talk npc`, `bank`, `shop id`, `goto map [x y]`, `wear id`, `face dir`, `use`, `walk x y`, `act x y`, `pos`, `items`, `quest`,
-  `flag name [0|1]`, `boss slam|gnash|say|daze [hp%]` (put the nearest boss mid-fight, for screenshots).
+  `flag name [0|1]`, `lore id|all`, `boss slam|gnash|say|daze [hp%]` (put the nearest boss mid-fight, for screenshots).
 
 **URL parameters** (combine freely):
 
@@ -210,7 +223,9 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
 | `?cmd=a;b;c` | Run console commands at startup, e.g. `?cmd=tele 31 22;xp woodcutting 40` |
 | `?touch=1` / `0` | Force the joystick on or off |
 | `?tab=` | Open a panel tab |
-| `?journal=<questId>` | Open a quest journal |
+| `?journal=<questId>` | Open a quest journal (`tree:<treeId>`, `tree:story` or `lore:<setId>` for a tree, the story or a lore set) |
+| `?qview=` | Quests tab view: `list`, `trees` or `lore` |
+| `?lamp=1` | Open the skill picker of the first XP lamp in the bag |
 | `?guide=<skill>` | Open a skill guide |
 | `?map=1` | Open the full-screen map (`&mapzoom=1` shows all of it) |
 | `?zoom=n` | Set the camera zoom |

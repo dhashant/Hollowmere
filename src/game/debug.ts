@@ -1,4 +1,5 @@
 import { ITEMS } from '../data/items';
+import { LORE } from '../data/lore';
 import { NPCS } from '../data/npcs';
 import { QUESTS } from '../data/quests';
 import { MAP_BUILDERS } from '../data/maps';
@@ -14,7 +15,7 @@ export function runCommand(g: Game, line: string): string {
   const p = g.player;
   switch (cmd) {
     case 'help':
-      return 'Commands: tele x y · give id [qty] · setlvl skill lvl · xp skill n · heal · spawn npc · talk npc · bank · shop id · goto map [x y] · wear id · face dir · use itemA itemB · walk x y · act x y · pos · items · quest id stage · flag name [0|1] · boss attack|say|daze [hp%]';
+      return 'Commands: tele x y · give id [qty] · setlvl skill lvl · xp skill n · heal · spawn npc · talk npc · bank · shop id · goto map [x y] · wear id · face dir · use itemA itemB · walk x y · act x y · pos · items · quest id stage · flag name [0|1] · lore id|all · boss attack|say|daze [hp%]';
     case 'tele': {
       const x = +args[0], y = +args[1];
       if (!g.world.walkable(x, y)) return 'That tile is not walkable.';
@@ -121,6 +122,11 @@ export function runCommand(g: Game, line: string): string {
       if (!/^[a-z0-9_]{1,40}$/.test(args[0] ?? '')) return 'flag name [0|1]';
       g.player.flags[args[0]] = args[1] !== '0';
       return `Flag ${args[0]} ${args[1] === '0' ? 'cleared' : 'set'}.`;
+    case 'lore': // add a lore-journal piece, or every piece
+      if (args[0] === 'all') { for (const id of Object.keys(LORE)) g.addLore(id); return `${Object.keys(LORE).length} lore pieces known.`; }
+      if (!Object.hasOwn(LORE, args[0] ?? '')) return `Unknown lore piece. Pieces: ${Object.keys(LORE).join(', ')}`;
+      g.addLore(args[0]);
+      return `Lore piece ${args[0]} added.`;
     case 'quest':
       if (!QUESTS[args[0]]) return `Unknown quest. Quests: ${Object.keys(QUESTS).join(', ')}`;
       if (!Number.isInteger(+args[1]) || +args[1] < 0) return 'quest id stage (stage is a whole number)';
