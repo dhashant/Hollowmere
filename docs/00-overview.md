@@ -90,9 +90,9 @@ There are no external art sources. All sprites are **generic pixel art generated
 
 | Band | Combat level | Skill levels | Regions | Content |
 |---|---|---|---|---|
-| **Early** | 3–40 | 1–40 | Saltmarrow Isle, Brindlewick, Mossgrove, Copperhill, Gullwind, Fenwick Bog | 5 dungeons, 3 bosses, 20 quests, Shard I |
-| **Mid** | 40–75 | 40–70 | Highmoor, Greywater, Deepforge, Sunscar, Frostspine, Thornwild | 7 dungeons, 6 bosses, 1 raid, 17 quests, Shards II–IV |
-| **Late** | 75–99 | 70–99 | Blightlands, Drowned Archipelago, Cinderpeak, Lumenwood | 5 dungeons, 3 bosses + Crucible, final raid, 13 quests, Shards V–VII |
+| **Early** | 3–40 | 1–40 | Saltmarrow Isle, Brindlewick, Mossgrove, Copperhill, Gullwind, Fenwick Bog | 9 style dungeons (Skarg, Old Gnarl and the Bogmother among their bosses), 20 quests, Shard I |
+| **Mid** | 40–75 | 40–70 | Highmoor, Greywater, Deepforge, Sunscar, Frostspine, Thornwild | 9 style dungeons, 6 milestone bosses (60, 70; Raid I holds the 70s), 17 quests, Shards II–IV |
+| **Late** | 75–99 | 70–99 | Blightlands, Drowned Archipelago, Cinderpeak, Lumenwood | 9 style dungeons, 9 milestone bosses (80, 90, 99; Raid II holds the 99s), 13 quests, Shards V–VII |
 | **Endgame** | 99s | 99s | All | Hard-mode raids, boss rematches, collection log, homestead |
 
 The main story ties all three bands together. The **seven Crown Shards** are held by seven major
@@ -120,8 +120,11 @@ Each phase ends with something playable from a fresh save.
 - 14 skills: Attack, Strength, Defence, Vitality, Ranged, Magic, Devotion, Mining, Smithing,
   Fishing, Cooking, Woodcutting, Fletching, Crafting (Devotion unlocks in main ch.3, ahead of the
   Bogmother, who teaches protection blessings)
-- Gear tiers: Bronze → Iron → Steel → Cobalt (armour levels 1–30)
-- 5 dungeons, 3 bosses (Skarg, Old Gnarl, the Bogmother)
+- Gear tiers: smithable Bronze → Iron → Steel → Cobalt (1–30), and drop-only Warbone (15), Rootwoven (25)
+  and Mirewrought (35), each from three style dungeons (melee, ranged, magic); the first Shard set,
+  Thornheart, from Old Gnarl
+- 9 style dungeons (3 tiers × melee, ranged, magic) with their dungeon bosses, including Skarg, Old
+  Gnarl and the Bogmother
 - 20 quests: main story chapters 1–3 + 17 side quests
 - Banking, shops, death and gravestones, music system
 
@@ -130,13 +133,17 @@ Each phase ends with something playable from a fresh save.
 ### Phase 2: Mid game
 - Regions: Highmoor, Greywater Lakes, Deepforge Halls, Sunscar Desert, Frostspine, Thornwild
 - New skills: Foraging, Alchemy, Inscription, Agility, Thieving, Hunting, Slaying, Farming
-- Gear to tier 60, the first boss uniques, weapon arts (special attacks)
+- Smithable gear to 60 (Verdite, Orichalcum, Duskiron), drop tiers Gravewrought (45), Tidecarved (55)
+  and Frostbound (65) from 9 style dungeons, milestone bosses at 60 and 70 (6), Shard sets II–IV,
+  weapon arts (special attacks)
 - 7 dungeons, 6 bosses, **Raid I: Crypt of the Sunken Crown**
 - 17 quests (main chapters 4–7 + 13 side), Slaying contracts, fast travel network
 
 ### Phase 3: Late game
 - Regions: Blightlands, Drowned Archipelago, Cinderpeak, Lumenwood
-- Gear tiers 70–90, raid gear, the full boss roster
+- Smithable Rimesteel (70) and Emberforged (80); drop tiers Thornscale (75), Blightward (85) and
+  Starfallen (95) from 9 style dungeons; milestone bosses at 80, 90 and 99 (9), ending with the
+  Hollow-forged gear; Shard sets V–VII
 - **The Crucible** (wave arena), **Raid II: The Sundered Citadel** (finale)
 - 13 quests (main chapters 8–12 + 8 side, ending)
 

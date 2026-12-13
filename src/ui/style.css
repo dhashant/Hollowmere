@@ -337,7 +337,7 @@ ul.rw li::marker { color: var(--gold); }
 .qprog { position: relative; height: 14px; background: var(--well); border: 1px solid var(--well-edge); border-radius: 7px; overflow: hidden; margin-bottom: 6px; }
 .qprog i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #a8cf84, var(--accent)); }
 .qprog span { position: relative; display: block; text-align: center; font-size: 10px; line-height: 12px; }
-.qlist { display: flex; flex-direction: column; gap: 4px; }
+.qlist { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
 .qcard { display: flex; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 8px; cursor: pointer;
   background: var(--well); border: 1px solid var(--well-edge); }
 .qcard.sel { border-color: var(--accent); background: rgba(108, 154, 74, 0.16); }

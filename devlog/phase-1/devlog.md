@@ -1,6 +1,6 @@
 # Phase 1 · Economy, new tabs and the mainland — developer log
 
-In progress (S1 `e17a33f`, S2 `57c0d03`; S3 built 2026-12-13, uncommitted). Times are local (AEDT, UTC+11). The plan and the session list are in
+In progress (S1 `e17a33f`, S2 `57c0d03`, S3 `4f5563a`; S4 built 2026-12-13, uncommitted). Times are local (AEDT, UTC+11). The plan and the session list are in
 [docs/08-mainland-phase1.md](../../docs/08-mainland-phase1.md#10-development-sessions).
 [Back to the index](../README.md).
 
@@ -12,7 +12,7 @@ Each session gets one entry here when it's built, and an audit report beside thi
 | S1 | M0 | Economy core and Juno the Pedlar | 2026-12-13 | [audit-s1.md](audit-s1.md) |
 | S2 | M0 | Magic and Devotion tabs | 2026-12-13 | [audit-s2.md](audit-s2.md) |
 | S3 | M1 | Several maps and moving between them | 2026-12-13 | [audit-s3.md](audit-s3.md) |
-| S4 | M1 | Chunked ground rendering | — | — |
+| S4 | M1 | Chunked ground rendering | 2026-12-13 | [audit-s4.md](audit-s4.md) |
 | S5 | M1 | Ferry and Gullwind Port | — | — |
 | S6 | M2 | Brindlewick map and services | — | — |
 | S7 | M2 | Brindlewick quests and quest helpers | — | — |
@@ -26,7 +26,9 @@ Each session gets one entry here when it's built, and an audit report beside thi
 | S15 | M8 | Fenwick Bog mechanics | — | — |
 | S16 | M8 | The Mire and the Bogmother | — | — |
 | S17 | M9 | Remaining quests and branch shops | — | — |
-| S18 | M9 | Balance, ambience and a full playthrough | — | — |
+| S18 | M9 | Lighthouse Undercroft and Smugglers' Tunnel (style dungeons) | — | — |
+| S19 | M9 | Wisp Hollows and Kobold Warrens (style dungeons) | — | — |
+| S20 | M9 | Balance, ambience and a full playthrough | — | — |
 
 ---
 
@@ -239,3 +241,133 @@ new item against the one that equipped."
 - Tests: 101. Ledger stamped.
 - Files: src/game/game.ts, src/data/maps/cellar.ts, src/render/renderer.ts, src/ui/style.css,
   tests/maps.test.ts, tests/game.test.ts, devlog/phase-1/audit-s3.md (new), devlog/audit-ledger.json
+
+## S4 · 2026-12-13
+
+### 20:10 · Gear tier plan
+**Request:** 9 smithable tiers, one every 10 levels up to 99, and 9 tiers that only drop from
+bosses, minions and dungeons. Every boss and dungeon should be beatable with the tier below, and
+combat should favour technique. Plan only; don't build yet.
+
+**Done:**
+- **Smithable tiers.** 9 tiers, worn at levels 1, 10, 20 … 80 (Rimesteel at 70 is new; Emberforged
+  moves to 80).
+  - Each tier takes a band of about 11 Smithing levels. The top band ends at 99, which matches the
+    existing bronze recipes (platebody at 12).
+  - The Mining ore levels now line up with the bands.
+- **Drop-only tiers.** 9 tiers at levels 15, 25 … 95, each sitting between two smithable tiers.
+- **Difficulty rule.** Everything can be beaten with the tier directly below what it drops.
+- **New section on technique** (03 · 1.1):
+  - small gaps between tiers
+  - at least 70% of a boss's damage can be avoided
+  - tick-precise play pays off
+  - drop-tier effects reward technique
+  - a headless fight simulator with a skilled bot and a careless bot, added to S8
+- Files: docs/00-overview.md, docs/02-skills.md, docs/03-combat-and-gear.md,
+  docs/04-mobs-dungeons-bosses-raids.md, docs/08-mainland-phase1.md
+
+### 20:20 · A dungeon per style, a boss per milestone
+**Request:** separate bosses and dungeons for each combat style: at least 5 × 3 bosses for the
+milestone gear (60, 70, 80, 90, 99), and 9 × 3 dungeons, monsters and zones for the other tiers.
+
+**Done:**
+- New section **04 · 0**, the content matrix:
+  - **27 style dungeons**, each with an overworld zone: one per drop tier per style. A dungeon drops
+    only its own style's pieces.
+  - **15 milestone bosses**: Raid I holds the 70s and Raid II the 99s (the Hollow King has one form
+    per style).
+  - Existing dungeons and bosses were placed in the grid; *italic* names are new.
+- **Tier and gear changes:**
+  - drop tiers renamed where they clashed: Frostbound (65), Thornscale (75), Starfallen (95)
+  - Hollow-forged moves to the 99 milestone
+- **Phase 1 now has 9 dungeons.** New: *Lighthouse Undercroft*, *Wisp Hollows*, *Kobold Warrens* and
+  *Smugglers' Tunnel*.
+  - That adds sessions S18 and S19.
+  - The balance pass moves to S20, so Phase 1 now has 20 sessions.
+- Files: docs/00, 03, 04, 08; devlog/phase-1/devlog.md (session table)
+
+### 20:40 · Chunked ground rendering, and hiding finished quests
+**Request:** build S4, and add a way to hide finished quests.
+
+**Done:**
+- **`render/tiles.ts`:** the ground painter now paints one chunk at a time.
+  - Each chunk's terrain field covers the chunk plus a 3-tile margin, and every coordinate is a world
+    pixel, so chunks match a whole-map paint pixel for pixel.
+  - It's a generator that yields every 16 rows, so a chunk can be spread over several frames.
+  - Draws into plain RGBA memory (`PixBuf`), so tests can run it without a DOM.
+- **Speed-ups (270 → about 90 ms per chunk):**
+  - Skip the warp noise and the smoothing filter inside uniform 3×3 tile blocks (the result is
+    provably the same).
+  - Read tile kinds from a small grid instead of calling `world.tile` for every pixel.
+  - Sample the broad meadow tint every 8 px and blend between samples.
+  - Reuse the scratch arrays from chunk to chunk.
+- **Bug fixed while measuring:** yields placed after a `continue` were skipped, so single steps took
+  up to 21 ms. Loops now yield once per band of rows; the longest step is about 3.5 ms.
+- **`render/ground.ts` (new):**
+  - an LRU chunk cache with a 10 MB budget, where chunks within 10 tiles of the view are never dropped
+  - chunks in view, plus 4 tiles more on arrival, are painted at once
+  - background painting, nearest chunk first, about 3 ms per frame (a third of that for map-image
+    chunks)
+  - when the player leaves a map, its chunks are dropped but its small map image stays
+- **Map image:** painted chunk by chunk, at 2–8 px per tile. Scenery and houses are a separate
+  overlay. The world map's edge fade now uses the map's backdrop.
+- **Test map and benchmark:**
+  - `testfield`, a 176 × 128 dev map, is reachable only with `goto`.
+  - `?bench=1` runs the player across the map at 60 simulated frames per second. It reads back a
+    pixel each frame; without that, headless Edge piles up frames and draws them in multi-second
+    bursts.
+  - Results at 844×390, 2×, in software rendering: no stalls; average 8.9 ms, p95 11.8 ms; 11.4 MB of
+    images. At 3× the frame cost is the same as Saltmarrow's (about 19 ms in software).
+- **Quests:** a **Hide done** toggle, remembered in `hollowmere.quests.hidedone`. The quest open in
+  the journal stays listed.
+- Tests: 105 at build time (+4 in `tests/ground.test.ts`: chunks match a whole-map paint on both maps; edge
+  clipping and the water frame; small steps; the test map's size and start).
+- Files: src/render/tiles.ts, src/render/ground.ts (new), src/render/bench.ts (new),
+  src/render/renderer.ts, src/data/maps/testfield.ts (new), src/data/maps/index.ts, src/main.ts,
+  src/ui/ui.ts, src/ui/style.css, tests/ground.test.ts (new), CLAUDE.md,
+  docs/08-mainland-phase1.md
+
+### 21:05 · S4 audit
+**Request:** audit after the session build, covering only what `npm run audit:scope` lists.
+
+**Done:**
+- Audited the 10 files listed (6 changed, 4 new). The report is [audit-s4.md](audit-s4.md).
+- **A map-image job no longer holds up a needed chunk.** It now gives way as soon as a chunk near the
+  view is missing. A new test fails without this fix.
+- **Map images are capped.** Only the last 3 maps visited keep theirs.
+- **Canvases sit behind an interface.** `GroundLayer` now takes a `GroundSurface` (canvases in the
+  browser), so the cache can be tested with a fake one. 5 new tests cover:
+  - painting the view at once
+  - walking without stalls
+  - the budget, without dropping chunks near the view
+  - filling the map image
+  - background jobs giving way to nearby chunks
+- Tests: 110. Ledger stamped.
+- Files: src/render/ground.ts, src/render/renderer.ts, tests/ground.test.ts,
+  devlog/phase-1/audit-s4.md (new), devlog/audit-ledger.json
+
+### 21:20 · Seven Shard sets
+**Request:** 7 Shard sets to match the lore, as very rare drops from the Shard bosses.
+
+**Done:**
+- New **Shard sets** section in 03 · 3. There are seven 4-piece sets, one per Shard boss:
+
+  | Shard | Set | Boss | Wear level |
+  |---|---|---|---|
+  | I | Thornheart | Old Gnarl | 25 |
+  | II | Sandcrown | Ashur | 60 |
+  | III | Rimeveil | Ysolde | 65 |
+  | IV | Stoneborn | Kragmaw | 60 |
+  | V | Palelight | the Pale Warden | 80 |
+  | VI | Tidecaller | the Drowned King | 80 |
+  | VII | Emberheart | Vorthax | 80 |
+
+- **Set bonuses.** 2 pieces give a small bonus. 4 pieces give the Shard's power, tied to a mechanic
+  of its boss, so it rewards technique.
+- **Path variants.** Each set drops in the variant of the Path chosen at that Shard (as in 07 · 1),
+  and its pieces count toward the Path set bonus.
+- **Rarity.** Repeat kills only, never the story kill: 1/64 per kill (1/96 for V–VII), picked from
+  pieces you don't have yet, with bad-luck protection. The rates get tuned in S20.
+- **Phase 1** gains Thornheart, built in S14.
+- Files: docs/00-overview.md, docs/03-combat-and-gear.md, docs/04-mobs-dungeons-bosses-raids.md,
+  docs/07-story-branching.md, docs/08-mainland-phase1.md

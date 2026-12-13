@@ -10,8 +10,8 @@ import { charSprite, type Gear } from './characters';
 import { armourLook, iconCanvas, weaponLook } from './icons';
 import { C } from './palette';
 import { lh, lw } from './px';
+import { canvasSurface, GroundLayer, type GroundStats } from './ground';
 import { creature, door, scenery, shieldOverlay, weaponOverlay } from './sprites';
-import { renderGround } from './tiles';
 
 interface Drawable { y: number; x: number; draw: () => void }
 
@@ -29,7 +29,7 @@ export interface ClickMarker { x: number; y: number; color: string; time: number
 
 export class Renderer {
   readonly ctx: CanvasRenderingContext2D;
-  private ground: HTMLCanvasElement[];
+  private ground!: GroundLayer;
   scale = 3;
   zoom = 0; // user adjustment added to the automatic scale
   dpr = 1;
@@ -48,12 +48,17 @@ export class Renderer {
   private lastFrame = 0;
   /** The map the cached art below belongs to; when the game moves to another map, it's rebuilt. */
   private loadedMap: MapData | null = null;
-  /** Pre-rendered ground per map id, so going back and forth doesn't redraw it. */
-  private groundCache = new Map<string, HTMLCanvasElement[]>();
+  /**
+   * Ground per map id, most recent last. Only the current map keeps painted chunks; the others
+   * keep just their map image, and only the last few maps are remembered.
+   */
+  private layers = new Map<string, GroundLayer>();
+  static readonly REMEMBERED_MAPS = 3;
+  /** Milliseconds per frame for painting ground ahead of time. */
+  static readonly GROUND_WORK_MS = 3;
 
   constructor(public canvas: HTMLCanvasElement, public game: Game) {
     this.ctx = canvas.getContext('2d', { alpha: false })!;
-    this.ground = [];
     this.loadMap();
     this.resize();
   }
@@ -62,8 +67,11 @@ export class Renderer {
   private loadMap() {
     const { map, world: w } = this.game;
     this.loadedMap = map;
-    let ground = this.groundCache.get(map.id);
-    if (!ground) { ground = renderGround(w); this.groundCache.set(map.id, ground); }
+    this.ground?.trim();
+    const ground = this.layers.get(map.id) ?? new GroundLayer(w, canvasSurface);
+    this.layers.delete(map.id);
+    this.layers.set(map.id, ground);
+    for (const id of this.layers.keys()) if (this.layers.size > Renderer.REMEMBERED_MAPS) this.layers.delete(id);
     this.ground = ground;
     this.buildings = (map.buildings ?? []).map((b) => ({ b, art: buildingArt(b), alpha: 1 }));
     this.doors = [];
@@ -156,14 +164,11 @@ export class Renderer {
     // Background (deep sea, or the map's own backdrop), then ground.
     ctx.fillStyle = game.map.backdrop ?? C.waterDeep;
     ctx.fillRect(0, 0, W, H);
-    const ground = this.ground[Math.floor(now / TICK_MS) % 2];
-    const sx0 = Math.max(0, Math.floor(this.camX / TILE) * TILE);
-    const sy0 = Math.max(0, Math.floor(this.camY / TILE) * TILE);
-    const sx1 = Math.min(ground.width, Math.ceil((this.camX + viewW) / TILE + 1) * TILE);
-    const sy1 = Math.min(ground.height, Math.ceil((this.camY + viewH) / TILE + 1) * TILE);
-    if (sx1 > sx0 && sy1 > sy0) {
-      ctx.drawImage(ground, sx0, sy0, sx1 - sx0, sy1 - sy0, this.sx(sx0), this.sy(sy0), (sx1 - sx0) * this.scale, (sy1 - sy0) * this.scale);
-    }
+    const gx0 = Math.floor(this.camX), gy0 = Math.floor(this.camY);
+    const gx1 = Math.ceil(this.camX + viewW) + 1, gy1 = Math.ceil(this.camY + viewH) + 1;
+    this.ground.draw(gx0, gy0, gx1, gy1, Math.floor(now / TICK_MS), (img, sx, sy, sw, sh, wx, wy) => {
+      ctx.drawImage(img, sx, sy, sw, sh, this.sx(wx), this.sy(wy), sw * this.scale, sh * this.scale);
+    });
 
     const inView = (x: number, y: number, m = 3) =>
       x * TILE > this.camX - m * TILE && x * TILE < this.camX + viewW + m * TILE && y * TILE > this.camY - m * TILE && y * TILE < this.camY + viewH + m * TILE;
@@ -228,6 +233,15 @@ export class Renderer {
     this.drawActivity(pp, t);
 
     this.drawMarker(now);
+
+    // Paint ground ahead of the player (and for the map image) in this frame's spare time.
+    this.ground.work(gx0, gy0, gx1, gy1, Renderer.GROUND_WORK_MS);
+  }
+
+  /** Ground cache figures, for the benchmark and the console. */
+  groundStats(): GroundStats & { overlayBytes: number } {
+    const o = this.mapArt;
+    return { ...this.ground.stats(), overlayBytes: o ? o.width * o.height * 4 : 0 };
   }
 
   private drawBuilding(bd: { art: BuildingArt; alpha: number }, open: boolean, now: number) {
@@ -560,17 +574,19 @@ export class Renderer {
 
   private mapArt: HTMLCanvasElement | null = null;
 
-  /** The island painted at half scale (ground, scenery, houses from outside), shared by both maps. */
-  private mapImage(): HTMLCanvasElement {
+  /**
+   * Scenery and houses (from outside) painted small and transparent, at the ground map image's
+   * scale; the minimap and world map draw it over `ground.mapImage`.
+   */
+  private mapOverlay(): HTMLCanvasElement {
     if (this.mapArt) return this.mapArt;
-    const k = 0.5;
-    const g = this.ground[0];
+    const k = this.ground.mapK;
+    const g = this.ground.mapImage;
     const c = document.createElement('canvas');
-    c.width = Math.round(g.width * k); c.height = Math.round(g.height * k);
+    c.width = g.width; c.height = g.height;
     const ctx = c.getContext('2d')!;
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(g, 0, 0, c.width, c.height);
     const items: { y: number; draw: () => void }[] = [];
     for (const o of this.game.world.objects.values()) {
       const img = o.def.id === 'fishing_spot' ? null : scenery(o.def.sprite);
@@ -624,14 +640,16 @@ export class Renderer {
     ctx.fillRect(0, 0, W, H);
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(this.mapImage(), ox, oy, ww * s, wh * s);
+    ctx.drawImage(this.ground.mapImage, ox, oy, ww * s, wh * s);
+    ctx.drawImage(this.mapOverlay(), ox, oy, ww * s, wh * s);
     ctx.imageSmoothingEnabled = false;
     // blend the painted sea into the plain background at the map's edges
     const fade = 40 * dpr;
+    const sea = this.game.map.backdrop ?? C.waterDeep;
     const edge = (x0: number, y0: number, x1: number, y1: number, rx: number, ry: number, rw: number, rh: number) => {
       const g = ctx.createLinearGradient(x0, y0, x1, y1);
-      g.addColorStop(0, C.waterDeep);
-      g.addColorStop(1, 'rgba(58, 118, 176, 0)');
+      g.addColorStop(0, sea);
+      g.addColorStop(1, `${sea}00`);
       ctx.fillStyle = g;
       ctx.fillRect(rx, ry, rw, rh);
     };
@@ -727,9 +745,10 @@ export class Renderer {
     const cx = p.px + (p.x - p.px) * t + 0.5, cy = p.py + (p.y - p.py) * t + 0.5;
     ctx.fillStyle = this.game.map.backdrop ?? C.waterDeep;
     ctx.fillRect(0, 0, size, size);
-    const art = this.mapImage();
     ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(art, (-cx + span / 2) * k, (-cy + span / 2) * k, this.game.world.width * k, this.game.world.height * k);
+    for (const art of [this.ground.mapImage, this.mapOverlay()]) {
+      ctx.drawImage(art, (-cx + span / 2) * k, (-cy + span / 2) * k, this.game.world.width * k, this.game.world.height * k);
+    }
     ctx.imageSmoothingEnabled = false;
     const dot = (x: number, y: number, col: string, r = 1.6) => {
       ctx.fillStyle = col;

@@ -6,6 +6,7 @@ import { runCommand } from './game/debug';
 import { Game } from './game/game';
 import { apply, clearStorage, isSaveData, loadFromStorage, saveToStorage, serialize, writeSave } from './game/save';
 import { charSprite, type Facing } from './render/characters';
+import { runGroundBench } from './render/bench';
 import { Renderer } from './render/renderer';
 import { escapeHtml } from './ui/dom';
 import { setupCanvasInput } from './ui/input';
@@ -43,6 +44,14 @@ const save = () => { if (saveToStorage(game)) game.message('Game saved.'); };
 game.onSave = () => saveToStorage(game);
 
 const renderer = new Renderer(canvas, game);
+// Dev helper: ?bench=1 measures ground rendering (try it with ?cmd=goto testfield) and prints the result.
+if (new URLSearchParams(location.search).get('bench') === '1') {
+  const r = runGroundBench(renderer, game);
+  console.log('ground bench', JSON.stringify(r));
+  document.body.dataset.bench = JSON.stringify(r);
+  game.message(escapeHtml(`Bench ${r.map} ${r.canvas}: load ${r.loadMs} ms · ${r.frames} frames avg ${r.avgMs} p95 ${r.p95Ms} max ${r.maxMs} ms · slow ${r.slowFrames} · stalls ${r.stalls}`), 'warn');
+  game.message(escapeHtml(`Chunks ${r.chunksCached}/${r.chunksTotal} cached, ${r.painted} painted at ${r.msPerChunk} ms (longest frame slice ${r.maxWorkMs} ms) · images ${r.totalMB} MB (chunks ${r.chunkMB}, map ${r.mapMB})`), 'warn');
+}
 const ui = new UI(root, game, renderer, {
   save,
   exportSave: () => {

@@ -50,20 +50,22 @@ src/
   core/      constants (TILE = 16, tick = 0.6 s, SAVE_KEY), seeded RNG
   data/      content as data: items, npcs, objects, quests, dialogues, recipes, magic,
              unlocks (skill guides), shops, maps/ (builder, index = every map by id,
-             saltmarrow, cellar)
+             saltmarrow, cellar, testfield = a 176×128 dev map for the ground benchmark)
   game/      simulation with no DOM, so tests can run it headless:
              game.ts (tick loop and every action), entities, combat, skills (XP curve),
              inventory, pathfinding, dialogue, world, save, shop (pricing), gear (comparing
              items with what's worn), debug (console commands)
   render/    procedural art and the canvas renderer:
-             px.ts (pixel canvas helper), palette, tiles, buildings, characters,
-             sprites (scenery, creatures, weapon overlays), icons, renderer.ts
+             px.ts (pixel canvas helper), palette, tiles (ground painter, chunk by chunk),
+             ground (chunk cache and map image), buildings, characters, sprites (scenery,
+             creatures, weapon overlays), icons, renderer.ts, bench (`?bench=1`)
   ui/        HTML/CSS overlay: ui.ts (panels, bank, dialogue, map, tracker, XP bar),
              dom.ts (element helpers, escaping, tap / long-press / drag), controls (joystick,
              keys), input (canvas taps → game actions), style.css
 tests/       core.test.ts (math, pathfinding, UI text helpers), data.test.ts (cross-references
              between content files), game.test.ts (headless gameplay and regressions),
-             shop.test.ts, gear.test.ts, maps.test.ts (moving between maps)
+             shop.test.ts, gear.test.ts, maps.test.ts (moving between maps), ground.test.ts
+             (chunks match a whole-map paint pixel for pixel)
 docs/        design docs 00–08
 devlog/      developer log per phase, audit reports, audit-ledger.json
 public/      manifest, service worker (sw.js), app icons
@@ -87,7 +89,7 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
   `game/save.ts` (`writeSave`, `loadFromStorage`, `isSaveData`). When a field is added, make it
   optional in the save type and give older saves a sensible default on load (see `trackedQuests`).
   UI preferences use their own keys (`hollowmere.joystick`, `hollowmere.bankview`,
-  `hollowmere.tracker.folded`).
+  `hollowmere.tracker.folded`, `hollowmere.quests.hidedone`).
 - **Maps.** Every map is listed in `data/maps/index.ts` (`MAP_BUILDERS`) and is built on first visit.
   - `Game` keeps one `Area` per visited map (world, NPCs, ground items). Only the current map ticks.
     The others catch up from their tick timestamps on return.
@@ -96,6 +98,16 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
   - `startTravel` moves the player on the next tick so the UI can fade (`travel` and `mapSeq`).
     `enterMap` moves at once.
   - The save stores `map`. The player respawns on `homeMap`.
+- **Ground rendering.** `render/ground.ts` paints the ground in 32 × 32-tile chunks as they're needed.
+  - Chunks in view are painted at once (on arrival, while the screen is faded). Chunks within 10 tiles
+    of the view, and then the rest of the map, are painted in the background: `paintGroundChunk`
+    (`tiles.ts`) is a generator, and each frame spends about 3 ms on it.
+  - Chunks are kept in an LRU cache capped at 10 MB, but chunks near the view are never dropped.
+  - Each chunk is also copied into a small map image used by the minimap and world map.
+  - A chunk's terrain field reaches 3 tiles past its edges, so chunks match a whole-map paint exactly
+    (`tests/ground.test.ts`). Keep every ground effect a function of world pixel coordinates, and
+    keep any distance or neighbour lookup within that margin.
+  - Loops in the painter must `yield` once per band of rows, outside any `continue`.
 - **Panels stay lean.** Tab panels show controls, icons and numbers, not explanations. Hints go in
   `title` tooltips.
 - **Equipment.** `equip.twoHanded` items (bows) cannot be worn with a shield. `equip()` swaps the
@@ -155,6 +167,7 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
 | `?bankfill=1` | Fill the bank with test items |
 | `?inspect=<itemId>` | Open the long-press menu (with the gear comparison) of that item in the bag |
 | `?sprites=1` | Show the player's walk frames (rows down/up/left/right, columns frame 0–2) |
+| `?bench=1` | Run the ground benchmark at startup and print frame times, stalls and image memory in chat (use with `?cmd=goto testfield`) |
 
 **Screenshots.**
 - Build first, then run `npx vite preview --port 4173 --strictPort` in the background.

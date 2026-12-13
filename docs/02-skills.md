@@ -51,7 +51,7 @@ where `Melee = Attack + Strength`. Range 3–126.
 
 | Skill | Resources (early → late) |
 |---|---|
-| **Mining** | Copper/Tin 1, Clay 5, Iron 15, Silver 20, Coal 30, Gems 35, Cobalt 40, Verdite 55, Orichalcum 65, Duskiron 75, Emberite 85 |
+| **Mining** | Copper/Tin 1, Clay 5, Iron 10, Silver 15, Coal 20, Gems 25, Cobalt 30, Verdite 42, Orichalcum 52, Duskiron 64, Rime ore 75, Emberite 86 |
 | **Woodcutting** | Normal 1, Oak 15, Willow 30, Maple 45, Yew 60, Ironwood 70, Elderwood 80, Spiritwood 90 |
 | **Fishing** | Shrimp 1, Sardine 5, Herring 10, Trout 20, Salmon 30, Pike 35, Lobster 40, Lake bass 50, Swordfish 55, Frost trout 62, Eel-ray 70, Magma eel 80, Glimmerfin 90 |
 | **Foraging** | Herbs (8 tiers), mushrooms, berries, seaweed, secondary potion ingredients |
@@ -61,7 +61,7 @@ where `Melee = Attack + Strength`. Range 3–126.
 
 | Skill | Makes |
 |---|---|
-| **Smithing** | Smelting bars; metal weapons and armour Bronze → Emberforged; arrowheads, nails |
+| **Smithing** | Smelting bars; metal weapons and armour in 9 tiers, Bronze → Emberforged, one band of about 11 levels each, ending at 99 ([03 · 3](03-combat-and-gear.md#3-gear-tiers)); arrowheads, nails |
 | **Cooking** | Food (heal values scale with tier), pies and stews (multi-bite), burn chance falls with level |
 | **Fletching** | Bows, arrows, bolts, crossbow stocks, staves (unstrung) |
 | **Crafting** | Leather and drake-hide armour, jewelry (rings and amulets, enchanted later), pottery, glass, battlestaves |
@@ -87,8 +87,8 @@ where `Melee = Attack + Strength`. Range 3–126.
 
 Every 5–10 levels should unlock *something*. This is a sample; the full tables live in data files.
 
-**Mining:** 1 copper/tin · 15 iron · 30 coal · 40 cobalt + Deepforge access · 55 verdite · 60 deep gem veins in the Old Quarry Depths ·
-65 orichalcum · 75 duskiron (Blightlands) · 85 emberite (Cinderpeak) · 99 cape: +10% ore yield
+**Mining:** 1 copper/tin · 10 iron · 20 coal · 30 cobalt · 40 Deepforge access · 42 verdite · 52 orichalcum ·
+60 deep gem veins in the Old Quarry Depths · 64 duskiron (Blightlands) · 75 rime ore (Frostspine) · 86 emberite (Cinderpeak) · 99 cape: +10% ore yield
 
 **Agility:** 1 Brindlewick course · 10 river stepping-stones shortcut · 25 Highmoor rooftops ·
 40 Thornwild vines · 52 Frostspine climb · 60 Archipelago reef course · 75 Lumenwood canopy ·
@@ -136,7 +136,7 @@ Every 5–10 levels should unlock *something*. This is a sample; the full tables
 |---|---|
 | Fishing + Cooking | Food for bossing |
 | Foraging + Alchemy | Potions for bossing and raids |
-| Mining + Smithing | Melee gear up to tier 70; arrowheads and bolt tips for Ranged |
+| Mining + Smithing | The 9 smithable melee tiers (wear level 1–80); arrowheads and bolt tips for Ranged |
 | Woodcutting + Fletching | Bows and arrows; staves for Magic |
 | Hunting + Crafting | Ranged armour; jewelry |
 | Inscription | Magic ammo (glyphs) and teleports |

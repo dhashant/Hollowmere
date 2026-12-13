@@ -35,6 +35,11 @@ Affinity is shown on the character screen as a three-pointed star.
    | Trident of Tides (Drowned King) | **Trident of Calm**: heals on crit | **Trident of the Deep Law**: built-in spell never misses below 50% enemy HP | **Trident of the Maw**: drains enemy blessings/prayer |
    | Vorthax Scale Shield | **Dawnscale Ward**: reflects fire as healing | **Emberforged Aegis**: immunity + Def | **Cinderheart Shield**: fire breath of your own as a weapon art |
 
+   **Shard sets** follow the same rule. Each Shard boss also drops a 4-piece set (Thornheart,
+   Sandcrown, Rimeveil, Stoneborn, Palelight, Tidecaller, Emberheart) in the variant of the Path
+   chosen at that Shard. Their pieces count toward the Path set bonus in point 3
+   ([03 · 3](03-combat-and-gear.md#shard-sets-7-very-rare-from-the-shard-bosses)).
+
 2. **Shard passives.** Each Shard gives a passive based on its Path (e.g. Shard I: ☀ +5% food healing ·
    ⚒ +2 Defence levels · ◈ +3% damage, −2% max HP). The passives stack across all 7 Shards.
 

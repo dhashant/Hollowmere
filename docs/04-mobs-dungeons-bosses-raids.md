@@ -1,5 +1,67 @@
 # Monsters, Dungeons, Bosses & Raids
 
+## 0. Content matrix: a dungeon per style, a boss per milestone (decided 2026-12-13)
+
+This section **overrides sections 2 and 3** where they disagree. Combat content is split by style, so
+melee, ranged and magic each have their own climb:
+
+- **27 style dungeons**: one per drop-only tier (9) per style (3). Each comes with an overworld zone
+  and its monster families. A dungeon drops its style's pieces of its tier.
+  - **Melee dungeons** have tight corridors and armoured foes.
+  - **Ranged dungeons** have long sightlines, safe spots and foes that rush you.
+  - **Magic dungeons** have warded or elemental foes that only spells hurt well.
+  - Each dungeon ends with a dungeon boss that drops the rarer pieces of its tier.
+- **15 milestone bosses**: one per style for each milestone gear level (60, 70, 80, 90 and 99). Each
+  drops that style's **milestone gear**: a weapon and signature pieces that are the best for their
+  level. A milestone boss lives in a lair past the dungeon of the tier below.
+- **Difficulty rule** ([03 · 3](03-combat-and-gear.md#3-gear-tiers)): everything can be beaten with
+  the tier directly below what it drops:
+  - a tier-*n* dungeon with the smithable (or bow, staff or armour) tier 5 levels under it
+  - a milestone boss with the drop-only tier 5 levels under it (55 → 60, 65 → 70, 75 → 80, 85 → 90,
+    95 → 99)
+
+### 0.1 Style dungeons (27)
+
+Names in *italics* are new and still to be designed in their phase. The others are from section 2
+(their old level ranges are replaced by the tier).
+
+| Tier | Level | Melee dungeon · zone | Ranged dungeon · zone | Magic dungeon · zone | Phase |
+|---|---|---|---|---|---|
+| 1 Warbone | 15 | Goblin Warren (Skarg) · Mossgrove goblin camps | Brindlewick Sewers (Rat-King Grisk, now a full dungeon boss) · Brindlewick farm fields (crows, rats) | *Lighthouse Undercroft* · Gullwind cliffs (gulls, sea sprites) | 1 |
+| 2 Rootwoven | 25 | Old Quarry Depths (*Foreman Brask*, kobold) · Copperhill east road (bandits) | Gnarlroot Hollow (Old Gnarl) · Mossgrove wolf ridge | *Wisp Hollows* · Fenwick edge (wisps, will-o'-lights) | 1 |
+| 3 Mirewrought | 35 | *Kobold Warrens* · Copperhill kobold mine | *Smugglers' Tunnel* · Gullwind coves (smugglers) | Bogmother's Mire (the Bogmother) · Fenwick Bog (marsh hags, the drowned dead) | 1 |
+| 4 Gravewrought | 45 | Highmoor Catacombs (Bone Abbot) · Highmoor barrows | *Thornwild Canopy* · Thornwild outskirts | *Drowned Library* · Greywater shores | 2 |
+| 5 Tidecarved | 55 | Deepforge Under-halls · Deepforge deep roads | Sunken Temple · Greywater islets | Tomb of Ashur · Sunscar dunes | 2 |
+| 6 Frostbound | 65 | Rimeholt Ice Caves (Ysolde) · Frostspine passes | Overgrown Ziggurat (Iksha) · Thornwild heart | *Mirage Halls* · Deep Sunscar | 2 |
+| 7 Thornscale | 75 | Heart of Cinderpeak · Cinderpeak slopes | Rotting Cathedral · Blightlands fringe | Abyssal Reef · Drowned Archipelago | 3 |
+| 8 Blightward | 85 | *Blightlands Trenches* · Blightlands core | *Stormbreak Spire* · Highmoor peaks | *Lumenwood Hollows* · Lumenwood | 3 |
+| 9 Starfallen | 95 | *The Ashen Vault* · Cinderpeak caldera | *The Wreck Maze* · outer Archipelago | Verdant Labyrinth · Lumenwood heart | 3 |
+
+The Contract Spire (Slaying) stays outside the matrix.
+
+### 0.2 Milestone bosses (15)
+
+| Milestone | Melee | Ranged | Magic | Lair past | Phase |
+|---|---|---|---|---|---|
+| 60 | Kragmaw the Rock Wyrm | Mother of Eels | Sand-Tyrant Ashur | the tier-5 dungeons (55) | 2 |
+| 70 | Sir Ardent, the Last Oathkeeper | *The Crypt Huntmaster* | *The Sunken Archivist* | Raid I wings, one per style (65) | 2 |
+| 80 | Vorthax the Ember Drake | The Pale Warden | The Drowned King | the tier-7 dungeons (75) | 3 |
+| 90 | Cinder Colossus (the Crucible) | *Skyrender, the Storm Roc* | *The Thousand-Eyed Bloom* | the tier-8 dungeons (85) | 3 |
+| 99 | The Hollow King, blade form | The Hollow King, bow form | The Hollow King, star form | Raid II (95) | 3 |
+
+- **Raid I** splits its last rooms into three style wings. Each wing ends in its 70 boss and drops a
+  Crown-bearer set for that style.
+- **Raid II** ends with the Hollow King, whose form follows the style you bring. Each form drops that
+  style's Hollow-forged gear (Hollow Blade, Riftbow, Starfall Staff, and the Sundered armour).
+- **Shard bosses.** Old Gnarl, Ashur, Ysolde, Kragmaw, the Pale Warden, the Drowned King and
+  Vorthax each guard a Shard. Besides their unique and tier drops, each drops its very rare
+  **Shard set** ([03 · 3](03-combat-and-gear.md#shard-sets-7-very-rare-from-the-shard-bosses)), in the
+  Path variant you chose at that Shard.
+- **Former bosses now run dungeons:** the Bone Abbot, Ysolde and Iksha (Ysolde's and Iksha's lairs
+  are folded into their dungeons). Their uniques become the rare pieces of those dungeons' tiers.
+
+---
+
 ## 1. Monster roster (by band)
 
 The level is the monster's combat level. Weakness is the style that hits it best.
@@ -103,7 +165,13 @@ Every dungeon has: a themed tileset and music track, at least 1 Agility or Thiev
 
 ## 3. Bosses (13)
 
-Design rule: each boss teaches or tests **one new mechanic**, layered on what came before.
+Design rules:
+- Each boss teaches or tests **one new mechanic**, layered on what came before.
+- **Every dungeon and boss can be beaten with the gear tier directly below the tier it drops**, and
+  most of its damage can be avoided with good technique (see
+  [03 · 1.1 and 3](03-combat-and-gear.md#11-combat-favours-technique-over-gear-decided-2026-12-13)).
+- Each dungeon band drops one **drop-only tier**: its monsters and minions drop the common pieces,
+  and the boss drops the rest plus its unique.
 
 ### Early
 

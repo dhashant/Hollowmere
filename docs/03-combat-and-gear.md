@@ -20,25 +20,141 @@
   (ground markers, a colour flash, an animation wind-up). Fair and readable.
 - **Aggression:** monsters 2× your level or lower stop being aggressive after 10 minutes in an area.
 
+### 1.1 Combat favours technique over gear (decided 2026-12-13)
+
+Good play should matter more than the gear you wear. Gear sets the ceiling; technique decides
+whether you win.
+
+- **Small gaps between tiers.** Each step up the ladder adds only about 8–10% to damage per second
+  or to damage taken, so one tier of gear can't make up for poor play.
+- **Most boss damage can be avoided.** At least 70% of a boss's damage comes from attacks you can
+  react to: move off telegraphed tiles, switch protection blessing, interrupt a wind-up, or break
+  line of sight. Damage you can't avoid stays low and steady.
+- **Tick-precise play pays off:**
+  - switching blessings on the telegraph
+  - stepping under or around a melee wind-up
+  - combo-eating between attacks
+  - safe spots and line of sight
+  - switching weapons to a monster's weakness
+  - timing weapon arts into vulnerable windows
+  - stunning a boss by hitting it during an interruptible wind-up
+- **Over-gearing doesn't trivialise a fight.** Key mechanics deal a share of your maximum HP or
+  scale with the boss, not with your Defence. Ignoring them is lethal at any tier.
+- **Drop-only tiers reward technique.** Their effects pay out for good play rather than adding raw
+  stats. Examples: bonus damage on the first hit after dodging a telegraph; blessing drain refunded
+  on a correct switch; a faster attack after a perfectly timed eat.
+- **Balance is tested headlessly.** The boss framework (Phase 1, S8) adds a fight simulator to the
+  tests, with two scripted bots:
+  - a **skilled bot** that wears the tier below and carries standard supplies. It must win at least
+    95% of seeded runs.
+  - a **careless bot** that wears the tier the fight drops and ignores the mechanics. It must lose
+    most runs.
+
 ## 2. Equipment slots (11)
 
 Head · Cape · Neck · Ammo · Weapon · Body · Shield/Off-hand · Legs · Hands · Feet · Ring
 
 ## 3. Gear tiers
 
-### Melee (smithable up to 70)
+### The two ladders (decided 2026-12-13)
 
-| Tier | Level | Material | Source |
-|---|---|---|---|
-| Bronze | 1 | Copper + tin | Smithing 1 |
-| Iron | 10 | Iron | Smithing 15 |
-| Steel | 20 | Iron + coal | Smithing 30 |
-| Cobalt | 30 | Cobalt + coal | Smithing 40 |
-| Verdite | 40 | Verdite + 2 coal | Smithing 55 |
-| Orichalcum | 50 | Orichalcum + 3 coal | Smithing 65 |
-| Duskiron | 60 | Duskiron + 4 coal | Smithing 75, Blightlands ore |
-| Emberforged | 70 | Emberite + drake scale | Smithing 85, Cinderpeak; Great Forge only |
-| *Boss / raid uniques* | 75–90 | — | See below |
+Gear comes in **18 tiers on two interleaved ladders**: 9 that you smith, and 9 that only drop. Each
+drop-only tier sits 5 levels above a smithable one, so the full ladder goes
+1 · 10 · **15** · 20 · **25** · … · 80 · **85** · **95** (drop-only tiers in bold).
+
+#### Smithable tiers (melee weapons and armour)
+
+Each tier covers a band of about 11 Smithing levels. The dagger opens the band, and the platebody
+needs the first level of the next band. The last band ends at 99, so Smithing is useful all the
+way up.
+
+| # | Tier | Wear level | Smithing band | Material | Where |
+|---|---|---|---|---|---|
+| 1 | Bronze | 1 | 1–12 | Copper + tin | Saltmarrow (built) |
+| 2 | Iron | 10 | 12–23 | Iron | Copperhill |
+| 3 | Steel | 20 | 23–34 | Iron + coal | Copperhill |
+| 4 | Cobalt | 30 | 34–45 | Cobalt + coal | Copperhill / Deepforge |
+| 5 | Verdite | 40 | 45–56 | Verdite + 2 coal | Deepforge |
+| 6 | Orichalcum | 50 | 56–67 | Orichalcum + 3 coal | Deepforge |
+| 7 | Duskiron | 60 | 67–78 | Duskiron + 4 coal | Blightlands ore |
+| 8 | Rimesteel | 70 | 78–89 | Rime ore + 4 coal | Frostspine ore |
+| 9 | Emberforged | 80 | 89–99 | Emberite + drake scale | Cinderpeak; Great Forge only |
+
+#### Drop-only tiers (one dungeon per style)
+
+These tiers can't be smithed, fletched or crafted. Each tier has **three style dungeons**: melee,
+ranged and magic. Each dungeon has its own overworld zone and monsters, and a dungeon boss. A
+dungeon drops its own style's pieces of the tier. The full list is in
+[04 · 0](04-mobs-dungeons-bosses-raids.md#0-content-matrix-a-dungeon-per-style-a-boss-per-milestone-decided-2026-12-13).
+
+A tier's stats sit between the smithable tiers around it. Its edge comes from an **effect that
+rewards good technique** (section 1.1), not from bigger numbers.
+
+| # | Tier | Wear level | Beatable with (the tier below) | Phase |
+|---|---|---|---|---|
+| 1 | Warbone | 15 | Iron (10) | 1 |
+| 2 | Rootwoven | 25 | Steel (20) | 1 |
+| 3 | Mirewrought | 35 | Cobalt (30) | 1 |
+| 4 | Gravewrought | 45 | Verdite (40) | 2 |
+| 5 | Tidecarved | 55 | Orichalcum (50) | 2 |
+| 6 | Frostbound | 65 | Duskiron (60) | 2 |
+| 7 | Thornscale | 75 | Rimesteel (70) | 3 |
+| 8 | Blightward | 85 | Emberforged (80) | 3 |
+| 9 | Starfallen | 95 | Blightward (85), or Emberforged with excellent play | 3 |
+
+#### Milestone gear (boss-only)
+
+Five milestones, at levels **60, 70, 80, 90 and 99**, each with **one boss per style**: 15 bosses
+([04 · 0.2](04-mobs-dungeons-bosses-raids.md#02-milestone-bosses-15)). A milestone boss drops its
+style's weapon and signature pieces, which are the best for that level. It can be beaten with the
+drop-only tier 5 levels below it. At 99 this is the Hollow-forged gear from Raid II.
+
+#### Shard sets (7, very rare, from the Shard bosses)
+
+The Crown broke into **seven Shards**, and each Shard boss grew strong on one of them. Each of
+those bosses also drops a **Shard set**: four armour pieces carrying a trace of its Shard's power.
+There are seven sets, one per Shard, and they are the rarest drops outside the raids.
+
+| Shard | Boss | Set | Power | Wear level | Phase |
+|---|---|---|---|---|---|
+| I | Old Gnarl | **Thornheart** | Growth: roots and regrowth | 25 | 1 |
+| II | Sand-Tyrant Ashur | **Sandcrown** | Dominion: curses and command | 60 | 2 |
+| III | Frost Matriarch Ysolde | **Rimeveil** | Stillness: freezing and slowing time | 65 | 2 |
+| IV | Kragmaw the Rock Wyrm | **Stoneborn** | Endurance: weight and stone | 60 | 2 |
+| V | The Pale Warden | **Palelight** | Light and death: the border between them | 80 | 3 |
+| VI | The Drowned King | **Tidecaller** | Tides: ebb and flow | 80 | 3 |
+| VII | Vorthax the Ember Drake | **Emberheart** | Flame: fury and renewal | 80 | 3 |
+
+- **Pieces.** A helm, a body, legs, and one **relic piece** that suits the Shard (Thornheart gloves,
+  Sandcrown ring, Rimeveil cape, Stoneborn boots, Palelight amulet, Tidecaller ring, Emberheart cape).
+  - The armour works with every combat style. Its stats sit at its wear level's tier, with Defence
+    and a small bonus to all three styles.
+- **Set bonuses** reward technique (section 1.1), like the drop-only tiers:
+  - **2 pieces:** a small bonus in the Shard's theme. Example: Rimeveil makes your blessing switches
+    last one tick longer.
+  - **4 pieces:** the Shard's **power**, which follows a mechanic of its boss. Example: Thornheart
+    roots an attacker for one tick when you step off a telegraphed tile.
+- **Path variants.** As with the boss uniques
+  ([07 · 1](07-story-branching.md#how-the-choice-links-to-gear)), the set drops in the variant of the
+  Path you chose at **that Shard**:
+  - ☀ **Radiant** leans to healing and protection.
+  - ⚒ **Ironbound** leans to steady damage and damage reduction.
+  - ◈ **Hollow** leans to burst damage and lifesteal, with a drawback.
+  - Each piece also counts toward the Path set bonus by Affinity (07 · 1, point 3).
+- **Rarity.**
+  - The story kill never drops a piece; only repeat kills of the boss do.
+  - Each kill has **1/64** for a Shard piece (1/96 for Shards V–VII). The piece is picked from those
+    you don't have yet, so a full set takes about 256 kills early, and about 384 late.
+  - Bad-luck protection applies as for other uniques. Duplicates (after re-attuning) turn into
+    Shard Dust.
+  - The rates are first guesses, to be tuned in the Phase 1 balance pass (S20).
+- **Difficulty rule.** Unchanged: each Shard boss is beaten with the tier below its own drops. A
+  Shard set is a reward for mastering a boss, never a requirement.
+
+**Difficulty rule.** Every dungeon and boss can be beaten with the tier directly below the one it
+drops. For dungeons that tier is smithable (or fletched or crafted), so drops are never required to
+progress; they only make the next step easier. Ranged and magic use their own bow, armour and staff
+tiers in the same way.
 
 ### Ranged
 
@@ -96,10 +212,11 @@ Example enchanted items: *Ring of Returning* (teleport), *Amulet of the Wayfarer
 | Trident of Tides | Staff (80 Mag) | Drowned King | Built-in spell, charged with glyphs |
 | Vorthax Scale Shield | Shield (80 Def) | Vorthax | Fire immunity, defence |
 | Crucible Cape | Cape | The Crucible wave 30 | Best melee cape |
-| **Hollow-forged weapons** | 85–90 | Raid II | Hollow Blade (melee), Riftbow (ranged), Starfall Staff (magic) |
-| **Sundered armour** | 85 | Raid II | Best armour sets per style |
+| **Hollow-forged weapons** | 99 | Raid II | Hollow Blade (melee), Riftbow (ranged), Starfall Staff (magic) |
+| **Sundered armour** | 99 | Raid II | Best armour sets per style (the Hollow-forged tier) |
 
-Drop rates: boss uniques 1/64–1/256; raid uniques ~1/25 per completion, weighted by points.
+Drop rates: boss uniques 1/64–1/256; Shard set pieces 1/64 (Shards I–IV) or 1/96 (V–VII), from
+pieces you don't have yet; raid uniques ~1/25 per completion, weighted by points.
 **Bad-luck protection:** after 2× the listed rate, the chance ramps up. This is single-player, so it
 should feel fair.
 

@@ -9,7 +9,7 @@ local (AEDT, UTC+11). The design plan and its phases are in
 | Planning | Design docs 00–07 | Done, 2026-12-13 | [devlog](planning/devlog.md) | — |
 | Phase 0 | Engine foundation, Saltmarrow Isle tutorial island | Done. Commit `7ab2831` | [devlog](phase-0/devlog.md) | Covered by the Phase 0.5 audit |
 | Phase 0.5 | Playtest polish, Phase 1 plan, first full audit | Done. Polish in `7198b1c` and `3ee3d5d`; audit and devlog split committed | [devlog](phase-0.5/devlog.md) | [audit](phase-0.5/audit.md) (full codebase) |
-| Phase 1 | Economy, new tabs, mainland early game, 18 sessions | In progress: S1 `e17a33f`, S2 `57c0d03`; S3 built 2026-12-13, not committed | [devlog](phase-1/devlog.md) | [S1](phase-1/audit-s1.md) · [S2](phase-1/audit-s2.md) · [S3](phase-1/audit-s3.md) |
+| Phase 1 | Economy, new tabs, mainland early game, 20 sessions | In progress: S1 `e17a33f`, S2 `57c0d03`, S3 `4f5563a`; S4 built 2026-12-13, not committed | [devlog](phase-1/devlog.md) | [S1](phase-1/audit-s1.md) · [S2](phase-1/audit-s2.md) · [S3](phase-1/audit-s3.md) · [S4](phase-1/audit-s4.md) |
 | Phase 2–4 | Mid game, late game and raids, endgame | Planned | — | — |
 
 ## Writing log entries

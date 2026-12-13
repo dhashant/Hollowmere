@@ -24,6 +24,9 @@ with what is already built:
 | Hedge wizard "Pip" (*Spellbound*) | Pip in Gullwind | Rename him **Tobiah**; Pip is now Saltmarrow's banker | Avoids two Pips |
 | *The Unfinished Map* | Unlocks the world map | The world map already exists. The quest now **reveals the fog** over each region and adds its landmark badges | Keeps the quest worth doing |
 | Skills in Phase 1 | 14 | All 22 already exist. Foraging, Agility and Thieving get light mainland content; Alchemy, Inscription, Hunting, Slaying and Farming wait for Phase 2 (their guides already say so) | Matches the game |
+| Gear tiers | 8 smithable tiers up to Emberforged at 70, plus boss uniques | **9 smithable tiers** worn at 1, 10, 20 … 80 (Smithing bands end at 99) and **9 drop-only tiers** at 15, 25 … 95. Every dungeon and boss can be beaten with the tier below the one it drops. Combat favours technique over gear ([03 · 1.1 and 3](03-combat-and-gear.md#3-gear-tiers)). Phase 1 adds Warbone, Rootwoven and Mirewrought | Asked for 2026-12-13 |
+| Dungeons and bosses | 5 dungeons and 3 bosses in Phase 1; one list of dungeons and bosses for the whole game | **A dungeon per style per drop tier** (27 in all) and **a boss per style per milestone** (60, 70, 80, 90, 99: 15 in all) ([04 · 0](04-mobs-dungeons-bosses-raids.md#0-content-matrix-a-dungeon-per-style-a-boss-per-milestone-decided-2026-12-13)). Phase 1 has 9 dungeons: Goblin Warren, Sewers and *Lighthouse Undercroft* (tier 1); Old Quarry Depths, Gnarlroot Hollow and *Wisp Hollows* (tier 2); *Kobold Warrens*, *Smugglers' Tunnel* and the Mire (tier 3). This adds S18 and S19 | Asked for 2026-12-13 |
+| Shard sets | Not planned | **7 Shard sets**, one per Shard boss, very rare (1/64–1/96 per kill, from pieces you don't have yet), 4 pieces each, dropping in the Path variant chosen at that Shard ([03 · 3](03-combat-and-gear.md#shard-sets-7-very-rare-from-the-shard-bosses)). Phase 1 adds **Thornheart** (Shard I, Old Gnarl) | Asked for 2026-12-13 |
 | Glyphs | From Inscription (Phase 2) | Sold in Gullwind once *Spellbound* is done; Sister Maren stays the free fallback | Magic needs a supply before Inscription exists |
 
 ---
@@ -272,6 +275,7 @@ order. Every quest gives a permanent unlock, and requirements form a ladder.
 | Ranged | Oak shortbow (Fletching 20 / Ranged 20), willow shortbow (35/30); iron and steel arrows; studded leather (Crafting 30) |
 | Magic | Stone Bolt (9), Ember Bolt (13), Bind (20); stone and ember glyphs; apprentice robes (Magic 10) |
 | Boss uniques | Skarg's Cleaver or Nikk's Shiv; Old Gnarl's bow (path variants); Hagbound Charm; Bogmother's veil (magic defence) |
+| Drop-only tiers | **Warbone** (15), **Rootwoven** (25) and **Mirewrought** (35). Each has 3 style dungeons; each dungeon drops its own style's pieces, with a technique effect. None can be made |
 | Food | Herring (5 HP), trout (7), salmon (9), lobster (12), pies (2 bites × 6), stews |
 | Resources | Iron, coal, silver, clay, gems; willow logs; cowhide, spider silk; mushrooms and marsh herbs |
 | Tools | Fishing rod, fly rod, bait, feathers (shop), eel trap, tinderbox, iron/steel axes and pickaxes (faster gathering) |
@@ -455,7 +459,7 @@ Each milestone is playable from a fresh save.
 
 ## 10. Development sessions
 
-The milestones split into **18 sessions**. Each one is about one sitting and ends with something you
+The milestones split into **20 sessions**. Each one is about one sitting and ends with something you
 can play.
 
 **Every session ends with:**
@@ -479,7 +483,7 @@ work starts.
 | S13 | M6 | Goblin Warren |
 | S14 | M7 | Gnarlroot and Shard I |
 | S15–S16 | M8 | Fenwick Bog |
-| S17–S18 | M9 | Remaining quests, balance, music |
+| S17–S20 | M9 | Remaining quests, the four new style dungeons, balance, music |
 
 ### S1 · Economy core + Saltmarrow pedlar
 - **Data and logic:**
@@ -528,6 +532,16 @@ work starts.
 - Measure memory and frame time on a 176 × 128 test map.
 - **Done when:** a mainland-sized empty map scrolls smoothly in the iPhone screenshot setup, with
   image memory under about 15 MB.
+- **Built 2026-12-13.**
+  - `render/ground.ts` keeps the chunk cache: 10 MB, with chunks near the view always kept. Chunks
+    are painted in background slices of about 3 ms.
+  - The map image fills in as chunks are painted.
+  - The test map is `testfield`, and `?bench=1` runs the benchmark.
+  - Measured on the test field at 844×390, 2×, in software rendering:
+    - no paint stalls while running across the map
+    - frames average 8.9 ms, p95 11.8 ms
+    - 11.4 MB of images (10 MB of chunks, 1.4 MB for the map)
+    - about 80–95 ms of painting per chunk, spread over frames
 
 ### S5 · Ferry and Gullwind Port → **M1**
 - Old Tamsin's ferry. The Gullwind map, with about 12 NPCs, the tavern and docks.
@@ -555,8 +569,12 @@ work starts.
 - The first dungeon map. A boss framework with phases, telegraphed tiles and lines spoken mid-fight.
 - Rat-King Grisk. *Rats in the Cellar*.
 - Home teleport added to the Magic tab (system 7).
-- **Done when:** Grisk can be beaten with readable telegraphs, and the quest unlocks the sewer
-  shortcut.
+- The **fight simulator** for headless tests: a skilled bot wearing the tier below must win at least
+  95% of seeded runs, and a careless bot that ignores the mechanics must lose most runs
+  ([03 · 1.1](03-combat-and-gear.md#11-combat-favours-technique-over-gear-decided-2026-12-13)).
+  Interruptible wind-ups and attacks that deal a share of max HP become framework features.
+- **Done when:** Grisk can be beaten with readable telegraphs, both simulator checks pass for him,
+  and the quest unlocks the sewer shortcut.
 
 ### S9 · Smarter monsters (system 5) + Mossgrove map
 - Ranged and magic attackers, wander areas, packs.
@@ -575,7 +593,8 @@ work starts.
 
 ### S11 · Copperhill and the smithing climb
 - The village map, the forge cluster, the kobold mine.
-- Iron, coal, silver, clay and gems. Recipes for iron, steel and cobalt weapons and armour.
+- Iron, coal, silver, clay and gems. Recipes for iron, steel and cobalt weapons and armour, on the
+  Smithing bands from [03 · 3](03-combat-and-gear.md#3-gear-tiers) (iron 12–23, steel 23–34, cobalt 34–45).
 - Ore merchant. Kobolds and rock beetles. Bandits on the east road.
 - **Done when:** you can smith steel gear, and selling bars beats selling ore.
 
@@ -590,12 +609,18 @@ work starts.
 - The Warren map, goblin archers and alarm gongs.
 - Skarg, *Warchief's Toll*, with both branches: Skarg's Cleaver, or Nikk's Shiv plus the Warren
   trading post.
-- **Done when:** the first real boss can be beaten, and each branch gives a different weapon.
+- The **Warbone** tier drops from the war-band and Skarg.
+- **Done when:** the first real boss can be beaten in iron gear (simulator), and each branch gives
+  a different weapon.
 
 ### S14 · Gnarlroot Hollow and Shard I → **M7**
 - Gnarlroot dungeon, Old Gnarl, *Roots of Rot* (ch. 3).
 - The Path choice UI, Shard I, the variants of Gnarl's bow, the chapel altar reward.
-- **Done when:** each Path choice is saved and decides which bow variant drops.
+- The **Rootwoven** tier drops in the Hollow.
+- The **Thornheart** Shard set (helm, body, legs, gloves) in its three Path variants. It drops only on
+  repeat kills: 1/64, from pieces you don't have yet, with bad-luck protection.
+- **Done when:** each Path choice is saved and decides which bow and Thornheart variants drop, and
+  Old Gnarl passes the simulator in steel gear.
 
 ### S15 · Fenwick Bog mechanics
 - The bog map and stilt village. Poison and antipoison.
@@ -607,17 +632,36 @@ work starts.
 ### S16 · The Mire and the Bogmother → **M8**
 - The Mire dungeon. The Bogmother fight (one phase shorter with the *Hagbound Charm*).
 - *The Bogmother* quest, with the Ward from Ranged scroll.
-- **Done when:** the Phase 1 story arc can be completed from start to finish.
+- The **Mirewrought** tier drops in the Mire.
+- **Done when:** the Phase 1 story arc can be completed from start to finish, and the Bogmother
+  passes the simulator in cobalt gear.
 
 ### S17 · Remaining quests and branch shops
 - *Spellbound* (Bind, Tobiah's glyph shop), *Clay & Kiln*, *Ghosts of Brindlewick*.
-- *Cargo of Secrets* (smugglers' tunnel, black market), *The Lighthouse Keeper*.
+- *Cargo of Secrets* and *The Lighthouse Keeper* move to S18, with their dungeons.
 - The Journal hub tab, with the Collection log.
 - **Done when:** all 19 quests are in, and every shop in section 7.3 exists.
 
-### S18 · Balance, ambience, full playthrough → **M9**
+### S18 · Lighthouse Undercroft and Smugglers' Tunnel (style dungeons)
+- *Lighthouse Undercroft*: the tier 1 **magic** dungeon, under Gullwind's lighthouse, with the
+  Gullwind cliffs zone. Comes with *The Lighthouse Keeper*.
+- *Smugglers' Tunnel*: the tier 3 **ranged** dungeon, with the Gullwind coves zone. Comes with
+  *Cargo of Secrets* (black market).
+- Each gets a dungeon boss, and its style's Warbone or Mirewrought pieces.
+- **Done when:** both dungeons pass the fight simulator with the tier below, and drop only their
+  own style's pieces.
+
+### S19 · Wisp Hollows and Kobold Warrens (style dungeons)
+- *Wisp Hollows*: the tier 2 **magic** dungeon, on the edge of Fenwick.
+- *Kobold Warrens*: the tier 3 **melee** dungeon, behind the Copperhill mine (the miners' branch of
+  *The Copper Crisis* opens it).
+- Old Quarry Depths gets its dungeon boss, *Foreman Brask*, as the tier 2 melee dungeon.
+- **Done when:** all 9 Phase 1 style dungeons exist, and each passes the simulator.
+
+### S20 · Balance, ambience, full playthrough → **M9**
 - Region name banners. Procedurally generated music, one calm track per region.
-- An economy and XP balance pass against the coin-per-hour targets.
+- An economy and XP balance pass against the coin-per-hour targets, and a combat pass: tier gaps of
+  about 8–10%, and every Phase 1 boss rechecked with the simulator.
 - A full fresh-save playthrough using the console speed-ups, then fixes.
 - **Done when:** Phase 1 is complete (8–12 hours), and the docs and devlog are updated.
 

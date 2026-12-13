@@ -31,6 +31,7 @@ const TYPE_CPS = 55; // dialogue typewriter speed (characters per second)
 const JOYSTICK_KEY = 'hollowmere.joystick';
 const TRACKER_KEY = 'hollowmere.tracker.folded';
 const BANK_VIEW_KEY = 'hollowmere.bankview';
+const HIDE_DONE_KEY = 'hollowmere.quests.hidedone';
 const BANK_SORTS = ['custom', 'value', 'qty', 'name', 'type'] as const;
 type BankSort = (typeof BANK_SORTS)[number];
 
@@ -82,6 +83,7 @@ export class UI {
   private xpBarUp = -1e9;
   private trackerKey = '';
   private trackerFolded = localStorage.getItem(TRACKER_KEY) === '1';
+  private hideDoneQuests = localStorage.getItem(HIDE_DONE_KEY) === '1';
 
   private seenVersion = -1;
   private seenMsgSeq = -1;
@@ -845,9 +847,18 @@ export class UI {
     const done = all.filter((q) => this.questState(q.id) === 2).length;
     this.panelHead(root, 'Quests', 'tab:quests', `✦ <b>${g.renown}</b> Renown`);
     root.append(h('div', 'qprog', `<i style="width:${Math.round((done / all.length) * 100)}%"></i><span>${done} / ${all.length} complete</span>`));
+    const hide = this.hideDoneQuests;
+    const toggle = h('button', `toggle${hide ? ' on' : ''}`, `<span>Hide done</span><i>${hide ? 'On' : 'Off'}</i>`);
+    toggle.addEventListener('click', () => {
+      this.hideDoneQuests = !hide;
+      localStorage.setItem(HIDE_DONE_KEY, this.hideDoneQuests ? '1' : '0');
+      this.renderPanel();
+    });
+    root.append(toggle);
     const list = h('div', 'qlist');
     for (const q of all) {
       const st = this.questState(q.id);
+      if (hide && st === 2 && this.journalQuest !== q.id) continue;
       const icon = ['○', '◐', '●'][st];
       const label = ['Not started', 'In progress', 'Complete'][st];
       const card = h('div', `qcard q-${st}${this.journalQuest === q.id ? ' sel' : ''}`,
