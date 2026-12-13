@@ -171,6 +171,10 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
   in `.jsec` sections.
   - Buttons: `.pills` / `.pills.c3` for groups, `button.toggle` for on/off options, `button.danger`
     for destructive actions.
+  - Every tab panel has one size (`--panel-w` × `--panel-h`), so switching tabs never resizes it.
+    Fit content to that size; don't add per-tab widths.
+- **Focus highlight.** The renderer outlines whatever the player is busy with (`focusTarget`):
+  gold for objects, NPCs and items, red for the creature being fought.
 - **Phone layout.** Phone styles live in the `@media` block of `style.css`. The right side holds the
   tab column and the panel (`--right`).
   - Respect the safe areas (`--safe-l`, `--safe-t`, …).

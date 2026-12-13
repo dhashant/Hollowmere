@@ -23,8 +23,9 @@
   --safe-r: env(safe-area-inset-right, 0px);
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-l: env(safe-area-inset-left, 0px);
-  --panel-w: calc(var(--slot) * 4 + 9px + 20px);
-  --panel-wide-w: max(var(--panel-w), 250px);
+  /* every tab panel has the same size, so switching tabs doesn't make the panel jump */
+  --panel-w: 250px;
+  --panel-h: min(470px, calc(100vh - 200px));
   --right: 0px;
 }
 
@@ -165,8 +166,7 @@ button.track { flex: none; min-height: 0; padding: 2px 8px; font-size: 10px; bor
 #tabbar button { width: var(--tab); height: var(--tab); min-height: 0; padding: 3px; }
 #tabbar button img { width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; }
 #panel { position: fixed; right: calc(var(--gap) + var(--safe-r)); bottom: calc(var(--gap) * 2 + var(--tab) + 10px + var(--safe-b));
-  width: var(--panel-w); max-height: calc(100vh - 200px); overflow-y: auto; overflow-x: hidden; padding: 8px; }
-#panel.wide { width: var(--panel-wide-w); }
+  width: var(--panel-w); height: var(--panel-h); overflow-y: auto; overflow-x: hidden; padding: 8px; }
 #panel.closed { display: none; }
 #panel h3 { margin: 0 0 6px; font-size: 13px; }
 
@@ -364,13 +364,14 @@ ul.rw li::marker { color: var(--gold); }
   border: 2px solid rgba(255, 252, 240, 0.45); box-shadow: 0 0 0 2px rgba(60, 46, 30, 0.2); }
 #stick::before { content: ''; position: absolute; inset: 8px; border-radius: 50%;
   background:
-    conic-gradient(from -22.5deg, transparent 0 45deg, rgba(255,255,255,0.08) 45deg 90deg, transparent 90deg 135deg, rgba(255,255,255,0.08) 135deg 180deg,
-      transparent 180deg 225deg, rgba(255,255,255,0.08) 225deg 270deg, transparent 270deg 315deg, rgba(255,255,255,0.08) 315deg 360deg); }
+    /* straight zones are 60° wide, diagonals 30° (see toDir in controls.ts) */
+    conic-gradient(from 30deg, rgba(255,255,255,0.08) 0 30deg, transparent 30deg 90deg, rgba(255,255,255,0.08) 90deg 120deg, transparent 120deg 180deg,
+      rgba(255,255,255,0.08) 180deg 210deg, transparent 210deg 270deg, rgba(255,255,255,0.08) 270deg 300deg, transparent 300deg 360deg); }
 #stick .knob { position: absolute; left: 50%; top: 50%; width: 44%; height: 44%; margin: -22% 0 0 -22%; border-radius: 50%;
   background: radial-gradient(circle at 35% 30%, rgba(255,255,255,0.75), rgba(255,248,226,0.45) 60%, rgba(200,180,140,0.35));
   border: 2px solid rgba(255, 252, 240, 0.7); pointer-events: none; }
 #stick.active { border-color: rgba(190, 230, 150, 0.85); }
-#ui.touch #act { display: flex; position: fixed; right: calc(var(--gap) * 3 + var(--panel-wide-w) + var(--safe-r)); bottom: calc(var(--gap) * 2 + var(--safe-b));
+#ui.touch #act { display: flex; position: fixed; right: calc(var(--gap) * 3 + var(--panel-w) + var(--safe-r)); bottom: calc(var(--gap) * 2 + var(--safe-b));
   width: 68px; height: 68px; border-radius: 50%; align-items: center; justify-content: center; font-size: 12px; touch-action: none;
   color: #fff; text-shadow: 0 1px 2px rgba(40, 50, 20, 0.8); background: radial-gradient(circle at 35% 30%, rgba(190,230,150,0.6), rgba(108,154,74,0.45));
   border: 2px solid rgba(255, 252, 240, 0.7); text-align: center; line-height: 1; padding: 4px; }
@@ -378,7 +379,7 @@ ul.rw li::marker { color: var(--gold); }
 #act.down { transform: scale(0.92); }
 /* With the joystick on, the chat is a short strip along the bottom, between the stick and the action
  * button, so it never covers the middle of the screen. Tap it to expand. */
-#ui.touch #chat { left: calc(var(--gap) * 3 + var(--stick) + var(--safe-l)); right: calc(var(--gap) * 4 + var(--panel-wide-w) + var(--safe-r) + 68px);
+#ui.touch #chat { left: calc(var(--gap) * 3 + var(--stick) + var(--safe-l)); right: calc(var(--gap) * 4 + var(--panel-w) + var(--safe-r) + 68px);
   width: auto; max-width: 440px; bottom: calc(var(--gap) * 2 + var(--safe-b)); max-height: 40px;
   -webkit-mask-image: linear-gradient(transparent, #000 9px); mask-image: linear-gradient(transparent, #000 9px); }
 #ui.touch #chat.expanded { max-height: 60vh; -webkit-mask-image: none; mask-image: none; }
@@ -394,12 +395,12 @@ ul.rw li::marker { color: var(--gold); }
     --stick: min(112px, 30vh);
     --tab: min(38px, calc((100vh - var(--safe-t) - var(--safe-b) - 30px) / 8));
     --slot: min(38px, calc((100vh - var(--safe-t) - var(--safe-b) - 46px) / 7));
-    --panel-wide-w: max(var(--panel-w), 232px);
+    --panel-w: 220px;
+    --panel-h: calc(100vh - var(--gap) * 2 - var(--safe-t) - var(--safe-b));
     --tabs-w: calc(var(--tab) + 10px + var(--gap) + var(--safe-r));
     --right: var(--tabs-w);
   }
   #ui.panel-open { --right: calc(var(--tabs-w) + var(--panel-w) + var(--gap)); }
-  #ui.panel-open.wide { --right: calc(var(--tabs-w) + var(--panel-wide-w) + var(--gap)); }
   #ui.touch #act { right: calc(var(--right) + var(--gap) * 2); }
 
   body { font-size: 12px; }
@@ -417,14 +418,16 @@ ul.rw li::marker { color: var(--gold); }
   #tabbar { flex-direction: column; top: calc(var(--gap) + var(--safe-t)); bottom: auto; padding: 3px; }
   #tabbar button { padding: 2px; border-width: 1px; }
   #panel { right: var(--tabs-w); top: calc(var(--gap) + var(--safe-t)); bottom: auto;
-    max-height: calc(100vh - var(--gap) * 2 - var(--safe-t) - var(--safe-b)); padding: 6px; }
+    padding: 6px; }
   #panel h3 { font-size: 12px; margin-bottom: 4px; }
 
-  #tracker { top: calc(var(--gap) + var(--safe-t) + 86px); width: min(220px, 32vw);
+  /* narrow and tall, so the game view stays wide with a panel open; steps wrap onto up to 4 lines */
+  #tracker { top: calc(var(--gap) + var(--safe-t) + 86px); width: min(150px, 22vw);
     max-height: calc(100vh - var(--safe-t) - var(--safe-b) - 86px - 70px); padding: 4px 6px 5px; }
   #ui.touch #tracker { max-height: calc(100vh - var(--safe-t) - var(--safe-b) - 86px - var(--stick) - 24px); }
   #tracker .tn { font-size: 11px; }
-  #tracker .ts { font-size: 10px; -webkit-line-clamp: 1; }
+  #tracker .ts { font-size: 10px; -webkit-line-clamp: 4; }
+  #tracker .tq { padding: 2px 5px 3px; }
   #chat { width: min(340px, calc(100vw - var(--right) - var(--safe-l) - 90px)); max-height: 50px; font-size: 11px; padding: 3px 6px; }
   #chat.expanded { max-height: calc(100vh - 110px); }
   #ui.touch #chat { right: calc(var(--right) + var(--gap) * 3 + 68px); max-height: 34px; padding: 2px 6px; }
@@ -489,6 +492,13 @@ ul.rw li::marker { color: var(--gold); }
 .skill { background: var(--well); border-radius: 6px; padding: 3px 5px; font-size: 13px; cursor: pointer; min-width: 0;
   box-shadow: inset 0 0 0 1px var(--well-edge); }
 .skill.sel { box-shadow: inset 0 0 0 2px var(--accent); }
+/* combat | gather › make: the combat column stands apart, and an arrow joins each gather › make pair */
+.skill:nth-child(3n+1) { margin-right: 3px; }
+.skill { position: relative; }
+.skill.feeds::after { content: '›'; position: absolute; right: -5px; top: 50%; transform: translateY(-55%); z-index: 1;
+  font-size: 13px; font-weight: 800; line-height: 1; color: var(--wood); pointer-events: none; }
+.skill.total { grid-column: span 2; display: flex; align-items: center; justify-content: space-between; cursor: default;
+  font-size: 11px; color: var(--muted); }
 .skill .top { display: flex; justify-content: space-between; align-items: center; gap: 4px; }
 .skill .top img { width: 24px; height: 24px; image-rendering: pixelated; flex: none; }
 .skill b { color: var(--gold); font-size: 14px; }

@@ -1043,7 +1043,7 @@ export class Game {
   }
 
   /** Joystick / keyboard: start, change or release a held direction. */
-  setHeldDirection(dir: { dx: number; dy: number } | null) {
+  setHeldDirection(dir: { dx: number; dy: number; slideY?: boolean } | null) {
     const p = this.player;
     if (dir && !p.heldDir) this.cancelActions();
     p.heldDir = dir;
@@ -1057,7 +1057,8 @@ export class Game {
     const steps = p.running && p.runEnergy > 0 ? 2 : 1;
     let moved = 0;
     for (let i = 0; i < steps; i++) {
-      const tries = d.dx && d.dy ? [[d.dx, d.dy], [d.dx, 0], [0, d.dy]] : [[d.dx, d.dy]];
+      const tries = !(d.dx && d.dy) ? [[d.dx, d.dy]]
+        : d.slideY ? [[d.dx, d.dy], [0, d.dy], [d.dx, 0]] : [[d.dx, d.dy], [d.dx, 0], [0, d.dy]];
       const ok = tries.find(([dx, dy]) => canStep(this.world.walkable, p.x, p.y, dx, dy));
       if (!ok) { p.face({ x: p.x + d.dx, y: p.y + d.dy }); break; }
       p.stepTo(p.x + ok[0], p.y + ok[1]);

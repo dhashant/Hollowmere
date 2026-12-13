@@ -8,7 +8,7 @@ import { changeSign, compareGear } from '../game/gear';
 import { count } from '../game/inventory';
 import { shopBuys } from '../game/shop';
 import { SHOPS } from '../data/shops';
-import { SKILLS, SKILL_HOWTO, SKILL_NAMES, xpForLevel, type Skill } from '../game/skills';
+import { SKILLS, SKILL_HOWTO, SKILL_LAYOUT, SKILL_NAMES, xpForLevel, type Skill } from '../game/skills';
 import { portraitUrl } from '../render/characters';
 import { iconUrl } from '../render/icons';
 import { playerGear, type Renderer } from '../render/renderer';
@@ -267,12 +267,9 @@ export class UI {
   private updateTabButtons() {
     for (const b of this.tabbar.querySelectorAll('button')) b.classList.toggle('on', this.panelOpen && b.dataset.tab === this.tab);
     this.cogBtn?.classList.toggle('on', this.panelOpen && this.tab === 'settings');
-    const wide = this.tab !== 'inv' && this.tab !== 'equip';
     this.panel.classList.toggle('closed', !this.panelOpen);
-    this.panel.classList.toggle('wide', wide);
-    // Layout classes let the dialogue, bank, journal and chat size themselves around the open panel.
+    // The layout class lets the dialogue, bank, journal and chat size themselves around the open panel.
     this.root.classList.toggle('panel-open', this.panelOpen);
-    this.root.classList.toggle('wide', wide);
   }
 
   // ───────────────────────────── context menu ─────────────────────────────
@@ -632,18 +629,21 @@ export class UI {
     const p = this.game.player;
     const grid = h('div', 'skills');
     let total = 0;
-    for (const s of SKILLS) {
-      const lvl = p.levels[s];
-      total += lvl;
-      const cur = xpForLevel(lvl), nxt = xpForLevel(lvl + 1);
-      const frac = lvl >= 99 ? 1 : (p.xp[s] - cur) / (nxt - cur);
-      const el = h('div', `skill${this.skillInfo === s ? ' sel' : ''}`,
-        `<div class="top"><img src="${iconUrl(`skill:${s}`)}" alt="${SKILL_NAMES[s]}"><b>${lvl}</b></div><div class="bar"><i style="width:${Math.round(frac * 100)}%"></i></div>`);
-      el.title = `${SKILL_NAMES[s]} · ${fmt(p.xp[s])} xp${lvl < 99 ? ` · ${fmt(nxt - p.xp[s])} to level ${lvl + 1}` : ''} (tap for the guide)`;
-      el.addEventListener('click', () => this.openGuide(s));
-      grid.append(el);
+    for (const s of SKILLS) total += p.levels[s];
+    for (const row of SKILL_LAYOUT) {
+      for (const { skill: s, feeds } of row) {
+        const lvl = p.levels[s];
+        const cur = xpForLevel(lvl), nxt = xpForLevel(lvl + 1);
+        const frac = lvl >= 99 ? 1 : (p.xp[s] - cur) / (nxt - cur);
+        const el = h('div', `skill${this.skillInfo === s ? ' sel' : ''}${feeds ? ' feeds' : ''}`,
+          `<div class="top"><img src="${iconUrl(`skill:${s}`)}" alt="${SKILL_NAMES[s]}"><b>${lvl}</b></div><div class="bar"><i style="width:${Math.round(frac * 100)}%"></i></div>`);
+        el.title = `${SKILL_NAMES[s]} · ${fmt(p.xp[s])} xp${lvl < 99 ? ` · ${fmt(nxt - p.xp[s])} to level ${lvl + 1}` : ''} (tap for the guide)`;
+        el.addEventListener('click', () => this.openGuide(s));
+        grid.append(el);
+      }
     }
-    this.panelHead(root, 'Skills', 'tab:skills', `Total <b>${total}</b> · Combat <b>${this.game.combatLevel}</b>`);
+    grid.append(h('div', 'skill total', `<span>Total level</span><b>${total}</b>`));
+    this.panelHead(root, 'Skills', 'tab:skills', `Combat <b>${this.game.combatLevel}</b>`);
     root.append(grid);
   }
 

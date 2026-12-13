@@ -7,27 +7,57 @@ import type { Game } from '../game/game';
  */
 
 const DEAD_ZONE = 0.28;
+/** Half-width of a straight (up/down/left/right) zone. Wider than 22.5° so a slightly crooked thumb still walks straight. */
+const STRAIGHT = (30 * Math.PI) / 180;
+/** How far past a zone edge the thumb must go before the direction changes, so it doesn't flicker at the edge. */
+const HYSTERESIS = (8 * Math.PI) / 180;
 
-/** Snap a vector to one of 8 directions (or null inside the dead zone). */
-export function toDir(vx: number, vy: number): { dx: number; dy: number } | null {
+export type HeldDir = { dx: number; dy: number; slideY?: boolean };
+
+const DIRS: [number, number][] = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
+
+/** Signed angle from a to b, in (-π, π]. */
+const angleDiff = (a: number, b: number) => {
+  let d = b - a;
+  while (d > Math.PI) d -= Math.PI * 2;
+  while (d <= -Math.PI) d += Math.PI * 2;
+  return d;
+};
+
+/**
+ * Snap a stick vector to one of 8 directions (or null inside the dead zone). Straight zones are 60°
+ * wide and diagonal zones 30°. The previous direction is kept until the thumb is a few degrees into
+ * another zone. A diagonal also notes which axis the thumb leans on (`slideY`), so a blocked
+ * diagonal slides along the wall that way.
+ */
+export function toDir(vx: number, vy: number, prev: HeldDir | null = null): HeldDir | null {
   const len = Math.hypot(vx, vy);
-  if (len < DEAD_ZONE) return null;
+  if (len < (prev ? DEAD_ZONE * 0.8 : DEAD_ZONE)) return null;
   const a = Math.atan2(vy, vx);
-  const oct = Math.round(a / (Math.PI / 4));
-  const dirs: [number, number][] = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
-  const [dx, dy] = dirs[(oct + 8) % 8];
-  return { dx, dy };
+  const half = (i: number) => (i % 2 === 0 ? STRAIGHT : Math.PI / 4 - STRAIGHT);
+  const zone = (i: number) => Math.abs(angleDiff((i * Math.PI) / 4, a));
+  if (prev) {
+    const i = DIRS.findIndex(([dx, dy]) => dx === prev.dx && dy === prev.dy);
+    if (i >= 0 && zone(i) <= half(i) + HYSTERESIS) return withSlide(i, vx, vy);
+  }
+  for (let i = 0; i < 8; i++) if (zone(i) <= half(i)) return withSlide(i, vx, vy);
+  return withSlide(Math.round(a / (Math.PI / 4)) & 7, vx, vy);
 }
 
-const sameDir = (a: { dx: number; dy: number } | null, b: { dx: number; dy: number } | null) =>
-  a === b || (!!a && !!b && a.dx === b.dx && a.dy === b.dy);
+function withSlide(i: number, vx: number, vy: number): HeldDir {
+  const [dx, dy] = DIRS[i];
+  return dx && dy ? { dx, dy, slideY: Math.abs(vy) >= Math.abs(vx) } : { dx, dy };
+}
+
+const sameDir = (a: HeldDir | null, b: HeldDir | null) =>
+  a === b || (!!a && !!b && a.dx === b.dx && a.dy === b.dy && !!a.slideY === !!b.slideY);
 
 export class Controls {
   readonly stick = document.createElement('div');
   readonly knob = document.createElement('div');
   readonly act = document.createElement('div');
   private stickPointer: number | null = null;
-  private current: { dx: number; dy: number } | null = null;
+  private current: HeldDir | null = null;
   private keys = new Set<string>();
   private lastActLabel = '';
 
@@ -75,10 +105,10 @@ export class Controls {
     const max = radius * 0.55;
     this.knob.style.transform = `translate(${vx * max}px, ${vy * max}px)`;
     this.stick.classList.add('active');
-    this.setDir(toDir(vx, vy));
+    this.setDir(toDir(vx, vy, this.current));
   }
 
-  private setDir(d: { dx: number; dy: number } | null) {
+  private setDir(d: HeldDir | null) {
     if (sameDir(d, this.current)) return;
     this.current = d;
     this.game.setHeldDirection(d);

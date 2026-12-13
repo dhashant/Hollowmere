@@ -129,7 +129,8 @@ export class Player extends Mob {
   eatCooldownUntil = 0;
   stunnedUntil = 0;
   /** Direction held on the joystick / keyboard, or null. */
-  heldDir: { dx: number; dy: number } | null = null;
+  /** Joystick / keys direction. `slideY`: when the diagonal is blocked, slide along y first. */
+  heldDir: { dx: number; dy: number; slideY?: boolean } | null = null;
   quests: Record<string, number> = {};
   /** Quests pinned to the on-screen tracker, in the order they were pinned. */
   trackedQuests: string[] = [];

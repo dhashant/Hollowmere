@@ -2,14 +2,14 @@ import { TICK_MS, TILE } from '../core/constants';
 import { hash2 } from '../core/rng';
 import { item } from '../data/items';
 import { QUESTS } from '../data/quests';
-import { type Npc, Player, type Mob } from '../game/entities';
+import { type Npc, Player, type Mob, type WorldObject } from '../game/entities';
 import { FOG_CELL, type Game } from '../game/game';
 import type { Building, MapData } from '../data/maps/builder';
 import { buildingArt, doorLeaf, type BuildingArt } from './buildings';
 import { charSprite, type Gear } from './characters';
 import { armourLook, iconCanvas, weaponLook } from './icons';
 import { C } from './palette';
-import { lh, lw } from './px';
+import { kOf, lh, lw } from './px';
 import { canvasSurface, GroundLayer, type GroundStats } from './ground';
 import { creature, door, scenery, shieldOverlay, weaponOverlay } from './sprites';
 
@@ -190,6 +190,9 @@ export class Renderer {
     }
 
     this.drawTelegraphs(t, now);
+    const focus = this.focusTarget();
+    const glow = focus ? 0.8 + 0.2 * Math.sin(now / 260) : 0;
+    this.drawFocus(focus, t, now);
 
     // Depth-sorted scenery + mobs
     const list: Drawable[] = [];
@@ -203,7 +206,12 @@ export class Renderer {
       const img = scenery(o.def.sprite);
       if (!img) continue;
       const big = lh(img) > 18;
-      list.push({ x: o.x, y: o.y, draw: () => { if (big) this.shadow(wx, wy, lw(img) * 0.8, 2); this.blitOnTile(img, wx, wy); } });
+      const lit = focus?.obj === o;
+      list.push({ x: o.x, y: o.y, draw: () => {
+        if (big) this.shadow(wx, wy, lw(img) * 0.8, 2);
+        if (lit) this.blitGlow(img, wx, wy, 0, focus.color, glow);
+        this.blitOnTile(img, wx, wy);
+      } });
     }
     const near = (x: number, y: number) =>
       Math.max(Math.abs(p.x - x), Math.abs(p.y - y)) <= 1 ||
@@ -227,7 +235,8 @@ export class Renderer {
     for (const n of game.npcs) {
       if (n.dead || !inView(n.x, n.y)) continue;
       const pos = this.mobPos(n, t);
-      list.push({ x: pos.x / TILE, y: pos.y / TILE + 0.01, draw: () => this.drawNpc(n, pos.x, pos.y, t) });
+      const lit = focus?.npc === n ? focus.color : null;
+      list.push({ x: pos.x / TILE, y: pos.y / TILE + 0.01, draw: () => this.drawNpc(n, pos.x, pos.y, t, lit, glow) });
     }
     list.push({ x: pp.x / TILE, y: pp.y / TILE + 0.02, draw: () => this.drawPlayer(pp.x, pp.y, t, now) });
     this.lastFrame = now;
@@ -349,17 +358,51 @@ export class Renderer {
     return { dx: m.facing === 'left' ? -d : m.facing === 'right' ? d : 0, dy: m.facing === 'up' ? -d : m.facing === 'down' ? d : 0 };
   }
 
-  private drawNpc(n: Npc, wx: number, wy: number, t: number) {
+  private drawNpc(n: Npc, wx: number, wy: number, t: number, lit: string | null = null, glow = 0) {
     const f = this.walkFrame(n, t);
     const l = this.lunge(n);
     const sprite = n.def.sprite;
     if (sprite !== 'humanoid') {
       this.shadow(wx, wy, 9);
-      this.blitOnTile(creature(sprite, n.facing, f ? 1 : 0), wx + l.dx, wy + l.dy);
+      const img = creature(sprite, n.facing, f ? 1 : 0);
+      if (lit) this.blitGlow(img, wx + l.dx, wy + l.dy, 0, lit, glow);
+      this.blitOnTile(img, wx + l.dx, wy + l.dy);
       return;
     }
     this.shadow(wx, wy);
-    if (n.def.look) this.blitOnTile(charSprite(n.def.look, n.facing, f), wx + l.dx, wy + l.dy, f ? 2 : 1);
+    if (!n.def.look) return;
+    const img = charSprite(n.def.look, n.facing, f);
+    if (lit) this.blitGlow(img, wx + l.dx, wy + l.dy, f ? 2 : 1, lit, glow);
+    this.blitOnTile(img, wx + l.dx, wy + l.dy, f ? 2 : 1);
+  }
+
+  /** A one-colour copy of a sprite, cached per sprite and colour, for the focus outline. */
+  private silhouettes = new WeakMap<HTMLCanvasElement, Map<string, HTMLCanvasElement>>();
+  private silhouette(img: HTMLCanvasElement, color: string): HTMLCanvasElement {
+    let byColor = this.silhouettes.get(img);
+    if (!byColor) { byColor = new Map(); this.silhouettes.set(img, byColor); }
+    let s = byColor.get(color);
+    if (!s) {
+      s = document.createElement('canvas');
+      s.width = img.width; s.height = img.height;
+      (s as HTMLCanvasElement & { k?: number }).k = kOf(img);
+      const c = s.getContext('2d')!;
+      c.drawImage(img, 0, 0);
+      c.globalCompositeOperation = 'source-in';
+      c.fillStyle = color;
+      c.fillRect(0, 0, s.width, s.height);
+      byColor.set(color, s);
+    }
+    return s;
+  }
+
+  /** Outline a sprite (drawn just before it) by stamping its silhouette one pixel out on each side. */
+  private blitGlow(img: HTMLCanvasElement, wx: number, wy: number, lift: number, color: string, alpha: number) {
+    const s = this.silhouette(img, color);
+    const ctx = this.ctx;
+    ctx.globalAlpha = alpha;
+    for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]]) this.blitOnTile(s, wx + dx, wy + dy, lift);
+    ctx.globalAlpha = 1;
   }
 
   private drawPlayer(wx: number, wy: number, t: number, now: number) {
@@ -675,6 +718,49 @@ export class Renderer {
     ctx.strokeText(st.label, lx, ly);
     ctx.fillStyle = '#fff8e6';
     ctx.fillText(st.label, lx, ly);
+  }
+
+  /** What the player is busy with: the creature they fight, the NPC or object they use or walk to, or the item they pick up. */
+  private focusTarget(): { npc?: Npc; obj?: WorldObject; x: number; y: number; color: string; hostile: boolean } | null {
+    const p = this.game.player;
+    const a = p.action, act = p.activity;
+    const npc = p.combatTarget && !p.combatTarget.dead ? p.combatTarget
+      : a && (a.type === 'npc' || a.type === 'use-on-npc') && !a.npc.dead ? a.npc : null;
+    if (npc) {
+      const hostile = npc === p.combatTarget || (a?.type === 'npc' && a.option === 'Attack');
+      return { npc, x: npc.x, y: npc.y, hostile, color: hostile ? '#f07858' : '#ffe07a' };
+    }
+    const obj = a && (a.type === 'object' || a.type === 'use-on-object') ? a.obj
+      : act && (act.type === 'gather' || act.type === 'cook' || act.type === 'make') ? act.obj : undefined;
+    if (obj) return { obj, x: obj.x, y: obj.y, hostile: false, color: '#ffe07a' };
+    if (a?.type === 'pickup') return { x: a.gi.x, y: a.gi.y, hostile: false, color: '#ffe07a' };
+    return null;
+  }
+
+  /**
+   * A soft ring on the ground under the focus target (the sprite itself gets an outline in the
+   * depth-sorted pass), so it is easy to see what a tap or the action button is working on.
+   */
+  private drawFocus(f: ReturnType<Renderer['focusTarget']>, t: number, now: number) {
+    if (!f) return;
+    let wx = f.x * TILE, wy = f.y * TILE;
+    if (f.npc) { const pos = this.mobPos(f.npc, t); wx = pos.x; wy = pos.y; }
+    const { ctx, scale } = this;
+    const pulse = 0.5 + 0.5 * Math.sin(now / 260);
+    const cx = this.sx(wx + TILE / 2), cy = this.sy(wy + TILE - 3);
+    const rx = (6.5 + pulse * 0.8) * scale, ry = (3.2 + pulse * 0.4) * scale;
+    const col = f.color;
+    const hostile = f.hostile;
+    ctx.save();
+    ctx.fillStyle = hostile ? 'rgba(240, 120, 88, 0.16)' : 'rgba(255, 224, 122, 0.16)';
+    ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.lineWidth = scale;
+    ctx.strokeStyle = 'rgba(40, 28, 12, 0.45)';
+    ctx.beginPath(); ctx.ellipse(cx, cy + scale * 0.5, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.globalAlpha = 0.7 + 0.3 * pulse;
+    ctx.strokeStyle = col;
+    ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
   }
 
   private drawMarker(now: number) {

@@ -41,6 +41,22 @@ export const SKILL_HOWTO: Record<Skill, string> = {
   farming: 'Farming patches arrive in Phase 2.',
 };
 
+/**
+ * The Skills tab grid, row by row: a combat skill, then a gathering skill and the skill that uses
+ * what it gathers (Mining › Smithing). Woodcutting › Fletching sits beside Ranged, which uses the
+ * arrows; Inscription sits by Magic, which uses the glyphs. `feeds` marks the gather › make pairs.
+ */
+export const SKILL_LAYOUT: { skill: Skill; feeds?: true }[][] = [
+  [{ skill: 'attack' }, { skill: 'mining', feeds: true }, { skill: 'smithing' }],
+  [{ skill: 'strength' }, { skill: 'fishing', feeds: true }, { skill: 'cooking' }],
+  [{ skill: 'defence' }, { skill: 'hunting', feeds: true }, { skill: 'crafting' }],
+  [{ skill: 'vitality' }, { skill: 'foraging', feeds: true }, { skill: 'alchemy' }],
+  [{ skill: 'ranged' }, { skill: 'woodcutting', feeds: true }, { skill: 'fletching' }],
+  [{ skill: 'magic' }, { skill: 'inscription' }, { skill: 'farming' }],
+  [{ skill: 'devotion' }, { skill: 'agility' }, { skill: 'thieving' }],
+  [{ skill: 'slaying' }],
+];
+
 export const MAX_LEVEL = 99;
 
 /**

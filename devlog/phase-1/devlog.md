@@ -1,6 +1,6 @@
 # Phase 1 · Economy, new tabs and the mainland — developer log
 
-In progress (S1 `e17a33f` … S7 `76afcd1`; S8 built 2026-12-13, uncommitted). Times are local (AEDT, UTC+11). The plan and the session list are in
+In progress (S1 `e17a33f` … S7 `76afcd1`, S8 `8973e86`). Times are local (AEDT, UTC+11). The plan and the session list are in
 [docs/08-mainland-phase1.md](../../docs/08-mainland-phase1.md#10-development-sessions).
 [Back to the index](../README.md).
 
@@ -603,3 +603,42 @@ they will playtest up to the boss).
   src/game/save.ts, src/game/debug.ts, src/game/bossSim.ts (new), src/render/renderer.ts,
   src/render/sprites.ts, src/render/icons.ts, src/ui/ui.ts, src/ui/style.css,
   tests/sewers.test.ts (new), tests/boss.test.ts (new)
+
+### 06:15 · Playtest notes: what you're working on, the joystick, the Skills tab, panel size, the phone tracker
+
+Asked: highlight what the player is interacting with; the phone joystick is imprecise (pushing down
+sometimes walks another way); put paired skills next to each other; make every tab the same size;
+with a tab open on the phone, make the quest box narrower and taller so the game view stays wide.
+
+- **Focus highlight.** Whatever the player is busy with gets a pulsing outline around its sprite and
+  a soft ring on the ground: gold for objects, NPCs and ground items, red for the creature being
+  fought. Targets: the combat target, the NPC or object being walked to or used, the item being
+  picked up, or the object of the current gather / cook / make. In `renderer.ts`: `focusTarget`,
+  `drawFocus` (the ring) and `blitGlow` (a cached one-colour silhouette stamped one pixel out in 8
+  directions, drawn just before the sprite).
+- **Joystick.**
+  - Straight zones are now 60° wide and diagonal zones 30° (they were all 45°), so a crooked thumb
+    still walks straight.
+  - Hysteresis: the direction only changes once the thumb is 8° into another zone, so it no
+    longer flickers at a zone edge. The dead zone shrinks a little while a direction is held.
+  - A blocked diagonal used to always slide along x. That's why "down" could walk sideways past a
+    post. It now slides along the axis the thumb leans on (`slideY` on the held direction).
+  - The stick's zone shading matches the new zones.
+- **Skills tab.** Rows of *combat | gather › make*: Attack | Mining › Smithing, Strength | Fishing ›
+  Cooking, Defence | Hunting › Crafting, Vitality | Foraging › Alchemy, Ranged | Woodcutting ›
+  Fletching, Magic | Inscription · Farming, Devotion | Agility · Thieving, Slaying. A small arrow
+  joins each gather › make pair. The total level moved from the header into a cell at the bottom;
+  the header shows the combat level. The grid is `SKILL_LAYOUT` in `skills.ts`; the save order
+  (`SKILLS`) is unchanged.
+- **One panel size.** Every tab panel has the same width and a fixed height: 250 × up to 470 px on
+  desktop, and 220 px wide at full height on phones. The `wide` class for the inventory and
+  equipment tabs is gone.
+- **Phone tracker.** 150 px wide (was 220), and step text wraps onto up to 4 lines (was 1).
+- **Tests:** stick zones, hysteresis and the lean axis (`core.test.ts`); the slide along the lean
+  axis (`game.test.ts`); every skill appears once in the layout. Tests: 169.
+- Checked in screenshots on phone and desktop: the Skills grid, the inventory at full height, the
+  tracker, the outline on a tree being chopped.
+- Files: src/render/renderer.ts, src/ui/controls.ts, src/ui/ui.ts, src/ui/style.css,
+  src/game/skills.ts, src/game/entities.ts, src/game/game.ts, tests/core.test.ts,
+  tests/game.test.ts, devlog/README.md, CLAUDE.md
+- Audit: [audit-s8b.md](audit-s8b.md).

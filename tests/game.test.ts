@@ -138,6 +138,18 @@ describe('gameplay loop', () => {
     expect(g.player.x).toBe(x);
   });
 
+  it('slides a blocked diagonal along the axis the stick leans on', () => {
+    for (const slideY of [true, false]) {
+      const g = newGame();
+      g.teleport(31, 21); // plaza
+      const walk = g.world.walkable;
+      g.world.walkable = (x, y) => !(x === 32 && y === 22) && walk(x, y); // a post on the diagonal
+      g.setHeldDirection({ dx: 1, dy: 1, slideY });
+      run(g, 1);
+      expect([g.player.x, g.player.y]).toEqual(slideY ? [31, 22] : [32, 21]);
+    }
+  });
+
   it('walks through doors and crosses the stepping stones for Agility xp', () => {
     const g = newGame();
     const doorTiles = g.world.tiles.filter((t) => t === 'D').length;

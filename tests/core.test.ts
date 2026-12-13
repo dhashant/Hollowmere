@@ -3,7 +3,40 @@ import { mulberry32 } from '../src/core/rng';
 import { hitChance, maxHit, meleeXp, rollMelee } from '../src/game/combat';
 import { add, count, emptyInventory, freeSlots, remove } from '../src/game/inventory';
 import { findPath } from '../src/game/pathfinding';
-import { combatLevel, levelForXp, xpForLevel, SKILLS } from '../src/game/skills';
+import { combatLevel, levelForXp, xpForLevel, SKILLS, SKILL_LAYOUT } from '../src/game/skills';
+import { toDir } from '../src/ui/controls';
+
+describe('joystick', () => {
+  const deg = (d: number, len = 1) => toDir(Math.cos((d * Math.PI) / 180) * len, Math.sin((d * Math.PI) / 180) * len);
+  it('has wide straight zones and narrow diagonals', () => {
+    expect(deg(90)).toEqual({ dx: 0, dy: 1 }); // straight down
+    expect(deg(90 + 28)).toEqual({ dx: 0, dy: 1 }); // a crooked thumb still walks down
+    expect(deg(90 - 28)).toEqual({ dx: 0, dy: 1 });
+    expect(deg(45)).toMatchObject({ dx: 1, dy: 1 });
+    expect(deg(0)).toEqual({ dx: 1, dy: 0 });
+    expect(deg(90, 0.2)).toBeNull(); // dead zone
+  });
+  it('keeps the current direction a few degrees past a zone edge', () => {
+    const down = { dx: 0, dy: 1 };
+    const at = (d: number, prev: { dx: number; dy: number } | null) =>
+      toDir(Math.cos((d * Math.PI) / 180), Math.sin((d * Math.PI) / 180), prev);
+    expect(at(90 - 34, down)).toEqual(down);
+    expect(at(90 - 34, null)).toMatchObject({ dx: 1, dy: 1 });
+    expect(at(90 - 40, down)).toMatchObject({ dx: 1, dy: 1 });
+  });
+  it('notes which axis a diagonal leans on', () => {
+    expect(deg(50)).toEqual({ dx: 1, dy: 1, slideY: true });
+    expect(deg(40)).toEqual({ dx: 1, dy: 1, slideY: false });
+  });
+});
+
+describe('skills tab layout', () => {
+  it('shows every skill exactly once', () => {
+    const shown = SKILL_LAYOUT.flat().map((c) => c.skill);
+    expect(shown.length).toBe(SKILLS.length);
+    expect(new Set(shown)).toEqual(new Set(SKILLS));
+  });
+});
 
 describe('xp curve', () => {
   it('is monotonic and hits the design targets', () => {
