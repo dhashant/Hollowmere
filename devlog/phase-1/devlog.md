@@ -1873,3 +1873,135 @@ playtest ("commence S9").
 - **Files:** src/render/sprites.ts, src/main.ts, CLAUDE.md
 - **Audit:** [audit-s11-town-life.md](audit-s11-town-life.md), fourth addendum
 
+### Chibi chicken and gull
+
+- **Asked:** the chicken still looked odd.
+- **Changed** (`sprites.ts`):
+  - The chicken is redrawn chibi style: a big round head straight on a plump body, a big eye
+    (`eye`), a neat three-bump comb, a small beak and wattle, a rounded tail tuft, and short legs
+    with little feet.
+  - The gull had the same small head and long legs, so it gets the same treatment: a bigger
+    head and eye, a rounder body and shorter legs. It still flaps its wing up when walking.
+- **Tests:** `npm run check` passes.
+- **Screenshots:** `?sprites=creatures&kinds=chicken,gull`
+- **Files:** src/render/sprites.ts
+- **Audit:** [audit-s11-town-life.md](audit-s11-town-life.md), fifth addendum
+
+### A bigger, more detailed boss
+
+- **Asked** (mid-turn): do the boss as well. It should be more impressive, and boss sprites
+  should be more detailed and bigger.
+- **Changed:**
+  - Rat-King Grisk is redrawn at 36 × 32 (from 24 × 20), about two tiles wide. The sprite now
+    has:
+    - a huge hunched body with shaggy, uneven fur and a pale belly
+    - a tattered crimson cape with folds, a gold-trimmed collar and a badly sewn patch
+    - a long scaly tail
+    - a scarred brow and a gleaming yellow eye
+    - a bitten ear and long yellow teeth
+    - a bent drain-cover crown with gold-painted points and a bottle-glass gem
+    - a bent iron fork carried as a sceptre in a clawed paw
+  - Walking, its tail sways, its cape hem stirs and its feet step.
+  - Overhead, the health bar, the wind-up and dazed cues and the speech bubble rise with a tall
+    sprite (`headroom`, from `creatureSize`).
+  - A creature's shadow is as wide as its sprite.
+- **Dev:** `?sprites=creatures` sizes its columns to the biggest creature shown.
+- **Rule:** boss sprites are big and detailed, in CLAUDE.md (Bosses) and memory.
+- **Tests:** `npm run check` passes. The fight simulator is unchanged, since this is art only.
+- **Screenshots:**
+  - the creature sheet
+  - Grisk dazed mid-fight in the Sewers, with the health bar above the crown
+- **Files:** src/render/sprites.ts, renderer.ts, src/main.ts, CLAUDE.md
+- **Audit:** [audit-s11-town-life.md](audit-s11-town-life.md), sixth addendum
+
+### Grisk's attacks animated; art and animation rules for the whole game
+
+- **Asked:**
+  1. Give the boss's attacks animations as well.
+  2. Make these guideline rules for the full game.
+- **Boss data:**
+  - Every `BossAttack` now has `anim` (required): its wind-up pose, its strike pose, and an
+    impact on the struck tiles.
+  - Grisk's *slam* is `raise` → `slam`, impact `quake`.
+  - His *gnash* is `rear` → `bite`, impact `chomp`.
+  - `bossTick` records the special that lands (`BossState.struck`) and when adds are called
+    (`calledAt`). Both are for the renderer only and are not saved.
+- **Grisk is drawn as a rig** (`drawRatKing(p, f, pose)`, 36 × 36 with 4 rows to rear into,
+  `CREATURE_TOP`). The head, shoulders, paws, sceptre and tail move per pose, with mouth and eye
+  states:
+  - `raise`: tail curled high, quivering
+  - `slam`: tail brought over his head onto the ground in front, dust flying
+  - `rear`: reared up, claws out, sceptre raised over the shoulder, jaws chattering
+  - `bite` / `melee`: jaws wide, lunging
+  - `call`: sceptre held high, squealing
+  - `dazed`: slumped, eyes swirling, crown knocked askew
+- **Renderer:**
+  - `bossPose` picks the pose:
+    - the wind-up pose (quivering) for the whole wind-up
+    - the strike pose for about 1.5 ticks
+    - `dazed` while stunned
+    - `call` after a summon
+    - `melee` on an ordinary blow
+  - `drawImpact` draws the landing:
+    - `quake`: a shock ring, cracks and thrown dust, plus a short screen shake (`quake`)
+    - `chomp`: two rows of teeth snapping shut over each struck tile, with snap lines
+- **Dev:**
+  - `?sprites=creatures&kinds=rat_king&poses=…` shows a boss's poses in both frames.
+  - The console gains `boss land <attack>` (a landing frozen for screenshots) and `boss call`.
+- **Rules:**
+  - New docs/12-art-and-animation.md covers:
+    - chibi proportions for everything, with two legs standing and four walking
+    - big, detailed bosses
+    - every attack animated (a wind-up pose, a strike pose and an impact), plus `melee`,
+      `call` and `dazed`
+    - readable motion
+    - a checklist for each new creature or boss
+  - It is linked from docs/00 and CLAUDE.md (the working rules and the Bosses notes), and saved
+    in memory.
+- **Tests:** `npm run check` passes. The fight simulator is unchanged, since the poses only
+  change the drawing.
+- **Screenshots:**
+  - the pose sheet
+  - in the Sewers: the slam wind-up and landing, and the gnash landing
+- **Files:**
+  - src/data/npcs.ts
+  - src/game/entities.ts, game.ts, debug.ts
+  - src/render/sprites.ts, renderer.ts
+  - src/main.ts
+  - docs/12-art-and-animation.md (new), docs/00-overview.md
+  - CLAUDE.md
+- **Audit:** [audit-s11-town-life.md](audit-s11-town-life.md), seventh addendum
+
+### Grisk stands upright
+
+- **Asked:**
+  - Does Grisk have two sets of paws and another arm? Maybe he should be standing.
+  - Are the paws at the bottom his feet?
+- **Found:** yes. He was on all fours (four feet on the ground) with a fifth limb holding the
+  sceptre, and a sixth when he reared.
+- **Changed** (`drawRatKing`): he now stands upright like a king.
+  - **Body:**
+    - two big hind feet, the far one darker behind, under a haunch
+    - an upright pear-shaped body with a pale belly
+    - the cape hanging from gold-trimmed shoulders down his back
+    - the tail trailing on the ground behind him
+  - **Arms:**
+    - The near arm holds the sceptre.
+    - The far arm stays hidden behind him, and only reaches out, claws first, when he rears.
+  - **Poses:** all of them work on the new body.
+    - `raise`: the tail curls up high behind him.
+    - `slam`: it comes over his head onto the ground in front.
+    - `rear`: he rises onto his toes with the sceptre planted and his far paw clawing.
+    - `bite`: he lunges with the sceptre forward.
+    - `call`: he thrusts the sceptre skyward behind his head.
+    - `dazed`: he slumps with the crown askew.
+  - `CREATURE_TOP` is now 1, so the health bar sits just above the crown.
+- **Rule:** docs/12 §1.2 "the anatomy adds up": count the limbs in every pose, and a creature
+  that holds something stands upright. Also on the checklist, in CLAUDE.md and in memory.
+- **Tests:** `npm run check` passes.
+- **Screenshots:**
+  - the pose sheet
+  - in the Sewers: dazed, and the slam landing
+- **Files:** src/render/sprites.ts, docs/12-art-and-animation.md, CLAUDE.md
+- **Audit:** [audit-s11-town-life.md](audit-s11-town-life.md), eighth addendum
+

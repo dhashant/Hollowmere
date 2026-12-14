@@ -83,7 +83,8 @@ tests/       core.test.ts (math, pathfinding, UI text helpers), data.test.ts (cr
              (chunks match a whole-map paint pixel for pixel), trees.test.ts (tree web, labels,
              lamps, lore journal), quests-s10.test.ts (the town tier quests, placements, the
              Lamp Roads fuse), guide.test.ts (skill guide lists, "Used in")
-docs/        design docs 00–11 (09 is sound, 10 the S11 world update, 11 the world-building rules)
+docs/        design docs 00–12 (09 is sound, 10 the S11 world update, 11 the world-building rules,
+             12 the art and animation rules)
 devlog/      developer log per phase, audit reports, audit-ledger.json
 public/      manifest, service worker (sw.js), app icons
 scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the last audit)
@@ -214,6 +215,13 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
     (`hitBoss`, called from melee and from landed projectiles).
   - Phases start at an HP share, with a line (`say`, drawn as a bubble) and adds (`summoned`, never
     respawn). Losing the target resets the fight (`resetBoss`).
+  - **Boss sprites are big and detailed:** at least two tiles wide (`CREATURE_SIZE`; Grisk is
+    36 × 36, standing upright on his hind legs; `CREATURE_TOP` is the empty rows above his crown), with costume, props and a face that reads
+    at a glance. The health bar, cues and speech bubble rise with the sprite (`headroom` in
+    `renderer.ts`).
+  - **Attacks are animated** (docs/12 §1.3). `BossAttack.anim` names the wind-up pose, the
+    strike pose and the impact (`quake` or `chomp`). `bossTick` records `struck` and `calledAt`;
+    `bossPose` picks the pose, and `drawImpact` / `quake` draw the landing.
   - Every boss must pass the fight simulator (`game/bossSim.ts`, `tests/boss.test.ts`): a skilled
     bot in the tier below its drops wins ≥ 95% of seeded runs; a careless bot loses most.
 - **Home teleport.** *Lantern's Return* (Magic tab, `g.homeTeleport`) goes to `respawnMap`'s
@@ -333,7 +341,7 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
 - Open it with `` ` `` or from Settings.
 - Commands: `help`, `tele x y`, `give id [n]`, `setlvl skill n`, `xp skill n`, `heal`, `spawn id`,
   `talk npc`, `bank`, `shop id`, `goto map [x y]`, `wear id`, `face dir`, `use`, `walk x y`, `act x y`, `pos`, `items`, `quest`,
-  `flag name [0|1]`, `lore id|all`, `boss slam|gnash|say|daze [hp%]` (put the nearest boss mid-fight, for screenshots).
+  `flag name [0|1]`, `lore id|all`, `boss slam|gnash|land <attack>|call|say|daze [hp%]` (put the nearest boss mid-fight, or show an attack landing, for screenshots).
 
 **URL parameters** (combine freely):
 
@@ -351,7 +359,7 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
 | `?bankfill=1` | Fill the bank with test items |
 | `?inspect=<itemId>` | Open the long-press menu (with the gear comparison) of that item in the bag |
 | `?sprites=1` | Show the player's walk frames (rows down/up/left/right, columns frame 0–2) |
-| `?sprites=creatures` | Show every creature standing and stepping, beside the player for scale (`&kinds=dog,horse` picks some) |
+| `?sprites=creatures` | Show every creature standing and stepping, beside the player for scale (`&kinds=dog,horse` picks some; `&kinds=rat_king&poses=raise,slam` shows a boss's poses) |
 | `?bench=1` | Run the ground benchmark at startup and print frame times, stalls and image memory in chat (use with `?cmd=goto testfield`) |
 
 **Screenshots.**
@@ -390,4 +398,11 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
   - no dead content (unused set pieces wait in docs/10 §1b)
   - furnished, peopled towns
   - shop icons by trade
+- **Art and animation rules** ([docs/12](docs/12-art-and-animation.md)) apply to every sprite and
+  every fight. Work through its checklist for each new creature or boss. In short:
+  - everything is chibi, animals too: two legs show when standing, four when walking
+  - bosses are big (at least two tiles) and detailed
+  - the anatomy adds up in every pose: a creature that holds something stands upright
+  - every boss attack has a wind-up pose, a strike pose and an impact (`BossAttack.anim`)
+  - every boss draws `melee`, `call` and `dazed`
 - **Verify art changes visually** with a screenshot before calling them done.

@@ -172,4 +172,8 @@ export interface BossState {
   /** Which special of the phase's list comes next. */
   turn: number;
   stunnedUntil: number;
+  /** The last special to land, for its strike pose and impact (renderer only). */
+  struck?: { atk: BossAttack; tick: number; tiles: Pt[] };
+  /** When it last called in adds, for its calling pose. */
+  calledAt?: number;
 }

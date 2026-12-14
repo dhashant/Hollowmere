@@ -143,6 +143,22 @@
     {
       "report": "devlog/phase-1/audit-s11-town-life.md",
       "date": "2026-12-14"
+    },
+    {
+      "report": "devlog/phase-1/audit-s11-town-life.md",
+      "date": "2026-12-14"
+    },
+    {
+      "report": "devlog/phase-1/audit-s11-town-life.md",
+      "date": "2026-12-14"
+    },
+    {
+      "report": "devlog/phase-1/audit-s11-town-life.md",
+      "date": "2026-12-14"
+    },
+    {
+      "report": "devlog/phase-1/audit-s11-town-life.md",
+      "date": "2026-12-14"
     }
   ],
   "files": {
@@ -262,7 +278,7 @@
       "audit": "devlog/phase-1/audit-s8c.md"
     },
     "src/data/npcs.ts": {
-      "hash": "8b3d9a65611d1503",
+      "hash": "9c7864ad4bef5708",
       "depth": "full",
       "audit": "devlog/phase-1/audit-s11-town-life.md"
     },
@@ -317,9 +333,9 @@
       "audit": "devlog/phase-0.5/audit.md"
     },
     "src/game/debug.ts": {
-      "hash": "7f4981a316d17c82",
+      "hash": "961544d6a41fa36c",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s9.md"
+      "audit": "devlog/phase-1/audit-s11-town-life.md"
     },
     "src/game/dialogue.ts": {
       "hash": "d4ceaa29cd7f784d",
@@ -327,14 +343,14 @@
       "audit": "devlog/phase-1/audit-s10b.md"
     },
     "src/game/entities.ts": {
-      "hash": "219f380f3717f888",
+      "hash": "9c7190c41a97641f",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s11-polish.md"
+      "audit": "devlog/phase-1/audit-s11-town-life.md"
     },
     "src/game/game.ts": {
-      "hash": "23a2b22f7405ac1d",
+      "hash": "6588c90e894da39c",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s11a.md"
+      "audit": "devlog/phase-1/audit-s11-town-life.md"
     },
     "src/game/gear.ts": {
       "hash": "69b0baaac24b192c",
@@ -387,7 +403,7 @@
       "audit": "devlog/phase-0.5/audit.md"
     },
     "src/main.ts": {
-      "hash": "54c657ea01fb9fc7",
+      "hash": "3b22bb5cafc72dd2",
       "depth": "full",
       "audit": "devlog/phase-1/audit-s11-town-life.md"
     },
@@ -427,12 +443,12 @@
       "audit": "devlog/phase-0.5/audit.md"
     },
     "src/render/renderer.ts": {
-      "hash": "6a84cf305eb990ac",
+      "hash": "06d9ea7fa129b0ad",
       "depth": "full",
       "audit": "devlog/phase-1/audit-s11-town-life.md"
     },
     "src/render/sprites.ts": {
-      "hash": "936e54b90e23d373",
+      "hash": "0a7d1b6a4b3a2232",
       "depth": "full",
       "audit": "devlog/phase-1/audit-s11-town-life.md"
     },

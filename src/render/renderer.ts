@@ -10,7 +10,7 @@ import { armourLook, iconCanvas, weaponLook } from './icons';
 import { C } from './palette';
 import { kOf, lh, lw } from './px';
 import { canvasSurface, GroundLayer, type GroundStats } from './ground';
-import { creature, door, sceneryAt, shieldOverlay, weaponOverlay } from './sprites';
+import { creature, creatureSize, creatureTop, door, sceneryAt, shieldOverlay, weaponOverlay } from './sprites';
 
 interface Drawable { y: number; x: number; draw: () => void }
 
@@ -166,7 +166,7 @@ export class Renderer {
     this.insetSmooth += (this.insetRight - this.insetSmooth) * 0.2;
     const visibleW = viewW - (this.insetSmooth * this.dpr) / this.scale;
     this.camX = pp.x + TILE / 2 - visibleW / 2;
-    this.camY = pp.y + TILE / 2 - viewH / 2;
+    this.camY = pp.y + TILE / 2 - viewH / 2 + this.quake(t, now);
 
     // Background (deep sea, or the map's own backdrop), then ground.
     ctx.fillStyle = game.map.backdrop ?? C.waterDeep;
@@ -369,10 +369,12 @@ export class Renderer {
     const l = this.lunge(n);
     const sprite = n.def.sprite;
     if (sprite !== 'humanoid') {
-      this.shadow(wx, wy, 9);
-      const img = creature(sprite, n.facing, f ? 1 : 0);
-      if (lit) this.blitGlow(img, wx + l.dx, wy + l.dy, 0, lit, glow);
-      this.blitOnTile(img, wx + l.dx, wy + l.dy);
+      this.shadow(wx, wy, Math.max(9, creatureSize(sprite)[0] * 0.4));
+      const bp = this.bossPose(n, t, performance.now());
+      const img = creature(sprite, n.facing, bp ? bp.f : f ? 1 : 0, bp?.pose);
+      const sx = (bp?.dx ?? 0) * (n.facing === 'left' ? -1 : 1);
+      if (lit) this.blitGlow(img, wx + l.dx + sx, wy + l.dy, 0, lit, glow);
+      this.blitOnTile(img, wx + l.dx + sx, wy + l.dy);
       return;
     }
     this.shadow(wx, wy);
@@ -533,11 +535,35 @@ export class Renderer {
     }
   }
 
+  /**
+   * Which pose a boss is in (docs/12 §1.3): its attack's wind-up pose, quivering, while a special
+   * winds up; the strike pose for two ticks after it lands; slumped while dazed; calling after it
+   * summons; snapping on an ordinary blow. Null when it just stands or walks.
+   */
+  private bossPose(n: Npc, t: number, now: number): { pose: string; f: 0 | 1; dx: number } | null {
+    if (!n.def.boss || !n.boss) return null;
+    const b = n.boss, tick = this.game.tickCount;
+    const quiver = (Math.floor(now / 110) % 2) as 0 | 1;
+    if (b.cast) return { pose: b.cast.atk.anim.windup, f: quiver, dx: quiver ? 0.5 : -0.5 };
+    if (tick < b.stunnedUntil) return { pose: 'dazed', f: 0, dx: 0 };
+    if (b.struck && tick - b.struck.tick + t < 1.6) return { pose: b.struck.atk.anim.strike, f: 0, dx: 0 };
+    if (b.calledAt !== undefined && tick - b.calledAt < 3) return { pose: 'call', f: quiver, dx: 0 };
+    if (tick === n.lastAttackTick && t < 0.7) return { pose: 'melee', f: 0, dx: 0 };
+    return null;
+  }
+
+  /** How far a creature taller than a person stands above the usual overhead line (a boss). */
+  private headroom(m: Mob): number {
+    if (m instanceof Player) return 0;
+    const sprite = (m as Npc).def.sprite;
+    return sprite === 'humanoid' ? 0 : Math.max(0, creatureSize(sprite)[1] - creatureTop(sprite) - 18);
+  }
+
   private drawCombatOverlay(m: Mob, pos: { x: number; y: number }) {
     const { ctx, game } = this;
     const s = this.scale;
     if (game.tickCount - m.lastCombatTick < 8 && m.maxHp > 0) {
-      const w = 14, bx = this.sx(pos.x + 1), by = this.sy(pos.y - 7);
+      const w = 14, bx = this.sx(pos.x + 1), by = this.sy(pos.y - 7 - this.headroom(m));
       ctx.fillStyle = '#c02020';
       ctx.fillRect(bx, by, w * s, 2 * s);
       ctx.fillStyle = '#20c020';
@@ -569,6 +595,7 @@ export class Renderer {
   private drawTelegraphs(t: number, now: number) {
     const { ctx, game } = this;
     const s = this.scale;
+    for (const n of game.npcs) if (!n.dead && n.boss?.struck) this.drawImpact(n.boss.struck, game.tickCount - n.boss.struck.tick + t);
     for (const n of game.npcs) {
       const cast = n.boss?.cast;
       if (n.dead || !cast) continue;
@@ -588,12 +615,79 @@ export class Renderer {
     }
   }
 
+  /**
+   * Where a boss's special landed, for about a tick and a half (`age` in ticks): `quake` throws up
+   * a shock ring, dust and cracks (and shakes the screen, see `quake`); `chomp` snaps a pair of
+   * jaws shut over each tile.
+   */
+  private drawImpact(hit: { atk: { anim: { impact: 'quake' | 'chomp' } }; tiles: { x: number; y: number }[] }, age: number) {
+    if (age < 0 || age > 1.5) return;
+    const { ctx } = this;
+    const s = this.scale, u = age / 1.5, fade = 1 - u;
+    ctx.save();
+    for (const q of hit.tiles) {
+      const cx = this.sx(q.x * TILE + TILE / 2), cy = this.sy(q.y * TILE + TILE / 2);
+      if (hit.atk.anim.impact === 'quake') {
+        ctx.strokeStyle = `rgba(232, 220, 196, ${0.8 * fade})`; // the shock ring
+        ctx.lineWidth = Math.max(1, s * 1.2 * fade);
+        ctx.beginPath(); ctx.ellipse(cx, cy, (3 + u * 9) * s, (2 + u * 6) * s, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = `rgba(60, 44, 32, ${0.7 * fade})`; // cracks
+        ctx.lineWidth = Math.max(1, s * 0.6);
+        ctx.beginPath();
+        for (let i = 0; i < 4; i++) {
+          const a = hash2(q.x, q.y + i, 71) * Math.PI * 2, r = (3 + hash2(q.x + i, q.y, 72) * 3) * s;
+          ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * r * 0.6, cy + Math.sin(a) * r * 0.4); ctx.lineTo(cx + Math.cos(a + 0.3) * r, cy + Math.sin(a + 0.3) * r * 0.7);
+        }
+        ctx.stroke();
+        ctx.fillStyle = `rgba(208, 196, 174, ${0.9 * fade})`; // dust and grit thrown up
+        for (let i = 0; i < 5; i++) {
+          const a = hash2(q.x + i, q.y, 73) * Math.PI * 2, d = (2 + u * 8) * s;
+          const px = cx + Math.cos(a) * d, py = cy + Math.sin(a) * d * 0.6 - Math.sin(u * Math.PI) * 5 * s;
+          ctx.fillRect(Math.round(px), Math.round(py), Math.ceil(s * 1.5), Math.ceil(s * 1.5));
+        }
+      } else {
+        const shut = Math.min(1, age / 0.3), gap = (1 - shut) * 5 * s, a = fade; // a pair of jaws snapping shut, then fading
+        for (const side of [-1, 1]) {
+          const y0 = cy + side * gap, bulge = side * 3.4 * s;
+          ctx.strokeStyle = `rgba(74, 24, 32, ${a})`; // the gums
+          ctx.lineWidth = Math.max(1, s * 1.6);
+          ctx.beginPath(); ctx.moveTo(cx - 6.5 * s, y0); ctx.quadraticCurveTo(cx, y0 + bulge, cx + 6.5 * s, y0); ctx.stroke();
+          ctx.fillStyle = `rgba(250, 242, 214, ${a})`; // teeth along the curve, pointing in
+          for (let i = -2; i <= 2; i++) {
+            const u = (i + 2) / 4, x = cx + (u - 0.5) * 11 * s, y = y0 + bulge * 0.5 * (1 - (2 * u - 1) ** 2) * 1.2;
+            const len = (i === -2 || i === 2 ? 2.6 : 1.8) * s; // fangs at the corners
+            ctx.beginPath(); ctx.moveTo(x - 0.9 * s, y); ctx.lineTo(x + 0.9 * s, y); ctx.lineTo(x, y - side * len); ctx.closePath(); ctx.fill();
+          }
+        }
+        if (shut >= 1) { // the snap
+          ctx.strokeStyle = `rgba(255, 240, 200, ${a})`;
+          ctx.lineWidth = Math.max(1, s * 0.6);
+          ctx.beginPath();
+          for (const [dx, dy] of [[-9, -3], [9, -3], [-9, 3], [9, 3]]) { ctx.moveTo(cx + dx * 0.75 * s, cy + dy * 0.5 * s); ctx.lineTo(cx + dx * s, cy + dy * s); }
+          ctx.stroke();
+        }
+      }
+    }
+    ctx.restore();
+  }
+
+  /** The screen's shake while a `quake` lands: a few pixels, dying away over half a tick. */
+  private quake(t: number, now: number): number {
+    for (const n of this.game.npcs) {
+      const hit = n.boss?.struck;
+      if (n.dead || !hit || hit.atk.anim.impact !== 'quake') continue;
+      const age = this.game.tickCount - hit.tick + t;
+      if (age >= 0 && age < 0.6) return Math.sin(now / 22) * 1.6 * (1 - age / 0.6);
+    }
+    return 0;
+  }
+
   /** Over a mob's head: what it is shouting, and for a boss the wind-up or dazed cue. */
   private drawBossCues(n: Npc, pos: { x: number; y: number }, now: number) {
     const { ctx, game } = this;
     const s = this.scale;
     const cx = this.sx(pos.x + TILE / 2);
-    let top = this.sy(pos.y - 9);
+    let top = this.sy(pos.y - 9 - this.headroom(n));
     const b = n.boss;
     if (b?.cast || (b && game.tickCount < b.stunnedUntil)) {
       const dazed = !b.cast;

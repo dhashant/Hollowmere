@@ -20,6 +20,7 @@
 | [09-sound.md](09-sound.md) | Sound effects and music, all generated in code, and when they're built |
 | [10-living-mainland.md](10-living-mainland.md) | The S11 world update: Gullwind moved, the River Road, plants, animals, town life |
 | [11-world-building.md](11-world-building.md) | Rules every area follows: relief, borders and town walls, no dead content, lived-in towns, scale |
+| [12-art-and-animation.md](12-art-and-animation.md) | Rules every sprite and fight follows: chibi proportions for people and animals, big detailed bosses, animated attacks |
 | [lore/](lore/README.md) | **Spoilers.** The full history, lore, peoples and quest trees |
 
 ---

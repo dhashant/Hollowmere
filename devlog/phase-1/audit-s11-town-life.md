@@ -143,6 +143,66 @@ scattered.
 - **Screenshots:** the creature sheet at two scales, and the Goose's horses in the game.
 - No new issues.
 
+## Addendum 5 · chicken and gull
+
+- Read the diff of `drawChicken` and `drawGull`.
+- **Checked:**
+  - Both stay inside 16 × 16, including the bob and the raised wing.
+  - Both reuse `eye`, and their colours are the same as before.
+- **Screenshot:** the creature sheet.
+- No new issues.
+
+## Addendum 6 · Grisk redrawn
+
+- Read the diff:
+  - `drawRatKing`
+  - `creatureSize`, `headroom` and the shadow width
+  - the sheet layout in `main.ts`
+- **Checked:**
+  - Every part of Grisk stays within 36 × 32, so the outline isn't clipped.
+  - The sprite is drawn centred on the boss's tile and overhangs about a tile on each side.
+    Depth sorting is by tile, as before.
+  - The fight's tile telegraphs are separate from the sprite, so the fight reads the same.
+  - `headroom` is 0 for people and one-tile creatures, so their bars haven't moved.
+- **Screenshots:** the sheet, and Grisk dazed in the Sewers.
+- No new issues.
+
+## Addendum 7 · boss attack animations
+
+- Read the diff:
+  - `BossAttack.anim`
+  - `BossState.struck` and `calledAt`, and where `bossTick` sets them
+  - the debug `land` and `call` commands
+  - the `drawRatKing` rig
+  - `bossPose`, `drawImpact` and `quake`
+  - the pose sheet
+  - docs/12
+- **Checked:**
+  - **Game logic.** `struck` and `calledAt` are written, never read by game logic, so the
+    fight's rules and the simulator's results are unchanged. `resetBoss` clears them with
+    `n.boss = null`.
+  - **Debug.** `boss land` skips the HP argument, because its second word is the attack's id.
+  - **Pose sprites.** Each pose is cached per kind, frame, facing and pose, so there are seven
+    poses × two frames × two facings, all small.
+  - **Screen shake.** It lasts at most 0.6 of a tick and moves the camera by at most 1.6 world
+    px. It only shifts `camY`, which ground, sprites and overlays all read, so they stay aligned.
+  - **Impacts.** They are drawn under the sprites, after the telegraphs, and only for 1.5 ticks.
+  - **Canvas.** Every pose stays within 36 × 36, as the sheet shows.
+- **Screenshots:** the sheet, the slam's wind-up and landing, and the gnash landing.
+- No new issues.
+
+## Addendum 8 · Grisk upright
+
+- Read the diff of `drawRatKing`, now upright, with the sceptre as a closure drawn behind the
+  cape only for `call`.
+- **Checked:**
+  - Every pose stays within 36 × 36, including the slam tail and the clawing paw.
+  - The limb count holds in every pose: two feet, the near arm on the sceptre, and the far arm
+    hidden except in `rear`.
+  - With `CREATURE_TOP` at 1, the bar clears the crown in the fight screenshots.
+- **Screenshots:** the sheet, plus dazed and slam in the Sewers.
+- No new issues.
+
 ## 4. Open items carried forward
 
 - Re-run the ground benchmark in S11b (ruts and wear).

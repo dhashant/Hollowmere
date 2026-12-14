@@ -24,6 +24,12 @@ export interface BossAttack {
   interrupt?: number;
   /** Ticks after the strike before the next special. */
   cooldown: number;
+  /**
+   * How it looks (docs/12 §1.3): the boss's pose while it winds up and as it strikes (poses its
+   * sprite draws), and what the struck tiles show: `quake` (a shock ring, dust, cracks and a
+   * shaking screen) or `chomp` (snapping jaws).
+   */
+  anim: { windup: string; strike: string; impact: 'quake' | 'chomp' };
 }
 
 /** A stage of a boss fight, entered when the boss's HP falls to `below` (a share of its max). */
@@ -295,8 +301,8 @@ const defs: NpcDef[] = [
       intro: 'Who dares the royal drain? Subjects, behold: lunch!',
       defeat: 'The crown... it was... a lovely crown...',
       attacks: [
-        { id: 'slam', line: 'Grisk raises his tail high!', windup: 3, shape: 'area', r: 1, share: 0.3, cooldown: 7 },
-        { id: 'gnash', line: 'Grisk rears up, gnashing his teeth!', windup: 3, shape: 'reach', share: 0.4, interrupt: 5, cooldown: 7 },
+        { id: 'slam', line: 'Grisk raises his tail high!', windup: 3, shape: 'area', r: 1, share: 0.3, cooldown: 7, anim: { windup: 'raise', strike: 'slam', impact: 'quake' } },
+        { id: 'gnash', line: 'Grisk rears up, gnashing his teeth!', windup: 3, shape: 'reach', share: 0.4, interrupt: 5, cooldown: 7, anim: { windup: 'rear', strike: 'bite', impact: 'chomp' } },
       ],
       phases: [
         { below: 1, attacks: ['slam', 'gnash'] },

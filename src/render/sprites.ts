@@ -36,43 +36,151 @@ function drawRat(p: Px, f: 0 | 1) {
   p.line(14, 13, 16, 13.8, '#f4ece0', 0.5); p.line(14, 12.8, 16, 12.2, '#f4ece0', 0.5); // whiskers
 }
 
-/** Rat-King Grisk (24x20): a huge, pear-shaped rat with a drain-cover crown and a ragged cape. */
-function drawRatKing(p: Px, f: 0 | 1) {
-  const fur = '#7e7064', furL = '#a89888', furD = '#574a40', pink = '#e0989a', cape = '#8a2e3a';
-  const sway = f ? 1 : 0;
-  for (let t = 0; t <= 1; t += 0.015) p.dot(5 - t * 5, 17 - Math.sin(t * Math.PI) * (4 + sway) - t * 3, pink); // tail
-  p.ellipse(8.5, 14.5, 6.4, 4.6, (_x, _y, nx, ny) => (ny > 0.3 ? shade(cape, -0.25) : nx + ny < -0.5 ? shade(cape, 0.2) : cape)); // cape over the back
-  for (const x of [4, 7, 10, 13]) p.tri(x - 1.2, 18, x + 1.2, 18, x, 19.4 + (x % 2), shade(cape, -0.3)); // ragged hem
-  p.ellipse(12, 13.6, 6.4, 5.2, (_x, _y, nx, ny, fx, fy) => (ny > 0.5 ? furL : nx + ny < -0.6 ? shade(fur, 0.18) : (Math.floor(fx * 2) + Math.floor(fy * 2)) % 4 === 0 ? furD : fur)); // belly
-  for (const [x, d] of (f ? [[9, 0.6], [15, -0.6]] : [[9.5, 0], [14.5, 0]]) as [number, number][]) p.ellipse(x + d, 18.6, 1.6, 0.9, pink); // feet
-  p.ellipse(17.6, 9.4, 3.8, 3.2, (_x, _y, nx, ny) => (nx + ny < -0.5 ? shade(fur, 0.2) : ny > 0.4 ? furL : fur)); // head
-  p.tri(20.4, 8, 23.6, 10.2, 20.6, 11.4, fur); // snout
-  p.ellipse(23.4, 10, 0.8, 0.8, pink);
-  p.ellipse(15.6, 6.4, 1.6, 1.8, furD); p.ellipse(15.7, 6.6, 0.9, 1, pink); // ear
-  p.dot(19.4, 8.6, '#1e1612'); p.dot(19.4, 8.1, '#ffd878'); // a beady, greedy eye
-  p.rect(20.8, 11, 1, 1.2, '#f4ecd8'); // tooth
-  p.line(21.5, 10.6, 24, 11.6, '#f4ece0', 0.5); p.line(21.5, 10.2, 24, 9.6, '#f4ece0', 0.5); // whiskers
-  // the crown: a bent drain cover, grey iron with gold paint
-  p.rect(14.6, 3.4, 5.8, 2.2, '#8a8a82'); for (const x of [15.6, 17.4, 19.2]) p.rect(x, 3.6, 0.6, 1.8, '#4a4a46');
-  for (const x of [15, 17.5, 20]) p.tri(x - 1, 3.6, x + 1, 3.6, x, 1, '#d8b048');
+/**
+ * Rat-King Grisk (36x36, feet on the bottom row, room above to rear up): a huge rat standing
+ * upright like a king, on two big hind feet with his tail trailing behind. He wears a tattered,
+ * patched crimson cape hanging from gold-trimmed shoulders and a bent drain-cover crown set with a
+ * bottle-glass gem. He has a scarred brow, a gleaming yellow eye and long yellow teeth, and holds a
+ * bent iron fork for a sceptre in his near paw. His far arm stays behind his body until a pose
+ * raises it. Drawn as a little rig, so each pose moves the same parts:
+ * - `idle`: standing (frame 1 steps, sways the tail, stirs the cape)
+ * - `raise`: the slam's wind-up, tail curled high behind him and quivering
+ * - `slam`: the tail brought over his head onto the ground in front, body crouched
+ * - `rear`: the gnash's wind-up, up on his toes, far paw clawing the air, jaws chattering
+ *   (frame 1 wide open)
+ * - `bite` / `melee`: lunging, jaws wide
+ * - `call`: summoning, sceptre lifted high in front of him, squealing
+ * - `dazed`: slumped, eyes swirling, crown knocked askew
+ */
+function drawRatKing(p: Px, f: 0 | 1, pose = 'idle') {
+  const fur = '#7e7064', furL = '#a89888', furD = '#574a40', furDD = '#3e342c', pink = '#e0989a', pinkD = '#b8707a';
+  const cape = '#8a2e3a', capeD = shade(cape, -0.3), capeL = shade(cape, 0.18), gold = '#d8b048', goldD = '#a07a2a';
+  const iron = '#8a8a82', ironD = '#55554f', tooth = '#e8d890', maw = '#4a1820', claw = '#f4ecd8';
+  if (pose === 'melee') pose = 'bite';
+  const G = 35; // the ground row
+  const walk = pose === 'idle' && f === 1;
+  const up = ({ rear: 1.4, call: 0.8, slam: -1.4, dazed: -1.6 } as Record<string, number>)[pose] ?? 0;
+  const shake = (pose === 'raise' || pose === 'rear') && f ? 0.4 : 0;
+  const hx = (({ bite: 1, rear: -1, slam: 0.8, dazed: 0.6 } as Record<string, number>)[pose] ?? 0) + shake;
+  const hy = -up, by = -up * 0.6; // the head, and the shoulders, rise as he rears
+  const mouth = pose === 'rear' ? (f ? 2 : 1) : pose === 'bite' ? 2 : pose === 'call' ? 1 : 0;
+  const tail = (at: (t: number) => [number, number], w = 1.6) => {
+    for (let t = 0; t <= 1; t += 0.012) {
+      const [x, y] = at(t), r = w * (1 - t * 0.65);
+      p.ellipse(x, y, r, r, Math.floor(t * 40) % 3 === 0 ? pinkD : pink);
+    }
+  };
+  // the sceptre, a bent iron fork, in his near paw: planted on the ground, lifted to bite, or
+  // thrust skyward behind his head to call (drawn behind the cape then)
+  const shoulder: [number, number] = [21.6 + hx * 0.5, 17.6 + by];
+  const [px, py] = ({ rear: [27.6, 21.6], bite: [28.4, 22], call: [16.2, 14], dazed: [27.6, 24] } as Record<string, [number, number]>)[pose] ?? [27.6, 22.6];
+  const pawY = py + by, grounded = pose !== 'bite' && pose !== 'call';
+  const lean = pose === 'dazed' ? 2.2 : pose === 'bite' ? 1.6 : pose === 'call' ? -0.6 : 0.3;
+  const sceptre = () => {
+    const bottom = grounded ? G - 0.4 : pawY + 11, top = Math.max(4.2, pawY - 12);
+    const x = pose === 'call' ? px - 0.8 : px;
+    p.line(x - lean * 0.4, bottom, x + lean, top, ironD, 1); p.line(x - lean * 0.4 - 0.2, bottom, x + lean - 0.2, top, iron, 0.5);
+    p.rect(x + lean - 1.6, top - 0.8, 4, 1, iron);
+    for (const dx of [-1.4, 0, 1.6]) p.line(x + lean + dx, top - 0.6, x + lean + dx * 1.3, top - 4, iron, 0.6);
+    p.dot(x + lean - 1.4, top - 3.8, '#c8ccd4');
+  };
+  // the tail, behind him: trailing on the ground, or curled high for the slam
+  if (pose === 'raise') tail((t) => [12 - Math.sin(t * Math.PI) * 9 + t * 4 + (f ? Math.sin(t * 9) * 0.6 : 0), 31 - t * 29]);
+  else if (pose !== 'slam') tail((t) => [12 - t * 11, 33.4 - Math.sin(t * Math.PI) * (3 + (walk ? 1.2 : 0)) - t * 3]);
+  if (pose === 'call') sceptre();
+  // the cape, hanging from his shoulders down his back, with a ragged hem
+  p.ellipse(14.6 + hx * 0.3, 23 + by, 6.8, 9.6 - by * 0.4, (_x, _y, nx, ny, fx, fy) => {
+    if (Math.sin(fx * 1.8 + fy * 0.3) > 0.8) return capeD; // folds
+    return ny > 0.4 ? capeD : nx + ny < -0.6 ? capeL : cape;
+  });
+  for (let x = 8.6; x <= 18; x += 2) p.tri(x - 1.2, 31, x + 1.2, 31, x + (walk ? 0.6 : 0), 33.2 + ((x * 7) % 3) * 0.4, capeD);
+  p.rect(10, 22 + by, 3.2, 3, '#5e5a7a'); // a patch, sewn on badly
+  for (const [x, y] of [[10.1, 22.1], [13.1, 22.1], [10.1, 24.9], [13.1, 24.9], [11.6, 22.1], [11.6, 24.9]]) p.dot(x, y + by, '#e8dcc0');
+  // the far foot, behind; then the near haunch and foot
+  const stride = walk ? 1 : 0, tip = pose === 'rear' ? 0.6 : 0;
+  p.ellipse(17.4 - stride, G - 0.8 - tip * 0.5, 3.2, 1.2, pinkD);
+  p.ellipse(18.8, 29.6 + by * 0.3, 5.4, 4.4, (_x, _y, nx, ny) => (ny > 0.5 ? furD : nx + ny < -0.6 ? furL : fur)); // haunch
+  p.ellipse(21.4 + stride, G - 0.8 - tip, 3.4, 1.3, pink);
+  for (const c of [24, 24.8]) p.dot(c + stride, G - 0.6 - tip, claw);
+  // the body, upright and pear-shaped, with a pale belly and shaggy fur
+  p.ellipse(19 + hx * 0.4, 23.4 + by, 7.2, 8.4 - by * 0.3, (_x, _y, nx, ny, fx, fy) => {
+    if (ny > 0.6) return furD;
+    if (nx + ny < -0.7) return furL;
+    const tuft = hash2(Math.floor(fx * 1.5), Math.floor(fy * 2), 31);
+    return tuft > 0.86 ? furD : tuft < 0.1 ? furL : fur;
+  });
+  p.ellipse(22 + hx * 0.5, 24.6 + by, 4, 6.4, (_x, _y, _nx, ny, fx, fy) => (ny > 0.6 ? shade(furL, -0.12) : hash2(Math.floor(fx * 1.5), Math.floor(fy * 2), 32) > 0.85 ? furL : '#c4b6a6'));
+  // the gold-trimmed collar of the cape round his shoulders
+  for (let t = 0; t <= 1; t += 0.02) { const x = 13 + t * 10 + hx * 0.4, y = 16.6 + by + Math.sin(t * Math.PI) * 1.6; p.dot(x, y, gold); p.dot(x, y + 0.6, goldD); }
+  if (pose !== 'call') sceptre();
+  // the far arm: hidden behind him, or reaching out with its claws as he rears
+  if (pose === 'rear') {
+    p.line(24 + hx, 19.4 + by, 30.4 + hx, 18.4 + by, furD, 1.9);
+    p.ellipse(31 + hx, 18.2 + by, 1.5, 1.3, pinkD); for (const dy of [-1, 0, 1]) p.line(32 + hx, 18.2 + by + dy, 33.4 + hx, 17.6 + by + dy * 1.4, claw, 0.35);
+  }
+  // the near arm, from the shoulder to the paw on the sceptre
+  p.line(shoulder[0], shoulder[1], px - 0.8, pawY - 0.6, fur, 2.2); p.line(shoulder[0] - 0.2, shoulder[1] - 0.4, px - 1.2, pawY - 1.4, furL, 0.6);
+  p.ellipse(px, pawY, 1.8, 1.6, pink); for (const dy of [-1, 0, 1]) p.dot(px + 1.4, pawY + dy, claw);
+  // the head: far ear, skull, snout and jaws
+  p.ellipse(18.6 + hx, 6.4 + hy, 2.2, 2.6, furDD); p.ellipse(18.7 + hx, 6.6 + hy, 1.2, 1.6, pinkD);
+  p.ellipse(22.4 + hx, 11.4 + hy, 5.6, 4.9, (_x, _y, nx, ny, fx, fy) => (nx + ny < -0.6 ? furL : ny > 0.55 ? furD : hash2(Math.floor(fx * 1.5), Math.floor(fy * 2), 33) > 0.88 ? furD : fur));
+  const sx = 26.2 + hx, sy = hy; // where the snout starts
+  if (mouth === 0) {
+    p.tri(sx, 8.6 + sy, sx + 5.2, 12 + sy, sx, 14.8 + sy, fur); p.line(sx + 0.2, 13.6 + sy, sx + 4.2, 12.6 + sy, furD, 0.4);
+    p.rect(sx + 1.6, 13.8 + sy, 0.9, 2, tooth); p.rect(sx + 2.7, 13.6 + sy, 0.9, 1.8, tooth);
+  } else {
+    const o = mouth === 2 ? 2.6 : 1.4; // how wide the jaws gape
+    p.tri(sx - 0.2, 11.4 + sy, sx + 4.8, 12.2 + sy - o * 0.4, sx, 14.8 + sy + o * 0.6, maw); // the open mouth
+    p.ellipse(sx + 1.4, 13.8 + sy + o * 0.4, 1.2, 0.7, pinkD); // tongue
+    p.tri(sx, 8.6 + sy, sx + 5.2, 11.6 + sy - o * 0.5, sx, 12.2 + sy, fur); // the upper jaw, lifted
+    p.line(sx, 15 + sy + o * 0.5, sx + 3.8, 13 + sy + o, furD, 1); // the lower jaw, dropped
+    p.rect(sx + 1.8, 11.6 + sy - o * 0.3, 0.9, 1.8, tooth); p.rect(sx + 2.9, 11.4 + sy - o * 0.35, 0.9, 1.6, tooth);
+    if (mouth === 2) { p.rect(sx + 2, 12.4 + sy + o * 0.7, 0.8, 1.2, tooth); p.rect(sx + 3, 12.2 + sy + o * 0.8, 0.8, 1.1, tooth); }
+  }
+  p.ellipse(sx + 4.8, 11.8 + sy - (mouth ? 0.8 : 0), 1.1, 1, pink); p.dot(sx + 5.1, 11.5 + sy - (mouth ? 0.8 : 0), '#f8c8c8'); // nose
+  p.ellipse(21.2 + hx, 6.4 + hy, 2.4, 2.8, fur); p.ellipse(21.3 + hx, 6.7 + hy, 1.4, 1.8, pink); // the near ear, a notch bitten out
+  p.tri(19.8 + hx, 5 + hy, 21.2 + hx, 4 + hy, 20.4 + hx, 6.2 + hy, furDD);
+  const ex = 25.4 + hx, ey = 10.4 + hy;
+  if (pose === 'dazed') { // eyes swirling
+    p.ellipse(ex, ey + 0.2, 1.4, 1.4, '#f4ecd8');
+    for (let a = 0; a < 6; a++) p.dot(ex + Math.cos(a * 1.3) * a * 0.22, ey + 0.2 + Math.sin(a * 1.3) * a * 0.22, '#3e342c');
+  } else {
+    p.ellipse(ex, ey, 1.4, 1.5, '#1e1612'); p.ellipse(ex + 0.2, ey, 0.8, 0.9, '#ffd040'); p.dot(ex - 0.1, ey - 0.5, '#ffffff');
+    if (pose !== 'idle') p.line(ex - 1.6, ey - 2, ex + 1.4, ey - 1, furDD, 0.6); // a furious brow
+  }
+  p.line(ex - 1.6, ey - 2.8, ex + 1.2, ey - 1, '#c87070', 0.45); p.line(ex - 1, ey + 1.8, ex + 0.4, ey + 2.8, '#c87070', 0.35); // an old scar through the brow
+  for (const [dy, e] of [[-0.6, -1.2], [0, 0.2], [0.6, 1.4]]) p.line(sx + 2.6, 12.8 + dy + sy, Math.min(35.8, sx + 5.6), 12.8 + dy + e + sy, '#d8d0c4', 0.25); // whiskers
+  if (pose === 'call') for (const [x, y, x2, y2] of [[3, -5, 4.6, -6.8], [4.2, -2.6, 5.8, -3.4], [1.6, -6.2, 2.4, -8.2]]) p.line(sx + x, 11 + y + sy, sx + x2, 11 + y2 + sy, '#f4ece0', 0.4); // a squeal
+  // the crown: a bent drain cover, iron with slots, gold-painted points and a bottle-glass gem; knocked askew when dazed
+  const [cx, cy] = pose === 'dazed' ? [hx - 1.6, hy + 1.4] : [hx, hy];
+  p.rect(19 + cx, 4.4 + cy, 8, 2.8, iron); p.rect(19 + cx, 6.6 + cy, 8, 0.6, ironD);
+  for (const x of [20, 21.8, 24.4, 26]) p.rect(x + cx, 4.8 + cy, 0.6, 1.8, ironD);
+  for (const x of [19.6, 22.2, 24.8, 26.8]) p.tri(x - 1.1 + cx, 4.6 + cy, x + 1.1 + cx, 4.6 + cy, x + cx, 1.2 + cy + (x === 22.2 ? 0 : 0.8), gold);
+  for (const x of [19.6, 22.2, 24.8, 26.8]) p.dot(x - 0.3 + cx, 3.8 + cy, '#f4dc88');
+  p.ellipse(23.1 + cx, 5.6 + cy, 1, 1, '#58c87a'); p.dot(22.8 + cx, 5.2 + cy, '#c8f8d8');
+  p.dot(20.4 + cx, 5.6 + cy, gold); p.dot(26.4 + cx, 5.8 + cy, gold); // chipped paint
+  // the slam: the tail brought over his head, smashing down in front, with dust flying
+  if (pose === 'slam') {
+    tail((t) => { const u = 1 - t; return [u * u * 12 + 2 * u * t * 22 + t * t * 33.6, u * u * 31 + 2 * u * t * -6 + t * t * 33.2]; }, 1.7);
+    for (const [x, y, r] of [[31.6, 33.6, 1.4], [34.4, 33, 1.1], [29.8, 34.4, 1], [33.8, 34.6, 0.9]]) p.ellipse(x, y, r, r * 0.8, '#d0c4ae');
+  }
 }
 
-/** Chicken: a plump white body, a red comb and wattle, a wing and little orange legs. */
+/** Chicken (chibi like the people): a big round head on a plump body, a neat red comb, short orange legs. */
 function drawChicken(p: Px, f: 0 | 1) {
   const W = '#fbf6ea', S = '#e2d6c0', R = '#d8503e', Y = '#e8a840';
   const bob = f ? 0.5 : 0;
-  // legs
-  const legs: [number, number][] = f ? [[6, 1], [8.5, -1]] : [[6.5, 0], [8.5, 0]];
-  for (const [x, d] of legs) { p.line(x, 13, x + d * 0.5, 15.2, Y, 0.6); p.line(x + d * 0.5 - 0.6, 15.5, x + d * 0.5 + 0.8, 15.5, Y, 0.5); }
-  p.tri(1.2, 6.2 + bob, 4.6, 8.5 + bob, 3.2, 11 + bob, S); p.tri(1.8, 7 + bob, 3.6, 8 + bob, 2.4, 10 + bob, W); // tail feathers
-  p.ellipse(7.2, 10.4 + bob, 4.6, 3.4, (_x, _y, nx, ny) => (ny > 0.5 ? S : nx + ny < -0.6 ? '#ffffff' : W));
-  p.ellipse(6.6, 10.4 + bob, 2.6, 1.7, (_x, _y, _nx, ny) => (ny > 0.3 ? S : '#f4ede0')); // wing
-  p.line(5, 11 + bob, 8, 11 + bob, '#d4c8b0', 0.5);
-  p.ellipse(10.6, 6.6 + bob, 2.3, 2.3, (_x, _y, nx, ny) => (nx + ny < -0.6 ? '#ffffff' : W)); // head
-  p.ellipse(10, 4.2 + bob, 0.9, 0.9, R); p.ellipse(11.2, 4 + bob, 0.9, 1, R); // comb
-  p.tri(12.6, 6 + bob, 14.4, 6.9 + bob, 12.6, 7.6 + bob, Y);
-  p.ellipse(12.3, 8.4 + bob, 0.6, 0.8, R); // wattle
-  p.dot(11.5, 6 + bob, '#1e1612');
+  const legs: [number, number][] = f ? [[6, -0.6], [8.6, 0.6]] : [[6.4, 0], [8.4, 0]];
+  for (const [x, d] of legs) { p.line(x, 13.4, x + d, 15, Y, 0.7); p.line(x + d - 0.5, 15.4, x + d + 1, 15.4, Y, 0.5); }
+  p.ellipse(2.8, 8.4 + bob, 1.4, 2.2, S); p.ellipse(3.8, 7.8 + bob, 1.2, 2, W); // tail tuft
+  p.ellipse(7, 10.8 + bob, 4.6, 3.3, (_x, _y, nx, ny) => (ny > 0.5 ? S : nx + ny < -0.6 ? '#ffffff' : W));
+  p.ellipse(6.2, 10.8 + bob, 2.8, 1.8, (_x, _y, _nx, ny) => (ny > 0.3 ? S : '#f4ede0')); // wing
+  p.line(4.4, 11.4 + bob, 7.6, 11.6 + bob, '#d4c8b0', 0.5);
+  for (const [x, y] of [[9.4, 3.6], [10.7, 3], [12, 3.5]]) p.ellipse(x, y + bob, 1, 1, R); // comb
+  p.ellipse(10.6, 6.4 + bob, 3.2, 3, (_x, _y, nx, ny) => (nx + ny < -0.6 ? '#ffffff' : W)); // head
+  p.tri(13.4, 5.9 + bob, 15.4, 6.7 + bob, 13.4, 7.5 + bob, Y); // beak
+  p.ellipse(13.1, 8.5 + bob, 0.7, 0.9, R); // wattle
+  eye(p, 11.8, 5.8 + bob);
 }
 
 /**
@@ -117,19 +225,19 @@ function drawGoat(p: Px, f: 0 | 1) {
   eye(p, 12.4, 6.2);
 }
 
-/** Seagull: a white body with grey wings, a yellow beak with a red spot, and pink feet; flaps while it walks. */
+/** Seagull (chibi): a round white body with grey wings, a big head, a yellow beak with a red spot, pink feet; flaps while it walks. */
 function drawGull(p: Px, f: 0 | 1) {
   const W = '#fbfaf4', S = '#dcdcd8', G = '#9aa4ae', GD = '#5e6872', Y = '#f0c040', R = '#d8503e', P = '#e8a890';
-  const legs: [number, number][] = f ? [[6.5, 0.8], [8.5, -0.8]] : [[7, 0], [8.5, 0]];
-  for (const [x, d] of legs) { p.line(x, 12.5, x + d * 0.5, 15, P, 0.6); p.line(x + d * 0.5 - 0.7, 15.4, x + d * 0.5 + 0.9, 15.4, P, 0.5); }
-  p.tri(1, 8.5, 5, 9, 4, 11.5, GD); // tail tip
-  p.ellipse(7.4, 10.2, 4.8, 2.9, (_x, _y, nx, ny) => (ny > 0.5 ? S : nx + ny < -0.6 ? '#ffffff' : W));
-  if (f) { p.tri(4, 9, 10, 8.5, 6, 3, G); p.line(4.5, 8.5, 6, 3.5, GD, 0.6); } // wing up
-  else { p.ellipse(6.6, 9.4, 3.8, 1.8, (_x, _y, _nx, ny) => (ny > 0.4 ? GD : G)); p.line(3.2, 9.6, 5.5, 10.4, '#2a2e34', 0.6); }
-  p.ellipse(11.2, 6.8, 2.3, 2.1, (_x, _y, nx, ny) => (nx + ny < -0.6 ? '#ffffff' : W)); // head
-  p.tri(13, 6.4, 15.6, 7.2, 13, 7.9, Y); // beak
-  p.dot(14.4, 7.5, R);
-  p.dot(12, 6.2, '#1e1612');
+  const legs: [number, number][] = f ? [[6.2, -0.6], [8.6, 0.6]] : [[6.6, 0], [8.4, 0]];
+  for (const [x, d] of legs) { p.line(x, 13.2, x + d, 15, P, 0.6); p.line(x + d - 0.6, 15.4, x + d + 0.9, 15.4, P, 0.5); }
+  p.tri(0.8, 9, 4.4, 9.4, 3.6, 11.6, GD); // tail tip
+  p.ellipse(7, 10.8, 4.6, 3, (_x, _y, nx, ny) => (ny > 0.5 ? S : nx + ny < -0.6 ? '#ffffff' : W));
+  if (f) { p.tri(3.6, 9.6, 9.6, 9, 5.4, 3.4, G); p.line(4.2, 9, 5.6, 3.8, GD, 0.6); } // wing up
+  else { p.ellipse(6.2, 10, 3.8, 1.9, (_x, _y, _nx, ny) => (ny > 0.4 ? GD : G)); p.line(2.8, 10.2, 5.2, 11, '#2a2e34', 0.6); }
+  p.ellipse(10.8, 6.8, 3, 2.8, (_x, _y, nx, ny) => (nx + ny < -0.6 ? '#ffffff' : W)); // head
+  p.tri(13.4, 6.6, 15.8, 7.4, 13.4, 8.2, Y); // beak
+  p.dot(14.8, 7.7, R);
+  eye(p, 11.8, 6.2);
 }
 
 /** Cow: a big cream body with brown patches, a pink nose, little horns and a swishing tail. */
@@ -221,21 +329,33 @@ function drawDummy(p: Px, f: 0 | 1) {
   p.line(5, 6, 1.2, 9.5, '#c8b088', 0.5); // the rope
 }
 
-const CREATURES = {
+/** Each creature's drawing; a boss's also takes a pose (its attacks' `anim`, plus `melee`, `call` and `dazed`). */
+const CREATURES: Record<CreatureKind, (p: Px, f: 0 | 1, pose?: string) => void> = {
   rat: drawRat, chicken: drawChicken, goat: drawGoat, gull: drawGull, cow: drawCow, rat_king: drawRatKing, frog: drawFrog, dummy: drawDummy,
   dog: drawDog, cat: drawCat('#d88a44', '#a85a28', '#6aa84a'), cat_black: drawCat('#3a3438', '#2a2428', '#e8c040'),
   horse: drawHorse('#8a5232', '#2e2420', '#3a5a8a'), horse_grey: drawHorse('#c8c4bc', '#f0ece4', '#8a3a3a'),
 };
 export const CREATURE_KINDS = Object.keys(CREATURES) as CreatureKind[];
 /** Creatures bigger than a tile. */
-const CREATURE_SIZE: Partial<Record<CreatureKind, [number, number]>> = { rat_king: [24, 20], horse: [22, 21], horse_grey: [22, 21] };
+const CREATURE_SIZE: Partial<Record<CreatureKind, [number, number]>> = { rat_king: [36, 36], horse: [22, 21], horse_grey: [22, 21] };
 
-export function creature(kind: CreatureKind, facing: 'down' | 'up' | 'left' | 'right', frame: 0 | 1): HTMLCanvasElement {
+/** A creature's sprite size in logical pixels (most are one tile). */
+export function creatureSize(kind: string): [number, number] {
+  return CREATURE_SIZE[kind as CreatureKind] ?? [16, 16];
+}
+
+/** Empty rows above a creature's head when it stands still (room to rear up into), so its health bar sits just above it. */
+const CREATURE_TOP: Partial<Record<CreatureKind, number>> = { rat_king: 1 };
+export function creatureTop(kind: string): number {
+  return CREATURE_TOP[kind as CreatureKind] ?? 0;
+}
+
+export function creature(kind: CreatureKind, facing: 'down' | 'up' | 'left' | 'right', frame: 0 | 1, pose = 'idle'): HTMLCanvasElement {
   const left = facing === 'left';
-  return cached(`cr|${kind}|${frame}|${left}`, () => {
+  return cached(`cr|${kind}|${frame}|${left}|${pose}`, () => {
     const [w, h] = CREATURE_SIZE[kind] ?? [16, 16];
     const p = new Px(w, h, K);
-    CREATURES[kind](p, frame);
+    CREATURES[kind](p, frame, pose);
     p.light(0.14, 0.14);
     p.softOutline(0.62);
     const c = p.done();

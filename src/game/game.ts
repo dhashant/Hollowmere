@@ -2002,13 +2002,14 @@ export class Game {
       const ph = b.phases[++s.phase];
       s.turn = 0;
       if (ph.line) this.bossSay(n, ph.line);
-      if (ph.summon) this.summon(n, ph.summon.npc, ph.summon.count);
+      if (ph.summon) { this.summon(n, ph.summon.npc, ph.summon.count); s.calledAt = t; }
     }
     if (t < s.stunnedUntil) return true;
     if (s.cast) {
       if (t < s.cast.release) return true;
       const { atk, tiles } = s.cast;
       s.cast = null;
+      s.struck = { atk, tick: t, tiles };
       s.nextSpecial = t + atk.cooldown;
       n.lastAttackTick = t;
       n.attackCooldown = Math.max(n.attackCooldown, 2);
