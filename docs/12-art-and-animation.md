@@ -6,7 +6,7 @@ move, so it never has to be given twice. A session that adds a creature, a boss 
 prop works through the checklist in §3, and its audit checks it.
 
 The look as a whole (storybook, Ghibli-like mood, soft outlines, everything drawn in code) is in
-CLAUDE.md's art pipeline and docs/04. Where things go on the map is in
+[docs/13](13-architecture.md)'s art pipeline and docs/04. Where things go on the map is in
 [docs/11](11-world-building.md).
 
 ---

@@ -191,7 +191,7 @@ All new scenery is drawn in code, with two to four variants each.
 - Blocking plants keep the free tile around them, as now. Flowers, ferns, clover and lilies don't
   block.
 - Ground effects stay functions of world position, within the chunk margin
-  ([CLAUDE.md](../CLAUDE.md), ground rendering).
+  ([docs/13](13-architecture.md), ground rendering).
 
 **As built:**
 

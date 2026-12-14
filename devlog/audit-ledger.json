@@ -195,6 +195,10 @@
     {
       "report": "devlog/phase-1/audit-s12a-arms.md",
       "date": "2026-12-14"
+    },
+    {
+      "report": "devlog/phase-1/audit-tokens.md",
+      "date": "2026-12-14"
     }
   ],
   "files": {
@@ -473,6 +477,11 @@
       "depth": "full",
       "audit": "devlog/phase-1/audit-s11-polish.md"
     },
+    "src/render/creatures.ts": {
+      "hash": "dc3afb0719a51002",
+      "depth": "full",
+      "audit": "devlog/phase-1/audit-tokens.md"
+    },
     "src/render/ground.ts": {
       "hash": "0eb6fda34746c490",
       "depth": "full",
@@ -499,9 +508,9 @@
       "audit": "devlog/phase-1/audit-s12a.md"
     },
     "src/render/sprites.ts": {
-      "hash": "41292e24b2054171",
+      "hash": "958195e64d545538",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s12a-arms.md"
+      "audit": "devlog/phase-1/audit-tokens.md"
     },
     "src/render/tiles.ts": {
       "hash": "e95cb8f10a14c1cf",

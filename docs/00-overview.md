@@ -21,6 +21,7 @@
 | [10-living-mainland.md](10-living-mainland.md) | The S11 world update: Gullwind moved, the River Road, plants, animals, town life |
 | [11-world-building.md](11-world-building.md) | Rules every area follows: relief, borders and town walls, no dead content, lived-in towns, scale |
 | [12-art-and-animation.md](12-art-and-animation.md) | Rules every sprite and fight follows: chibi proportions for people and animals, big detailed bosses, animated attacks |
+| [13-architecture.md](13-architecture.md) | How the code works: layout, every system's notes, the art pipeline, UI conventions, console and URL parameters (moved out of CLAUDE.md) |
 | [lore/](lore/README.md) | **Spoilers.** The full history, lore, peoples and quest trees |
 
 ---
