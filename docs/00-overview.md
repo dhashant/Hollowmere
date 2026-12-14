@@ -18,6 +18,7 @@
 | [07-story-branching.md](07-story-branching.md) | Paths, factions, branching quests, endings, choice-linked gear |
 | [08-mainland-phase1.md](08-mainland-phase1.md) | The Phase 1 build plan: mainland regions, systems, sessions |
 | [09-sound.md](09-sound.md) | Sound effects and music, all generated in code, and when they're built |
+| [10-living-mainland.md](10-living-mainland.md) | The S11 world update: Gullwind moved, the River Road, plants, animals, town life |
 | [lore/](lore/README.md) | **Spoilers.** The full history, lore, peoples and quest trees |
 
 ---

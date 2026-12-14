@@ -3,7 +3,7 @@ import { simulateMany, type SimLoadout, type SimResult } from '../src/game/bossS
 
 /*
  * The fight simulator's checks (docs/08 S8, docs/03 §1.1). Grisk's dungeon is a tier 1 (Warbone)
- * dungeon, so the tier below is iron. Warbone arrives in S13; until then iron stands in for the tier
+ * dungeon, so the tier below is iron. Warbone arrives in S14; until then iron stands in for the tier
  * he drops too, which makes the careless check easier to pass than it will be, so it's rerun then.
  */
 const LEVELS = { attack: 12, strength: 12, defence: 12, vitality: 15 };

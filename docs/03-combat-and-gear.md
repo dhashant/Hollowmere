@@ -6,7 +6,7 @@
   scimitars 4, longswords 5, mauls 6–7, shortbows 3–4, longbows 6, crossbows 5, staves 5).
 - **Three styles in a triangle:** Melee beats Ranged, Ranged beats Magic, Magic beats Melee.
   Monsters have weaknesses and defensive stats per style (stab/slash/crush, ranged, magic).
-  Not built yet: planned for S11 ([08 §6, system 5](08-mainland-phase1.md#6-systems-to-build-first)),
+  Not built yet: planned for S12 ([08 §6, system 5](08-mainland-phase1.md#6-systems-to-build-first)),
   with the details in [§1.2](#12-attack-types-and-weaknesses-planned-for-s11).
 - **Accuracy roll:** `attackRoll = effLvl * (equipBonus + 64)` against
   `defRoll = effDef * (defBonus + 64)`. Hit chance comes from comparing the two rolls; damage is
@@ -52,7 +52,7 @@ whether you win.
   - a **careless bot** that wears the tier the fight drops and ignores the mechanics. It must lose
     most runs.
 
-### 1.2 Attack types and weaknesses (planned for S11)
+### 1.2 Attack types and weaknesses (planned for S12)
 
 Asked for 2026-12-14. Today every hit is plain: one Attack, Strength and Defence bonus, and the
 melee style only picks which skill trains.
@@ -182,7 +182,7 @@ There are seven sets, one per Shard, and they are the rarest drops outside the r
     you don't have yet, so a full set takes about 256 kills early, and about 384 late.
   - Bad-luck protection applies as for other uniques. Duplicates (after re-attuning) turn into
     Shard Dust.
-  - The rates are first guesses, to be tuned in the Phase 1 balance pass (S22).
+  - The rates are first guesses, to be tuned in the Phase 1 balance pass (S23).
 - **Difficulty rule.** Unchanged: each Shard boss is beaten with the tier below its own drops. A
   Shard set is a reward for mastering a boss, never a requirement.
 

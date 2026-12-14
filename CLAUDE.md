@@ -81,7 +81,7 @@ tests/       core.test.ts (math, pathfinding, UI text helpers), data.test.ts (cr
              (chunks match a whole-map paint pixel for pixel), trees.test.ts (tree web, labels,
              lamps, lore journal), quests-s10.test.ts (the town tier quests, placements, the
              Lamp Roads fuse), guide.test.ts (skill guide lists, "Used in")
-docs/        design docs 00–09 (09 is sound)
+docs/        design docs 00–10 (09 is sound, 10 the S11 world update)
 devlog/      developer log per phase, audit reports, audit-ledger.json
 public/      manifest, service worker (sw.js), app icons
 scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the last audit)

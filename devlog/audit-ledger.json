@@ -87,6 +87,10 @@
     {
       "report": "devlog/phase-1/audit-s10i.md",
       "date": "2026-12-14"
+    },
+    {
+      "report": "devlog/phase-1/audit-s10j.md",
+      "date": "2026-12-14"
     }
   ],
   "files": {
@@ -186,9 +190,9 @@
       "audit": "devlog/phase-1/audit-s8c.md"
     },
     "src/data/maps/mainland.ts": {
-      "hash": "a4c52c5de967e080",
+      "hash": "a4aec58c74dc59ae",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s10.md"
+      "audit": "devlog/phase-1/audit-s10j.md"
     },
     "src/data/maps/saltmarrow.ts": {
       "hash": "188531ce5311ab2c",
@@ -416,9 +420,9 @@
       "audit": "devlog/phase-1/audit-s10i.md"
     },
     "tests/boss.test.ts": {
-      "hash": "62d121569959ba95",
+      "hash": "7a005e6ebd5d9040",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s8.md"
+      "audit": "devlog/phase-1/audit-s10j.md"
     },
     "tests/brindlewick.test.ts": {
       "hash": "4fbd8967cf1eb987",

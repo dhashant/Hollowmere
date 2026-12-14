@@ -1,7 +1,7 @@
 # Sound
 
 How Hollowmere sounds, and the plan to build it. Asked for 2026-12-14. Before that, the plan held
-music only (system 9 of [08](08-mainland-phase1.md#6-systems-to-build-first), in S22) and boss
+music only (system 9 of [08](08-mainland-phase1.md#6-systems-to-build-first), in S23) and boss
 cues ([03 §1](03-combat-and-gear.md#1-combat-system)). No sound effects were planned.
 
 ## 1. Rules
@@ -49,7 +49,7 @@ UI preferences, under `hollowmere.audio`.
 
 ## 5. Build order
 
-1. **S12, engine and first effects.**
+1. **S13, engine and first effects.**
    - Build `src/audio/`:
      - a small synth (voices, envelopes, noise, filters)
      - the event queue from the game
@@ -58,7 +58,7 @@ UI preferences, under `hollowmere.audio`.
    - Add effects for the interface, gathering, making, combat basics and rewards.
    - **Done when:** every common action is heard, nothing clips, it works on iPhone after the
      first tap, and muting leaves the game fully playable.
-2. **From S12 on,** each session gives its new actions, creatures and bosses their sounds, as
+2. **From S13 on,** each session gives its new actions, creatures and bosses their sounds, as
    part of "done".
-3. **S22, music and ambience.** Region tracks, crossfades, dungeon and boss tracks, world
+3. **S23, music and ambience.** Region tracks, crossfades, dungeon and boss tracks, world
    ambience (sea, birds, wind).

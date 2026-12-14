@@ -1,0 +1,204 @@
+# A lived-in mainland (S11)
+
+The world update for the part of the mainland that is in the game now: Gullwind Port, Brindlewick
+and the outskirts inside the fence. Asked for 2026-12-14, after a playtest found the two towns
+side by side (two banks about ten seconds apart) and the land between them empty.
+
+Saltmarrow is out of scope. So are the regions beyond the gates (Mossgrove, Copperhill, Fenwick):
+each gets the same treatment, from the same kit, in its own session.
+
+## 1. Goals
+
+- **Two towns, a journey between them.** Gullwind is the port where the ferry lands. Brindlewick is
+  the market village up the river. A walk of about 45 seconds (25 running) along a road with
+  things on it joins them, as [08 §2](08-mainland-phase1.md#2-layout) always intended.
+- **Lived in.** People at work, smoke from chimneys, washing on lines, gardens, carts, animals
+  in fields and creatures that don't care about you. The land should look farmed, walked and
+  fished, not scattered.
+- **More kinds of plants and animals.** They are placed by habitat (riverbank, wood edge, meadow,
+  shore, farmland, garden), not just by region, so each place looks different.
+- **Same rules as the rest of the art.**
+  - Everything is drawn in code, with variants per tile.
+  - It's placed by noise, so the same seed always gives the same world.
+  - Nothing copied from another game.
+
+## 2. Moving Gullwind
+
+### 2.1 The new shape
+
+- The mainland grows **56 columns to the west** (288 × 240 → **344 × 240**).
+- Gullwind keeps its own layout and sits at the new west coast.
+- Everything else moves 56 tiles east, unchanged among itself:
+  - Brindlewick and the outskirts
+  - the fence and the gates
+  - the regions beyond
+- Between the two lies **the lower river**:
+  - The river now runs on west from Brindlewick and widens into a reedy estuary.
+  - The estuary meets Gull Water, the inlet beside Gullwind.
+  - The **River Road** follows its north bank: about 75 tiles of winding road from Gullwind's
+    bridge to Brindlewick's west lane.
+- Fifty-six is seven fog cells (8 tiles each), so explored fog moves over whole cells.
+
+### 2.2 Along the River Road
+
+Each place is a reason to slow down, and none of them is a chore.
+
+| Place | What's there |
+|---|---|
+| **The Saltings** (by Gull Water) | Salt marsh and mudflats at the estuary. Samphire and sea lavender, herons and oystercatchers, crabs on the mud. A boardwalk over the wettest part. |
+| **The Old Weir** | A stone weir across the river with an eel trap and a fishing spot (the river's existing fish), a willow, a bench, and a heron that always stands just out of reach. |
+| **Thistledown Farm** (halfway) | A farmstead with a farmhouse, an orchard, beehives, a pigsty and a sheep field, hedged fields and a washing line. Farmer Hale and a sheepdog. Hale has a few lines and sells eggs and milk; quests come later. |
+| **The wayside lamp** | A Lantern Order lamp on a post at the crossroads where a track leaves for the farm, with a milestone ("Gullwind 2 · Brindlewick 2") and a seat. |
+| **Hedgerows** | Hawthorn and hazel hedges along the road and the fields, with gaps for gates, and flowers at their feet. |
+
+A **carter** drives a cart and pony between the two towns along the road, stopping at the farm,
+and says hello in passing. This is the first NPC that follows a route (§4.3). It's also the
+groundwork for the hired post-horses planned for travel.
+
+### 2.3 What moves with it
+
+- **`data/maps/layout.ts`:**
+  - Gullwind gets its own placement (`port(x, y)`), and `town(x, y)` gains the 56-column shift for
+    Brindlewick.
+  - `MAINLAND_W` becomes 344.
+  - `MAINLAND_LAYOUT` becomes 3.
+- **Saves.** `moveMainland` learns layout 2 → 3:
+  - a player standing east of Gull Water moves 56 tiles east, and so does a gravestone there
+  - the explored fog shifts 7 cells
+  - anyone in Gullwind stays where they are
+- **Quest places:**
+  - the ferry landing (`FERRY_LANDING`)
+  - Gullwind's signal posts, the scorched slate and the lighthouse
+  - the quest markers that name Gullwind places
+- **Lamp Roads.** The old coast road becomes 56 tiles longer:
+  - It gets two more lamps.
+  - The candle fuse (`FUSE_TICKS`, `LAMP_TICKS`) is tuned again so the run stays tense but fair.
+  - The crossing stones stay at the inlet.
+- **Signposts** say the new distances. Nell's bank chest in Gullwind stays, and is now worth having.
+- **Docs.** The docs/08 layout diagram and *Places at a glance* table, and CLAUDE.md's
+  mainland notes.
+
+## 3. Plants
+
+### 3.1 New scenery
+
+All new scenery is drawn in code, with two to four variants each.
+
+| Habitat | New plants |
+|---|---|
+| Riverbanks, ponds | Weeping willows, alders, bulrushes, yellow flag irises, water lilies on still water |
+| Wood edges, copses | Hazel, hawthorn in blossom, elder, ferns and bracken, bluebells in the shade, moss on stones, old stumps |
+| Meadows | Clumps of wildflowers (poppies, daisies, buttercups, cornflowers, foxgloves), clover, thistles, nettle patches |
+| Shore and saltings | Marram grass on the dunes, sea thrift, samphire, sea lavender, driftwood, shells on the sand |
+| Farmland | Hedgerows, an orchard of apple trees, a vegetable field in rows, hay bales, scarecrows |
+| Town gardens | Vegetable plots, flower boxes under windows, climbing roses on cottage walls, herb pots, a duck pond in Brindlewick |
+
+### 3.2 How plants are placed
+
+- `decorate` (`data/maps/mainland.ts`) works out each tile's **habitat** from what's around it:
+  - the distance to water, sand, woods, roads and buildings
+  - the noise fields it already uses
+- Each region's `FLORA` table becomes a table per habitat, with weights.
+- Wildflowers grow in **drifts**: noise picks one kind per patch, so a meadow has a poppy corner
+  and a daisy bank rather than confetti.
+- Hedgerows are lines, laid along roads and field edges by the builder, not by noise.
+- Blocking plants keep the free tile around them, as now. Flowers, ferns, clover and lilies don't
+  block.
+- Ground effects stay functions of world position, within the chunk margin
+  ([CLAUDE.md](../CLAUDE.md), ground rendering).
+
+## 4. Animals and town life
+
+### 4.1 Critters
+
+Critters are a new, light kind of creature: no combat, no drops, never saved, spawned by habitat.
+
+| Where | Critters | Behaviour |
+|---|---|---|
+| Meadows | Rabbits, butterflies, bees by flowers and hives | Rabbits hop and bolt when you come near; butterflies drift; bees hover |
+| Fields and farm | Sheep (a flock in a field), pigs, a sheepdog, loose hens | Graze and wander inside their pen; the dog trots after you a little way and goes home |
+| Wood edges | Deer, squirrels, songbirds | Deer watch, then bound away; squirrels run up the nearest tree; birds fly off |
+| Water | Ducks (some with ducklings), herons, frogs, dragonflies, fish that jump | Ducks swim and ducklings follow; herons stand in the shallows and fly off if you come close; a jumping fish leaves a ring of ripples |
+| Shore | Gulls (as now), crabs, oystercatchers, seals on Gullwind's rocks | Crabs scuttle sideways; seals loll and bark |
+| Towns | Cats (on steps, on walls), a dog in each town, pigeons in the market | Cats sleep and stretch; pigeons scatter when you walk through them |
+
+- **Behaviours** are a short list, shared by all critters:
+  - wander
+  - graze
+  - flee (run from the player)
+  - fly off (leave and land somewhere else nearby)
+  - swim (water tiles only)
+  - perch
+  - follow (a leader or the player)
+- **Movement.** Critters move on the tick like everything else, and the renderer smooths it.
+- **Ticking.** Only critters near the view tick. The rest wait.
+- **Not targets.** Critters can't be attacked and aren't in the way: you walk through them, and
+  they get out of your way. Tapping one gives its examine line.
+- Hunting (rabbits and deer for meat and hides) is a later decision, not part of this pass.
+- **Art.** Each critter has 2–3 frames per action in `sprites.ts`, the cozy chibi style at map
+  size, without `light()`.
+- **Budget.** At most about 40 critters active near the player. The ground benchmark (`?bench=1`)
+  must not get slower.
+
+### 4.2 Things that move
+
+- **Smoke** curls from the chimneys of lived-in houses and from the forge. It drifts with the wind
+  that already sways the grass.
+- **Washing** on lines flaps, and the windmill's sails keep turning.
+- **Petals and leaves** drift from blossom trees and willows now and then.
+
+### 4.3 Townsfolk with something to do
+
+- **Routines.** Named townsfolk follow a slow routine, about 12 minutes round:
+  - work at their stall or bench
+  - a walk to the well or the market
+  - the tavern
+  - home
+  The dockhands carry crates along the quay, and Bess's helper carts flour sacks to the baker.
+- **Speech bubbles.** Now and then a townsperson says a short line in a bubble ("Fresh bread!",
+  "Mind the nets"). This is the bubble the bosses already use, with a few lines per person.
+- **Routes.** NPCs can follow a route of points (the carter, a fisher going down to the weir). The
+  route is data in `data/maps`, and the NPC goes back to it if pushed off.
+- **Quest NPCs** stay where their quests expect them, unless a quest says otherwise.
+
+## 5. Bug fix in this session: making things with a full bag
+
+- **What happens.** Smelting a bronze bar fails with "Your inventory is too full" when every slot
+  is taken. Yet the copper and tin it uses free two slots for the one bar.
+- **The cause.** The make step (`processPlayer`, the `make` activity in `game/game.ts`) checks for
+  room *before* it takes the ingredients out.
+- **The fix.** Count the slots the ingredients free before checking for room, the same way for
+  every recipe: smelting, smithing, fletching, crafting, cooking.
+- **Test.** With a full bag holding copper and tin, a bronze bar is made. It's still refused when
+  the output can't fit even after the inputs are gone.
+
+## 6. Tests
+
+- **Reachable on foot.** A path exists from the ferry landing to Brindlewick's bank, and from the
+  bank to every gate. The road walk is between 60 and 100 tiles.
+- **Placement:**
+  - no blocking scenery on a road, a door or an NPC's spawn
+  - the free tile is kept around blocking objects
+  - critters spawn only in their habitat
+- **Save migration (`moveMainland` 2 → 3):**
+  - positions in Gullwind stay
+  - positions east of Gull Water move 56 tiles
+  - fog moves 7 cells
+  - a layout 1 save goes through both steps
+- **Quests.** Every quest place that moved is still where its quest expects it (the `town` / `port`
+  helpers), and *Lamp Roads* can be finished with the new fuse at a normal walking pace.
+- **Ground.** The ground chunks still match a whole-map paint (`tests/ground.test.ts`).
+- **The full-bag making fix,** as in §5.
+
+## 7. Done when
+
+- Walking from the ferry to Brindlewick takes about 45 seconds, past the saltings, the weir and the
+  farm, and it's somewhere you'd stop.
+- **Every habitat looks different.** Standing anywhere inside the fence, you can tell from what
+  grows and what moves whether you're by water, in a meadow, at a wood's edge, on a farm or in a
+  garden.
+- **Both towns feel lived in.** Smoke, washing, animals, and people walking somewhere and saying
+  something.
+- Old saves load into the right place, with their fog.
+- A full bag no longer stops smelting or smithing.
+- Phone frame times are no worse than before (`?bench=1` on the test field and on the River Road).

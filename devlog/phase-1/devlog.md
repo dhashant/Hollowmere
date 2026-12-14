@@ -1251,3 +1251,43 @@ playtest ("commence S9").
   - CLAUDE.md, devlog/README.md, devlog/phase-1/audit-s10i.md
 - **Audit:** [audit-s10i.md](audit-s10i.md)
 
+### 20:10 · Plan: a lived-in mainland (new S11), sessions renumbered
+
+- **Asked:**
+  - Gullwind and Brindlewick stand side by side, with two banks about ten seconds apart. Plan a
+    world update for the mainland as it is now (not Saltmarrow): move Gullwind away, and give the
+    land more plants and animals so it feels lived in.
+  - Make it the next session, and move every later session up a number.
+  - Also plan a fix for a bug: making things fails with a full bag, though the ingredients would
+    free room.
+- **Found:**
+  - The towns were laid out on the first 176 × 128 map. When the map grew, both moved south
+    together but never apart, so the planned 40-second walk had shrunk to a few seconds.
+  - **The bag bug:** the make step checks for room before taking the ingredients out
+    (`game/game.ts`, the `make` activity).
+- **Changed (docs only):**
+  - **New docs/10-living-mainland.md, the plan:**
+    - The map grows 56 columns west (344 × 240), with Gullwind on the new coast.
+    - The River Road runs between the towns, past the Saltings, the Old Weir, Thistledown Farm
+      and a wayside lamp, with hedgerows and a carter.
+    - Plants are placed by habitat.
+    - A light critter system brings in animals by habitat.
+    - Townsfolk get routines and speech bubbles.
+    - The full-bag fix, tests, and done-when.
+  - **docs/08:**
+    - a decision row
+    - a note on the layout
+    - milestone M3c
+    - the new **S11** with its done-when
+    - every later session renumbered (S11–S22 → S12–S23), 23 sessions in all
+  - **Same renumbering elsewhere:** docs/03 (attack types now S12), docs/09 (sound engine S13,
+    music S23), a comment in `data/maps/mainland.ts`, a comment in `tests/boss.test.ts`.
+  - **Indexes:** the docs index (00) lists 10, the devlog README says 23 sessions, and CLAUDE.md
+    says docs 00–10.
+  - The devlogs and audits keep their old session numbers (history).
+- **Files:**
+  - docs/10-living-mainland.md (new), docs/08-mainland-phase1.md, docs/03-combat-and-gear.md,
+    docs/09-sound.md, docs/00-overview.md
+  - src/data/maps/mainland.ts (comment), tests/boss.test.ts (comment)
+  - CLAUDE.md, devlog/README.md
+- **Audit:** [audit-s10j.md](audit-s10j.md)

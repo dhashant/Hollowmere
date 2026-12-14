@@ -98,7 +98,7 @@ function regionAt(x: number, y: number): Region {
  * separates it from Brindlewick, joined by the west road's bridge. Brindlewick sits in a ring of
  * outskirts (meadows, copses, a stream, the south meadows down to the Sunscar border), fenced off
  * from the regions beyond: Mossgrove Woods to the north, Copperhill's hills to the north-east,
- * Fenwick Bog to the south-east. Those regions are rough terrain until their sessions (S9–S16).
+ * Fenwick Bog to the south-east. Those regions are rough terrain until their sessions (S9–S17).
  * The towns are laid out in their own coordinates, shifted TOWN_OY rows south (see layout.ts).
  */
 export function buildMainland(): MapData {
