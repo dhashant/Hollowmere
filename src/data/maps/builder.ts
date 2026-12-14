@@ -50,10 +50,10 @@ export interface Landmark { x: number; y: number; kind: LandmarkKind; label: str
 export interface MapLink { x: number; y: number; to: string; tx: number; ty: number; kind: 'object' | 'step'; text?: string }
 
 /** What a smooth boundary is made of (`MapBuilder.boundary`). */
-export type BoundaryKind = 'stone' | 'fence' | 'hedge';
+export type BoundaryKind = 'stone' | 'fence' | 'hedge' | 'picket';
 
 /**
- * A dry-stone wall, a post-and-rail fence or a hedgerow, drawn along its own smooth line rather
+ * A dry-stone wall, a post-and-rail fence, a white picket fence or a hedgerow, drawn along its own smooth line rather
  * than tile by tile (the tiles under it block: `w`, `x`, `h`). `pts` holds samples under a pixel
  * apart, in world pixels, four numbers each: x, y, distance along the line (px), and 1 where it's
  * open (a gateway, water).
@@ -92,6 +92,11 @@ export interface MapData {
   heights?: Float32Array;
   /** Walls and fences drawn along smooth lines (see Boundary). */
   boundaries?: Boundary[];
+  /**
+   * How worn the ground is per tile (row-major, 0–1): trampled grass, bare earth and mud in the
+   * towns and yards, where people, carts and animals go every day. Left out, nothing is worn.
+   */
+  wear?: Float32Array;
 }
 
 export class MapBuilder {
@@ -104,6 +109,7 @@ export class MapBuilder {
   /** Ground height per tile (see MapData.heights), in map coordinates; null until a map sets it. */
   heights: Float32Array | null = null;
   boundaries: Boundary[] = [];
+  wear: Float32Array | null = null;
 
   /**
    * Offset added to every coordinate passed to the builder's methods (see `shifted`). Methods that
@@ -181,7 +187,69 @@ export class MapBuilder {
       const nx = (b[1] - a[1]) / len, ny = -(b[0] - a[0]) / len; // the outward normal (corners run clockwise)
       pts.splice(side + 1, 0, [a[0] + (b[0] - a[0]) * t + nx * out, a[1] + (b[1] - a[1]) * t + ny * out]);
     }
-    this.boundary(kind, pts, { closed: true, gates });
+    this.boundary(kind, pts, { closed: true, gates, gateObj: kind === 'picket' ? 'garden_gate' : 'field_gate' });
+  }
+
+  /** Spawns `npc` at (x, y), or on the nearest free tile (walkable, with nothing on it) within 3. */
+  spawnNear(x: number, y: number, npc: string) {
+    for (let r = 0; r <= 3; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) {
+      if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue;
+      const t = this.get(x + i, y + j);
+      if (BLOCKING_TILES.has(t) || t === '#' || this.hasObj(x + i, y + j)) continue;
+      this.spawn(x + i, y + j, npc);
+      return;
+    }
+  }
+
+  /**
+   * Dresses a street or a yard: puts `id` at (x, y), or the nearest fitting tile within `reach`.
+   * A prop never goes on a door's step, another object or where an NPC stands; it goes on open
+   * ground, or on a road or cobbles too when `walkable` (litter, straw). Returns false if no tile
+   * fitted.
+   */
+  prop(x: number, y: number, id: string, walkable = false, reach = 2) {
+    const ok = (i: number, j: number) => {
+      const t = this.get(i, j);
+      if (!(t === '.' || t === ',' || t === 's' || t === ':' || (walkable && t === '='))) return false;
+      if (this.hasObj(i, j) || this.spawns.some((s) => s.x === i + this.ox && s.y === j + this.oy)) return false;
+      return ![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => this.get(i + a, j + b) === 'D');
+    };
+    for (let r = 0; r <= reach; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) {
+      if (Math.max(Math.abs(i), Math.abs(j)) !== r || !ok(x + i, y + j)) continue;
+      this.obj(x + i, y + j, id);
+      return true;
+    }
+    return false;
+  }
+
+  /**
+   * Marks the ground in (x, y, w, h) as lived on: worn most along its roads, cobbles and doorways,
+   * fading out over a few tiles, and lightly everywhere inside. `strength` scales it (a farmyard is
+   * muddier than a market square). The worn values fade to nothing at the rectangle's edges.
+   */
+  wearArea(x: number, y: number, w: number, h: number, strength = 1) {
+    if (!this.wear) this.wear = new Float32Array(this.width * this.height);
+    const R = 5, dist = new Map<string, number>(), queue: [number, number][] = [];
+    for (let j = y - R; j < y + h + R; j++) for (let i = x - R; i < x + w + R; i++) {
+      const t = this.get(i, j);
+      if (t === '=' || t === 's' || t === 'D') { dist.set(`${i},${j}`, 0); queue.push([i, j]); }
+    }
+    for (let q = 0; q < queue.length; q++) {
+      const [i, j] = queue[q], d = dist.get(`${i},${j}`)!;
+      if (d >= R) continue;
+      for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const k = `${i + di},${j + dj}`;
+        if (!dist.has(k)) { dist.set(k, d + 1); queue.push([i + di, j + dj]); }
+      }
+    }
+    for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) {
+      if (!this.inBounds(i, j)) continue;
+      const edge = Math.min(1, (Math.min(i - x, x + w - 1 - i, j - y, y + h - 1 - j) + 1) / 3);
+      const d = dist.get(`${i},${j}`) ?? R;
+      const v = strength * edge * Math.max(0.22, 1 - d / 4.5);
+      const k = (j + this.oy) * this.width + i + this.ox;
+      this.wear[k] = Math.max(this.wear[k], Math.min(1, v));
+    }
   }
 
   /**
@@ -194,12 +262,12 @@ export class MapBuilder {
    * first `roadRun` tiles of it stay open; the rest is built over. `gates` are kept open as well.
    * Returns the tiles it crossed, in order, in the caller's coordinates.
    */
-  boundary(kind: BoundaryKind, ctrl: [number, number][], opts: { closed?: boolean; gates?: { x: number; y: number }[]; roadRun?: number; smooth?: boolean } = {}) {
-    const { closed = false, gates = [], roadRun = Infinity, smooth = false } = opts;
+  boundary(kind: BoundaryKind, ctrl: [number, number][], opts: { closed?: boolean; gates?: { x: number; y: number }[]; roadRun?: number; smooth?: boolean; gateObj?: string } = {}) {
+    const { closed = false, gates = [], roadRun = Infinity, smooth = false, gateObj } = opts;
     const n = ctrl.length, segs = closed ? n : n - 1;
     const at = (i: number) => ctrl[closed ? ((i % n) + n) % n : Math.max(0, Math.min(n - 1, i))];
     const samples: number[] = [];
-    const waver = kind === 'hedge' ? 0.3 : kind === 'fence' ? 0.16 : 0.1, seed = Math.floor(ctrl[0][0] * 13 + ctrl[0][1] * 7);
+    const waver = kind === 'hedge' ? 0.3 : kind === 'stone' ? 0.1 : 0.16, seed = Math.floor(ctrl[0][0] * 13 + ctrl[0][1] * 7);
     let run = 0;
     for (let s = 0; s < segs; s++) {
       const [p0, p1, p2, p3] = [at(s - 1), at(s), at(s + 1), at(s + 2)];
@@ -231,13 +299,13 @@ export class MapBuilder {
       if (seen.has(k)) return;
       seen.add(k);
       const t = this.get(x, y);
-      if (gateKeys.has(k)) { this.unobj(x, y); this.set(x, y, '.'); return; }
+      if (gateKeys.has(k)) { this.unobj(x, y); this.set(x, y, '.'); if (gateObj) this.obj(x, y, gateObj); return; }
       const road = t === '=' || t === '_';
       if (road && ++roads <= roadRun) { chain.push({ x, y, road: true }); return; }
       if (!road) roads = 0;
       if (!road && !SOFT.includes(t)) return;
       this.unobj(x, y);
-      this.set(x, y, kind === 'stone' ? 'w' : kind === 'fence' ? 'x' : 'h');
+      this.set(x, y, kind === 'stone' ? 'w' : kind === 'hedge' ? 'h' : 'x');
       blocked.add(k);
       chain.push({ x, y, road: false });
     };
@@ -257,7 +325,10 @@ export class MapBuilder {
       if (seen.has(key(g.x, g.y))) continue;
       let best: { x: number; y: number } | null = null, bd = Infinity;
       for (const c of chain) { const d = Math.hypot(c.x - g.x, c.y - g.y); if (!c.road && d < bd) { bd = d; best = c; } }
-      if (best && bd <= 1.5) { blocked.delete(key(best.x, best.y)); this.set(best.x, best.y, '.'); this.unobj(best.x, best.y); }
+      if (best && bd <= 1.5) {
+        blocked.delete(key(best.x, best.y)); this.set(best.x, best.y, '.'); this.unobj(best.x, best.y);
+        if (gateObj) this.obj(best.x, best.y, gateObj);
+      }
     }
     {
       const pts: number[] = [];
@@ -387,6 +458,7 @@ export class MapBuilder {
       spawns: this.spawns, buildings: this.buildings, landmarks: this.landmarks, playerStart, respawn, links: this.links, ...extra,
       ...(this.heights ? { heights: this.heights } : {}),
       ...(this.boundaries.length ? { boundaries: this.boundaries } : {}),
+      ...(this.wear ? { wear: this.wear } : {}),
     };
   }
 }

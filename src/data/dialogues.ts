@@ -933,6 +933,29 @@ export const DIALOGUES: Record<string, DialogueDef> = {
     },
   },
 
+  dog: {
+    start: (g) => g.rngPick(['a', 'b', 'c']),
+    nodes: {
+      a: { speaker: 'npc', text: 'Woof! (It leans its whole weight against your legs, tail thumping.)' },
+      b: { speaker: 'npc', text: '(It sniffs your pockets thoroughly, finds nothing, and forgives you.)' },
+      c: { speaker: 'npc', text: '(It drops a soggy stick at your feet and waits.)' },
+    },
+  },
+  cat: {
+    start: (g) => g.rngPick(['a', 'b', 'c']),
+    nodes: {
+      a: { speaker: 'npc', text: 'Mrrp. (It allows exactly one stroke, then walks off.)' },
+      b: { speaker: 'npc', text: '(It blinks at you slowly. You feel oddly honoured.)' },
+      c: { speaker: 'npc', text: '(It is busy washing a paw and does not acknowledge you.)' },
+    },
+  },
+  horse: {
+    start: (g) => g.rngPick(['a', 'b']),
+    nodes: {
+      a: { speaker: 'npc', text: '(The horse whickers and noses your sleeve, hoping for an apple.)' },
+      b: { speaker: 'npc', text: '(It swishes its tail at a fly and goes back to dozing.)' },
+    },
+  },
   duchess: {
     start: (g) => {
       if (count(g.player.inventory, 'hen_charm') === 0) return 'cluck';

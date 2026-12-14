@@ -1,7 +1,7 @@
 import type { Bonuses } from '../game/combat';
 
 /** Animal sprites drawn by render/sprites.ts. */
-export type CreatureKind = 'rat' | 'chicken' | 'goat' | 'gull' | 'cow' | 'rat_king' | 'frog' | 'dummy';
+export type CreatureKind = 'rat' | 'chicken' | 'goat' | 'gull' | 'cow' | 'rat_king' | 'frog' | 'dummy' | 'dog' | 'cat' | 'cat_black' | 'horse' | 'horse_grey';
 
 /**
  * A boss's special attack (docs/08 system 6). Every special is telegraphed: the boss winds up for
@@ -304,6 +304,13 @@ const defs: NpcDef[] = [
       ],
     },
   },
+  // ─── Town animals (S11 polish): pets and working beasts, to talk to, never to fight ───
+  { id: 'dog', name: 'Dog', examine: 'A scruffy mongrel who belongs to the whole street.', sprite: 'dog', wander: 5, dialogue: 'dog' },
+  { id: 'sheepdog', name: 'Fly', examine: "Maud's sheepdog. Watching the field, and you.", sprite: 'dog', wander: 2, dialogue: 'dog' },
+  { id: 'cat', name: 'Cat', examine: 'A ginger tom with a torn ear and a full belly.', sprite: 'cat', wander: 2, dialogue: 'cat' },
+  { id: 'cat_black', name: 'Cat', examine: 'A black cat, considering you from a safe distance.', sprite: 'cat_black', wander: 2, dialogue: 'cat' },
+  { id: 'horse', name: 'Horse', examine: 'A bay mare, tethered and dozing on three legs.', sprite: 'horse', wander: 0, dialogue: 'horse' },
+  { id: 'horse_grey', name: 'Horse', examine: 'A dapple-grey cob, patient as a milestone.', sprite: 'horse_grey', wander: 0, dialogue: 'horse' },
   {
     // A Hen's Tale: Farmer Odo's runaway hen, who insists she is a cursed baron. Not for eating.
     id: 'duchess', name: 'Duchess', examine: 'A white hen with an air of faded grandeur.', sprite: 'chicken', wander: 2, dialogue: 'duchess',

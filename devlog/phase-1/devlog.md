@@ -1696,3 +1696,88 @@ playtest ("commence S9").
   - docs/11-world-building.md, CLAUDE.md
 - **Audit:** [audit-s11-curves.md](audit-s11-curves.md), addendum
 
+### 23:59 · Lived-in towns
+
+- **Asked:**
+  1. Make the towns feel lived in: horses, carts, tracks, mud, dirt, litter, goods, dogs and cats.
+     The town ground was the same grass as the open country.
+  2. During the work: more varied plants, flowers and trees, fencing, gates, lamp posts, benches.
+- **Ground:**
+  - `m.wearArea` builds `MapData.wear`, worn most within a few tiles of roads, cobbles and doors,
+    and lightly everywhere inside the area, fading at its edges.
+  - Areas: Brindlewick inside its wall, Odo's farmyard, Gullwind, Thistledown's yard.
+  - The painter (`worn`) turns it into trodden yellowed grass, patches of bare earth, mud, and now
+    and then a puddle with a muddy rim and a gleam of sky in the road.
+  - `ruts` cuts two cartwheel grooves along every road, measured across its narrower axis inside
+    the field margin.
+- **Animals** (creature sprites, with short lines, no combat):
+  - dogs, a ginger cat and a black cat
+  - a bay horse and a dapple grey, tethered
+  - Fly, Maud's sheepdog
+- **New objects:**
+  - street lamps and town benches
+  - goods carts and hay carts, hitching rails, water troughs
+  - sacks, firewood, litter, straw
+  - hollyhocks (three colours), lavender, rose bushes (three colours), planters, cherry trees in
+    blossom
+  - field gates and garden gates
+- **Fencing:**
+  - A new boundary kind, `picket`, a white picket fence.
+  - `m.fence` now puts an open field gate (or a garden gate for pickets) on each of its gates.
+  - Odo has a cottage garden behind pickets.
+- **Placement:**
+  - `brindlewickLife` and `gullwindLife` dress the towns, and the farm got its share.
+  - Dressing runs after the roads and the wall, with `m.prop` (never on roads, doorsteps or spawns)
+    and `m.spawnNear`.
+  - A street lamp on Fen's route to the north gate was dropped, to keep *Lamp Roads*' margins.
+- **Tests:** a riverroad test checks the wear, every animal and prop kind, the picket fence, and
+  that the animals can be reached. `npm run check` passes (239 tests).
+- **Screenshots** (fresh profile):
+  - the market square and the Gilded Goose (horses, rail, trough)
+  - the cottages
+  - Odo's garden
+  - Thistledown's yard
+  - Gullwind's harbour street (twice)
+- **Docs:** docs/11 §1.3 and its checklist (the lived-in rule), CLAUDE.md.
+- **Files:**
+  - src/data/maps/builder.ts, maps/mainland.ts, npcs.ts, objects.ts, dialogues.ts
+  - src/render/sprites.ts, tiles.ts
+  - tests/riverroad.test.ts
+  - docs/11-world-building.md, CLAUDE.md
+- **Audit:** [audit-s11-town-life.md](audit-s11-town-life.md)
+
+### 23:59 · Crisp worn ground; props composed, not scattered
+
+- **Asked:**
+  1. The mud doesn't look crisp next to the grass. The quality should be consistent.
+  2. New things shouldn't look randomly placed: the beehives and what stood next to them looked
+     dropped there, not part of a garden.
+- **Ground** (`worn`, `tiles.ts`):
+  - No more soft blends. Bare earth and mud are fixed tones, textured in 2 × 2 clumps like the
+    grass, with pebbles and wet glints.
+  - A one-pixel dark rim runs where they meet the grass, with tufts of grass left at the edge.
+  - Trodden grass yellows in dithered steps.
+  - Puddles have a crisp mud rim and a sky gleam on their upper-left edge.
+- **Composition:**
+  - Thistledown has a picket-fenced bee garden west of the house: three hives in a row among
+    lavender, roses and hollyhocks, its gate facing the house. The yard has the hay cart with its
+    sacks and straw, and firewood against the house wall.
+  - In Brindlewick's market, the carrier's cart has its load (crates, sacks, a keg) stacked by the
+    wheel, sacks stand by the baker's stall, and litter lies round the stalls. The loose crates in
+    the middle of the square are gone.
+  - On Gullwind's quay, the cart's sacks and kegs wait by its wheel.
+- **Rules:**
+  - docs/11 §1.1: one quality everywhere.
+  - docs/11 §1.3: composed, never scattered.
+  - Both are on the checklist, in CLAUDE.md and in memory.
+- **Tests:** `npm run check` passes (239 tests).
+- **Screenshots** (fresh profile):
+  - the Goose at zoom 3, next to the grass
+  - the market square
+  - the farm and its bee garden
+- **Files:**
+  - src/render/tiles.ts
+  - src/data/maps/mainland.ts
+  - docs/11-world-building.md, CLAUDE.md
+- **Audit:** [audit-s11-town-life.md](audit-s11-town-life.md), addendum
+

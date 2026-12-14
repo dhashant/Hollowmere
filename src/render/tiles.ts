@@ -379,6 +379,7 @@ function drawStructure(p: PixBuf, code: TileCode, tx: number, ty: number, w: Wor
 }
 
 const FENCE = rgb(C.fence), FENCE_DARK = rgb('#6a4a2e'), FENCE_LIGHT = rgb('#c8986a');
+const PICKET = rgb('#f4f0e6'), PICKET_DARK = rgb('#c8c0b0');
 
 /**
  * Walls, fences and hedgerows along their smooth lines (MapData.boundaries), stamped once per
@@ -427,6 +428,10 @@ function drawBoundaries(p: PixBuf, bs: Boundary[]) {
             if (ex * ex + ey * ey <= 1) mark(cx + dx, cy + dy, 7, s, dx, dy + 6);
           }
         }
+      } else if (b.kind === 'picket') {
+        mark(cx, cy + 1, 1, s, 0, 0);
+        mark(cx, cy - 6, 4, s, 2, 0); mark(cx, cy - 2, 4, s, 2, 0);
+        if (s % 3 < 1.2) for (let dy = -9; dy <= 0; dy++) mark(cx, cy + dy, 5, s, 2, dy);
       } else {
         for (let dx = -1; dx <= 1; dx++) for (let dy = 1; dy <= 2; dy++) mark(cx + dx, cy + dy, 1, s, 0, 0);
         mark(cx, cy - 7, 4, s, 0, 0); mark(cx, cy - 6, 4, s, 1, 0);
@@ -465,7 +470,8 @@ function drawBoundaries(p: PixBuf, bs: Boundary[]) {
       if (c === 7 && leaf > 0.985) col = hash2(x, y, 72) > 0.5 ? HAWTHORN : HAW;
       // A soft dark edge where the hedge meets the ground.
       if (cls[i - 1] < 6 || cls[i + 1] < 6 || cls[i - W] < 6 || cls[i + W] < 6) col = mix(col, HEDGE[3], 0.65);
-    } else if (c === 4) col = u[i] ? FENCE_DARK : FENCE_LIGHT; // rails
+    } else if (c === 4) col = u[i] === 2 ? PICKET_DARK : u[i] ? FENCE_DARK : FENCE_LIGHT; // rails
+    else if (u[i] === 2) col = v[i] === -9 ? PICKET_DARK : v[i] > -2 ? PICKET_DARK : PICKET; // pickets
     else col = v[i] === -9 ? FENCE_LIGHT : u[i] ? FENCE_DARK : FENCE; // posts
     p.setRGB(x, y, col[0], col[1], col[2]);
   }
@@ -513,6 +519,60 @@ export class PixBuf {
 // ── elevation (S11): hill shading from the map's heights, and cliff faces ──
 
 /** The map's ground height at world pixel (x, y), bilinear between tile centres. */
+const WORN_GRASS = rgb('#9aa45a'), EARTH = rgb('#9a7a52'), EARTH_DARK = rgb('#86684a'), EARTH_RIM = rgb('#6a5238'), PEBBLE = rgb('#c8b494');
+const MUD = rgb('#5e4a34'), MUD_DARK = rgb('#4e3c2a'), MUD_WET = rgb('#8a7a66'), PUDDLE = rgb('#4e6670'), GLINT = rgb('#b8ccd4');
+
+/**
+ * Lived-on ground (MapData.wear), painted at the grass's own pixel quality: fixed palette tones,
+ * never soft blends.
+ * - Trodden grass yellows in dithered steps.
+ * - Bare earth and mud are crisp patches of speckled tones, with a dark one-pixel rim where they
+ *   meet the grass, and a few tufts of grass left at the edge.
+ * - On a road, the worst of it holds puddles.
+ */
+function worn(c: RGB, x: number, y: number, v: number, road: boolean): RGB {
+  const dither = hash2(x, y, 99), clump = hash2(x >> 1, y >> 1, 100); // texture in 2 × 2 clumps, like the grass
+  if (road) { // now and then a puddle in a hollow of the road, rimmed with mud, a gleam of sky in it
+    const q = (px: number, py: number) => vnoise(px / 7, py / 5, 96) * 0.7 + vnoise(px / 3, py / 3, 97) * 0.3 - (0.86 - (v - 0.6) * 0.1);
+    if (v < 0.6 || q(x, y) < 0) return c;
+    if (q(x, y) < 0.025 || q(x - 1, y) < 0 || q(x, y - 1) < 0) return MUD;
+    return dither > 0.94 || (q(x - 1, y - 1) < 0.03 && dither > 0.5) ? GLINT : PUDDLE;
+  }
+  // How far into bare earth (> 0) or mud (> 0) this pixel is; the neighbours give the rim.
+  const bare = (px: number, py: number) => v * 0.95 - (vnoise(px / 11, py / 11, 91) * 0.65 + vnoise(px / 4, py / 4, 92) * 0.35) - 0.12;
+  const mud = (px: number, py: number) => (v > 0.6 ? vnoise(px / 9, py / 7, 93) - (0.82 + (1 - v) * 0.3) : -1);
+  const edge = (f: (px: number, py: number) => number) => f(x - 1, y) <= 0 || f(x + 1, y) <= 0 || f(x, y - 1) <= 0 || f(x, y + 1) <= 0;
+  if (mud(x, y) > 0) {
+    if (edge(mud)) return EARTH_DARK;
+    return dither > 0.95 ? MUD_WET : clump > 0.62 ? MUD_DARK : MUD;
+  }
+  if (bare(x, y) > 0) {
+    if (edge(bare)) return dither > 0.7 ? WORN_GRASS : EARTH_RIM;
+    const d = bare(x, y);
+    if (d < 0.05 && dither > 0.82) return WORN_GRASS; // a tuft hanging on at the edge
+    return dither > 0.96 ? PEBBLE : clump > 0.66 ? EARTH_DARK : EARTH;
+  }
+  // Trodden grass: yellowed in steps, dithered between them, so no pixel is a blend.
+  const step = Math.floor(Math.min(1, v * 1.4) * 3 + dither * 0.999) / 3;
+  return step > 0 ? mix(c, WORN_GRASS, step * 0.45) : c;
+}
+
+/**
+ * Cartwheel ruts along a road: two darker grooves a third of the way in from each verge. The
+ * road's width is measured across it, along whichever axis is narrower, within the field margin.
+ */
+function ruts(f: Field, x: number, y: number, c: RGB): RGB {
+  const path = (px: number, py: number) => px >= f.x0 && py >= f.y0 && px < f.x0 + f.w && py < f.y0 + f.h && f.kind[fi(f, px, py)] === PATH;
+  const reach = (dx: number, dy: number) => { let d = 0; while (d < 30 && path(x + dx * (d + 1), y + dy * (d + 1))) d++; return d; };
+  const l = reach(-1, 0), r = reach(1, 0), u = reach(0, -1), d = reach(0, 1);
+  const [a, wdt] = l + r <= u + d ? [l, l + r + 1] : [u, u + d + 1];
+  if (wdt < 14 || wdt > 44 || Math.max(l + r, u + d) < 30) return c;
+  const off = Math.min(Math.abs(a - wdt * 0.3), Math.abs(a - wdt * 0.7));
+  if (off < 1) return mix(c, EARTH_DARK, 0.42);
+  if (off < 2) return mix(c, [216, 190, 150], 0.18);
+  return c;
+}
+
 function heightAt(hs: Float32Array, mw: number, mh: number, x: number, y: number): number {
   const gx = Math.max(0, Math.min(mw - 1.001, x / TILE - 0.5)), gy = Math.max(0, Math.min(mh - 1.001, y / TILE - 0.5));
   const i = Math.floor(gx), j = Math.floor(gy), fx = gx - i, fy = gy - j, o = j * mw + i;
@@ -587,13 +647,17 @@ export function* paintGroundChunk(world: World, tx0: number, ty0: number, size =
   const hs = world.map.heights;
   // Hill shading changes slowly: sample it every 4 px on a world-fixed grid, so chunks agree.
   const shadeAt = hs ? gridSampler(x0, y0, w, h, 4, (x, y) => hillShade(hs, world.width, world.height, x, y)) : null;
+  const wr = world.map.wear;
+  const wearAt = wr ? gridSampler(x0, y0, w, h, 4, (x, y) => heightAt(wr, world.width, world.height, x, y)) : null;
   let water = false;
   for (let y = y0; y < y0 + h; y++) {
     for (let x = x0; x < x0 + w; x++) {
       const k = f.kind[fi(f, x, y)];
       if (k === STRUCT) continue;
       if (k === WATER) water = true;
-      const c = groundColor(f, x, y);
+      let c = groundColor(f, x, y);
+      if (k === PATH) c = ruts(f, x, y, c);
+      if (wearAt && (k === GRASS || k === PATH)) { const v = wearAt(x, y); if (v > 0.02) c = worn(c, x, y, v, k === PATH); }
       if (shadeAt && k !== WATER) { const b = shadeAt(x, y); base.setRGB(x, y, c[0] * b, c[1] * b, c[2] * b * (b < 1 ? 1.03 : 1)); }
       else base.setRGB(x, y, c[0], c[1], c[2]);
     }

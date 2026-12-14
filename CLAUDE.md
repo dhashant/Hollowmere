@@ -179,6 +179,16 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
     - Roads crossing them are left open and returned, so the caller can add gateways or gates.
     - The ground painter draws them along the curve from `MapData.boundaries` (`drawBoundaries`).
       Never draw them per tile.
+  - **Town life.**
+    - `m.wearArea` marks lived-on ground (`MapData.wear`). The painter turns it into trodden
+      grass, bare earth, mud and road puddles, and every road gets cart ruts.
+    - `m.prop` dresses streets, keeping props off roads, doorsteps and NPC spawns (litter and
+      straw may lie on roads).
+    - `m.spawnNear` puts animals on a free tile.
+    - Dogs, cats and horses are creature NPCs with short lines, never combat.
+    - Props go in purposeful groups (a cart with its load, hives in a bee garden), never scattered.
+    - Ground effects use fixed palette tones, 2 × 2 clumps and one-pixel rims, never soft blends,
+      so they match the grass.
   - **Brindlewick's wall** (`townWall`) has `gate_pier`s and a `watchman` at each gateway. The
     outskirts are ringed by hedgerows with the militia's barred gates, until the regions behind
     them are built.

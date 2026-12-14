@@ -198,6 +198,7 @@ export function buildMainland(): MapData {
     m.line(37, 62, 64, 62, '=', 2, SOFT); // the west lane into Brindlewick, where the River Road arrives
     buildBrindlewick(m, riverY);
   });
+  m.shifted(0, TOWN_OY, () => gullwindLife(m));
 
   m.shifted(E, 0, () => {
     // ── roads beyond the towns, winding, with bridges where they cross water ──
@@ -211,6 +212,7 @@ export function buildMainland(): MapData {
     road([T(64, 104), [66, 182], [78, 196], [100, 210], [122, 222], [130, 239]], 7); // south to the Sunscar border
 
     townWall(m);
+    m.shifted(0, TOWN_OY, () => brindlewickLife(m)); // dressed last, once the roads and the watch are in
 
     // ── hedgerows round the outskirts, with barred gates on the roads (until each region is built) ──
     const gates: { x: number; y: number }[] = [];
@@ -245,8 +247,12 @@ export function buildMainland(): MapData {
     }
   });
 
+  quiet.push({ x: E + 45, y: TOWN_OY + 87, w: 9, h: 7 }); // Odo's cottage garden
   decorate(m, quiet);
   shapeLand(m);
+  // Lived-on ground: the towns' streets and yards, the farmyards.
+  m.shifted(E, TOWN_OY, () => { m.wearArea(38, 41, 56, 40); m.wearArea(50, 85, 18, 18, 1.2); });
+  m.shifted(0, TOWN_OY, () => { m.wearArea(2, 36, 32, 60, 0.9); m.wearArea(50, 44, 18, 14, 1.2); });
 
   // ── landmarks beyond the gates (charted by The Unfinished Map) ──
   m.shifted(E, 0, () => {
@@ -279,10 +285,60 @@ function townWall(m: MapBuilder) {
     for (const p of piers) m.obj(p.x, p.y, 'gate_pier');
     const p = piers[piers.length - 1] ?? chain[j];
     const dx = centre.x - p.x, dy = centre.y - p.y;
-    m.spawn(p.x + (Math.abs(dx) > Math.abs(dy) ? Math.sign(dx) : 0), p.y + (Math.abs(dx) > Math.abs(dy) ? 0 : Math.sign(dy)), 'watchman');
+    m.spawnNear(p.x + (Math.abs(dx) > Math.abs(dy) ? Math.sign(dx) : 0), p.y + (Math.abs(dx) > Math.abs(dy) ? 0 : Math.sign(dy)), 'watchman');
   }
   // The bridge on the south road: a watchman at its north end.
-  for (let y = 105; y < H; y++) if (m.get(64, y) === '_' || m.get(65, y) === '_') { m.spawn(66, y - 2, 'watchman'); break; }
+  for (let y = 105; y < H; y++) if (m.get(64, y) === '_' || m.get(65, y) === '_') { m.spawnNear(66, y - 2, 'watchman'); break; }
+}
+
+// ── town life (S11 polish): what makes a street look lived in ──
+
+type Props = [number, number, string][];
+const place = (m: MapBuilder, props: Props) => {
+  for (const [x, y, id] of props) m.prop(x, y, id, id === 'litter' || id === 'straw');
+};
+
+/** Brindlewick, in its own coordinates: horses at the Goose, a busy market, lamps, gardens, pets. */
+function brindlewickLife(m: MapBuilder) {
+  place(m, [
+    // The Gilded Goose: a hitching rail, a trough, straw, firewood by the wall.
+    [53, 50, 'hitching_rail'], [56, 50, 'trough'], [53, 52, 'straw'], [55, 52, 'straw'], [46, 46, 'firewood'],
+    // The market square: a carrier's cart being unloaded beside it, its load stacked by the wheel;
+    // sacks of flour by the baker's stall; litter where the crowd stands, round the stalls.
+    [74, 53, 'cart_goods'], [76, 53, 'sacks'], [75, 55, 'crate'], [76, 55, 'crate'], [77, 54, 'barrel'], [73, 55, 'straw'],
+    [58, 53, 'sacks'], [60, 53, 'litter'], [69, 53, 'litter'], [60, 58, 'litter'], [69, 58, 'litter'], [64, 55, 'litter'],
+    [66, 54, 'town_bench'], [57, 53, 'town_bench'],
+    // Street lamps along the lanes.
+    [49, 60, 'street_lamp'], [62, 60, 'street_lamp'], [74, 61, 'street_lamp'], [61, 64, 'street_lamp'],
+    [54, 72, 'street_lamp'], [82, 72, 'street_lamp'], [42, 60, 'street_lamp'],
+    // Flowers at the shop fronts and the chapel.
+    [45, 56, 'planter'], [58, 49, 'planter'], [71, 49, 'planter'], [75, 53, 'cherry_tree'], [84, 52, 'cherry_tree'], [77, 54, 'rose_bush'], [81, 54, 'lavender'],
+    // The cottages: hollyhocks against the walls, roses, lavender, firewood.
+    [77, 66, 'hollyhock'], [83, 66, 'hollyhock'], [84, 66, 'rose_bush'], [90, 66, 'hollyhock'], [83, 68, 'firewood'], [77, 69, 'lavender'], [84, 69, 'lavender'],
+    // Wynne's and Yara's: herbs and pots.
+    [41, 67, 'lavender'], [41, 69, 'rose_bush'], [49, 67, 'hollyhock'], [56, 70, 'planter'],
+    // The windmill: a hay cart, straw, sacks.
+    [65, 77, 'cart_hay'], [67, 78, 'straw'], [71, 76, 'sacks'], [64, 74, 'straw'],
+  ]);
+  // Odo's farmhouse gets a picket-fenced cottage garden.
+  m.fence(46, 88, 7, 5, [{ x: 52, y: 90 }], 'picket');
+  place(m, [[48, 89, 'rose_bush'], [50, 89, 'hollyhock'], [48, 91, 'lavender'], [50, 91, 'rose_bush'], [52, 95, 'firewood'], [62, 96, 'straw'], [56, 97, 'cart_hay']]);
+  for (const [x, y, id] of [[53, 51, 'horse'], [55, 51, 'horse_grey'], [62, 56, 'dog'], [75, 70, 'dog'], [50, 50, 'cat'], [86, 62, 'cat_black']] as const) m.spawnNear(x, y, id);
+}
+
+/** Gullwind, in Gullwind's coordinates: a harbour town of carts, crates, gulls' leavings and cats. */
+function gullwindLife(m: MapBuilder) {
+  place(m, [
+    // The quay: a cart being loaded from the dock yard, its sacks and kegs waiting by the wheel.
+    [10, 77, 'cart_goods'], [12, 78, 'sacks'], [12, 77, 'barrel'], [13, 77, 'barrel'], [11, 75, 'litter'], [14, 76, 'litter'], [22, 74, 'litter'], [26, 63, 'litter'],
+    // The Salt & Lantern: a hitching rail, a trough, straw.
+    [24, 61, 'hitching_rail'], [27, 61, 'trough'], [23, 62, 'straw'], [18, 63, 'litter'],
+    // Lamps and benches along the harbour street.
+    [20, 64, 'street_lamp'], [28, 60, 'street_lamp'], [15, 74, 'street_lamp'], [9, 44, 'street_lamp'], [14, 39, 'town_bench'], [26, 76, 'town_bench'],
+    // Flowers: planters by the doors, roses and hollyhocks by the cottages.
+    [17, 60, 'planter'], [9, 47, 'planter'], [16, 52, 'rose_bush'], [21, 82, 'hollyhock'], [27, 80, 'rose_bush'], [13, 86, 'lavender'], [20, 86, 'firewood'],
+  ]);
+  for (const [x, y, id] of [[25, 60, 'horse_grey'], [20, 48, 'dog'], [25, 78, 'cat'], [14, 71, 'cat_black']] as const) m.spawnNear(x, y, id);
 }
 
 /** A rectangle (mainland coordinates) the scenery scatter leaves alone: a farmyard, the weir. */
@@ -420,7 +476,13 @@ function buildRiverland(m: MapBuilder, soft: TileCode[]): Quiet[] {
   const track = 59, tr = rt(track);
   m.line(track, 52, track, tr - 1, '=', 1, soft); // the farm track, down to the road
   m.spawn(60, 54, 'maud');
-  for (const [x, y] of [[52, 46], [52, 49], [53, 52]] as const) m.obj(x, y, 'beehive');
+  m.spawnNear(64, 56, 'sheepdog');
+  // The yard by the door: the hay cart with its sacks, straw where it's been forked; logs against the wall.
+  place(m, [[64, 55, 'cart_hay'], [62, 55, 'sacks'], [63, 57, 'straw'], [61, 56, 'straw'], [63, 49, 'firewood'], [63, 50, 'firewood']]);
+  // The bee garden, west of the house: hives in a row among the flowers the bees work, fenced in.
+  m.fence(49, 44, 6, 10, [{ x: 54, y: 49 }], 'picket');
+  for (const y of [46, 48, 50]) m.obj(51, y, 'beehive');
+  place(m, [[53, 46, 'lavender'], [53, 47, 'lavender'], [53, 51, 'lavender'], [50, 52, 'hollyhock'], [53, 52, 'rose_bush'], [52, 52, 'lavender']]);
   m.obj(63, 53, 'washing_line');
   for (let y = 45; y <= 51; y += 3) for (let x = 66; x <= 77; x += 3) m.obj(x, y, 'apple_tree'); // the orchard
   // The sheep field: hedged all round, a gap for a gate on its west side (sheep come in S11c).

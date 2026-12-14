@@ -105,6 +105,21 @@ describe('S11a: the River Road', () => {
     }
   });
 
+  it('makes the towns lived in: worn ground, animals, carts, lamps, gardens', () => {
+    expect(map.wear).toBeDefined();
+    const at = (p: { x: number; y: number }) => map.wear![p.y * map.width + p.x];
+    expect(at(town(51, 50)), 'by the Goose').toBeGreaterThan(0.5);
+    expect(at(town(51, 20)), 'out in the fields').toBe(0);
+    for (const id of ['horse', 'horse_grey', 'dog', 'cat', 'cat_black', 'sheepdog']) expect(spawn(id), id).toBeTruthy();
+    for (const id of ['street_lamp', 'town_bench', 'cart_goods', 'cart_hay', 'hitching_rail', 'trough', 'litter', 'straw', 'hollyhock', 'rose_bush', 'lavender', 'planter', 'cherry_tree', 'field_gate', 'garden_gate']) {
+      expect(objs(id).length, id).toBeGreaterThan(0);
+    }
+    expect(map.boundaries!.some((b) => b.kind === 'picket')).toBe(true);
+    // Every animal can get about (and can be reached to be patted).
+    const bank = world.nearestFree(town(47, 57).x, town(47, 57).y);
+    for (const id of ['dog', 'cat', 'horse']) expect(path(bank, world.nearestFree(spawn(id).x, spawn(id).y)), id).not.toBeNull();
+  });
+
   it('Farmer Maud sells eggs and milk, and eggs fry on a range', () => {
     const g = new Game(buildSaltmarrow(), 42);
     g.player.quests.washed_ashore = 100;

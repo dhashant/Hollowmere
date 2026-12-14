@@ -1,0 +1,96 @@
+# Audit · Phase 1, lived-in towns
+
+| | |
+|---|---|
+| **Date** | 2026-12-14 |
+| **Scope** | Only what `npm run audit:scope` listed (section 3) |
+| **Baseline** | The S11 curves audit; these changes are uncommitted in the working tree |
+| **Result** | 6 issues found and fixed before release; 239 tests; `npm run check` passes |
+| **Ledger** | The files are stamped in [audit-ledger.json](../audit-ledger.json) |
+| **Next audit** | After S11b: run `npm run audit:scope` and audit only what it lists |
+
+[Back to the index](../README.md) · [Phase 1 devlog](devlog.md)
+
+---
+
+## 1. Method
+
+1. Read the full diff of each listed file.
+2. Ran `ground.test.ts`: chunks still match a whole-map paint with wear, ruts and pickets.
+3. Ran the placement tests: no blocking prop on a road, a door or a spawn; every spawn on walkable
+   ground; every animal reachable; *Lamp Roads*' margins.
+4. Took screenshots at 1280×720 with a fresh browser profile:
+   - the market square and the Gilded Goose
+   - the cottages
+   - Odo's garden
+   - Thistledown's yard
+   - Gullwind's harbour street
+
+---
+
+## 2. Findings and fixes
+
+| # | Severity | File | Finding | Fix |
+|---|---|---|---|---|
+| 1 | Medium | mainland.ts | Props went down before the roads beyond the town and the wall: a lamp ended up under a road, and a hay cart on the bridge watchman's tile | The town is dressed last, inside the wall's block; watchmen use `spawnNear` |
+| 2 | Medium | mainland.ts | Two animals spawned on blocked tiles (a dog in the militia post, a cat on a potted plant) | `m.spawnNear` picks the nearest free tile |
+| 3 | Medium | mainland.ts | A street lamp on Fen's diagonal to the north gate made the old road a tick slower, breaking *Lamp Roads*' margin | Lamp dropped |
+| 4 | Low | tiles.ts | Road puddles were too many and read as grey slabs | Rarer, smaller, darker water with a muddy rim and a gleam |
+| 5 | Low | tiles.ts | Too much bare earth: cottages stood in a dirt field | Bare earth needs more wear; the grass yellows less |
+| 6 | Low | mainland.ts | Odo's picket garden crossed the south road, and a tree grew inside it | Moved west of the house; its rectangle is quiet for the scenery scatter |
+
+Checked and fine:
+- **Chunk seams.**
+  - Wear is sampled bilinearly on a 4 px world grid. The noise is in world pixels.
+  - `ruts` looks at most 30 px along each axis, inside the field's 48 px margin.
+  - Picket stamps stay within the 16 px reach.
+- **Animals.**
+  - Dogs, cats and horses have no `combat`, so they can't be attacked.
+  - Their dialogue picks a line with `g.rngPick`, which is seeded.
+  - Horses have `wander: 0`; the 26 × 22 sprite uses `CREATURE_SIZE`, like the rat king.
+- **Flat props.** Litter and straw are `blocks: false, flat: true` with no actions, so a tap walks
+  there, as it does on rugs.
+- **Gates.** `field_gate` and `garden_gate` don't block. They sit on the opened tile of each
+  enclosure, including the ones the fallback opens.
+
+Noted, not changed:
+- The ruts add work for every road pixel. The ground benchmark (`?bench=1`) is due in S11b with the
+  plants; re-measure then.
+- Saltmarrow's village hasn't been dressed yet. Its pen does have a field gate now.
+- Animals don't follow routes yet (S11c).
+
+---
+
+## 3. Coverage: what was checked, and how deeply
+
+| File | Read | Notes |
+|---|---|---|
+| src/data/dialogues.ts | Full diff | dog, cat, horse |
+| src/data/maps/builder.ts | Full diff | `wearArea`, `prop`, `spawnNear`, picket, gate objects |
+| src/data/maps/mainland.ts | Full diff | `brindlewickLife`, `gullwindLife`, farm, wear areas |
+| src/data/npcs.ts | Full diff | animals, `CreatureKind` |
+| src/data/objects.ts | Full diff | 17 objects |
+| src/render/sprites.ts | Full diff | creatures and props |
+| src/render/tiles.ts | Full diff | `worn`, `ruts`, pickets |
+| tests/riverroad.test.ts | Full diff | town life test |
+
+---
+
+## Addendum · crisp ground, composed props (same day)
+
+Playtest feedback: the mud looked soft next to the grass, and the props near the hives looked
+scattered.
+- Read the diff of `tiles.ts` (`worn`) and `mainland.ts` (the bee garden and the regrouped props).
+- **Checked.**
+  - `worn` reads only world-pixel noise, the bilinear wear and its own neighbours' noise (±1 px),
+    so chunks still match (`ground.test.ts`).
+  - No colour is blended between tones any more, except the stepped yellowing of trodden grass.
+  - The bee garden's gate faces the house. Its hives are reachable through it, and the
+    placement tests pass.
+- **Screenshots:** compared side by side with the grass at zoom 3: the Goose, the square, the farm.
+- No new issues.
+
+## 4. Open items carried forward
+
+- Re-run the ground benchmark in S11b (ruts and wear).
+- Dress Saltmarrow's village.

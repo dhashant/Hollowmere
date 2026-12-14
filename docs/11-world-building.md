@@ -40,6 +40,13 @@ it feeling like one place.
 - **Habitats decide what grows and lives there** (plants by habitat, critters by habitat; docs/10
   §3–4).
 
+- **One quality everywhere.** Every ground effect (worn earth, mud, puddles, ruts, shading) is
+  painted at the grass's own pixel quality:
+  - fixed palette tones and texture in small clumps
+  - crisp edges with a one-pixel rim where two grounds meet
+  - dithered steps, never soft blends or blurs
+  A new effect is checked side by side with the grass at zoom 3 before it ships.
+
 ### 1.2 Borders and settlements
 
 - **Walls belong to towns.** A town's wall, fence or palisade stands close around its houses, like
@@ -62,7 +69,31 @@ it feeling like one place.
   goes on the waiting list.
 - **Quests are fun, never chores:** inventive, with a puzzle and a moment to remember, and the
   giver hands over everything they need.
-- **Lived in.**
+- **Lived in.** A town must not look like grassland with houses on it.
+  - **Ground:**
+    - trodden grass, bare earth and mud where people and animals go, worn most along the lanes and
+      at doorways (`m.wearArea`)
+    - puddles in the road's hollows
+    - cartwheel ruts on every road
+  - **Animals:** dogs and cats about the streets, horses at a hitching rail, a sheepdog on a farm.
+    They're patted, not fought.
+  - **Work and trade in the street:** carts (goods, hay), sacks, crates, barrels, firewood stacks,
+    troughs, straw where horses stand, and litter where the market is.
+  - **Street furniture:** lamps along the lanes, benches in the square and by the water.
+  - **Planting:** varied, not just grass and trees:
+    - window planters
+    - hollyhocks against cottage walls
+    - roses, lavender, cherry trees in blossom
+    - cottage gardens behind picket fences with garden gates
+    - field gates (`field_gate`) on paddocks
+  - **Composed, never scattered.** Every prop belongs to a place and a purpose, grouped with what
+    goes with it, so a scene reads as one thing:
+    - a cart's load stacked by its wheel
+    - sacks by the baker's stall
+    - firewood against a wall
+    - hives in a row in a fenced bee garden among the flowers bees work
+    - straw where horses stand
+    Nothing floats alone in a field. If a prop has no reason to be in a spot, it doesn't go there.
   - Every building is furnished for its use.
   - Inns, chapels and workshops have people in them.
   - Townsfolk are dressed for their work (`DRESS`), with varied skin, hair and colours.
@@ -91,6 +122,8 @@ it feeling like one place.
 | Scenery by region | `decorate` and `SCENERY` (`mainland.ts`), `sceneryAt` (`sprites.ts`) |
 | Outfits | `DRESS` (`data/npcs.ts`) |
 | Shop icons | `LandmarkKind` (`builder.ts`), `mapIcon` (`icons.ts`) |
+| Worn ground, ruts, puddles | `m.wearArea` (`MapData.wear`), `worn` and `ruts` (`render/tiles.ts`) |
+| Street life | `m.prop` (never on roads, doors or spawns), `m.spawnNear`; `brindlewickLife` and `gullwindLife` (`mainland.ts`) |
 
 ---
 
@@ -108,5 +141,14 @@ it feeling like one place.
 - [ ] Temporary barriers look real and say why they're shut.
 - [ ] Every set piece is used, or is on the list in docs/10 §1b.
 - [ ] Buildings are furnished and peopled, and NPCs are dressed for their work.
+- [ ] The town is lived in:
+      - worn ground with mud and ruts
+      - animals
+      - carts and goods
+      - litter
+      - lamps and benches
+      - gardens with varied plants
+- [ ] Every prop sits in a composed group with a purpose; nothing is scattered at random.
+- [ ] Every new ground effect matches the grass's crisp pixel quality (no soft blends).
 - [ ] Shops and services have trade icons and say what they buy.
 - [ ] Screenshots: on the ground and on the world map.

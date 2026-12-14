@@ -131,6 +131,52 @@ function drawCow(p: Px, f: 0 | 1) {
   p.dot(13.4, 6.2, '#1e1612'); p.dot(13.4, 5.8, '#ffffff');
 }
 
+/** A town dog (a scruffy brown-and-white mongrel): ears up, tail going. */
+function drawDog(p: Px, f: 0 | 1) {
+  const B = '#9a6a42', L = '#f2e8d8', D = '#5e3e26', N = '#2a201a';
+  const legs: [number, number][] = f ? [[3.5, 0.6], [5, -0.6], [10, -0.6], [11.5, 0.6]] : [[3.5, 0], [5, 0], [10, 0], [11.5, 0]];
+  legs.forEach(([x, d], i) => { p.line(x, 11, x + d, 14.6, i % 2 ? L : B, 1.2); p.rect(x + d - 0.6, 14.4, 1.3, 0.8, i % 2 ? L : D); });
+  p.line(2.6, 9.6, 0.6, 6 + (f ? -1 : 0.5), B, 0.9); // tail, wagging
+  p.ellipse(7.4, 9.8, 5, 2.8, (_x, _y, nx, ny) => (ny > 0.35 ? L : nx + ny < -0.6 ? shade(B, 0.2) : B));
+  p.ellipse(12.2, 7.4, 2.6, 2.4, (_x, _y, nx, ny) => (nx > 0.3 && ny > -0.2 ? L : nx + ny < -0.5 ? shade(B, 0.2) : B)); // head
+  p.ellipse(14.6, 8.4, 1.5, 1, L); p.dot(15.6, 8, N); // muzzle and nose
+  p.tri(10.4, 6, 11.6, 3.6, 12.4, 6, D); // ear
+  p.dot(13, 6.8, N); p.dot(13, 6.4, '#ffffff');
+  p.line(9.4, 8.2, 10.6, 9.6, '#c8402e', 0.6); // a red collar
+}
+
+/** A cat: tabby or black, sitting up with its tail curled round. */
+function drawCat(fur: string, stripe: string, eye: string) {
+  return (p: Px, f: 0 | 1) => {
+    const L = shade(fur, 0.22);
+    for (let t = 0; t <= 1; t += 0.03) p.dot(4 - t * 3, 14 - Math.sin(t * Math.PI) * (3 + (f ? 1 : 0)), fur); // tail
+    p.ellipse(7.6, 11.6, 3.8, 3.4, (_x, _y, nx, ny, fx) => (Math.sin(fx * 3) > 0.6 ? stripe : nx + ny < -0.5 ? L : fur));
+    p.ellipse(9.6, 6.8, 2.8, 2.6, (_x, _y, nx, ny) => (nx + ny < -0.5 ? L : fur)); // head
+    p.tri(7.2, 5.4, 7.8, 2.6, 9.2, 4.6, fur); p.tri(10.2, 4.6, 11.6, 2.6, 12, 5.4, fur); // ears
+    p.dot(8.6, 6.6, eye); p.dot(10.8, 6.6, eye); p.dot(9.7, 7.8, '#e8a0a0');
+    for (const x of [6.4, 8.8]) p.ellipse(x, 14.8, 1, 0.6, L); // paws
+  };
+}
+
+/** A horse (24x20): a bay or a dapple grey, standing tethered, with a saddle blanket. */
+function drawHorse(coat: string, mane: string, blanket: string) {
+  return (p: Px, f: 0 | 1) => {
+    const L = shade(coat, 0.18), D = shade(coat, -0.25), hoof = '#3a3028';
+    const legs: [number, number][] = [[5, 0], [7.5, f ? -0.4 : 0], [15, 0], [17.5, f ? 0.4 : 0]];
+    legs.forEach(([x, d], i) => { p.line(x, 12, x + d, 18.4, i % 2 ? D : coat, 1.5); p.rect(x + d - 0.8, 18.2, 1.6, 1, hoof); });
+    p.line(3.4, 9, 2 + (f ? 0.5 : 0), 15, mane, 1.3); // tail
+    p.ellipse(11.4, 10.2, 8, 3.8, (_x, _y, nx, ny, fx, fy) => (ny > 0.5 ? D : nx + ny < -0.6 ? L : coat === '#c8c4bc' && (Math.floor(fx) * 3 + Math.floor(fy) * 5) % 7 === 0 ? '#a8a49c' : coat));
+    p.rect(8.5, 6.8, 6.5, 4.6, blanket); p.rect(8.5, 10.4, 6.5, 1, shade(blanket, -0.3)); // saddle blanket
+    p.line(17.4, 9, 20, 3.6, coat, 3.2); // neck
+    p.ellipse(21.2, 4.4, 2.2, 1.6, (_x, _y, nx, ny) => (nx + ny < -0.4 ? L : coat)); // head
+    p.ellipse(23, 5, 1.2, 1.1, D);
+    p.line(17.2, 7, 19.4, 1.8, mane, 1); // mane
+    p.tri(19.4, 2.6, 20.2, 0.4, 20.8, 2.8, coat); // ear
+    p.dot(21.4, 3.8, '#1e1612');
+    p.line(22.6, 5.6, 23.6, 9, '#6a4a2e', 0.4); // tether rope
+  };
+}
+
 /** Frog (Wil, Tobiah's apprentice, read a glyph backwards): squat and green, with big gold eyes. */
 function drawFrog(p: Px, f: 0 | 1) {
   const G = '#6aae4a', GL = '#9ad070', GD = '#3e7a32', belly = '#e8e0a0';
@@ -157,9 +203,13 @@ function drawDummy(p: Px, f: 0 | 1) {
   p.line(5, 6, 1.2, 9.5, '#c8b088', 0.5); // the rope
 }
 
-const CREATURES = { rat: drawRat, chicken: drawChicken, goat: drawGoat, gull: drawGull, cow: drawCow, rat_king: drawRatKing, frog: drawFrog, dummy: drawDummy };
+const CREATURES = {
+  rat: drawRat, chicken: drawChicken, goat: drawGoat, gull: drawGull, cow: drawCow, rat_king: drawRatKing, frog: drawFrog, dummy: drawDummy,
+  dog: drawDog, cat: drawCat('#d88a44', '#a85a28', '#6aa84a'), cat_black: drawCat('#3a3438', '#2a2428', '#e8c040'),
+  horse: drawHorse('#8a5232', '#2e2420', '#3a5a8a'), horse_grey: drawHorse('#c8c4bc', '#f0ece4', '#8a3a3a'),
+};
 /** Creatures bigger than a tile. */
-const CREATURE_SIZE: Partial<Record<CreatureKind, [number, number]>> = { rat_king: [24, 20] };
+const CREATURE_SIZE: Partial<Record<CreatureKind, [number, number]>> = { rat_king: [24, 20], horse: [26, 22], horse_grey: [26, 22] };
 
 export function creature(kind: CreatureKind, facing: 'down' | 'up' | 'left' | 'right', frame: 0 | 1): HTMLCanvasElement {
   const left = facing === 'left';
@@ -234,6 +284,8 @@ function treeSprite(leaves: string[], w: number, h: number, seed: number, fruit?
 }
 
 const LEAF_WARM = ['#3f6a30', '#5a8a3a', '#7aa848', '#a2c45a', '#d0e07e'];
+/** Cherry blossom: the same five tones, shadow to sunlit, in pink. */
+const BLOSSOM = ['#b8607a', '#d882a0', '#eca4bc', '#f6c4d4', '#fde4ec'];
 const LEAF_PINE = ['#1d4436', '#2a5a42', '#3a7050', '#56885c', '#7aa274'];
 const LEAF_BIRCH = ['#4e7e2e', '#6e9e38', '#90ba46', '#b4d25e', '#dcea8c'];
 
@@ -1246,6 +1298,194 @@ function gatePierSprite(): HTMLCanvasElement {
   return p.done();
 }
 
+// ───────────────────────────── town life (S11 polish) ─────────────────────────────
+
+/** An iron street lamp: a fluted post, a lantern with warm glass, a little roof. */
+function streetLampSprite(): HTMLCanvasElement {
+  const p = new Px(14, 34, K);
+  const IRON = '#3a3c44', IRON_L = '#5a5e68';
+  p.ellipse(7, 32, 3.6, 1.2, '#2a2a30');
+  p.rect(5.5, 29, 3, 3, IRON); p.rect(6.3, 10, 1.4, 20, IRON); p.rect(6.3, 10, 0.5, 20, IRON_L);
+  p.rect(4, 4, 6, 7, IRON); p.rect(4.8, 5, 4.4, 5, '#f6d27a'); p.rect(4.8, 5, 1.4, 5, '#fff0b8');
+  p.line(7, 4.8, 7, 9.8, IRON, 0.4);
+  p.tri(3, 4.4, 11, 4.4, 7, 1, IRON); p.dot(7, 0.6, IRON_L);
+  p.light(0.12, 0.16);
+  p.softOutline(0.5);
+  return p.done();
+}
+
+/** A town bench: slatted seat and back on curly iron ends. */
+function townBenchSprite(): HTMLCanvasElement {
+  const p = new Px(18, 14, K);
+  for (const x of [2, 14]) { p.rect(x, 5, 1.4, 8, '#3a3c44'); p.ellipse(x + 0.7, 12.8, 1.2, 0.5, '#3a3c44'); }
+  for (const y of [2, 4]) p.rect(1, y, 16, 1.4, C.plank[0]);
+  for (const y of [7.4, 8.8]) p.rect(1, y, 16, 1.2, y < 8 ? C.plank[2] : C.plank[1]);
+  p.light(0.14, 0.16);
+  p.softOutline(0.5);
+  return p.done();
+}
+
+/** A two-wheeled cart, its shafts resting on the ground: loaded with goods, or with hay. */
+function cartSprite(load: 'goods' | 'hay'): HTMLCanvasElement {
+  const p = new Px(30, 24, K);
+  p.line(22, 15, 29, 19.5, C.plank[1], 1.1); p.line(22, 17, 29, 21, C.plank[2], 1); // shafts
+  if (load === 'hay') {
+    p.ellipse(12, 9, 10.5, 6.5, (_x, _y, nx, ny) => (nx + ny < -0.6 ? '#f2dc8c' : ny > 0.4 ? '#b8963e' : '#dcbc62'));
+    for (let i = 0; i < 9; i++) p.line(4 + i * 2, 5 + (i % 3), 5 + i * 2, 12, '#c8a44a', 0.35);
+  } else {
+    p.rect(4, 6, 7, 7, C.plank[0]); p.rect(4, 6, 7, 1.4, C.plank[2]); p.line(4.5, 7.5, 10.5, 12.5, C.plank[1]);
+    p.ellipse(15, 9.6, 3.4, 3.6, '#c8b088'); p.ellipse(15, 6.4, 1.4, 0.8, '#a89068'); // a sack
+    p.ellipse(19.4, 10.2, 2.6, 3, (x) => (x < 19 ? C.plank[2] : C.plank[0])); p.rect(17, 9, 5, 0.6, '#7a6e62'); // a keg
+    p.ellipse(9, 5.4, 1.6, 1.2, '#d0402e'); p.ellipse(11.4, 5.2, 1.4, 1.1, '#7aa848'); // apples and cabbages on top
+  }
+  p.rect(2, 12.5, 21, 3.4, C.plank[1]); p.rect(2, 12.5, 21, 1, C.plank[2]); // the bed
+  p.ellipse(9, 17.5, 5, 5, '#5a4030'); p.ellipse(9, 17.5, 3.8, 3.8, C.plank[0]); p.ellipse(9, 17.5, 1, 1, '#5a4030');
+  for (let a = 0; a < 6; a++) p.line(9, 17.5, 9 + Math.cos(a * 1.05) * 3.6, 17.5 + Math.sin(a * 1.05) * 3.6, '#5a4030', 0.45); // spokes
+  p.light(0.12, 0.16);
+  p.softOutline(0.5);
+  return p.done();
+}
+
+/** A hitching rail: two posts and a worn bar. */
+function hitchingRailSprite(): HTMLCanvasElement {
+  const p = new Px(16, 14, K);
+  for (const x of [2, 12.5]) p.rect(x, 4, 1.6, 9, C.trunkDark);
+  p.rect(1, 5, 14, 1.4, C.trunk); p.line(8, 6.4, 8.4, 9, '#8a6a3a', 0.4);
+  p.light(0.14, 0.16);
+  p.softOutline(0.5);
+  return p.done();
+}
+
+/** A stone water trough, brimming. */
+function troughSprite(): HTMLCanvasElement {
+  const p = new Px(18, 12, K);
+  p.rect(1, 4, 16, 7, C.stone[1]); p.rect(1, 4, 16, 1.2, C.stone[0]); p.rect(14.5, 4, 2.5, 7, C.stone[2]);
+  p.rect(2.2, 4.4, 13.4, 2, '#5a8aa8'); p.rect(3, 4.6, 5, 0.6, '#a8d0e0');
+  p.ellipse(9, 11.4, 8, 0.8, '#4a6a3a');
+  p.light(0.14, 0.16);
+  p.softOutline(0.5);
+  return p.done();
+}
+
+/** Sacks of grain or flour, slumped against each other. */
+function sacksSprite(): HTMLCanvasElement {
+  const p = new Px(16, 14, K);
+  for (const [x, y, r, c] of [[5, 9, 3.6, '#c8b088'], [11, 9.4, 3.4, '#b89c74'], [8, 5.6, 3, '#d8c49c']] as [number, number, number, string][]) {
+    p.ellipse(x, y, r, r * 1.05, (_x, _y, nx, ny) => (nx + ny < -0.5 ? shade(c, 0.12) : ny > 0.5 ? shade(c, -0.2) : c));
+    p.ellipse(x, y - r * 0.9, 1.2, 0.6, shade(c, -0.25));
+  }
+  p.softOutline(0.5);
+  return p.done();
+}
+
+/** A stack of split logs under a scrap of roof. */
+function firewoodSprite(): HTMLCanvasElement {
+  const p = new Px(16, 16, K);
+  p.rect(1, 3, 14, 1.6, '#6a5a4a');
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 4 - (r % 2); c++) {
+    const x = 3 + c * 3.4 + (r % 2) * 1.7, y = 13 - r * 3;
+    p.ellipse(x, y, 1.7, 1.5, '#8a5a32'); p.ellipse(x, y, 1, 0.9, '#d8b07a'); p.dot(x, y, '#a87a4a');
+  }
+  p.softOutline(0.5);
+  return p.done();
+}
+
+/** What a busy street leaves: scraps of paper, a core, crumbs of straw. */
+function litterSprite(seed: number): HTMLCanvasElement {
+  const p = new Px(16, 16, K);
+  for (let i = 0; i < 6; i++) {
+    const x = 2 + hash2(i, seed, 81) * 12, y = 4 + hash2(i, seed, 82) * 10, k = hash2(i, seed, 83);
+    if (k < 0.35) { p.rect(x, y, 1.6, 1.2, '#ece4d0'); p.dot(x + 0.4, y + 0.4, '#c8bca0'); }
+    else if (k < 0.55) { p.ellipse(x, y, 0.8, 1, '#e8d8a0'); p.dot(x, y - 0.8, '#6a4a2e'); }
+    else p.line(x, y, x + 1.6, y - 0.6, '#d8b858', 0.35);
+  }
+  return p.done();
+}
+
+/** Loose straw trodden into the ground by a stable or a cart. */
+function strawSprite(): HTMLCanvasElement {
+  const p = new Px(16, 16, K);
+  for (let i = 0; i < 26; i++) {
+    const x = 2 + hash2(i, 5, 84) * 12, y = 3 + hash2(i, 6, 84) * 11, a = hash2(i, 7, 84) * Math.PI;
+    p.line(x, y, x + Math.cos(a) * 2, y + Math.sin(a) * 0.8, hash2(i, 8, 84) > 0.5 ? '#e0c46a' : '#c8a44a', 0.35);
+  }
+  return p.done();
+}
+
+/** Hollyhocks: tall cottage-garden spires of blooms against a wall. */
+function hollyhockSprite(bloom: string): HTMLCanvasElement {
+  const p = new Px(16, 30, K);
+  for (const [x, top] of [[5, 4], [9, 1.5], [12, 6]] as const) {
+    p.line(x, 28, x, top, '#4a7a32', 0.8);
+    for (let y = top; y < 24; y += 2.6) p.ellipse(x + ((y * 7) % 2 ? 0.6 : -0.6), y, 1.7, 1.3, (_x, _y, nx, ny) => (nx + ny < -0.4 ? shade(bloom, 0.25) : bloom));
+    for (let y = 18; y < 27; y += 3) p.ellipse(x + 1.8, y, 1.8, 1, '#5a8a3a');
+  }
+  p.softOutline(0.45);
+  return p.done();
+}
+
+/** A clump of lavender, purple spikes over grey-green leaves. */
+function lavenderSprite(): HTMLCanvasElement {
+  const p = new Px(16, 14, K);
+  p.ellipse(8, 11, 6, 3, '#7a9a78');
+  for (let i = 0; i < 11; i++) {
+    const x = 3 + i, h = 4 + hash2(i, 1, 85) * 4;
+    p.line(x, 10, x + (i - 5) * 0.15, 10 - h, '#8aa888', 0.3);
+    p.ellipse(x + (i - 5) * 0.15, 10 - h, 0.6, 1.4, i % 3 ? '#8a6ac8' : '#a88ae0');
+  }
+  p.softOutline(0.45);
+  return p.done();
+}
+
+/** A rose bush, deep green and spotted with blooms. */
+function roseBushSprite(bloom: string): HTMLCanvasElement {
+  const p = new Px(16, 16, K);
+  p.ellipse(8, 9.5, 6.5, 5.5, (_x, _y, nx, ny, fx, fy) => ((Math.floor(fx) + Math.floor(fy)) % 3 === 0 ? '#3e6a2c' : nx + ny < -0.5 ? '#6a9a44' : '#4e7e36'));
+  for (let i = 0; i < 7; i++) {
+    const x = 3.5 + hash2(i, 2, 86) * 9, y = 5.5 + hash2(i, 3, 86) * 7;
+    p.ellipse(x, y, 1.1, 1, bloom); p.dot(x - 0.3, y - 0.3, shade(bloom, 0.35));
+  }
+  p.light(0.12, 0.14);
+  p.softOutline(0.5);
+  return p.done();
+}
+
+/** A half-barrel planter spilling flowers. */
+function planterSprite(): HTMLCanvasElement {
+  const p = new Px(16, 16, K);
+  p.ellipse(8, 7.5, 6, 3.6, '#5a8a3a');
+  for (let i = 0; i < 9; i++) {
+    const x = 3 + hash2(i, 4, 87) * 10, y = 5 + hash2(i, 5, 87) * 4;
+    p.ellipse(x, y, 1, 1, C.flower[Math.floor(hash2(i, 6, 87) * C.flower.length)]);
+  }
+  p.rect(2.5, 9, 11, 5.5, C.plank[0]); p.rect(2.5, 9, 11, 1, C.plank[2]); p.rect(11, 9, 2.5, 5.5, C.plank[1]);
+  for (const y of [10.6, 13]) p.rect(2.5, y, 11, 0.6, '#5a5048');
+  p.light(0.14, 0.16);
+  p.softOutline(0.5);
+  return p.done();
+}
+
+/** A wooden field gate, swung open against its post. */
+function fieldGateSprite(): HTMLCanvasElement {
+  const p = new Px(16, 18, K);
+  p.rect(1, 2, 2.4, 15, C.trunkDark); p.rect(1, 2, 2.4, 1.2, C.trunk);
+  for (const y of [5, 8, 11, 14]) p.line(3.4, y, 9, y - 3, C.plank[0], 1);
+  p.line(3.4, 14, 9, 2, C.plank[1], 0.9); p.line(9, 2, 9, 11, C.plank[1], 1);
+  p.light(0.14, 0.16);
+  p.softOutline(0.5);
+  return p.done();
+}
+
+/** A white garden gate, ajar. */
+function gardenGateSprite(): HTMLCanvasElement {
+  const p = new Px(16, 14, K);
+  p.rect(1, 2, 2, 11, '#e8e2d4');
+  for (let i = 0; i < 4; i++) { const x = 4 + i * 2.2; p.rect(x, 4 + i * 0.6, 1.4, 8, '#f4f0e6'); p.tri(x, 4 + i * 0.6, x + 1.4, 4 + i * 0.6, x + 0.7, 3 + i * 0.6, '#f4f0e6'); }
+  p.line(3, 6, 12, 8, '#d8d0c0', 0.8); p.line(3, 10.4, 12, 12.2, '#d8d0c0', 0.8);
+  p.softOutline(0.5);
+  return p.done();
+}
+
 /** A walkers' cairn: a rough cone of piled stones. */
 function cairnSprite(): HTMLCanvasElement {
   const p = new Px(16, 22, K);
@@ -1507,6 +1747,30 @@ const SCENERY: Record<string, () => HTMLCanvasElement> = {
   eel_trap: eelTrapSprite,
   willow: willowSprite,
   cairn: cairnSprite,
+  street_lamp: streetLampSprite,
+  town_bench: townBenchSprite,
+  cart_goods: () => cartSprite('goods'),
+  cart_hay: () => cartSprite('hay'),
+  hitching_rail: hitchingRailSprite,
+  trough: troughSprite,
+  sacks: sacksSprite,
+  firewood: firewoodSprite,
+  litter: () => litterSprite(1),
+  'litter#1': () => litterSprite(2),
+  'litter#2': () => litterSprite(3),
+  straw: strawSprite,
+  hollyhock: () => hollyhockSprite('#e86a9a'),
+  'hollyhock#1': () => hollyhockSprite('#f4e8f0'),
+  'hollyhock#2': () => hollyhockSprite('#c8344a'),
+  lavender: lavenderSprite,
+  rose_bush: () => roseBushSprite('#d8304a'),
+  'rose_bush#1': () => roseBushSprite('#f4a0b8'),
+  'rose_bush#2': () => roseBushSprite('#f8f0e0'),
+  planter: planterSprite,
+  cherry_tree: () => treeSprite(BLOSSOM, 30, 40, 37),
+  'cherry_tree#1': () => treeSprite(BLOSSOM, 28, 36, 41),
+  field_gate: fieldGateSprite,
+  garden_gate: gardenGateSprite,
   gate_pier: gatePierSprite,
   back_bar: () => backBarSprite(3),
   'back_bar#1': () => backBarSprite(8),
@@ -1526,7 +1790,7 @@ const SCENERY: Record<string, () => HTMLCanvasElement> = {
 };
 
 /** How many looks a piece of scenery has; each object picks one by where it stands. */
-const VARIANTS: Record<string, number> = { back_bar: 2, hedge: 3, apple_tree: 2, tree: 3, oak: 2, pine: 2, birch: 2, boulder: 2, pebbles: 2, reeds: 2, shrub: 3, tall_grass: 2 };
+const VARIANTS: Record<string, number> = { litter: 3, hollyhock: 3, rose_bush: 3, cherry_tree: 2, back_bar: 2, hedge: 3, apple_tree: 2, tree: 3, oak: 2, pine: 2, birch: 2, boulder: 2, pebbles: 2, reeds: 2, shrub: 3, tall_grass: 2 };
 
 /** The sprite for scenery `id` standing on tile (x, y): one of its variants, mirrored on some tiles. */
 export function sceneryAt(id: string, x: number, y: number): HTMLCanvasElement | null {
