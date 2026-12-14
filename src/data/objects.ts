@@ -34,6 +34,13 @@ export interface ObjectDef {
   /** Drawn flat on the floor under everything (rugs); its sprite's top-left sits on the tile. */
   flat?: boolean;
   /**
+   * Furniture as one piece over this many tiles to the right of its own (a long pew): the sprite is
+   * centred on the run, and the other tiles hold a `_part` of it with no sprite (`MapBuilder.wide`).
+   */
+  wide?: number;
+  /** A flat sprite drawn centred on its tile instead (a clump a little bigger than the tile). */
+  centre?: boolean;
+  /**
    * A market stall: Trade opens `shop`; Steal-from is a Thieving attempt. Getting caught means the
    * stall won't trade with you for STALL_BAN_TICKS.
    */
@@ -130,6 +137,9 @@ const defs: ObjectDef[] = [
   { id: 'wreck', name: 'Shipwreck', examine: 'Your ship. Or what is left of it.', sprite: 'wreck', blocks: true, actions: ['Search'] },
   { id: 'barrel', name: 'Barrel', examine: 'Smells of old fish.', sprite: 'barrel', blocks: true, actions: [] },
   { id: 'crate', name: 'Crate', examine: 'Nailed shut.', sprite: 'crate', blocks: true, actions: [] },
+  { id: 'barrels', name: 'Barrels', examine: 'Three barrels, rolled close together.', sprite: 'barrels', blocks: true, actions: [] },
+  { id: 'crates', name: 'Crates', examine: 'Stacked crates, nailed shut.', sprite: 'crates', blocks: true, actions: [] },
+  { id: 'goods', name: 'Goods', examine: 'Crates, a keg and a sack, waiting to be carried in.', sprite: 'goods', blocks: true, actions: [] },
   // Ways between maps: the destination is a link on the map (see MapLink in maps/builder.ts).
   { id: 'trapdoor', name: 'Trapdoor', examine: 'A hatch in the floor. Cool air rises from below.', sprite: 'trapdoor', blocks: true, actions: ['Climb-down'] },
   { id: 'ladder_up', name: 'Ladder', examine: 'It leads back up to the kitchen.', sprite: 'ladder', blocks: true, actions: ['Climb-up'] },
@@ -281,6 +291,35 @@ function signalPosts(): ObjectDef[] {
     for (const c of SIGNAL_COLOURS) out.push({ id: `signal_${p.id}_${c}`, name: p.name, examine: `${p.examine} A ${c} candle burns in its lantern box.`, sprite: `signal_${c}`, blocks: true, actions: ['Take-candle'] });
   }
   return out;
+}
+
+/**
+ * Scenery that grew together, as one image (`gatherClutter`, mainland.ts): clumps of long grass (g),
+ * pebbles (p) and toadstools (m), and boulders, shrubs, reeds and logs with them round their foot.
+ */
+function clumps(): ObjectDef[] {
+  const out: ObjectDef[] = [];
+  const named: Record<string, [string, string]> = {
+    g: ['Long grass', 'Grass that nobody has cut in years.'],
+    p: ['Pebbles', 'Smooth stones scattered in the grass.'],
+    m: ['Toadstools', 'A whole crop of them. Pretty, and almost certainly poisonous.'],
+  };
+  for (const k of ['g', 'p', 'm', 'gp', 'gm', 'pm', 'gpm']) {
+    const [name, examine] = named[k] ?? ['Undergrowth', 'Long grass, stones and toadstools, left to themselves.'];
+    out.push({ id: `clump_${k}`, name, examine, sprite: `clump_${k}`, blocks: false, actions: [], flat: true, centre: true });
+    for (const base of ['boulder', 'shrub', 'reeds', 'fallen_log']) {
+      const b = defs.find((d) => d.id === base)!;
+      out.push({ ...b, id: `${base}+${k}`, sprite: `${base}+${k}` });
+    }
+  }
+  return out;
+}
+defs.push(...clumps());
+
+/** Two-tile furniture: one image instead of two pieces side by side (docs/11 §1.3). */
+for (const base of ['pew', 'back_bar', 'shelf_goods']) {
+  const b = defs.find((d) => d.id === base)!;
+  defs.push({ ...b, id: `${base}_long`, sprite: `${base}_long`, wide: 2 }, { ...b, id: `${base}_long_part`, sprite: '' });
 }
 
 export const OBJECTS: Record<string, ObjectDef> = Object.fromEntries(defs.map((d) => [d.id, d]));

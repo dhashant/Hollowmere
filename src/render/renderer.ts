@@ -184,7 +184,7 @@ export class Renderer {
     for (const o of game.world.objects.values()) {
       if (!o.def.flat || !inView(o.x, o.y, 4)) continue;
       const img = sceneryAt(o.def.sprite, o.x, o.y);
-      if (img) this.blit(img, o.x * TILE, o.y * TILE);
+      if (img) this.blit(img, o.x * TILE + (o.def.centre ? (TILE - lw(img)) / 2 : 0), o.y * TILE + (o.def.centre ? (TILE - lh(img)) / 2 : 0));
     }
     for (const gi of game.groundItems) {
       if (!inView(gi.x, gi.y)) continue;
@@ -202,7 +202,7 @@ export class Renderer {
     const list: Drawable[] = [];
     for (const o of game.world.objects.values()) {
       if (o.def.flat || !inView(o.x, o.y)) continue;
-      const wx = o.x * TILE, wy = o.y * TILE;
+      const wx = o.x * TILE + ((o.def.wide ?? 1) - 1) * TILE / 2, wy = o.y * TILE;
       if (o.def.sprite === 'fishing_spot') {
         list.push({ x: o.x, y: o.y - 0.5, draw: () => this.drawFishingSpot(wx, wy, now) });
         continue;
@@ -832,7 +832,7 @@ export class Renderer {
     for (const o of this.game.world.objects.values()) {
       const img = o.def.sprite === 'fishing_spot' ? null : sceneryAt(o.def.sprite, o.x, o.y);
       if (!img) continue;
-      const wx = o.x * TILE + TILE / 2 - lw(img) / 2, wy = o.y * TILE + TILE - lh(img);
+      const wx = o.x * TILE + ((o.def.wide ?? 1) * TILE) / 2 - lw(img) / 2, wy = o.y * TILE + TILE - lh(img);
       items.push({ y: o.y, draw: () => ctx.drawImage(img, wx * k, wy * k, lw(img) * k, lh(img) * k) });
     }
     for (const { b, art: a } of this.buildings) {

@@ -1781,3 +1781,72 @@ playtest ("commence S9").
   - docs/11-world-building.md, CLAUDE.md
 - **Audit:** [audit-s11-town-life.md](audit-s11-town-life.md), addendum
 
+### Group sprites for props that stand together
+
+- **Asked:** props close together should be one combined image. Three barrels or crates on
+  neighbouring tiles look oddly spaced.
+- **Changed:**
+  - Three group sprites: `barrels` (three huddled together), `crates` (two with one stacked on
+    top) and `goods` (crates, a keg and a sack). Each is an object that blocks one tile.
+  - Every pair of barrels or crates on neighbouring tiles is now one group sprite:
+    - Brindlewick: the Goose's kitchen, two shop back rooms and the market cart's load
+    - Gullwind: interiors, the dock yard (two goods piles) and the quay
+    - the Saltmarrow storehouse
+    - the kitchen cellar
+    - the Sewers
+  - The farm keeps one firewood stack.
+- **Rule:** docs/11 §1.3 ("groups are one image"), with a checklist item, plus CLAUDE.md and
+  memory.
+- **Tests:** `npm run check` passes (239 tests).
+- **Screenshots:** the market square, Gullwind's dock yard and the Sewers.
+- **Files:**
+  - src/render/sprites.ts
+  - src/data/objects.ts
+  - src/data/maps/brindlewick.ts, cellar.ts, sewers.ts, mainland.ts, saltmarrow.ts
+  - docs/11-world-building.md, CLAUDE.md
+- **Audit:** [audit-s11-town-life.md](audit-s11-town-life.md), second addendum
+
+### Everything that stands together is one image
+
+- **Asked:** merge all neighbouring map objects that can't be interacted with into combined
+  assets.
+- **Found:** a test build listed every pair of neighbouring objects. Nearly all were the wild
+  scatter on the mainland:
+  - long grass beside long grass (609 pairs)
+  - pebbles beside pebbles (363)
+  - mixes of the two with toadstools, and with boulders, shrubs, reeds and logs
+  - indoors, pews, back bars and shelves in twos
+- **Scatter** (`gatherClutter`, mainland.ts, after `decorate`):
+  - A boulder, shrub, reed bed or log takes the long grass, pebbles and toadstools around it in
+    at its foot (`boulder+gp` and so on, drawn by `withFoot`).
+  - The rest gather into clumps a little bigger than a tile, at least a tile apart: `clump_g`,
+    `clump_p`, `clump_m` and the mixes, with mixed ones named "Undergrowth".
+  - Clumps are flat and drawn centred on their tile (`ObjectDef.centre`).
+  - 753 groups replace the pairs.
+- **Furniture:**
+  - Long pews (the chapel's four pairs), long back bars (the Goose and the Salt & Lantern) and
+    a two-bay shelf unit (the general store).
+  - They are laid with `m.wide`: the piece, plus a `_part` with no sprite on the next tile. The
+    renderer centres a `wide` sprite on its run.
+- **Left alone on purpose** (docs/11):
+  - interactable things (trees, wheat, bushes, fishing spots)
+  - different furniture against a wall (a bed by the fire, a stool by a table)
+  - flower beds
+  - double gates
+  - sewer water
+  - Gullwind's shelf beside a barrel
+- **Test:** `tests/maps.test.ts` checks every map for single pieces of a kind side by side.
+- **Docs:** docs/11 §1.3 and its checklist, and CLAUDE.md.
+- **Tests:** `npm run check` passes (243 tests).
+- **Screenshots:**
+  - the chapel's long pews
+  - a Copperhill slope of grass-and-pebble clumps
+  - the woods
+- **Files:**
+  - src/data/maps/mainland.ts, builder.ts, brindlewick.ts
+  - src/data/objects.ts
+  - src/render/sprites.ts, renderer.ts
+  - tests/maps.test.ts
+  - docs/11-world-building.md, CLAUDE.md
+- **Audit:** [audit-s11-town-life.md](audit-s11-town-life.md), third addendum
+

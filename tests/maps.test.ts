@@ -159,3 +159,29 @@ describe('moving between maps (S3)', () => {
     expect(count(g2.player.inventory, 'iron_sword')).toBe(1); // the 3 most valuable were kept
   });
 });
+
+describe('things that stand together are one image (docs/11 §1.3)', () => {
+  // Pieces that would show gaps beside their own kind (barrels and crates beside each other, the
+  // small scatter beside anything grown): each has a group sprite or a long version.
+  const SINGLE = new Set(['barrel', 'crate', 'pew', 'back_bar', 'shelf_goods', 'tall_grass', 'pebbles', 'mushrooms']);
+  const FOOT = new Set(['boulder', 'shrub', 'reeds', 'fallen_log']);
+  for (const [id, build] of Object.entries(MAP_BUILDERS)) {
+    if (id === 'testfield') continue; // the benchmark's scatter, never played
+    it(`${id}: no single pieces side by side`, () => {
+      const m = build();
+      const at = new Map(m.objects.map((o) => [`${o.x},${o.y}`, o.id]));
+      const bad: string[] = [];
+      for (const o of m.objects) {
+        if (!SINGLE.has(o.id)) continue;
+        for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
+          const n = at.get(`${o.x + i},${o.y + j}`);
+          if (!(i || j) || !n) continue;
+          const goods = (s: string) => s === 'barrel' || s === 'crate', small = (s: string) => s === 'tall_grass' || s === 'pebbles' || s === 'mushrooms';
+          if (n === o.id || (goods(o.id) && goods(n)) || (small(o.id) && (small(n) || FOOT.has(n)))) bad.push(`${o.id}@${o.x},${o.y}+${n}`);
+        }
+      }
+      expect(bad.slice(0, 5)).toEqual([]);
+      for (const o of m.objects) expect(OBJECTS[o.id], o.id).toBeTruthy();
+    });
+  }
+});

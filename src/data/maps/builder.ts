@@ -386,6 +386,11 @@ export class MapBuilder {
   hasObj(x: number, y: number) { return this.objects.has(this.key(x, y)); }
   objAt(x: number, y: number) { return this.objects.get(this.key(x, y)); }
   unobj(x: number, y: number) { this.objects.delete(this.key(x, y)); }
+  /** A piece of furniture `n` tiles wide (`ObjectDef.wide`): the piece itself, then its parts to the right. */
+  wide(x: number, y: number, id: string, n = 2) {
+    this.obj(x, y, id);
+    for (let i = 1; i < n; i++) this.obj(x + i, y, `${id}_part`);
+  }
 
   /**
    * A winding road (or stream) through `points`: a smooth curve through them, with a gentle

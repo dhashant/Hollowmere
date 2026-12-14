@@ -90,6 +90,43 @@ scattered.
 - **Screenshots:** compared side by side with the grass at zoom 3: the Goose, the square, the farm.
 - No new issues.
 
+## Addendum 2 · group sprites
+
+- Read the diff:
+  - `sprites.ts`: `barrelAt`, `crateAt`, and the `barrels`, `crates` and `goods` sprites
+  - `objects.ts`
+  - the merged placements in five map files
+- **Checked:**
+  - Each group sprite is at most 20 px wide, so it overhangs its tile by 2 px a side at most.
+  - Only the anchor tile blocks; the tiles freed by merging are open floor.
+  - The cellar and sewer rats still path, and the boss and quest tests pass.
+  - No placement test names the props that were removed.
+- **Screenshots:** the market square, the dock yard and the Sewers.
+- No new issues.
+
+## Addendum 3 · scatter clumps and long furniture
+
+- Read the diff:
+  - `gatherClutter`
+  - `clumpSprite` and `withFoot`
+  - the generated defs (`clumps()` and the `_long` and `_part` defs)
+  - `MapBuilder.wide`
+  - the renderer's `centre` and `wide` offsets (the scene and the map image)
+  - the new map test
+- **Checked:**
+  - `gatherClutter` only removes non-blocking flat objects (long grass, pebbles, toadstools). It
+    never makes a tile blocking, so paths and the decorate free-tile rule hold.
+  - A merged boulder or shrub keeps its def (`...b`), so it still blocks.
+  - A `_part` has an empty sprite: `scenery('')` gives null, so nothing is drawn, and the map
+    image skips it too.
+  - Examine on a part names the piece.
+  - The centred flat clumps are 24 px, so they reach 4 px past their tile. The flat pass draws
+    within 4 tiles of the view, so nothing pops at the edges.
+  - The generated sprite registry keys line up with the object ids: the map test asserts every
+    placed id has a def, and the screenshots show the sprites.
+- **Screenshots:** the chapel, a Copperhill slope, the woods.
+- No new issues. Groups now take fewer objects, so there is less to draw.
+
 ## 4. Open items carried forward
 
 - Re-run the ground benchmark in S11b (ruts and wear).

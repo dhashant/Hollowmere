@@ -187,6 +187,12 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
     - `m.spawnNear` puts animals on a free tile.
     - Dogs, cats and horses are creature NPCs with short lines, never combat.
     - Props go in purposeful groups (a cart with its load, hives in a bee garden), never scattered.
+      Things that stand together are one image, never single pieces on neighbouring tiles:
+      - group sprites: `barrels`, `crates`, `goods`
+      - wild scatter: `gatherClutter` makes clumps (`clump_gpm`) and boulders with a foot
+        (`boulder+gp`)
+      - long furniture: `m.wide(x, y, 'pew_long')`, with `ObjectDef.wide`
+      `tests/maps.test.ts` checks every map.
     - Ground effects use fixed palette tones, 2 × 2 clumps and one-pixel rims, never soft blends,
       so they match the grass.
   - **Brindlewick's wall** (`townWall`) has `gate_pier`s and a `watchman` at each gateway. The

@@ -249,6 +249,7 @@ export function buildMainland(): MapData {
 
   quiet.push({ x: E + 45, y: TOWN_OY + 87, w: 9, h: 7 }); // Odo's cottage garden
   decorate(m, quiet);
+  gatherClutter(m);
   shapeLand(m);
   // Lived-on ground: the towns' streets and yards, the farmyards.
   m.shifted(E, TOWN_OY, () => { m.wearArea(38, 41, 56, 40); m.wearArea(50, 85, 18, 18, 1.2); });
@@ -305,7 +306,7 @@ function brindlewickLife(m: MapBuilder) {
     [53, 50, 'hitching_rail'], [56, 50, 'trough'], [53, 52, 'straw'], [55, 52, 'straw'], [46, 46, 'firewood'],
     // The market square: a carrier's cart being unloaded beside it, its load stacked by the wheel;
     // sacks of flour by the baker's stall; litter where the crowd stands, round the stalls.
-    [74, 53, 'cart_goods'], [76, 53, 'sacks'], [75, 55, 'crate'], [76, 55, 'crate'], [77, 54, 'barrel'], [73, 55, 'straw'],
+    [74, 53, 'cart_goods'], [76, 53, 'goods'], [73, 55, 'straw'],
     [58, 53, 'sacks'], [60, 53, 'litter'], [69, 53, 'litter'], [60, 58, 'litter'], [69, 58, 'litter'], [64, 55, 'litter'],
     [66, 54, 'town_bench'], [57, 53, 'town_bench'],
     // Street lamps along the lanes.
@@ -330,7 +331,7 @@ function brindlewickLife(m: MapBuilder) {
 function gullwindLife(m: MapBuilder) {
   place(m, [
     // The quay: a cart being loaded from the dock yard, its sacks and kegs waiting by the wheel.
-    [10, 77, 'cart_goods'], [12, 78, 'sacks'], [12, 77, 'barrel'], [13, 77, 'barrel'], [11, 75, 'litter'], [14, 76, 'litter'], [22, 74, 'litter'], [26, 63, 'litter'],
+    [10, 77, 'cart_goods'], [12, 77, 'sacks'], [11, 75, 'litter'], [14, 76, 'litter'], [22, 74, 'litter'], [26, 63, 'litter'],
     // The Salt & Lantern: a hitching rail, a trough, straw.
     [24, 61, 'hitching_rail'], [27, 61, 'trough'], [23, 62, 'straw'], [18, 63, 'litter'],
     // Lamps and benches along the harbour street.
@@ -478,7 +479,7 @@ function buildRiverland(m: MapBuilder, soft: TileCode[]): Quiet[] {
   m.spawn(60, 54, 'maud');
   m.spawnNear(64, 56, 'sheepdog');
   // The yard by the door: the hay cart with its sacks, straw where it's been forked; logs against the wall.
-  place(m, [[64, 55, 'cart_hay'], [62, 55, 'sacks'], [63, 57, 'straw'], [61, 56, 'straw'], [63, 49, 'firewood'], [63, 50, 'firewood']]);
+  place(m, [[64, 55, 'cart_hay'], [62, 55, 'sacks'], [63, 57, 'straw'], [61, 56, 'straw'], [63, 50, 'firewood']]);
   // The bee garden, west of the house: hives in a row among the flowers the bees work, fenced in.
   m.fence(49, 44, 6, 10, [{ x: 54, y: 49 }], 'picket');
   for (const y of [46, 48, 50]) m.obj(51, y, 'beehive');
@@ -546,7 +547,7 @@ function buildGullwind(m: MapBuilder, soft: TileCode[]) {
   m.obj(2, 63, 'barrel');
   for (const [x, y] of [[1, 68], [1, 69], [3, 67], [4, 70]] as const) m.obj(x, y, 'sea_spot');
   m.spawn(7, 66, 'brannick');
-  m.obj(5, 65, 'crate'); m.obj(5, 64, 'crate'); m.obj(5, 72, 'net_pile'); m.obj(5, 56, 'barrel'); m.obj(5, 57, 'barrel');
+  m.obj(5, 64, 'crates'); m.obj(5, 72, 'net_pile'); m.obj(5, 56, 'barrels');
 
   // The harbour road east to the bridge, and Quay Lane behind the shops.
   m.line(qx, 62, gullEast(62), 62, '=', 2, soft);
@@ -563,9 +564,9 @@ function buildGullwind(m: MapBuilder, soft: TileCode[]) {
   m.line(13, 60, 13, 61, '=', 1, soft);
   m.house(18, 53, 9, 7, 22, 'thatch', true, { kind: 'inn', sign: 'mug' }); // the Salt & Lantern
   m.obj(25, 54, 'range');
-  m.obj(19, 54, 'barrel'); m.obj(20, 54, 'barrel'); m.obj(23, 54, 'cupboard');
+  m.obj(19, 54, 'barrels'); m.obj(23, 54, 'cupboard');
   m.obj(19, 57, 'table'); m.obj(24, 57, 'table'); m.obj(20, 56, 'rug_red');
-  m.obj(21, 54, 'back_bar'); m.obj(22, 54, 'back_bar'); m.obj(24, 54, 'fireplace'); m.obj(20, 57, 'stool'); m.obj(23, 57, 'stool');
+  m.wide(21, 54, 'back_bar_long'); m.obj(24, 54, 'fireplace'); m.obj(20, 57, 'stool'); m.obj(23, 57, 'stool');
   m.spawn(21, 55, 'dunn');
   m.spawn(19, 58, 'patron3'); m.spawn(25, 58, 'patron4');
   m.line(22, 60, 22, 61, '=', 1, soft);
@@ -581,7 +582,7 @@ function buildGullwind(m: MapBuilder, soft: TileCode[]) {
   m.obj(13, 66, 'shelf_goods');
   m.spawn(12, 67, 'marisol');
   m.house(18, 65, 7, 6, 21, 'moss', false, { kind: 'shop', sign: 'candle' }); // Corra's chandlery
-  m.obj(19, 66, 'cupboard'); m.obj(23, 66, 'crate'); m.obj(22, 66, 'crate'); m.obj(20, 68, 'rug_blue');
+  m.obj(19, 66, 'cupboard'); m.obj(22, 66, 'crates'); m.obj(20, 68, 'rug_blue');
   m.obj(20, 66, 'shelf_candles');
   m.spawn(21, 67, 'corra');
   m.house(25, 65, 4, 5, 26, 'thatch');
@@ -590,7 +591,7 @@ function buildGullwind(m: MapBuilder, soft: TileCode[]) {
   m.line(26, 70, 26, 71, '=', 1, soft);
 
   // South of the lane: the dock yard (rats), the breakwater and two cottages.
-  for (const [x, y, id] of [[12, 75, 'crate'], [13, 75, 'crate'], [12, 76, 'barrel'], [17, 76, 'crate'], [18, 75, 'barrel']] as const) m.obj(x, y, id);
+  for (const [x, y, id] of [[12, 75, 'goods'], [17, 76, 'goods']] as const) m.obj(x, y, id);
   m.spawn(15, 77, 'dock_rat', 3, 2, 4);
   const bw = 79; // the south breakwater
   for (let x = 2; x <= gullCoast(bw); x++) m.set(x, bw, 's');
@@ -655,6 +656,48 @@ function buildGullwind(m: MapBuilder, soft: TileCode[]) {
   m.landmark(5, 42, 'lighthouse', 'Gullwind light (dark)');
   m.landmark(15, 77, 'combat', 'Dock yard');
   m.landmark(20, 42, 'woodcutting', 'Cliff trees');
+}
+
+/** Small things that grow or lie in the grass, by the letter their group sprite is named with. */
+const SMALL: Record<string, string> = { tall_grass: 'g', pebbles: 'p', mushrooms: 'm' };
+/** Bigger scenery that takes neighbouring small things in at its foot. */
+const BIG = new Set(['boulder', 'shrub', 'reeds', 'fallen_log']);
+
+/**
+ * Things that stand together are one image (docs/11 §1.3), so the scatter never shows one-tile
+ * sprites side by side with gaps between them. A boulder, shrub, reed bed or log takes in the long
+ * grass, pebbles and toadstools around it (`boulder+gp`); what's left in the open gathers into
+ * clumps (`clump_g`, `clump_gpm`), each at least a tile apart from the next.
+ */
+export function gatherClutter(m: MapBuilder) {
+  const kinds = new Map<number, Set<string>>();
+  const grown = new Set<number>();
+  const at = (x: number, y: number) => y * W + x;
+  const take = (x: number, y: number, into: number) => {
+    const id = m.objAt(x, y)!;
+    m.unobj(x, y);
+    if (!kinds.has(into)) kinds.set(into, new Set());
+    kinds.get(into)!.add(SMALL[id]);
+    grown.add(into);
+  };
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+    if (!BIG.has(m.objAt(x, y) ?? '')) continue;
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (SMALL[m.objAt(x + i, y + j) ?? '']) take(x + i, y + j, at(x, y));
+  }
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+    const id = m.objAt(x, y) ?? '';
+    if (!SMALL[id]) continue;
+    const keep = ([[-1, -1], [0, -1], [1, -1], [-1, 0]] as const).find(([i, j]) => SMALL[m.objAt(x + i, y + j) ?? ''] && kinds.has(at(x + i, y + j)));
+    if (keep) { take(x, y, at(x + keep[0], y + keep[1])); continue; }
+    kinds.set(at(x, y), new Set([SMALL[id]]));
+  }
+  for (const [k, set] of kinds) {
+    if (!grown.has(k)) continue;
+    const x = k % W, y = Math.floor(k / W), id = m.objAt(x, y)!;
+    const letters = ['g', 'p', 'm'].filter((c) => set.has(c)).join('');
+    if (BIG.has(id)) m.obj(x, y, `${id}+${letters}`);
+    else m.obj(x, y, `clump_${letters}`);
+  }
 }
 
 /** What grows in each region: tree species (with weights), how thick the woods are, and the small things. */

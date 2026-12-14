@@ -30,8 +30,8 @@ export function buildSewers(): MapData {
   m.rect(2, 2, 11, 7, 's');
   m.obj(3, 2, 'ladder_goose');
   m.link(3, 2, 'mainland', GOOSE_TRAPDOOR.out.x, GOOSE_TRAPDOOR.out.y, 'object', 'You climb back up into the Gilded Goose.');
-  for (const [x, y] of [[6, 2], [7, 2], [12, 2], [2, 8], [12, 8]] as const) m.obj(x, y, 'barrel');
-  for (const [x, y] of [[9, 2], [10, 2], [2, 5], [2, 6]] as const) m.obj(x, y, 'crate');
+  for (const [x, y] of [[12, 2], [2, 8], [12, 8]] as const) m.obj(x, y, 'barrel');
+  m.obj(6, 2, 'barrels'); m.obj(9, 2, 'crates'); m.obj(2, 5, 'crates');
   for (const [x, y] of [[6, 5], [9, 6], [5, 7], [10, 4]] as const) m.spawn(x, y, 'giant_rat');
 
   // ── the hole, and the first tunnel east beside the channel ──

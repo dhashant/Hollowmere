@@ -40,8 +40,8 @@ export function buildBrindlewick(m: MapBuilder, riverY: (x: number) => number) {
   m.spawn(47, 52, 'tilda');
   road(47, 56, 47, 61);
   m.house(47, 43, 9, 6, 51, 'thatch', true, { kind: 'inn', sign: 'mug' }); // the Gilded Goose
-  m.obj(54, 44, 'range'); m.obj(48, 44, 'barrel'); m.obj(49, 44, 'barrel'); m.obj(48, 46, 'table'); m.obj(53, 46, 'table'); m.obj(50, 45, 'rug_green');
-  m.obj(50, 44, 'back_bar'); m.obj(51, 44, 'back_bar'); m.obj(49, 46, 'stool'); m.obj(52, 46, 'stool');
+  m.obj(54, 44, 'range'); m.obj(48, 44, 'barrels'); m.obj(48, 46, 'table'); m.obj(53, 46, 'table'); m.obj(50, 45, 'rug_green');
+  m.wide(50, 44, 'back_bar_long'); m.obj(49, 46, 'stool'); m.obj(52, 46, 'stool');
   m.spawn(51, 45, 'pell');
   m.spawn(49, 47, 'patron'); m.spawn(54, 45, 'patron2');
   const goose = local(GOOSE_TRAPDOOR);
@@ -49,8 +49,8 @@ export function buildBrindlewick(m: MapBuilder, riverY: (x: number) => number) {
   m.link(goose.x, goose.y, 'sewers', 4, 3, 'object', 'You climb down into the cellar. It smells of spilt ale and wet fur.');
   road(51, 49, 51, 61);
   m.house(57, 43, 6, 5, 59, 'terracotta', false, { kind: 'shop', sign: 'sack' }); // general store
-  m.obj(58, 44, 'crate'); m.obj(61, 44, 'cupboard'); m.obj(58, 45, 'barrel');
-  m.obj(59, 44, 'shelf_goods'); m.obj(60, 44, 'shelf_goods');
+  m.obj(58, 44, 'goods'); m.obj(61, 44, 'cupboard');
+  m.wide(59, 44, 'shelf_goods_long');
   m.spawn(60, 45, 'gus');
   road(59, 48, 59, 50);
   m.house(67, 43, 6, 5, 69, 'moss', false, { kind: 'shop', sign: 'map' }); // Fen's map room
@@ -60,12 +60,12 @@ export function buildBrindlewick(m: MapBuilder, riverY: (x: number) => number) {
   m.house(75, 43, 9, 9, 79, 'slate', false, { kind: 'chapel' }); // the Lantern Order chapel
   m.obj(79, 44, 'altar'); m.obj(76, 44, 'potted_plant'); m.obj(82, 44, 'potted_plant'); m.obj(78, 47, 'rug_red');
   m.obj(77, 44, 'candles'); m.obj(81, 44, 'candles');
-  for (const y of [48, 50]) for (const x of [76, 77, 81, 82]) m.obj(x, y, 'pew');
+  for (const y of [48, 50]) for (const x of [76, 81]) m.wide(x, y, 'pew_long');
   m.spawn(77, 49, 'worshipper'); m.spawn(81, 49, 'worshipper2');
   m.spawn(80, 46, 'aldous');
   road(79, 52, 79, 54); road(72, 54, 79, 54); road(72, 54, 72, 61);
   m.house(76, 56, 7, 5, 78, 'terracotta', true, { kind: 'shop', sign: 'sword' }); // Hobb's Arms & Armour
-  m.obj(77, 57, 'cupboard'); m.obj(81, 57, 'crate'); m.obj(81, 58, 'barrel');
+  m.obj(77, 57, 'cupboard'); m.obj(81, 57, 'goods');
   m.obj(78, 57, 'weapon_rack'); m.obj(80, 57, 'armour_stand');
   m.spawn(79, 58, 'hobb');
   road(78, 61, 78, 61);

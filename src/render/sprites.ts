@@ -1,7 +1,7 @@
 import { hash2 } from '../core/rng';
 import type { CreatureKind } from '../data/npcs';
 import { C } from './palette';
-import { Px, mirror, shade } from './px';
+import { type HiCanvas, Px, lh, lw, mirror, shade } from './px';
 
 /*
  * Creatures and scenery in a soft, hand-painted storybook style: puffy layered foliage that runs
@@ -418,6 +418,46 @@ function tallGrassSprite(seed: number): HTMLCanvasElement {
   return p.done();
 }
 
+/**
+ * A patch of small things grown together (flat, walkable, drawn centred on its tile): long grass
+ * (g), pebbles (p) and toadstools (m) in one image, a little bigger than a tile.
+ */
+function clumpSprite(kinds: string, seed: number): HTMLCanvasElement {
+  const p = new Px(24, 24, K);
+  const spot = (i: number, s: number, r: number): [number, number] => {
+    const a = hash2(i, s, seed) * Math.PI * 2, d = Math.sqrt(hash2(i, s + 1, seed)) * r;
+    return [12 + Math.cos(a) * d * 1.15, 13 + Math.sin(a) * d * 0.85];
+  };
+  if (kinds.includes('p')) for (let i = 0; i < 7; i++) {
+    const [x, y] = spot(i, 10, 8), r = 0.9 + hash2(i, 12, seed) * 1.3;
+    p.ellipse(x, y, r, r * 0.7, (_x, _y, nx, ny) => (nx + ny < -0.3 ? C.rock[2] : nx + ny > 0.6 ? C.rock[0] : C.rock[1]));
+  }
+  if (kinds.includes('g')) for (let i = 0; i < 18; i++) {
+    const [x, y] = spot(i, 20, 8), top = y - 5 - hash2(i, 22, seed) * 4, lean = (hash2(i, 23, seed) - 0.5) * 3;
+    p.line(x, y + 2, x + lean, top, i % 3 === 0 ? '#9cc45a' : i % 3 === 1 ? '#6e9e44' : '#83b04e', 0.5);
+  }
+  if (kinds.includes('m')) for (let i = 0; i < 5; i++) {
+    const [x, y] = spot(i, 30, 7);
+    p.rect(Math.floor(x), Math.floor(y), 1, 2, '#efe6d2');
+    p.ellipse(x + 0.5, y, 1.8, 1.1, (_x, _y, nx) => (nx < -0.2 ? '#e8705a' : '#c84a3a'));
+    p.dot(x, y - 0.5, '#fff6e0');
+  }
+  return p.done();
+}
+
+/** A blocking piece of scenery with the small things it took in growing round its foot. */
+function withFoot(base: HTMLCanvasElement, kinds: string, seed: number): HTMLCanvasElement {
+  const w = Math.max(lw(base), 24), h = Math.max(lh(base), 18);
+  const c: HiCanvas = document.createElement('canvas');
+  c.width = w * K; c.height = h * K; c.k = K;
+  const ctx = c.getContext('2d')!;
+  ctx.imageSmoothingEnabled = false;
+  const foot = clumpSprite(kinds, seed);
+  ctx.drawImage(foot, ((w - 24) / 2) * K, (h - 20) * K);
+  ctx.drawImage(base, ((w - lw(base)) / 2) * K, (h - lh(base)) * K);
+  return c;
+}
+
 function bushSprite(kind: 'herb' | 'berry' | 'empty'): HTMLCanvasElement {
   const p = new Px(16, 16, K);
   const leaves = kind === 'empty' ? ['#4e5a40', '#626e4a', '#78845a', '#929e70', '#aab488'] : C.bushLeaf;
@@ -601,6 +641,55 @@ function crateSprite(): HTMLCanvasElement {
   p.rect(12, 4, 2, 11, C.plank[1]);
   p.line(3, 7, 11, 14, C.plank[1]);
   p.rect(2, 9, 12, 1, C.plank[1]);
+  p.light(0.16, 0.16);
+  p.softOutline(0.55);
+  return p.done();
+}
+
+/** One barrel drawn into a group sprite, its base at (cx, by). */
+function barrelAt(p: Px, cx: number, by: number, r = 4.6): void {
+  const h = r * 1.15;
+  p.ellipse(cx, by - h, r, h, (x) => (x < cx - r * 0.4 ? C.plank[2] : x > cx + r * 0.4 ? C.plank[1] : C.plank[0]));
+  p.rect(cx - r + 0.4, by - h * 1.55, r * 2 - 0.8, 0.9, '#7a6e62');
+  p.rect(cx - r + 0.4, by - h * 0.45, r * 2 - 0.8, 0.9, '#7a6e62');
+  p.ellipse(cx, by - h * 1.9, r * 0.8, 1.3, C.plank[2]);
+  p.ellipse(cx, by - h * 1.9, r * 0.5, 0.7, C.plank[1]);
+}
+
+/** One crate drawn into a group sprite: top-left (x, y), size s. */
+function crateAt(p: Px, x: number, y: number, s: number): void {
+  p.rect(x, y, s, s, C.plank[0]);
+  p.rect(x, y, s, 1.6, C.plank[2]);
+  p.rect(x + s - 1.6, y, 1.6, s, C.plank[1]);
+  p.line(x + 1, y + 2.6, x + s - 2.4, y + s - 0.6, C.plank[1]);
+  p.rect(x, y + s / 2 + 0.6, s - 1.6, 0.9, C.plank[1]);
+}
+
+/** Three barrels huddled together: two at the back, one in front. */
+function barrelsSprite(): HTMLCanvasElement {
+  const p = new Px(20, 18, K);
+  barrelAt(p, 6, 12.5); barrelAt(p, 14, 12); barrelAt(p, 10, 17.5);
+  p.light(0.16, 0.16);
+  p.softOutline(0.55);
+  return p.done();
+}
+
+/** Crates stacked as they came off the cart: two on the ground, one on top. */
+function cratesSprite(): HTMLCanvasElement {
+  const p = new Px(20, 20, K);
+  crateAt(p, 1, 10, 9); crateAt(p, 10, 11, 8.5); crateAt(p, 5, 2.5, 8.5);
+  p.light(0.16, 0.16);
+  p.softOutline(0.55);
+  return p.done();
+}
+
+/** A pile of goods waiting to be carried in: crates, a keg and a sack. */
+function goodsSprite(): HTMLCanvasElement {
+  const p = new Px(20, 18, K);
+  crateAt(p, 1, 7, 9); crateAt(p, 2.5, 0.5, 7);
+  barrelAt(p, 14.5, 13, 4);
+  p.ellipse(10.5, 14, 3.4, 3.6, (_x, _y, nx, ny) => (nx + ny < -0.5 ? '#d8c49c' : ny > 0.5 ? '#a8906a' : '#c8b088'));
+  p.ellipse(10.5, 10.8, 1.3, 0.7, '#a08860');
   p.light(0.16, 0.16);
   p.softOutline(0.55);
   return p.done();
@@ -1502,17 +1591,17 @@ function cairnSprite(): HTMLCanvasElement {
 // ───────────────────────────── interiors (S11 polish) ─────────────────────────────
 
 /** A back bar: a shelf of bottles and a cask over a wooden counter. */
-function backBarSprite(seed: number): HTMLCanvasElement {
-  const p = new Px(16, 22, K);
-  p.rect(1, 1, 14, 10, C.plank[1]); p.rect(1, 5, 14, 1, C.plank[2]); p.rect(1, 10, 14, 1, C.plank[2]);
+function backBarSprite(seed: number, w = 16): HTMLCanvasElement {
+  const p = new Px(w, 22, K);
+  p.rect(1, 1, w - 2, 10, C.plank[1]); p.rect(1, 5, w - 2, 1, C.plank[2]); p.rect(1, 10, w - 2, 1, C.plank[2]);
   const glass = ['#4a8a5a', '#8a3a2e', '#c8a040', '#5a6aa8', '#e8e0d0'];
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < Math.floor((w - 3) / 2.6); i++) {
     const x = 2.2 + i * 2.6, c = glass[Math.floor(hash2(i, 0, seed) * glass.length)];
     p.rect(x, 2.2, 1.6, 2.8, c); p.rect(x + 0.4, 1.4, 0.8, 1, shade(c, -0.2)); p.dot(x + 0.3, 2.8, '#ffffff');
     if (i % 2 === 0) p.ellipse(x + 1, 8.2, 1, 1.4, '#c8b070'); // mugs on the lower shelf
   }
-  p.rect(0, 12, 16, 9, C.plank[0]); p.rect(0, 12, 16, 2, C.plank[2]); p.rect(0, 19, 16, 2, C.plank[1]);
-  for (const x of [5, 10]) p.rect(x, 14, 0.6, 5, C.plank[1]);
+  p.rect(0, 12, w, 9, C.plank[0]); p.rect(0, 12, w, 2, C.plank[2]); p.rect(0, 19, w, 2, C.plank[1]);
+  for (let x = 5; x < w - 2; x += 5) p.rect(x, 14, 0.6, 5, C.plank[1]);
   p.light(0.14, 0.16);
   p.softOutline(0.5);
   return p.done();
@@ -1528,12 +1617,12 @@ function stoolSprite(): HTMLCanvasElement {
 }
 
 /** A chapel pew: a long bench with a back, seen from behind. */
-function pewSprite(): HTMLCanvasElement {
-  const p = new Px(16, 16, K);
-  p.rect(0, 3, 16, 7, C.plank[1]); p.rect(0, 3, 16, 1.5, C.plank[2]); // back
-  p.rect(0, 10, 16, 2, C.plank[0]); // seat
-  for (const x of [1, 14]) p.rect(x, 12, 1.4, 3, C.trunkDark);
-  p.line(0, 6.5, 16, 6.5, shade(C.plank[1], -0.15), 0.4);
+function pewSprite(w = 16): HTMLCanvasElement {
+  const p = new Px(w, 16, K);
+  p.rect(0, 3, w, 7, C.plank[1]); p.rect(0, 3, w, 1.5, C.plank[2]); // back
+  p.rect(0, 10, w, 2, C.plank[0]); // seat
+  for (const x of w > 16 ? [1, w / 2 - 0.7, w - 2] : [1, 14]) p.rect(x, 12, 1.4, 3, C.trunkDark);
+  p.line(0, 6.5, w, 6.5, shade(C.plank[1], -0.15), 0.4);
   p.light(0.12, 0.14);
   p.softOutline(0.45);
   return p.done();
@@ -1568,11 +1657,13 @@ function fireplaceSprite(): HTMLCanvasElement {
 }
 
 /** Shop shelves stocked with goods: jars and sacks, bolts of cloth, or pots. */
-function shelfSprite(goods: string[]): HTMLCanvasElement {
-  const p = new Px(16, 22, K);
-  p.rect(1, 1, 14, 20, C.plank[1]); p.rect(2, 2, 12, 18, shade(C.plank[1], -0.25));
-  for (const y of [7, 13, 19]) p.rect(1, y, 14, 1.2, C.plank[2]);
-  for (let row = 0; row < 3; row++) for (let i = 0; i < 3; i++) {
+function shelfSprite(goods: string[], w = 16): HTMLCanvasElement {
+  const p = new Px(w, 22, K);
+  p.rect(1, 1, w - 2, 20, C.plank[1]); p.rect(2, 2, w - 4, 18, shade(C.plank[1], -0.25));
+  for (const y of [7, 13, 19]) p.rect(1, y, w - 2, 1.2, C.plank[2]);
+  if (w > 16) p.rect(w / 2 - 0.5, 2, 1, 18, C.plank[1]); // the upright between the two bays
+  for (let row = 0; row < 3; row++) for (let i = 0; i < (w > 16 ? 7 : 3); i++) {
+    if (w > 16 && i === 3) continue;
     const c = goods[(row * 3 + i) % goods.length], x = 3.5 + i * 4, y = 4.5 + row * 6;
     p.ellipse(x, y, 1.5, 2, (_x, _y, nx) => (nx < -0.2 ? shade(c, 0.3) : c));
   }
@@ -1714,6 +1805,9 @@ const SCENERY: Record<string, () => HTMLCanvasElement> = {
   wreck: wreckSprite,
   barrel: barrelSprite,
   crate: crateSprite,
+  barrels: barrelsSprite,
+  crates: cratesSprite,
+  goods: goodsSprite,
   trapdoor: trapdoorSprite,
   ladder: ladderSprite,
   gravestone: gravestoneSprite,
@@ -1775,10 +1869,13 @@ const SCENERY: Record<string, () => HTMLCanvasElement> = {
   back_bar: () => backBarSprite(3),
   'back_bar#1': () => backBarSprite(8),
   stool: stoolSprite,
-  pew: pewSprite,
+  pew: () => pewSprite(),
   candles: candlesSprite,
   fireplace: fireplaceSprite,
   shelf_goods: () => shelfSprite(['#c8a050', '#8a5a3a', '#e8e0c8', '#6a8a4a', '#c8402e']),
+  shelf_goods_long: () => shelfSprite(['#c8a050', '#8a5a3a', '#e8e0c8', '#6a8a4a', '#c8402e'], 32),
+  pew_long: () => pewSprite(32),
+  back_bar_long: () => backBarSprite(5, 32),
   shelf_cloth: () => shelfSprite(['#c84a8a', '#4a7ac8', '#e8c848', '#4aa88a', '#f0e8d8']),
   shelf_pots: () => shelfSprite(['#c87a5a', '#a8603e', '#d8a070', '#8aa8a0']),
   shelf_candles: () => shelfSprite(['#f6eed8', '#e8c848', '#c8402e', '#6ae87a']),
@@ -1793,6 +1890,19 @@ const SCENERY: Record<string, () => HTMLCanvasElement> = {
 const VARIANTS: Record<string, number> = { litter: 3, hollyhock: 3, rose_bush: 3, cherry_tree: 2, back_bar: 2, hedge: 3, apple_tree: 2, tree: 3, oak: 2, pine: 2, birch: 2, boulder: 2, pebbles: 2, reeds: 2, shrub: 3, tall_grass: 2 };
 
 /** The sprite for scenery `id` standing on tile (x, y): one of its variants, mirrored on some tiles. */
+/** Group sprites for scenery that grew together (`gatherClutter` in mainland.ts). */
+export const CLUMP_KINDS = ['g', 'p', 'm', 'gp', 'gm', 'pm', 'gpm'];
+for (const k of CLUMP_KINDS) {
+  SCENERY[`clump_${k}`] = () => clumpSprite(k, 3);
+  SCENERY[`clump_${k}#1`] = () => clumpSprite(k, 17);
+  VARIANTS[`clump_${k}`] = 2;
+  for (const base of ['boulder', 'shrub', 'reeds', 'fallen_log']) {
+    const n = VARIANTS[base] ?? 1;
+    for (let v = 0; v < n; v++) SCENERY[`${base}+${k}${v ? `#${v}` : ''}`] = () => withFoot(SCENERY[v ? `${base}#${v}` : base](), k, 5 + v);
+    if (n > 1) VARIANTS[`${base}+${k}`] = n;
+  }
+}
+
 export function sceneryAt(id: string, x: number, y: number): HTMLCanvasElement | null {
   const n = VARIANTS[id];
   if (!n) return scenery(id);

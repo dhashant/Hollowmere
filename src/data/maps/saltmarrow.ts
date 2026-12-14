@@ -104,8 +104,7 @@ export function buildSaltmarrow(): MapData {
   // Goblin camp in the eastern woods
   // Kept north of the dock road (aggro range 3) so new players can reach the fishing spots safely.
   m.scatter(44, 9, 10, 8, 'tree', 9, 103);
-  m.obj(46, 12, 'crate');
-  m.obj(47, 12, 'crate');
+  m.obj(46, 12, 'crates');
   m.obj(50, 13, 'barrel');
   m.spawn(48, 14, 'goblin', 4, 2, 9);
 

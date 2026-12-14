@@ -94,6 +94,19 @@ it feeling like one place.
     - hives in a row in a fenced bee garden among the flowers bees work
     - straw where horses stand
     Nothing floats alone in a field. If a prop has no reason to be in a spot, it doesn't go there.
+  - **Groups are one image.** Things that stand together are drawn as one image, never as one-tile
+    pieces on neighbouring tiles, which leave odd gaps:
+    - **Goods:** barrels, crates and goods piles (`barrels`, `crates`, `goods`).
+    - **Wild scatter:** `gatherClutter` gathers long grass, pebbles and toadstools into clumps
+      (`clump_gpm`) a tile apart. A boulder, shrub, reed bed or log takes the small things beside
+      it in at its foot (`boulder+gp`).
+    - **Furniture in a row:** one long piece (`pew_long`, `back_bar_long`, `shelf_goods_long`),
+      laid with `m.wide`.
+    - **Left as separate pieces on purpose:** different furniture against a wall (a bed by the
+      fire, a stool by a table), flower beds, the wheat field, gates of a double gateway and
+      water tiles.
+    - **New things:** when a new kind of thing comes in groups, draw its group sprite.
+      `tests/maps.test.ts` fails if two single pieces of the same kind stand side by side.
   - Every building is furnished for its use.
   - Inns, chapels and workshops have people in them.
   - Townsfolk are dressed for their work (`DRESS`), with varied skin, hair and colours.
@@ -149,6 +162,8 @@ it feeling like one place.
       - lamps and benches
       - gardens with varied plants
 - [ ] Every prop sits in a composed group with a purpose; nothing is scattered at random.
+- [ ] No single pieces of a kind stand side by side (barrels, crates, scatter, pews, bars,
+      shelves): they are one group sprite or a long piece.
 - [ ] Every new ground effect matches the grass's crisp pixel quality (no soft blends).
 - [ ] Shops and services have trade icons and say what they buy.
 - [ ] Screenshots: on the ground and on the world map.

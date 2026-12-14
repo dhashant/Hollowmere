@@ -131,6 +131,14 @@
     {
       "report": "devlog/phase-1/audit-s11-town-life.md",
       "date": "2026-12-14"
+    },
+    {
+      "report": "devlog/phase-1/audit-s11-town-life.md",
+      "date": "2026-12-14"
+    },
+    {
+      "report": "devlog/phase-1/audit-s11-town-life.md",
+      "date": "2026-12-14"
     }
   ],
   "files": {
@@ -205,19 +213,19 @@
       "audit": "devlog/phase-1/audit-s2.md"
     },
     "src/data/maps/brindlewick.ts": {
-      "hash": "3ff8dc1f519cf351",
+      "hash": "afc2a804b966ec3b",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s11-curves.md"
+      "audit": "devlog/phase-1/audit-s11-town-life.md"
     },
     "src/data/maps/builder.ts": {
-      "hash": "9137776525e83c6e",
+      "hash": "c1c4c86370f60445",
       "depth": "full",
       "audit": "devlog/phase-1/audit-s11-town-life.md"
     },
     "src/data/maps/cellar.ts": {
-      "hash": "cefd1ed48b8b8979",
+      "hash": "4281f3a8fe2daebb",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s3.md"
+      "audit": "devlog/phase-1/audit-s11-town-life.md"
     },
     "src/data/maps/index.ts": {
       "hash": "3c397ce1b2ce24a9",
@@ -230,19 +238,19 @@
       "audit": "devlog/phase-1/audit-s11a.md"
     },
     "src/data/maps/mainland.ts": {
-      "hash": "7182a76eeae2e8b2",
+      "hash": "a882aeb6a1b943f7",
       "depth": "full",
       "audit": "devlog/phase-1/audit-s11-town-life.md"
     },
     "src/data/maps/saltmarrow.ts": {
-      "hash": "8635dc21255d395f",
+      "hash": "9c40da405ec80272",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s11-polish.md"
+      "audit": "devlog/phase-1/audit-s11-town-life.md"
     },
     "src/data/maps/sewers.ts": {
-      "hash": "39a4ca02fa6d5ebf",
+      "hash": "95a8d5ef92b50afc",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s8c.md"
+      "audit": "devlog/phase-1/audit-s11-town-life.md"
     },
     "src/data/maps/testfield.ts": {
       "hash": "b94a90eebe078813",
@@ -255,7 +263,7 @@
       "audit": "devlog/phase-1/audit-s11-town-life.md"
     },
     "src/data/objects.ts": {
-      "hash": "9683d89c92c5345a",
+      "hash": "c0bc9cb653228e03",
       "depth": "full",
       "audit": "devlog/phase-1/audit-s11-town-life.md"
     },
@@ -415,12 +423,12 @@
       "audit": "devlog/phase-0.5/audit.md"
     },
     "src/render/renderer.ts": {
-      "hash": "43016b64575b38fc",
+      "hash": "6a84cf305eb990ac",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s11-curves.md"
+      "audit": "devlog/phase-1/audit-s11-town-life.md"
     },
     "src/render/sprites.ts": {
-      "hash": "1fb17b0844943822",
+      "hash": "e535014507f59858",
       "depth": "full",
       "audit": "devlog/phase-1/audit-s11-town-life.md"
     },
@@ -510,9 +518,9 @@
       "audit": "devlog/phase-1/audit-s9.md"
     },
     "tests/maps.test.ts": {
-      "hash": "e469a58aff108644",
+      "hash": "ea390190e19dae89",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s3.md"
+      "audit": "devlog/phase-1/audit-s11-town-life.md"
     },
     "tests/quests-s10.test.ts": {
       "hash": "a8e938f0cdb5ed0f",
