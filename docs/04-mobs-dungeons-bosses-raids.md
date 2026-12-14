@@ -172,6 +172,50 @@ Design rules:
   [03 · 1.1 and 3](03-combat-and-gear.md#11-combat-favours-technique-over-gear-decided-2026-12-13)).
 - Each dungeon band drops one **drop-only tier**: its monsters and minions drop the common pieces,
   and the boss drops the rest plus its unique.
+- **Every boss has a type** (§3.0), and the bosses of each band cover the types between them, so no
+  two fights in a row ask for the same thing.
+- **Honest about what it takes** (decided 2026-12-14, after a playtest died to Grisk at Combat 5
+  with a "Combat level 10" hint):
+  - The quest or the dungeon's entrance names the levels and setup the boss really needs, per
+    stat. For example: "Attack, Strength and Defence about 10, Vitality 13, food that heals 5+".
+  - Those numbers come from the fight simulator: the lowest setup with which a skilled bot wins
+    95% of runs.
+  - A boss's level is coloured by how it compares with yours, in menus and on hover.
+  - The door to a boss room warns you once when you're well below that setup.
+
+### 3.0 Boss types (decided 2026-12-14)
+
+Each boss has one **main type** and may have a second. A band's bosses use different main types.
+
+| Type | What it tests | How it's built | Simulator check |
+|---|---|---|---|
+| **Damage check** | Killing fast enough | An enrage, a heal or a stream of adds that wins a long fight; the mechanics are simple | A skilled bot at the recommended setup wins ≥ 95%; with damage 20% lower it loses most runs |
+| **Technical** | Playing well | Telegraphs, interrupts, positioning, patterns that change by phase; light on stats, hard on mistakes | A skilled bot one tier below wins ≥ 95%; a careless bot with *better* gear loses most runs |
+| **Gear check** | Bringing the right thing | Needs a property, not a higher tier: a damage type (crush for bone), an element, a light, a resist charm, a shield against a breath | A skilled bot without the item loses most runs; with it (and the tier below) it wins ≥ 95% |
+| **Skill check** | A non-combat skill in the fight | Agility to cross a breaking floor, Firemaking to burn what heals it, Thieving to disarm, Mining to crack its armour, Fishing or Cooking mid-fight | A skilled bot below the skill level loses most runs, or takes far longer; at the level, ≥ 95% |
+| **Endurance** | Managing supplies | A long fight with steady drain (Devotion, food, ammo) and few breaks | A skilled bot with the recommended supplies wins ≥ 95%; with half of them it loses most runs |
+
+- **Gear checks never ask for a higher tier.** The tier rule above still holds. They ask for the
+  right kind of thing, which the band's quests or shops make available, and the journal hints at
+  it beforehand.
+- **Skill checks name their skill and level up front.** The skill comes from the band's own
+  trees, so a player following the story has it.
+- Each type gets its own simulator bot or rule (`game/bossSim.ts`), on top of the skilled and
+  careless bots.
+
+**Phase 1 bosses:**
+
+| Boss | Where | Main type | Second |
+|---|---|---|---|
+| Rat-King Grisk (built) | Brindlewick Sewers | Damage check | Technical (interrupt the gnash) |
+| Foreman Brask | Old Quarry Depths | Skill check (Mining: crack his ore plating) | Damage check |
+| Skarg the Warchief | Goblin Warren | Damage check (kill before the adds pile up) | Endurance |
+| Old Gnarl | Gnarlroot Hollow | Technical (root bursts) | Skill check (Firemaking: burn the saplings) |
+| Lighthouse Undercroft boss | Gullwind | Gear check (a lit lantern against the dark) | Technical |
+| Smugglers' Tunnel boss | Gullwind coves | Technical (ambushes and line of sight) | Skill check (Thieving: disarm the traps) |
+| Wisp Hollows boss | Fenwick edge | Gear check (a warding charm against the drain) | Endurance |
+| Kobold Warrens boss | Copperhill | Endurance (a long dig, waves) | Skill check (Agility: the collapsing floor) |
+| The Bogmother | Bogmother's Mire | Technical (switching styles and wards) | Endurance (poison) |
 
 ### Early
 
@@ -240,7 +284,8 @@ Design rules:
 
 ## 4. Raids
 
-Raids are multi-room instanced runs (~30–60 min). This is single-player, so raids support:
+Raids are multi-room instanced runs (~30–60 min). Each raid's rooms cover several boss types
+(§3.0). This is single-player, so raids support:
 - **Solo** (scaled HP and damage), *or*
 - **Up to 2 hired mercenary companions** (AI roles: Tank, Healer or Striker; hired in Highmoor and
   levelled by bringing them on raids). Companions make raids feel like a group without online play.
@@ -248,13 +293,34 @@ Raids are multi-room instanced runs (~30–60 min). This is single-player, so ra
 **Points system:** damage, kills, puzzle completions and taking no damage on mechanics all earn points.
 More points means a higher unique chance at the end chest.
 
-### Raid I: Crypt of the Sunken Crown (rec. combat 75+, after Shard IV)
+### Self-contained raids (decided 2026-12-14)
+
+Some raids are **self-contained**: everything the run needs is found and made inside.
+
+- **Before you go in:**
+  - You go in with only your worn gear and your tools.
+  - The entrance asks you to bank the rest, with one tap.
+- **Inside:**
+  - The raid has its own fishing spots, herb patches, trees and ore.
+  - It has its own range, mixing bench and fletching table.
+  - Raid-only recipes make food, potions, arrows and glyph stones.
+- **Raid-bound supplies.** Everything made inside is bound to the raid and crumbles when you
+  leave, so the raid can't be farmed for supplies.
+- **Skills matter, but don't lock you out.** Higher gathering and making levels gather faster and
+  make better supplies. Even level 1 can gather enough to finish.
+- **Gathering is part of the run.** About 15% of the run's time goes to gathering and making,
+  spread between fights rather than in one long chore.
+- **Points.** Supplies made well (no burnt food, no wasted herbs) count toward the end chest.
+- **Who:** Raid I is self-contained. Raid II is bring-your-own: it's the finale, and you bring
+  your best. Hard modes keep each raid's choice.
+
+### Raid I: Crypt of the Sunken Crown (rec. combat 75+, after Shard IV), self-contained
 
 Beneath Highmoor, the old royal crypt where the crown's founding knights were entombed.
 
 | Room | Type | Content |
 |---|---|---|
-| 1. The Antechamber | Provisioning | Gather fish, herbs and wood inside the raid to brew raid-only potions (gathering skills matter) |
+| 1. The Antechamber | Provisioning | The raid's first supplies: fish, herbs, wood and ore for raid-only food, potions and arrows (gathering skills speed it up). Later rooms each have a small supply nook |
 | 2. Hall of Oaths | Combat | Waves of oathbound knights; kill them in order of their oath sigil |
 | 3. Mirror Vault | Puzzle | Rotate mirrors to light the seal (shifts per run) |
 | 4. The Ossuary | Combat | Bone Colossus (mini-boss), crush plates |

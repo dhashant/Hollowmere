@@ -1291,3 +1291,74 @@ playtest ("commence S9").
   - src/data/maps/mainland.ts (comment), tests/boss.test.ts (comment)
   - CLAUDE.md, devlog/README.md
 - **Audit:** [audit-s10j.md](audit-s10j.md)
+
+### 20:40 · Playtest: boss types, self-contained raids, an honest hint for the first boss
+
+- **Asked (playtest):**
+  - The quests are good (simple, fine for the start), and Grisk is good and feels like a damage
+    check.
+  - Plan a variety of boss types: damage check, technical, gear check, skill check.
+  - Make some raids self-contained, with every resource found inside the raid.
+  - The tester couldn't beat Grisk with their setup and levels, and ran out of food (save
+    supplied).
+- **Found:**
+  - **The save:** Attack 3, Strength 2, Defence 2, Vitality 10 (Combat 5), bronze helm, sword and
+    shield, 16 shrimp.
+  - **The simulator:** that setup wins 0 of 100 runs, even played perfectly. Attack, Strength and
+    Defence 10 with Vitality 13 (Combat 13) wins 95 of 100 in the same gear.
+  - So the fight works as designed. The hint ("Combat level 10 recommended") misled: combat level
+    can come mostly from Vitality and Devotion.
+- **Changed:**
+  - **The hint.** *Rats in the Cellar*'s requirement now gives per-stat levels and food: "Attack,
+    Strength and Defence about 10, Vitality 13 (Combat 13), food that heals well (herring, not
+    shrimp)".
+  - **docs/04 §3:**
+    - **Boss types:** damage check, technical, gear check, skill check and endurance, each with
+      its own simulator check.
+    - Gear checks ask for a property, never a higher tier.
+    - Every Phase 1 boss gets a main type and a second.
+    - Rule: honest per-stat setups from the simulator, coloured creature levels, a warning at boss
+      doors.
+  - **docs/04 §4:** self-contained raid rules (worn gear and tools only, supplies gathered and made
+    inside, raid-bound, levels speed things up but never lock you out). Raid I is self-contained;
+    Raid II is bring-your-own.
+  - **docs/08 S12:** boss types, honest setups, level colours and the boss-door warning, plus a
+    done-when.
+- **Files:**
+  - src/data/quests.ts
+  - docs/04-mobs-dungeons-bosses-raids.md, docs/08-mainland-phase1.md
+  - devlog/phase-1/audit-s10k.md
+- **Audit:** [audit-s10k.md](audit-s10k.md)
+
+### 21:00 · Playtest save checked; quality-of-life items added to S11
+
+- **Asked:**
+  - A second save (the first was the wrong file).
+  - Add these to the next session:
+    - drop or discard all junk in the bag
+    - choose which fish to cook when carrying several kinds
+    - withdraw from the bank as a stack
+- **Found:**
+  - **The save:** Attack 8, Strength 5, Defence 5, Vitality 13, bronze helm, sword, shield and
+    platelegs, militia jerkin.
+  - **The simulator against Grisk:**
+    - 10 shrimp or 10 sardines: 0 of 100
+    - 20 shrimp: 32
+    - 10 herring: 16
+    - 20 herring: 87
+  - Winning fights take 6–10 minutes, because Strength 5 barely dents him. That fits the new hint
+    (Strength and Defence about 10, good food) and the damage-check feel.
+  - **Cooking:** *Cook* on a range picks the first raw food it finds (`objectOption`, `range`).
+  - **Junk:** there's a *Sell junk* in shops, but no way to drop it all.
+  - **Bank:** it only gives out single items.
+- **Changed (docs only):**
+  - **docs/10 §5** is now *Fixes and conveniences*:
+    - the full-bag making fix
+    - the cooking choice, remembered
+    - *Drop all junk (N)* in a junk item's menu
+    - bank **bundles**: a switch beside *Take*; a bundle takes one slot, sells at the item's price,
+      goes back into the bank, and can't be eaten or worn
+    - tests and done-when for each
+  - **docs/08 S11:** the same, in its bullets and done-when.
+- **Files:** docs/10-living-mainland.md, docs/08-mainland-phase1.md
+

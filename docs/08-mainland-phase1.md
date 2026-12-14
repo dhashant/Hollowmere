@@ -778,13 +778,20 @@ towns and the outskirts); Saltmarrow and the regions beyond the gates are left a
   - chimney and forge smoke, washing lines, drifting petals
   - townsfolk on slow routines with the odd speech bubble
   - NPCs that follow routes
-- **Bug:** making things with a full bag. The room check runs before the ingredients are taken
-  out, so smelting copper and tin into a bar fails with every slot full (10 §5).
+- **Fixes and conveniences** (10 §5):
+  - **Making with a full bag.** The room check runs before the ingredients are taken out, so
+    smelting copper and tin into a bar fails with every slot full.
+  - **Cooking choice.** *Cook* on a range picks the first raw food; with several kinds it should
+    ask, and remember the choice.
+  - **Drop all junk** from the bag in one tap.
+  - **Bank bundles.** Withdraw as a one-slot bundle that sells at the item's price and goes back
+    into the bank.
 - **Done when:**
   - The walk from the ferry to Brindlewick takes about 45 seconds and is worth stopping on.
   - Every habitat looks different, and both towns feel lived in.
   - Old saves land in the right place with their fog.
   - A full bag no longer blocks smelting or smithing.
+  - You choose what to cook, junk drops in one tap, and bundles work.
   - Phone frame times are no worse.
 
 ### S12 · Smarter monsters (system 5) + Mossgrove map
@@ -796,12 +803,21 @@ towns and the outskirts); Saltmarrow and the regions beyond the gates are left a
   - the style triangle
   - examine hints and the bestiary
   - the boss simulator updated
+- **Boss types** ([04 §3.0](04-mobs-dungeons-bosses-raids.md#30-boss-types-decided-2026-12-14)):
+  - damage check, technical, gear check, skill check and endurance, each with its own simulator
+    check
+  - every Phase 1 boss gets its main type
+- **Honest boss setups:**
+  - quest and dungeon hints give the per-stat levels and food the simulator says are needed
+  - creature levels are coloured by how they compare with yours (menus, hover)
+  - the door to a boss room warns you once when you're well below the setup
 - The woods map: camp, lodge, Elder Stump, spider glade, wolf ridge, a singing stone.
 - Goblins, spiders, wolves and thornlings.
 - Woodcutters' camp shop and the log-to-plank service.
 - **Done when:**
   - fighting through Mossgrove at combat 5–15 feels fair, and monsters keep to their areas
   - a mace clearly beats a sword on goblins, and a sword beats a mace on spiders
+  - a player under the recommended setup is told so before the boss room, not after dying
   - every boss still passes the simulator
 
 ### S13 · Mossgrove quests, tool tiers (system 4) and main chapter 3 → **M4**

@@ -91,6 +91,10 @@
     {
       "report": "devlog/phase-1/audit-s10j.md",
       "date": "2026-12-14"
+    },
+    {
+      "report": "devlog/phase-1/audit-s10k.md",
+      "date": "2026-12-14"
     }
   ],
   "files": {
@@ -225,9 +229,9 @@
       "audit": "devlog/phase-1/audit-s10c.md"
     },
     "src/data/quests.ts": {
-      "hash": "760b2f6afedff06a",
+      "hash": "8ad4aade2ba95c4f",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s10h.md"
+      "audit": "devlog/phase-1/audit-s10k.md"
     },
     "src/data/recipes.ts": {
       "hash": "158784f9ef969f7b",

@@ -161,7 +161,9 @@ Critters are a new, light kind of creature: no combat, no drops, never saved, sp
   route is data in `data/maps`, and the NPC goes back to it if pushed off.
 - **Quest NPCs** stay where their quests expect them, unless a quest says otherwise.
 
-## 5. Bug fix in this session: making things with a full bag
+## 5. Fixes and conveniences in this session
+
+### 5.1 Making things with a full bag
 
 - **What happens.** Smelting a bronze bar fails with "Your inventory is too full" when every slot
   is taken. Yet the copper and tin it uses free two slots for the one bar.
@@ -171,6 +173,41 @@ Critters are a new, light kind of creature: no combat, no drops, never saved, sp
   every recipe: smelting, smithing, fletching, crafting, cooking.
 - **Test.** With a full bag holding copper and tin, a bronze bar is made. It's still refused when
   the output can't fit even after the inputs are gone.
+
+### 5.2 Choosing what to cook
+
+- **Now.** *Cook* on a range quietly picks the first raw food you can cook. With shrimp and
+  sardines in the bag, you can't choose the sardines, short of using one on the range, which
+  nothing tells you about.
+- **Change:**
+  - With more than one kind of raw food in the bag, *Cook* opens the same *What would you like
+    to make?* choice the anvil uses: each food with its icon, the count you have and its level.
+  - The range remembers your last choice for the next *Cook*.
+  - Using a raw food on the range still cooks that food at once.
+- **Also:** the long-press menu on a range lists *Cook <food>* for each kind you carry.
+
+### 5.3 Dropping all junk
+
+- **Now.** Items marked as junk sell in one tap at a shop (*Sell junk*), but away from a shop the
+  only way to clear them is one at a time.
+- **Change:** the long-press menu of any junk item gets *Drop all junk (N)*. It drops every junk
+  item in the bag at once, onto your tile, where it vanishes on the usual timer.
+- **No prompt.** Junk is junk by your own choice, and the menu says how many.
+
+### 5.4 Withdrawing as a bundle
+
+- **Now.** The bank only hands out single items. Fifty sardines take fifty slots, so selling a
+  bank's worth of anything means many trips.
+- **Change:**
+  - The bank gets a **Bundle** switch beside *Take 1 · 5 · 10 · All*.
+  - With it on, items come out as a **bundle**: one stacking slot, shown with a twine-tied icon
+    over the item.
+  - **Bundles can be:** sold in shops (at the item's price, to any shop that buys the item),
+    given back to the bank (they become items again), and examined.
+  - **Bundles can't be:** eaten, worn or used.
+  - Stackable items (coins, arrows, glyphs) ignore the switch.
+- The switch is remembered (`hollowmere.bank.bundle`, a UI preference).
+- **Save.** A bundle is the item id with a `bundle` mark on the stack. Old saves need nothing.
 
 ## 6. Tests
 
@@ -188,7 +225,12 @@ Critters are a new, light kind of creature: no combat, no drops, never saved, sp
 - **Quests.** Every quest place that moved is still where its quest expects it (the `town` / `port`
   helpers), and *Lamp Roads* can be finished with the new fuse at a normal walking pace.
 - **Ground.** The ground chunks still match a whole-map paint (`tests/ground.test.ts`).
-- **The full-bag making fix,** as in §5.
+- **The fixes and conveniences in §5:**
+  - the full-bag making fix
+  - the cooking choice (two kinds of raw fish give a choice, and the last choice is remembered)
+  - *Drop all junk* (drops only junk, and every piece of it)
+  - bundles (they withdraw, stack, sell at the item's price, go back to the bank, and can't be
+    eaten)
 
 ## 7. Done when
 
@@ -200,5 +242,6 @@ Critters are a new, light kind of creature: no combat, no drops, never saved, sp
 - **Both towns feel lived in.** Smoke, washing, animals, and people walking somewhere and saying
   something.
 - Old saves load into the right place, with their fog.
-- A full bag no longer stops smelting or smithing.
+- A full bag no longer stops smelting or smithing. You choose what to cook, junk drops in one
+  tap, and a bank's worth of fish comes out in one slot as a bundle.
 - Phone frame times are no worse than before (`?bench=1` on the test field and on the River Road).

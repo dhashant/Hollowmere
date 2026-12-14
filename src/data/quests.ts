@@ -386,7 +386,8 @@ export const QUESTS: Record<string, QuestDef> = {
     renown: 2,
     completeStage: 100,
     start: 'Talk to Innkeeper Pell in the Gilded Goose, north of the Brindlewick market.',
-    requirements: ['Combat level 10 recommended'],
+    // what the fight simulator says a skilled player needs for the quest's last fight (tests/boss.test.ts), per stat
+    requirements: ['For the end of the quest: Attack, Strength and Defence about 10, Vitality 13 (Combat 13), and food that heals well (herring, not shrimp)'],
     rewards: ['2 Renown', '300 coins', '500 Strength XP', '300 Vitality XP', 'The sewer shortcut: the grate by the graveyard opens into Grisk\'s antechamber'],
     journal: {
       0: 'Innkeeper Pell keeps the Gilded Goose. Something is living in the cellar.',
