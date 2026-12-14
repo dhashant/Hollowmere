@@ -125,9 +125,10 @@ export const BOWED_WHEAT = town(76, 76);
  * Ticks the parcel's candle stub burns, and the ticks each old road lamp adds as you pass it (a
  * lamplighter's seal drinks from every lamp). Running the old road makes it; the main road doesn't
  * (tests/quests-s10.test.ts checks both with the pathfinder). Since the River Road (S11a) the two
- * roads are about as long, so the lamps are what win the race: retuned from 26 to 46.
+ * roads are about as long, so the lamps are what win the race: retuned from 26 to 46, then 48
+ * once Brindlewick's wall sent the old road's route out through the north gate.
  */
-export const FUSE_TICKS = 46;
+export const FUSE_TICKS = 48;
 export const LAMP_TICKS = 3;
 const lampAt = (i: number) => port(OLD_LAMPS[i][0], OLD_LAMPS[i][1]);
 function setLamps(g: Game) {

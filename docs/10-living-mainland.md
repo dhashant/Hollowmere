@@ -63,6 +63,18 @@ hedgerows) is exempt.
 | Thistledown's scarecrow and the hedged sheep field | Thistledown Farm | S11a | Maud's quest line; the sheep arrive in S11c |
 | The Saltings' boardwalk | The estuary | S11a | A quest or lore piece |
 
+## 1c. Brindlewick's wall and the outskirts' hedgerows
+
+Playtest 2026-12-14: the fence ran far out across the fields, and looked odd.
+- **Built:** a dry-stone wall close round Brindlewick, north, west and east, down to the river,
+  which guards the south. Each road enters through a gateway between lantern piers, and a watchman
+  stands at each gateway and at the bridge.
+- **The outer ring is now hedgerows** with the militia's barred gates on the roads. It's temporary:
+  it stands only because Mossgrove, Copperhill, Fenwick and the Sunscar road aren't built.
+- **When each region is built** (S12 onwards), its stretch of hedge and its barred gate go. The
+  border becomes natural (the Mossgrove stream and the woods' edge, the Copperhill slopes, the
+  bog's edge), following [11-world-building.md](11-world-building.md) §1.2.
+
 ## 2. Moving Gullwind
 
 **Built 2026-12-14 (S11a).** What changed from the plan below:
@@ -74,7 +86,8 @@ hedgerows) is exempt.
   estuary, the lower river's south bank can be reached from the road.
 - **Lamp Roads.** The two roads now run side by side and are about the same length (64 and 66
   running ticks), so the lamps are what win the race. The new lamps stand at (78, 35) and
-  (50, 34), in `port` coordinates, and the fuse went from 26 to 46 ticks.
+  (50, 34), in `port` coordinates, and the fuse went from 26 to 46 ticks (48 once the town wall
+  sent the route through the north gate).
 - `town(x, y)` now places Brindlewick and `port(x, y)` places Gullwind. The land beyond the gates
   is built in the old coordinates, shifted `EAST_OX` columns east.
 - **Fixed:** the south gate's signpost stood on the road.

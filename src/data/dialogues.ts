@@ -1033,6 +1033,17 @@ export const DIALOGUES: Record<string, DialogueDef> = {
     },
   },
 
+  watchman: {
+    start: (g) => (g.player.flags.home_mainland ? g.rngPick(['a', 'b', 'c', 'd']) : 'new'),
+    nodes: {
+      new: { speaker: 'npc', text: "Welcome to Brindlewick. Market's in the square, the Goose does a fair stew, and the chapel's where you'll wake if the road treats you badly." },
+      a: { speaker: 'npc', text: "Quiet day. The best kind." },
+      b: { speaker: 'npc', text: "The wall? Keeps the deer out of the cabbages, mostly. Folk sleep better behind it." },
+      c: { speaker: 'npc', text: "Past the hedgerows the militia have the roads shut. Their gates, their worry. Mine's this one." },
+      d: { speaker: 'npc', text: "If you see Pell, tell him the watch is owed a round." },
+    },
+  },
+
   gate_guard: {
     start: (_g, npc) => (npc.y > 200 ? 'south' : npc.x > 120 ? 'east' : 'north'),
     nodes: {

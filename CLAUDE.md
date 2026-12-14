@@ -83,7 +83,7 @@ tests/       core.test.ts (math, pathfinding, UI text helpers), data.test.ts (cr
              (chunks match a whole-map paint pixel for pixel), trees.test.ts (tree web, labels,
              lamps, lore journal), quests-s10.test.ts (the town tier quests, placements, the
              Lamp Roads fuse), guide.test.ts (skill guide lists, "Used in")
-docs/        design docs 00–10 (09 is sound, 10 the S11 world update)
+docs/        design docs 00–11 (09 is sound, 10 the S11 world update, 11 the world-building rules)
 devlog/      developer log per phase, audit reports, audit-ledger.json
 public/      manifest, service worker (sw.js), app icons
 scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the last audit)
@@ -169,6 +169,9 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
     shades the ground: `hillShade` in `tiles.ts` lights slopes from the north-west. Keep cliff steps
     out of it (a step in the smooth field shades as streaks); cliffs are the blocking tile `c`, laid
     with `cliffLine` and drawn as rock faces by `drawCliff`.
+  - **Brindlewick's wall** is the tile `w` (`townWall`, `drawTownWall`), with `gate_pier`s and a
+    `watchman` at each gateway. The outskirts are ringed by hedgerows (`fenceLine(…, true)`) with
+    the militia's barred gates, until the regions behind them are built.
   - Scenery sprites have variants: `sceneryAt(id, x, y)` (`sprites.ts`) picks one per tile.
   - Buildings take a `kind` (cottage, chapel, bank, inn, shop, guard, tower) and a shop `sign`;
     `buildings.ts` gives each kind its own walls, windows, roof and details.
@@ -346,6 +349,13 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
   Section 1 of `docs/08-mainland-phase1.md` lists decisions that override the older docs.
 - **Editing in PowerShell.** `Get-Content` / `Set-Content` corrupt UTF-8 (the source uses `─`, `✦`,
   `▾` and similar). Use the Edit tool, or Python with `encoding='utf-8'`, for scripted edits.
-- **No dead content.** Every named place, landmark or one-off object on the map must be used by a
-  quest or lore. If it's added before its use exists, list it in docs/10 §1b until it gets one.
+- **World-building rules** ([docs/11](docs/11-world-building.md)) apply to every area, now and
+  later. Work through its checklist when building one. In short:
+  - relief everywhere
+  - natural region borders
+  - walls close round towns, with guarded gates
+  - believable temporary barriers
+  - no dead content (unused set pieces wait in docs/10 §1b)
+  - furnished, peopled towns
+  - shop icons by trade
 - **Verify art changes visually** with a screenshot before calling them done.

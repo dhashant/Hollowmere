@@ -1229,6 +1229,23 @@ function willowSprite(): HTMLCanvasElement {
   return p.done();
 }
 
+/** A gate pier: a squared stone pillar with a capstone and a lantern on a bracket. */
+function gatePierSprite(): HTMLCanvasElement {
+  const p = new Px(16, 30, K);
+  p.rect(3, 8, 10, 20, C.stone[1]);
+  for (let y = 8; y < 28; y += 4) { p.rect(3, y, 10, 1, C.stone[3]); p.rect(y % 8 ? 7 : 5, y, 1, 4, C.stone[3]); p.rect(y % 8 ? 10 : 9, y + 1, 1, 3, C.stone[2]); }
+  p.rect(10, 8, 3, 20, C.stone[2]);
+  p.rect(2, 5, 12, 3, C.stone[0]);
+  p.rect(2, 7, 12, 1, C.stone[2]);
+  p.ellipse(8, 4, 3, 2, C.stone[0]);
+  p.rect(13, 12, 2, 1, '#3a3028');
+  p.rect(13, 13, 2, 3, '#f0c860');
+  p.rect(13, 16, 2, 1, '#3a3028');
+  p.light(0.16, 0.2);
+  p.softOutline(0.55);
+  return p.done();
+}
+
 /** A walkers' cairn: a rough cone of piled stones. */
 function cairnSprite(): HTMLCanvasElement {
   const p = new Px(16, 22, K);
@@ -1490,6 +1507,7 @@ const SCENERY: Record<string, () => HTMLCanvasElement> = {
   eel_trap: eelTrapSprite,
   willow: willowSprite,
   cairn: cairnSprite,
+  gate_pier: gatePierSprite,
   back_bar: () => backBarSprite(3),
   'back_bar#1': () => backBarSprite(8),
   stool: stoolSprite,

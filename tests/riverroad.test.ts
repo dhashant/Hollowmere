@@ -87,6 +87,20 @@ describe('S11a: the River Road', () => {
     expect(objs('cairn').length).toBe(1);
   });
 
+  it('walls Brindlewick close round its houses, with watched gateways, and hedges the outskirts', () => {
+    const wall = map.tiles.filter((t) => t === 'w').length;
+    expect(wall).toBeGreaterThan(100);
+    expect(world.walkable(town(50, 41).x, town(50, 41).y), 'the north wall').toBe(false);
+    expect(map.spawns.filter((s) => s.npc === 'watchman').length).toBe(4);
+    expect(objs('gate_pier').length).toBe(6);
+    // Through the west gateway from the River Road, and out of the north one to the old lamp road.
+    const bank = world.nearestFree(town(47, 57).x, town(47, 57).y);
+    expect(path(world.nearestFree(town(30, 62).x, town(30, 62).y), bank)!.length).toBeLessThan(30);
+    expect(path(bank, world.nearestFree(town(56, 39).x, town(56, 39).y))!.length).toBeLessThan(40);
+    // The outer ring is hedgerow now, not fence.
+    expect(objs('hedge').length).toBeGreaterThan(300);
+  });
+
   it('Farmer Maud sells eggs and milk, and eggs fry on a range', () => {
     const g = new Game(buildSaltmarrow(), 42);
     g.player.quests.washed_ashore = 100;

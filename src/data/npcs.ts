@@ -350,6 +350,8 @@ const defs: NpcDef[] = [
     { skin: SKIN.fair, hair: '#e0dcd0', hairStyle: 'short', eyes: '#3a4a5a', shirt: '#7a6a5a', legs: '#4a3e34', boots: '#3a2a1e', beard: true }, { wander: 3 }),
   person('gate_guard', 'Militia guard', 'Leaning on a spear, trying to look fierce.', 'gate_guard',
     { skin: SKIN.tan, hair: '#5a3a22', hairStyle: 'short', eyes: '#3a2a1e', shirt: '#7a3a2e', legs: '#3a3a44', boots: '#2e2420' }, { wander: 0 }),
+  person('watchman', 'Town watch', 'Keeps an eye on who comes through the gate, and a kinder one on who goes out.', 'watchman',
+    { skin: SKIN.olive, hair: '#2e2620', hairStyle: 'short', eyes: '#3a2a1e', shirt: '#4a5a6a', legs: '#3a3a44', boots: '#2e2420', beard: true }, { wander: 1 }),
   // ─── S10 town quests ───
   person('ness', 'Ness the Lamplighter', 'Lit every lamp on the coast road once. Now she keeps the dark lighthouse company.', 'ness',
     { skin: SKIN.fair, hair: '#e8e4dc', hairStyle: 'bun', eyes: '#3a4a5a', shirt: '#4a5a3a', legs: '#3a3a44', boots: '#3a2a1e' }, { wander: 0 }),
@@ -461,6 +463,7 @@ const DRESS: Record<string, Partial<Look>> = {
   townsfolk2: { skin: SKIN.rose, outfit: { hat: { style: 'scarf', color: '#e8a8a8' }, apron: '#e8e0d0' } },
   townsfolk3: { skin: SKIN.olive, outfit: { hat: { style: 'cap', color: '#4a5a3a' } } },
   townsfolk4: { outfit: { hat: { style: 'wide', color: '#8a7a5a' }, collar: '#c8b8a0' } },
+  watchman: { outfit: { vest: '#2e4a6a', belt: '#8a6a3a', hat: { style: 'cap', color: '#2a3a52' } } },
   gate_guard: { outfit: { vest: '#8a2e2a', belt: '#c8a040', hat: { style: 'cap', color: '#7a2a26' } } },
   mabb: { skin: SKIN.brown, outfit: { apron: '#d8d0c0', hat: { style: 'scarf', color: '#8a6aa8' } } },
   jory: { outfit: { vest: '#5a6a3a', hat: { style: 'cap', color: '#6a4a2e' } } },

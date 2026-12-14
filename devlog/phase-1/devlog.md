@@ -1581,3 +1581,48 @@ playtest ("commence S9").
   - CLAUDE.md's working rules include the rule.
 - **Files:** docs/08-mainland-phase1.md, docs/10-living-mainland.md, CLAUDE.md
 
+### 23:59 · Brindlewick's wall, hedgerows for the outskirts, world-building rules
+
+- **Asked:**
+  1. The fencing round the town looks odd and is far too far out. Make it realistic: close round
+     the town, with guards. If the rest of the map comes in later sessions, add that to the notes.
+  2. Apply all this feedback to future areas too. The map will grow very large, and the same
+     feedback shouldn't have to be given again.
+- **Town wall:**
+  - A new tile, `w`: dry stone with capstones and coursed faces, a shadow at the foot, and a lit
+    top on north–south runs. It blocks movement.
+  - `townWall` lays it close round Brindlewick: north along its row 41, and west and east down to
+    the river, which guards the south.
+  - The roads pass through open gateways between `gate_pier`s, stone pillars with lanterns.
+  - A new NPC, the `watchman` (blue vest and cap), stands at each gateway and at the bridge, with
+    a welcome line and four everyday lines.
+- **The outer ring is hedgerows now:**
+  - `fenceLine` takes `hedge`. The militia's barred gates and guards stay on the roads.
+  - Where a road runs along the hedge, the extra gates become hedge and the tile becomes grass.
+- **Lamp Roads:** the old road's route now leaves through the north gate, 2 ticks longer, so the
+  fuse is 48 (was 46). The main road still loses.
+- **Rules for every area:**
+  - New [docs/11-world-building.md](../../docs/11-world-building.md) collects every piece of world
+    feedback as a rule:
+    - the land: biomes, never flat, nothing on a grid
+    - borders and settlements: close town walls, natural region borders, believable temporary
+      barriers
+    - content: no dead content, fun quests, lived-in towns, findable shops
+    - scale: one region at a time, and split the map before it outgrows one `MapData`
+  - It has a checklist for every new area.
+  - docs/10 §1c records the hedge as temporary: when each region is built, its stretch of hedge
+    goes and the border becomes natural.
+  - Also updated: docs/08 §1 (a new row, and the access row), docs/00, CLAUDE.md, and a memory
+    entry for future sessions.
+- **Tests:** a riverroad test for the wall, the four watchmen, the six piers, the gateways and the
+  hedges. `npm run check` passes (238 tests).
+- **Screenshots:** the north gateway, the west gateway, the hedge at the north gate.
+- **Files:**
+  - src/data/maps/builder.ts, maps/brindlewick.ts, maps/mainland.ts, npcs.ts, dialogues.ts,
+    objects.ts, quests-town.ts
+  - src/render/tiles.ts, renderer.ts, sprites.ts
+  - tests/riverroad.test.ts
+  - docs/00-overview.md, docs/08-mainland-phase1.md, docs/10-living-mainland.md,
+    docs/11-world-building.md (new), CLAUDE.md
+- **Audit:** [audit-s11-wall.md](audit-s11-wall.md)
+

@@ -394,6 +394,53 @@ function drawFence(p: PixBuf, tx: number, ty: number, w: World) {
   put(7, 2, FENCE_LIGHT); put(8, 2, FENCE);
 }
 
+/**
+ * A dry-stone town wall, drawn over the ground like a fence: running east–west it shows its
+ * capstones and a face of coursed stone with a shadow at its foot; running north–south it shows
+ * its top, lit on the west and shaded on the east. Corners and ends draw both.
+ */
+function drawTownWall(p: PixBuf, tx: number, ty: number, w: World) {
+  const ox = tx * TILE, oy = ty * TILE;
+  const at = (dx: number, dy: number) => { const t = w.tile(tx + dx, ty + dy); return t === 'w'; };
+  const h = at(-1, 0) || at(1, 0), v = at(0, -1) || at(0, 1);
+  const put = (x: number, y: number, c: RGB) => p.setRGB(ox + x, oy + y, c[0], c[1], c[2]);
+  const stone = (x: number, row: number) => {
+    const shift = Math.floor(hash2(tx, ty * 7 + row, 61) * 5), sx = (ox + x + shift) % 5;
+    const c = mix(ROCK[0], ROCK[1], hash2((ox + x + shift) >> 2, oy + row, 62));
+    return sx === 0 ? ROCK[3] : c;
+  };
+  if (v || !h) {
+    const x0 = 3, x1 = 12, y0 = at(0, -1) ? 0 : 2, y1 = at(0, 1) ? TILE - 1 : 12;
+    for (let y = y0; y <= y1; y++) {
+      const row = Math.floor((oy + y) / 4);
+      for (let x = x0; x <= x1; x++) {
+        let c = mix(ROCK[0], ROCK[1], hash2((ox + x) >> 2, row, 63));
+        if ((oy + y) % 4 === 0 || (x - x0 + row * 3) % 5 === 0) c = ROCK[2];
+        if (x === x0) c = mix(c, ROCK[0], 0.5); else if (x >= x1 - 1) c = mix(c, ROCK[3], 0.45);
+        put(x, y, c);
+      }
+      for (let x = x1 + 1; x <= x1 + 2; x++) p.tint(ox + x, oy + y, 0.78, 3);
+    }
+  }
+  if (h) {
+    const xs = at(-1, 0) ? 0 : 3, xe = at(1, 0) ? TILE - 1 : 12;
+    for (let x = xs; x <= xe; x++) {
+      for (let y = 2; y <= 4; y++) { // capstones on edge
+        const cap = (ox + x) % 3 === 0;
+        put(x, y, y === 2 ? ROCK[0] : cap ? ROCK[2] : y === 3 ? mix(ROCK[0], ROCK[1], 0.4) : ROCK[1]);
+      }
+      for (let y = 5; y <= 12; y++) {
+        const row = Math.floor((y - 5) / 3);
+        let c = (y - 5) % 3 === 2 ? ROCK[3] : stone(x, row);
+        c = mix(c, ROCK[3], (y - 5) * 0.035);
+        if (hash2(ox + x, oy + y, 64) > 0.94) c = mix(c, MOSS, 0.6);
+        put(x, y, c);
+      }
+      for (let y = 13; y <= 15; y++) p.tint(ox + x, oy + y, 0.7 + (y - 13) * 0.1, 3);
+    }
+  }
+}
+
 function drawFlowers(p: PixBuf, f: Field, tx: number, ty: number) {
   for (let i = 0; i < 5; i++) {
     const x = tx * TILE + 2 + Math.floor(hash2(tx, ty, 30 + i) * 12), y = ty * TILE + 2 + Math.floor(hash2(tx, ty, 40 + i) * 12);
@@ -526,6 +573,7 @@ export function* paintGroundChunk(world: World, tx0: number, ty0: number, size =
       if (t === ',') drawFlowers(base, f, tx, ty);
       else if (t === 'x') drawFence(base, tx, ty, world);
       else if (t === 'c') drawCliff(base, tx, ty, world);
+      else if (t === 'w') drawTownWall(base, tx, ty, world);
       else if (t === '#' || t === '_' || t === 'D') drawStructure(base, t, tx, ty, world);
       // shade on the ground just south of a wall's or a cliff's face
       const above = world.tile(tx, ty - 1);

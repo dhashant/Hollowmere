@@ -185,6 +185,7 @@ const defs: ObjectDef[] = [
   { id: 'milestone', name: 'Milestone', examine: 'Carved deep: "Gullwind 2 · Brindlewick 2". Somebody has added "Farm ↑" in chalk.', sprite: 'milestone', blocks: true, actions: ['Read'] },
   { id: 'bench', name: 'Bench', examine: 'A plank on two stones, worn smooth by tired walkers.', sprite: 'bench', blocks: true, actions: [] },
   { id: 'eel_trap', name: 'Eel trap', examine: "A long wicker trap staked below the weir. Somebody's breakfast, not yours.", sprite: 'eel_trap', blocks: true, onWater: true, actions: [] },
+  { id: 'gate_pier', name: 'Gate pier', examine: 'A squared stone pier with a lantern bracket. The town wall leans on it.', sprite: 'gate_pier', blocks: true, actions: [] },
   { id: 'cairn', name: 'Cairn', examine: 'Stones piled by walkers, one each. From up here you can see both towns and the sea.', sprite: 'cairn', blocks: true, actions: [] },
   { id: 'willow', name: 'Weeping willow', examine: 'It trails its fingers in the water.', sprite: 'willow', blocks: true, actions: [] },
   // Brindlewick

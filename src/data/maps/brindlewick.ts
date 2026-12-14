@@ -14,13 +14,13 @@ const local = (p: { x: number; y: number }) => ({ x: p.x - EAST_OX, y: p.y - TOW
 /**
  * A fence along a line of tiles, kept 4-connected so nothing slips through diagonally. Where it
  * crosses a road it puts a closed gate instead (returned, so guards can stand by them). Water is
- * left alone: rivers and the sea are already in the way.
+ * left alone: rivers and the sea are already in the way. With `hedge`, it's a hedgerow instead.
  */
-export function fenceLine(m: MapBuilder, x0: number, y0: number, x1: number, y1: number, gates: { x: number; y: number }[]) {
+export function fenceLine(m: MapBuilder, x0: number, y0: number, x1: number, y1: number, gates: { x: number; y: number }[], hedge = false) {
   const put = (x: number, y: number) => {
     const t = m.get(x, y);
     if (t === '=') { if (!m.hasObj(x, y)) { m.obj(x, y, 'gate_closed'); gates.push({ x, y }); } }
-    else if (SOFT.includes(t)) { m.set(x, y, 'x'); m.unobj(x, y); }
+    else if (SOFT.includes(t)) { m.unobj(x, y); if (hedge) m.obj(x, y, 'hedge'); else m.set(x, y, 'x'); }
   };
   const steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) || 1;
   let px = x0, py = y0;

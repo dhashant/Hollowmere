@@ -100,7 +100,11 @@ function westCoast(y: number): number {
 /** The Sunscar road's isthmus: a neck of land running off the south edge of the map. */
 const isthmus = (x: number, y: number) => y >= 220 && x >= 121 + Math.round(wobble(y, 57, 5) * 2) && x <= 139 + Math.round(wobble(y, 58, 5) * 2);
 
-/** Fence lines around Brindlewick's outskirts (mainland coordinates). Gates go where roads cross. */
+/**
+ * Hedgerows round Brindlewick's outskirts (old mainland coordinates), with the militia's barred
+ * gates where the roads leave. They hold back the regions not built yet; each goes when its region
+ * opens (docs/10 §1c).
+ */
 const NORTH_FENCE: [number, number][] = [[30, 88], [44, 86], [56, 87], [NORTH_GATE.x, NORTH_GATE.y], [76, 85], [96, 87], [118, 85], [134, 87], [150, 86]];
 const EAST_FENCE: [number, number][] = [[150, 86], [152, 104], [149, 127], [151, 150], [148, 175], [152, 200], [150, 239]];
 const SOUTH_FENCE: [number, number][] = [[108, 230], [124, 229], [140, 230], [156, 229]];
@@ -206,13 +210,15 @@ export function buildMainland(): MapData {
     road([[112, 30], [140, 32], [170, 38], [204, 52], [232, 76]], 6); // through the woods to the hills
     road([T(64, 104), [66, 182], [78, 196], [100, 210], [122, 222], [130, 239]], 7); // south to the Sunscar border
 
-    // ── the fence around the outskirts, with gates on the roads (barred until each region is built) ──
+    townWall(m);
+
+    // ── hedgerows round the outskirts, with barred gates on the roads (until each region is built) ──
     const gates: { x: number; y: number }[] = [];
-    for (const line of [NORTH_FENCE, EAST_FENCE, SOUTH_FENCE]) for (let i = 1; i < line.length; i++) fenceLine(m, line[i - 1][0], line[i - 1][1], line[i][0], line[i][1], gates);
-    // Where a road runs along the fence, keep only the first three gates of the run and fence the rest.
+    for (const line of [NORTH_FENCE, EAST_FENCE, SOUTH_FENCE]) for (let i = 1; i < line.length; i++) fenceLine(m, line[i - 1][0], line[i - 1][1], line[i][0], line[i][1], gates, true);
+    // Where a road runs along the hedge, keep only the first three gates of the run and hedge the rest.
     for (let i = gates.length - 1; i >= 3; i--) {
       const g = gates[i], run = gates.slice(i - 3, i).every((h, k) => Math.abs(h.x - g.x) + Math.abs(h.y - g.y) === 3 - k);
-      if (run) { m.unobj(g.x, g.y); m.set(g.x, g.y, 'x'); gates.splice(i, 1); }
+      if (run) { m.unobj(g.x, g.y); m.set(g.x, g.y, '.'); m.obj(g.x, g.y, 'hedge'); gates.splice(i, 1); }
     }
     /** A signpost by a gate, on the nearest free verge (never on the road itself). */
     const sign = (x0: number, y0: number) => {
@@ -252,6 +258,42 @@ export function buildMainland(): MapData {
   });
 
   return m.build('mainland', 'The Mainland', port(5, 62), BRINDLEWICK_RESPAWN, { homeArea: BRINDLEWICK_AREA, fog: true });
+}
+
+/**
+ * Brindlewick's town wall (old mainland coordinates, so Brindlewick's own columns and rows + 64):
+ * dry stone, close round the houses, north, west and east, down to the river, which guards the
+ * south. Roads pass through open gateways between stone piers, each with a watchman; a fourth
+ * watches the bridge.
+ */
+function townWall(m: MapBuilder) {
+  const X0 = 38, X1 = 93, Y0 = 105;
+  const gaps: { x: number; y: number; side: 'n' | 'w' | 'e' }[] = [];
+  const put = (x: number, y: number, side: 'n' | 'w' | 'e') => {
+    const t = m.get(x, y);
+    if (t === '=' || t === '_') gaps.push({ x, y, side });
+    else if (t === '.' || t === ',' || t === ':' || t === 's') { m.unobj(x, y); m.set(x, y, 'w'); }
+  };
+  for (let x = X0; x <= X1; x++) put(x, Y0, 'n');
+  for (const [x, side] of [[X0, 'w'], [X1, 'e']] as const) for (let y = Y0 + 1; y < H && m.get(x, y) !== '~'; y++) put(x, y, side);
+  // A pier on the wall either side of each gateway, and a watchman just inside it.
+  const inward = { n: [0, 1], w: [1, 0], e: [-1, 0] } as const;
+  const sides = new Set<string>();
+  for (const g of gaps) {
+    const along = g.side === 'n' ? [1, 0] : [0, 1];
+    for (const s of [-1, 1]) {
+      const px = g.x + along[0] * s, py = g.y + along[1] * s;
+      if (m.get(px, py) === 'w' && !m.hasObj(px, py)) m.obj(px, py, 'gate_pier');
+    }
+    if (sides.has(g.side)) continue;
+    sides.add(g.side);
+    const [ix, iy] = inward[g.side];
+    const run = gaps.filter((h) => h.side === g.side);
+    const last = run[run.length - 1];
+    m.spawn(last.x + along[0] + ix, last.y + along[1] + iy, 'watchman');
+  }
+  // The bridge on the south road: a watchman at its north end.
+  for (let y = Y0; y < H; y++) if (m.get(64, y) === '_' || m.get(65, y) === '_') { m.spawn(66, y - 2, 'watchman'); break; }
 }
 
 /** A rectangle (mainland coordinates) the scenery scatter leaves alone: a farmyard, the weir. */
@@ -595,7 +637,7 @@ function decorate(m: MapBuilder, quiet: Quiet[]) {
     return list[0][0];
   };
   const standing = new Set(m.spawns.map((s) => s.y * W + s.x)); // where NPCs start: kept clear
-  const built = (t: TileCode) => t === '=' || t === 'x' || t === '#' || t === '_' || t === 'D' || t === 'c';
+  const built = (t: TileCode) => t === '=' || t === 'x' || t === '#' || t === '_' || t === 'D' || t === 'c' || t === 'w';
   const still = (x: number, y: number) => quiet.some((r) => x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h);
   for (let y = 2; y < H - 2; y++) for (let x = 2; x < W - 2; x++) {
     const t = m.get(x, y);

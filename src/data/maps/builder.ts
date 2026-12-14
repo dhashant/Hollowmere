@@ -6,9 +6,9 @@ import { hash2, mulberry32 } from '../../core/rng';
  *  # wall    _ wood floor/planks   x fence   D doorway (walkable; drawn as a door that opens)
  *  c cliff: the rock face where the ground steps up to higher land (blocking; S11 elevation)
  */
-export type TileCode = '~' | '.' | ',' | ':' | '=' | 's' | '#' | '_' | 'x' | 'D' | 'c';
+export type TileCode = '~' | '.' | ',' | ':' | '=' | 's' | '#' | '_' | 'x' | 'D' | 'c' | 'w';
 
-export const BLOCKING_TILES = new Set<TileCode>(['~', '#', 'x', 'c']);
+export const BLOCKING_TILES = new Set<TileCode>(['~', '#', 'x', 'c', 'w']);
 
 /** Look of a building's roof and walls when seen from outside. */
 export type BuildingStyle = 'terracotta' | 'slate' | 'thatch' | 'moss' | 'lighthouse';
