@@ -2005,3 +2005,45 @@ playtest ("commence S9").
 - **Files:** src/render/sprites.ts, docs/12-art-and-animation.md, CLAUDE.md
 - **Audit:** [audit-s11-town-life.md](audit-s11-town-life.md), eighth addendum
 
+### Fair boss strikes; the XP bar clears the boss bar and is smaller on phones
+
+- **Asked:**
+  1. The XP bar covers Grisk's health bar, and is too big on mobile in general.
+  2. The specials' hit detection feels odd: sometimes you stand on the tile when it fills and
+     aren't hit, and sometimes you're hit when you shouldn't be.
+- **Cause of the odd hits:**
+  - On the landing tick, the player's move was processed first, and the strike then tested the
+    tile the player was moving *to*.
+  - On screen, at the moment the fill completes, the walk animation is only starting from the
+    old tile.
+  - So what was tested was one step ahead of what was seen:
+    - A step queued just before the landing escaped a hit you could see land.
+    - A step onto a marked tile was hit before it showed.
+- **Fix** (`bossTick`):
+  - The strike tests `p.px`, `p.py`: the tile held at the end of the tick before, which is what
+    the screen shows as the fill completes.
+  - A step taken the tick before is in time; a step still being walked is too late.
+  - The simulator's skilled bot now steps out one tick earlier. It still wins over 95%.
+  - A new test in `sewers.test.ts` checks both timings.
+- **Top of the screen in a fight:**
+  - The UI sets `#ui.bossfight` while a boss fight is on. The XP bar then sits under the boss
+    bar, and XP drops move down with it.
+  - The boss has no small health bar overhead; the top bar shows it.
+  - Its overhead cues (MOVE!, HIT!, dazed, its speech) stay below both bars when it stands near
+    the top of the view.
+- **Phone XP bar:** a slim strip, 190 px wide instead of 220, with a 15 px icon, smaller text
+  and a 4 px bar.
+- **Rules:** docs/12 §1.4 (a hit is judged on what the screen showed; the top of the screen
+  stays clear in a fight) and CLAUDE.md (Bosses).
+- **Tests:** `npm run check` passes (244 tests).
+- **Screenshots:**
+  - phone and desktop in the slam wind-up, with the XP bar showing
+  - phone XP bar outside a fight
+- **Files:**
+  - src/game/game.ts, bossSim.ts
+  - src/render/renderer.ts
+  - src/ui/ui.ts, style.css
+  - tests/sewers.test.ts
+  - docs/12-art-and-animation.md, CLAUDE.md
+- **Audit:** [audit-s11-town-life.md](audit-s11-town-life.md), ninth addendum
+

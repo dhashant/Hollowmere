@@ -73,6 +73,16 @@ and eye states. A new pose moves those same parts rather than redrawing the boss
 
 ### 1.4 Motion stays readable
 
+- **A hit is judged on what the screen showed.** A special lands as its telegraph finishes
+  filling. At that moment the screen shows the player on the tile they held at the end of the
+  tick before (`p.px`, `p.py`), so that is the tile it tests.
+  - A step taken the tick before has arrived, and is in time.
+  - A step still being walked is too late.
+  - Any new timed attack follows the same rule.
+- **The top of the screen stays clear in a fight.**
+  - The boss's health is the bar across the top, with no second bar overhead.
+  - The XP bar moves below it (`#ui.bossfight`).
+  - Overhead cues stay below both.
 - Wind-up poses are held long enough to dodge, and match the telegraph.
 - Screen shake is short (under half a tick) and small (a couple of pixels). It is for heavy
   impacts only.

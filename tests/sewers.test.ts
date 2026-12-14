@@ -170,6 +170,32 @@ describe('the boss framework', () => {
     expect(before - g.player.curHp).toBeGreaterThanOrEqual(Math.min(before, Math.ceil(slam.share * g.player.maxHp)));
   });
 
+  it('a special is judged on the tile the player stood on as the telegraph filled', () => {
+    // The fill completes as the landing tick begins, while the screen still shows the player on
+    // the tile they held at the end of the tick before. A step taken on the landing tick is still
+    // being walked (too late); one taken the tick before has arrived (in time).
+    const land = (stepEarly: boolean) => {
+      const { g, grisk } = atGrisk();
+      g.player.combatTarget = null;
+      run(g, 3, () => !!grisk.boss);
+      const p = g.player, from = { x: p.x, y: p.y };
+      const off = [[0, -1], [-1, 0], [1, 0]].map(([dx, dy]) => ({ x: from.x + dx, y: from.y + dy }))
+        .find((q) => g.world.walkable(q.x, q.y) && !(q.x === grisk.x && q.y === grisk.y))!;
+      const slam = grisk.def.boss!.attacks.find((a) => a.id === 'slam')!;
+      grisk.boss!.cast = { atk: slam, release: g.tickCount + 2, tiles: [from] };
+      grisk.boss!.stunnedUntil = 0;
+      const before = p.curHp;
+      if (stepEarly) g.walkTo(off.x, off.y);
+      g.tick(); // the tick before the landing
+      if (!stepEarly) g.walkTo(off.x, off.y);
+      g.tick(); // the landing tick
+      expect(p.x === off.x && p.y === off.y, 'stepped off by the end').toBe(true);
+      return before - p.curHp;
+    };
+    expect(land(true)).toBe(0);
+    expect(land(false)).toBeGreaterThan(0);
+  });
+
   it('calls his subjects below half HP, and starts over when the player leaves', () => {
     const { g, grisk } = atGrisk();
     g.tick();

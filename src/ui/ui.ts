@@ -108,6 +108,8 @@ export class UI {
   private typeShown = 0;
   private typeEl: HTMLElement | null = null;
   private lastFrame = performance.now();
+  /** A boss fight is on: its health bar takes the top of the screen, so the XP bar moves below it. */
+  private bossOn = false;
 
   constructor(private root: HTMLElement, private game: Game, private renderer: Renderer, private cb: UICallbacks) {
     this.panelOpen = window.innerHeight > 560;
@@ -413,6 +415,8 @@ export class UI {
       ? window.innerWidth - (this.panelOpen ? this.panel : this.tabbar).getBoundingClientRect().left
       : 0;
     this.updateOrbs();
+    const boss = g.npcs.some((m) => m.boss && !m.dead && !m.summoned);
+    if (boss !== this.bossOn) { this.bossOn = boss; this.root.classList.toggle('bossfight', boss); }
     if (this.joystickOn) this.controls.update();
     if (g.uiVersion !== this.seenVersion && !isDragging()) {
       this.seenVersion = g.uiVersion;

@@ -159,6 +159,10 @@
     {
       "report": "devlog/phase-1/audit-s11-town-life.md",
       "date": "2026-12-14"
+    },
+    {
+      "report": "devlog/phase-1/audit-s11-town-life.md",
+      "date": "2026-12-14"
     }
   ],
   "files": {
@@ -323,9 +327,9 @@
       "audit": "devlog/phase-1/audit-s10g.md"
     },
     "src/game/bossSim.ts": {
-      "hash": "f7cb013ac2f4a4ed",
+      "hash": "2ef77cddd8eb529c",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s8.md"
+      "audit": "devlog/phase-1/audit-s11-town-life.md"
     },
     "src/game/combat.ts": {
       "hash": "9c4aa41bde5e709a",
@@ -348,7 +352,7 @@
       "audit": "devlog/phase-1/audit-s11-town-life.md"
     },
     "src/game/game.ts": {
-      "hash": "6588c90e894da39c",
+      "hash": "ed43c9ea6b4b5502",
       "depth": "full",
       "audit": "devlog/phase-1/audit-s11-town-life.md"
     },
@@ -443,7 +447,7 @@
       "audit": "devlog/phase-0.5/audit.md"
     },
     "src/render/renderer.ts": {
-      "hash": "06d9ea7fa129b0ad",
+      "hash": "7b9c28f42540dc41",
       "depth": "full",
       "audit": "devlog/phase-1/audit-s11-town-life.md"
     },
@@ -473,9 +477,9 @@
       "audit": "devlog/phase-1/audit-s11-fixes.md"
     },
     "src/ui/style.css": {
-      "hash": "ebb167b6079759b6",
+      "hash": "903090410e1b8f3f",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s10i.md"
+      "audit": "devlog/phase-1/audit-s11-town-life.md"
     },
     "src/ui/theme.ts": {
       "hash": "9ba0084ee372e5b8",
@@ -483,9 +487,9 @@
       "audit": "devlog/phase-1/audit-s10i.md"
     },
     "src/ui/ui.ts": {
-      "hash": "aa6919144a76ec2b",
+      "hash": "58b95c71c8856ab0",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s11-fixes.md"
+      "audit": "devlog/phase-1/audit-s11-town-life.md"
     },
     "tests/boss.test.ts": {
       "hash": "7a005e6ebd5d9040",
@@ -558,9 +562,9 @@
       "audit": "devlog/phase-1/audit-s11-town-life.md"
     },
     "tests/sewers.test.ts": {
-      "hash": "abdd5e204efb9591",
+      "hash": "59deff71290831e6",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s8.md"
+      "audit": "devlog/phase-1/audit-s11-town-life.md"
     },
     "tests/shop.test.ts": {
       "hash": "4378c5a7cae1e5ea",

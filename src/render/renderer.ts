@@ -562,7 +562,8 @@ export class Renderer {
   private drawCombatOverlay(m: Mob, pos: { x: number; y: number }) {
     const { ctx, game } = this;
     const s = this.scale;
-    if (game.tickCount - m.lastCombatTick < 8 && m.maxHp > 0) {
+    // A boss's health is the bar across the top of the screen, so it has none overhead.
+    if (game.tickCount - m.lastCombatTick < 8 && m.maxHp > 0 && !(m as Npc).def?.boss) {
       const w = 14, bx = this.sx(pos.x + 1), by = this.sy(pos.y - 7 - this.headroom(m));
       ctx.fillStyle = '#c02020';
       ctx.fillRect(bx, by, w * s, 2 * s);
@@ -687,7 +688,9 @@ export class Renderer {
     const { ctx, game } = this;
     const s = this.scale;
     const cx = this.sx(pos.x + TILE / 2);
-    let top = this.sy(pos.y - 9 - this.headroom(n));
+    // never under the boss bar across the top of the screen, or the XP bar that sits below it in
+    // a fight (when the boss stands near the top of the view)
+    let top = Math.max(this.sy(pos.y - 9 - this.headroom(n)), 76 * this.dpr);
     const b = n.boss;
     if (b?.cast || (b && game.tickCount < b.stunnedUntil)) {
       const dazed = !b.cast;

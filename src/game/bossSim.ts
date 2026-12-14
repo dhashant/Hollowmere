@@ -76,7 +76,7 @@ export function simulateFight(f: SimFight): SimResult {
       if (m.text.startsWith('You knock')) interrupts++;
       if (m.text === 'Oh dear, you are dead!') return { won: false, ticks: t + 1, hpLeft: 0, foodLeft: foodLeft(), specialsTaken, interrupts };
     }
-    if (cast && !boss.boss?.cast && p.lastCombatTick === g.tickCount && cast.release === g.tickCount && cast.tiles.some((q) => q.x === p.x && q.y === p.y)) specialsTaken++;
+    if (cast && !boss.boss?.cast && p.lastCombatTick === g.tickCount && cast.release === g.tickCount && cast.tiles.some((q) => q.x === p.px && q.y === p.py)) specialsTaken++;
     if (boss.dead) return { won: true, ticks: t + 1, hpLeft: p.curHp, foodLeft: foodLeft(), specialsTaken, interrupts };
   }
   return { won: false, ticks: maxTicks, hpLeft: p.curHp, foodLeft: foodLeft(), specialsTaken, interrupts };
@@ -94,9 +94,10 @@ function act(g: Game, bot: SimBot, boss: Npc) {
     // Eat with room to spare for a special landing on top of an ordinary hit.
     if (foodSlot >= 0 && p.curHp <= p.maxHp * EAT_AT && t >= p.eatCooldownUntil && !(cast && marked(p))) g.eat(foodSlot);
     if (cast && marked(p)) {
-      // An interruptible wind-up: keep swinging until the tick it lands, then step out of reach
-      // (the player moves before the boss acts, so a step on that tick is in time).
-      if (cast.atk.interrupt && t < cast.release) { if (p.combatTarget !== boss) g.startCombat(boss); return; }
+      // An interruptible wind-up: keep swinging until the tick before it lands, then step out of
+      // reach. The strike is judged on where the player stood as the telegraph filled (the end of
+      // the tick before), so the step has to be taken by then.
+      if (cast.atk.interrupt && t < cast.release - 1) { if (p.combatTarget !== boss) g.startCombat(boss); return; }
       const safe = safeTile(g, p, (q) => marked(q));
       if (safe && !(p.path.length && p.destination?.x === safe.x && p.destination?.y === safe.y)) g.walkTo(safe.x, safe.y);
       return;

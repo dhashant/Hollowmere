@@ -189,6 +189,9 @@ button.track.round { width: 26px; height: 26px; padding: 0; border-radius: 50%; 
 #xpbar.up .xt span { color: #b07a10; font-weight: 700; }
 #xpbar.up .xf { background: linear-gradient(180deg, #ffe48a, var(--gold)); }
 #ui.talking #xpbar { display: none; }
+/* in a boss fight the boss's health bar (drawn on the canvas) holds the top: the XP bar sits under it */
+#ui.bossfight #xpbar { top: calc(40px + var(--safe-t)); }
+#ui.bossfight #xpdrops { top: calc(82px + var(--safe-t)); }
 #xpdrops { position: fixed; top: calc(48px + var(--safe-t)); left: 50%; width: 0; pointer-events: none !important; z-index: 5; }
 .xpdrop { position: absolute; left: 0; transform: translateX(-50%); display: flex; align-items: center; gap: 3px; white-space: nowrap; color: #fff6c8;
   text-shadow: 0 1px 2px rgba(40, 30, 10, 0.9), 0 0 2px rgba(40,30,10,.9); animation: xprise 1.6s ease-out forwards; }
@@ -529,11 +532,19 @@ ul.tasks.needs { display: flex; flex-wrap: wrap; gap: 0 10px; font-size: 11px; m
   #chat.expanded { max-height: calc(100vh - 110px); }
   #ui.touch #chat { right: calc(var(--right) + var(--gap) * 3 + 68px); max-height: 34px; padding: 2px 6px; }
   #ui.touch #chat.expanded { max-height: calc(100vh - 60px); }
-  #xpbar { top: calc(4px + var(--safe-t)); width: 220px; margin-left: -110px; padding: 3px 8px 4px 5px; }
-  #xpbar img { width: 20px; height: 20px; }
+  /* compact on phones: a slim strip, not a card */
+  #xpbar { top: calc(4px + var(--safe-t)); width: 190px; margin-left: -95px; padding: 2px 6px 3px 4px; gap: 5px; border-radius: 9px; }
+  #xpbar img { width: 15px; height: 15px; }
+  #xpbar .xt { font-size: 9px; gap: 4px; }
+  #xpbar .xt b { font-size: 10.5px; }
+  #xpbar .xt b small { font-size: 9px; }
+  #xpbar .xt span { font-size: 8.5px; }
+  #xpbar .xr { height: 4px; margin-top: 1px; }
+  #ui.bossfight #xpbar { top: calc(36px + var(--safe-t)); }
   /* centre over the game view, not the whole screen (the right side holds the tabs and panel) */
   #xpbar, #xpdrops { left: calc((100vw - var(--right)) / 2 + var(--safe-l) / 2); }
-  #xpdrops { top: calc(40px + var(--safe-t)); }
+  #xpdrops { top: calc(32px + var(--safe-t)); }
+  #ui.bossfight #xpdrops { top: calc(62px + var(--safe-t)); }
 
   #dialogue { left: calc(var(--gap) + var(--safe-l)); right: calc(var(--right) + var(--gap)); width: auto; transform: none;
     bottom: calc(var(--gap) + var(--safe-b)); max-height: 62vh; padding: 7px; gap: 8px; }

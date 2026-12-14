@@ -211,7 +211,9 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
   their work in one table, `DRESS` in `data/npcs.ts`.
 - **Bosses.** An NPC with `boss` (`data/npcs.ts`) runs `bossTick` in `game.ts`.
   - Specials are telegraphed: `cast.tiles` are marked for `windup` ticks, then struck for a share of
-    max HP. `interrupt` wind-ups are cancelled (and the boss stunned) by any damaging hit
+    max HP. The strike tests the tile the player held at the end of the tick before (`p.px`,
+    `p.py`), which is what the screen shows as the fill completes. A step on the landing tick is
+    too late. `interrupt` wind-ups are cancelled (and the boss stunned) by any damaging hit
     (`hitBoss`, called from melee and from landed projectiles).
   - Phases start at an HP share, with a line (`say`, drawn as a bubble) and adds (`summoned`, never
     respawn). Losing the target resets the fight (`resetBoss`).

@@ -203,6 +203,26 @@ scattered.
 - **Screenshots:** the sheet, plus dazed and slam in the Sewers.
 - No new issues.
 
+## Addendum 9 · strike timing, top-of-screen layout
+
+- Read the diff:
+  - `bossTick`'s hit test
+  - the bot in `bossSim.ts`
+  - the new test
+  - `#ui.bossfight` in `ui.ts` and `style.css`
+  - the renderer's overhead-bar and cue changes
+- **Checked:**
+  - `p.px` / `p.py` are set at the start of every tick, before the player moves, so they always
+    hold the tile from the end of the tick before.
+  - Teleports and map changes happen through `startTravel` on a later tick, so a player leaving
+    the room is judged where they stood, as before.
+  - The new test fails under the old rule: a step taken on the landing tick escaped the hit.
+  - The bot change keeps the boss simulator's bounds.
+  - The class is toggled only when the fight starts or ends, not every frame.
+  - The cue clamp only moves cues down, and only for bosses.
+- **Screenshots:** phone and desktop.
+- No new issues.
+
 ## 4. Open items carried forward
 
 - Re-run the ground benchmark in S11b (ruts and wear).

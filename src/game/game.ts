@@ -2013,7 +2013,10 @@ export class Game {
       s.nextSpecial = t + atk.cooldown;
       n.lastAttackTick = t;
       n.attackCooldown = Math.max(n.attackCooldown, 2);
-      if (tiles.some((q) => q.x === p.x && q.y === p.y)) {
+      // Judged on the tile the player stood on as the telegraph filled: the end of the last tick
+      // (p.px, p.py), which is what the screen showed then. A step taken this tick is still
+      // being walked, and is too late; one taken last tick is in time.
+      if (tiles.some((q) => q.x === p.px && q.y === p.py)) {
         // A share of max HP: Defence and armour don't soften it, so dodging matters at any tier.
         this.hit(p, Math.min(p.curHp, Math.ceil(atk.share * p.maxHp)));
         p.lastCombatTick = t;
