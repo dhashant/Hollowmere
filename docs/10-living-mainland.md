@@ -437,3 +437,20 @@ The fixes in §5 were built first, on their own.
 - A full bag no longer stops smelting or smithing. You choose what to cook, junk drops in one
   tap, and a bank's worth of fish comes out in one slot as a bundle.
 - Phone frame times are no worse than before (`?bench=1` on the test field and on the River Road).
+
+## 6. A wider mainland (asked for 2026-12-15, planned for S12d)
+
+- **A realistic distance.** A port and an inland market town would not sit a short stroll apart.
+  The River Road becomes a real journey: about three minutes' walk (roughly 250–300 tiles, two
+  to three times today's gap). `EAST_OX` grows (a multiple of 8), layout 4 with a `moveMainland` step.
+  - The way is broken up so it isn't empty walking: a ford and a toll bridge, a coaching inn
+    halfway, a hamlet with a smithy, milestones; a carter's cart (paid) and a waystone come later.
+- **Brindlewick grows** into a proper walled market town, about twice its size: a market square
+  with stalls, a church and churchyard, a mill on a leat, a tannery and dyers' lane by the river,
+  more streets and houses. Still walled, gates guarded (docs/11).
+- **The world map is cleaner.** Towns are named; everything else is a symbol only (shops, banks,
+  altars, dungeons, quest starts, waystones), explained in a **key** beside the map. No other text.
+- **The land fills with the quests.** The new country is not dead space: each stretch is set aside
+  for planned quests, Slaying spots and gathering (listed in §1b's backlog as they're designed), and
+  fills in as those quests are built. Until then it carries scenery, critters and travellers only.
+

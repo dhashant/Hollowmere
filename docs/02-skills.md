@@ -81,6 +81,43 @@ where `Melee = Attack + Strength`. Range 3–126.
 
 | **Construction** | Build your Homestead: bank chest, altar, teleport portals, trophy room, workshop |
 
+### Planned rework: our own skills (asked for 2026-12-15, not scheduled)
+
+The list above still follows RuneScape's too closely. Planned, pending the user's pick of each item:
+
+**Reworks** (same role, our own take; mostly renames plus content):
+
+| Now | Becomes | What changes |
+|---|---|---|
+| Agility | **Wayfaring** | Cross-country: stiles, fell paths, fords, dry-stone walls, cliff paths; shortcuts, faster travel, hidden ways. No rooftop laps |
+| Thieving | **Smuggling** | Contraband runs past the excisemen, fair-day pickpocketing, hidden coves; stealth routes, not stall clicking |
+| Alchemy | **Physick** | Herbals and remedies, 17th-century apothecary: poultices, tinctures, cordials |
+| Inscription | **Illumination** | Scribing and illuminating: charms, travel scrolls, spell tablets; inks from oak galls and minerals |
+| Devotion | Devotion, folk | Offerings at holy wells, wayside crosses and standing stones; each kind of site grants different blessings |
+| Construction | **Housewrighting** | Timber framing, wattle and daub, thatch, stone |
+| Fletching | **Bowyery** | Bows, arrows, staves and sling cords in one craft |
+
+**New skills:**
+- **Fettling** ("in fine fettle"). Fit Slaying trophies into gear: each piece has one to three
+  fittings (lining, rivet, charm) by tier; e.g. a black dog's fang lining (+blunt defence),
+  will-o'-wisp glass (light in dark places), wyrm-scale rivets (resist ember), a troll's knuckle
+  (harder hits on stone creatures). Fittings come out at a cost. Gives Slaying its own reward loop.
+- **Antiquary** (history). Knowledge and deduction, not dig-to-gather: survey barrows and hill
+  forts, take stone rubbings, date finds by context, rebuild broken inscriptions (small puzzles).
+  Rewards are knowledge: Commonplace Book entries and weaknesses, lost recipes and fittings, old
+  fighting forms, hidden places.
+- **Minstrelsy** (most speculative). Learn ballads and tunes from lore; play at inns for coin, to
+  calm beasts or talk past guards, as short self-buffs in a fight, and to solve some quest puzzles.
+
+**Kept:** Mining, Fishing, Woodcutting, Foraging, Hunting, Smithing, Cooking, Crafting, Farming,
+with British flavour in content (coracles and eel traps, woad and madder dyeing, drove roads).
+
+**Combat trio** (open question): recommended to keep Attack, Strength and Defence and add
+**weapon-family drill** (using a family earns small perks for it) rather than a rewrite that would
+touch the simulator, saves and every requirement.
+
+**Before building:** saves rename skill keys with a migration; quests, unlocks and docs follow.
+
 ---
 
 ## 3. Milestones (examples per skill)

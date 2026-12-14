@@ -815,6 +815,9 @@ Split into three sittings:
 - **S12b:** ranged and magic attackers, wander areas, packs, the Commonplace Book (bestiary with
   tells in the fight and hints from people, 03 §1.2; item catalogue, 06 §4), boss types, honest boss setups.
 - **S12c:** the Mossgrove map, its monsters, and the woodcutters' camp.
+- **S12d:** a wider mainland ([10 §6](10-living-mainland.md#6-a-wider-mainland-asked-for-2026-12-15-planned-for-s12d)):
+  the towns a realistic journey apart, a bigger Brindlewick, a world map with town names and a
+  symbol key, and the new land kept for the quests that will fill it.
 - Ranged and magic attackers, wander areas, packs.
 - **Attack types and weaknesses** (03 §1.2):
   - point, edge and blunt on every weapon, and the Combat tab's styles per weapon
