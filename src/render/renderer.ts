@@ -1084,8 +1084,36 @@ export class Renderer {
       ctx.imageSmoothingEnabled = false;
     };
     for (const l of this.game.map.landmarks ?? []) if (this.game.seen(l.x, l.y)) badge(l.x, l.y, `map:${l.kind}`);
-    // tracked quests only: quests you could start are on the world map
-    for (const q of this.game.questMarkers()) if (!q.start) badge(q.x, q.y, 'map:quest');
+    // Tracked quests only (quests you could start are on the world map). An objective past the
+    // round edge sits on the rim instead, with a gold pointer showing which way it lies.
+    // Pointers that would overlap on the rim show only the nearest objective.
+    const R = size / 2, rimSpacing = (bs * 0.9) / R;
+    const rim: number[] = [];
+    const marks = this.game.questMarkers().filter((q) => !q.start)
+      .map((q) => { const dx = (q.x + 0.5 - cx) * k, dy = (q.y + 0.5 - cy) * k; return { q, dx, dy, d: Math.hypot(dx, dy) }; })
+      .sort((a, b) => a.d - b.d);
+    for (const { q, dx, dy, d } of marks) {
+      if (d <= R - hb) { badge(q.x, q.y, 'map:quest'); continue; }
+      const ang = Math.atan2(dy, dx);
+      if (rim.some((o) => Math.abs(Math.atan2(Math.sin(ang - o), Math.cos(ang - o))) < rimSpacing)) continue;
+      rim.push(ang);
+      const ux = dx / d, uy = dy / d, vx = -uy, vy = ux;
+      const tip = R - size * 0.012, base = tip - hb * 0.75, w = hb * 0.55;
+      ctx.beginPath();
+      ctx.moveTo(R + ux * tip, R + uy * tip);
+      ctx.lineTo(R + ux * base + vx * w, R + uy * base + vy * w);
+      ctx.lineTo(R + ux * base - vx * w, R + uy * base - vy * w);
+      ctx.closePath();
+      ctx.fillStyle = '#f2c84a';
+      ctx.fill();
+      ctx.lineWidth = Math.max(1, size / 240);
+      ctx.strokeStyle = '#5a3c14';
+      ctx.stroke();
+      const rs = Math.round(bs * 0.85), at = base - rs / 2 + rs * 0.08;
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(iconCanvas('map:quest'), Math.round(R + ux * at - rs / 2), Math.round(R + uy * at - rs / 2), rs, rs);
+      ctx.imageSmoothingEnabled = false;
+    }
     const you = Math.round(size / 60); // the player's square, in step with the canvas
     ctx.fillStyle = '#fff';
     ctx.fillRect(size / 2 - you / 2, size / 2 - you / 2, you, you);

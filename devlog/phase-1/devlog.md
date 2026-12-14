@@ -1100,3 +1100,18 @@ playtest ("commence S9").
 - Tests: 214, all passing.
 - Files: src/main.ts, src/ui/style.css, src/ui/ui.ts, src/render/renderer.ts, devlog/README.md
 - Audit: [audit-s10d.md](audit-s10d.md).
+
+### 17:30 · Minimap rim pointers for tracked quests
+
+- **Asked:** on the round minimap, show which way each tracked quest's objective lies.
+- **Changed:**
+  - A tracked objective beyond the minimap's round edge is drawn on the rim, as its quest badge
+    with a gold pointer aimed at it.
+  - Objectives inside the circle show as before.
+  - Pointers that would overlap on the rim (a quest's three signal posts, say) show only the
+    nearest.
+  - Objectives on another map get no pointer.
+- Tests: 214, all passing.
+- Files: src/render/renderer.ts, CLAUDE.md, devlog/README.md
+- Audit: [audit-s10e.md](audit-s10e.md).
+
