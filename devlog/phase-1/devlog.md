@@ -1115,3 +1115,139 @@ playtest ("commence S9").
 - Files: src/render/renderer.ts, CLAUDE.md, devlog/README.md
 - Audit: [audit-s10e.md](audit-s10e.md).
 
+### 18:00 · Skill guides list ingredients, tools and quests; items say what they're used in
+
+- **Asked:** a rat tail dropped with no hint of its use. If it goes in a potion, list the
+  ingredients in the skill guide; do the same for every skill (quests, ingredients and so on).
+- **Found:** the rat tail has no use yet (Alchemy is Phase 2). Its examine text now says so, and
+  that a shop gives a coin for it.
+- **Changed:**
+  - **Every skill guide** has a *What you can do now* list, worked out from the content data
+    (`game/guide.ts`), so it can't drift:
+    - recipes: their ingredients, kept tools, workstation, and the quest that opens them
+    - cooking
+    - each gathering yield, with its tool, bait and where it's found
+    - Agility shortcuts
+    - stalls and people to steal from
+  - Rows below your level, or behind a quest you haven't finished, are dimmed and tagged
+    *After <quest>*.
+  - A recipe behind an unfinished quest keeps its ingredients hidden, because working them out
+    can be that quest's puzzle (*Wick and Wax*'s candle colours).
+  - Wynne's herb patches are marked `secret` and stay out of the list.
+  - Hesper's mould recipes show only while you have the mould.
+  - **Long-press on an item** shows *Used in: …* (up to four, then "and N more"), with the same
+    rules.
+- Tests: 218, all passing (new: `tests/guide.test.ts`).
+- Files: src/game/guide.ts (new), tests/guide.test.ts (new), src/ui/ui.ts, src/ui/style.css,
+  src/data/objects.ts, src/data/items.ts, CLAUDE.md, devlog/README.md
+- Audit: [audit-s10f.md](audit-s10f.md).
+
+### 18:20 · Skill guides: one list, details under each unlock
+
+- **Asked:** the new list repeated the unlocks. Why not show the details where each thing unlocks?
+- **Changed:**
+  - The guide has one *Unlocks* list again. Each unlock carries its details from the data,
+    written under it: ingredients, tools, place, and the quest tag.
+  - A data row joins the unlock at its level that names it (*Tan hides into leather* gets both
+    tanning recipes).
+  - Anything no unlock names (bandages, candles, flour) gets its own line at its level.
+  - The *Mainland* or *Saltmarrow* tag now shows only on unlocks with no content in the game
+    yet.
+  - Fixed a wrong hand-written line: Cooking said "Trout and simple pies" at 20, but meat pies are
+    level 5. It now reads "Trout", and the pie shows at 5 from the data.
+- Tests: 219, all passing (new: the merged list).
+- Files: src/game/guide.ts, src/ui/ui.ts, src/ui/style.css, src/data/unlocks.ts,
+  tests/guide.test.ts, CLAUDE.md, devlog/README.md
+- Audit: [audit-s10g.md](audit-s10g.md).
+
+### 18:40 · Combat tab folded into Equipment; attack types and weaknesses planned for S11
+
+- **Asked:** the Combat tab is bare, so combine it with Equipment. Are different attack styles
+  and weaknesses planned? If not, add them to the plan.
+- **Changed:**
+  - **One tab.** Equipment is now the *Combat* tab, under the sword icon. The worn-gear grid is
+    followed by the weapon's style buttons and auto-retaliate, then the bonuses.
+  - The old Combat tab is gone: six tabs plus the cog, and keys F1–F6 (Skills, Quests,
+    Inventory, Combat, Magic, Devotion).
+  - Wren's line and the *Washed Ashore* journal point at "the Combat tab (the sword)".
+  - **Plan:** the style triangle and the stab/slash/crush weaknesses were in docs/03 and docs/04,
+    but never built or scheduled.
+    - New docs/03 §1.2 sets out the system:
+      - damage types per weapon and per fighting style
+      - defence per type
+      - monster weaknesses, including spell elements
+      - the triangle
+      - examine hints and a bestiary that fills in as you fight
+      - the boss simulator kept passing
+    - docs/08 adds it to system 5 and to S11, which brings Mossgrove's goblins (crush), spiders
+      (slash) and wolves (stab).
+- Tests: 219, all passing.
+- Files: src/ui/ui.ts, src/data/dialogues.ts, src/data/quests.ts, docs/03-combat-and-gear.md,
+  docs/08-mainland-phase1.md, devlog/README.md
+- Audit: [audit-s10h.md](audit-s10h.md).
+
+### 18:50 · Plan: sound
+
+- **Asked:** add sound to the plan.
+- **Found:** the plan only had music (one generated track per region, in S22) and boss cues. No
+  sound effects, and no audio engine.
+- **Changed (docs only):**
+  - New **docs/09-sound.md**:
+    - rules: all sound made in code, soft and warm, never the only cue, triggered by game events
+      on the tick, iOS unlock and pausing
+    - every group of sound effects
+    - music
+    - volume settings
+    - build order
+  - **docs/08:**
+    - system 9 becomes *Ambience and sound*
+    - S12 builds the engine and the first effects
+    - every later session adds its own sounds
+    - S22 keeps the music and adds ambience
+  - The docs index (00) lists 08 and 09. CLAUDE.md's layout says 00–09.
+- Files: docs/09-sound.md (new), docs/08-mainland-phase1.md, docs/00-overview.md, CLAUDE.md
+
+### 19:30 · Storybook UI pass, and no empty space in the tabs
+
+- **Asked:**
+  - The tabs on desktop (inventory, equipment and the rest) had empty space: the boxes were bigger
+    than what they held.
+  - Make the whole UI cozier and less artificial, matching the game's look, and consistent across
+    dialogue, menus, tabs and the map.
+- **Changed:**
+  - **Panel size from the content.**
+    - `--slot` is worked out from the room under the minimap (desktop) or the full-height panel (phone).
+    - The panel's width and height follow from it, so the 4 × 7 bag fills the panel edge to edge.
+    - Short desktop windows get a smaller minimap rather than an overlap.
+  - **Combat tab.**
+    - The gear grid is 4 × 3, like the bag.
+    - *Auto retaliate* is a small *Retaliate ✓* switch on the weapon's heading line.
+    - All the bonuses now show without scrolling.
+  - **Skills.** The grid stretches to the panel's height.
+  - **Quest cards.** The Track pill became a round + / ✓, so names wrap less.
+  - **Textures painted in code** (`ui/theme.ts`): a tileable paper grain and a wood grain, handed to
+    CSS as `--grain` and `--wood-grain`.
+  - **One look everywhere:**
+    - **Frames:** every `.box` is grainy paper in a carved wood frame, with a dashed seam just inside
+      and a soft aged edge.
+    - **Controls:**
+      - buttons are cream tiles with a wooden lip that press down, sage when on
+      - slots are sunken pockets
+      - section and quest cards are lighter cards on the page
+    - **Text:** serif titles (panel heads, journal titles, bank title, menu titles, map title, section
+      headings in small caps), and the speaker's name on a ribbon.
+    - **The rest of the screen:**
+      - the tab bar is a wooden shelf, with the open tab lifted and edged in gold
+      - the orbs are wooden gauges with their icons, filled left to right
+      - the minimap has a round wood frame
+      - chat is a warm brown glass
+      - the tracker matches the panels
+      - dialogue options start with a gold ❧
+  - Also fixed a lint warning in `guide.ts` (comma operator).
+- **Checks:** `npm run check` passes (219 tests). Screenshots: desktop (all tabs, journal, bank,
+  world map, dialogue), a short desktop window, phone (bag, Combat, dialogue).
+- **Files:**
+  - src/ui/theme.ts (new), src/ui/style.css, src/ui/ui.ts, src/main.ts, src/game/guide.ts
+  - CLAUDE.md, devlog/README.md, devlog/phase-1/audit-s10i.md
+- **Audit:** [audit-s10i.md](audit-s10i.md)
+

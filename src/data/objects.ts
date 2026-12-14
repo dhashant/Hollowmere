@@ -38,6 +38,8 @@ export interface ObjectDef {
    * stall won't trade with you for STALL_BAN_TICKS.
    */
   stall?: { shop: string; level: number; xp: number; loot: DropTable };
+  /** Kept out of the skill guides: telling these apart is a quest's puzzle (Wynne's herb walk). */
+  secret?: boolean;
 }
 
 const tree = (id: string, name: string, item: string, level: number, xp: number, deplete: number, respawn: number): ObjectDef => ({
@@ -218,7 +220,7 @@ const defs: ObjectDef[] = [
 /** A herb patch for Wynne's herb walk: picked like any herb bush, each with its own herb. */
 function herb(id: string, name: string, examine: string, item: string): ObjectDef {
   return {
-    id, name, examine, sprite: 'herb_bush', blocks: true, actions: ['Forage'],
+    id, name, examine, sprite: 'herb_bush', blocks: true, actions: ['Forage'], secret: true,
     resource: { skill: 'foraging', tool: 'none', yields: [{ item, level: 1, xp: 10 }], interval: 3, successLow: 0.6, successHigh: 1,
       depleteChance: 0.5, depletedAs: 'bush_empty', respawnTicks: 30, verb: 'You search the patch.' },
   };

@@ -60,13 +60,15 @@ src/
              game.ts (tick loop and every action), entities, combat, skills (XP curve),
              inventory, pathfinding, dialogue, world, save, shop (pricing), gear (comparing
              items with what's worn), debug (console commands), bossSim (fight simulator),
-             slaying (contract kills and the board),
+             slaying (contract kills and the board), guide (the skill guides' list of
+             recipes and sources, and each item's "Used in"),
              trees (tier states and needs, canStartQuest, waking stage)
   render/    procedural art and the canvas renderer:
              px.ts (pixel canvas helper), palette, tiles (ground painter, chunk by chunk),
              ground (chunk cache and map image), buildings, characters, sprites (scenery,
              creatures, weapon overlays), icons, renderer.ts, bench (`?bench=1`)
-  ui/        HTML/CSS overlay: ui.ts (panels, bank, dialogue, map, tracker, XP bar),
+  ui/        HTML/CSS overlay: ui.ts (panels, bank, dialogue, map, tracker, XP bar), theme.ts
+             (the paper and wood grain textures, painted in code and handed to CSS),
              dom.ts (element helpers, escaping, tap / long-press / drag), controls (joystick,
              keys), input (canvas taps → game actions), style.css
 tests/       core.test.ts (math, pathfinding, UI text helpers), data.test.ts (cross-references
@@ -78,8 +80,8 @@ tests/       core.test.ts (math, pathfinding, UI text helpers), data.test.ts (cr
              boss framework, home teleport), boss.test.ts (fight simulator checks), ground.test.ts
              (chunks match a whole-map paint pixel for pixel), trees.test.ts (tree web, labels,
              lamps, lore journal), quests-s10.test.ts (the town tier quests, placements, the
-             Lamp Roads fuse)
-docs/        design docs 00–08
+             Lamp Roads fuse), guide.test.ts (skill guide lists, "Used in")
+docs/        design docs 00–09 (09 is sound)
 devlog/      developer log per phase, audit reports, audit-ledger.json
 public/      manifest, service worker (sw.js), app icons
 scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the last audit)
@@ -195,6 +197,20 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
 - **Joystick** (`ui/controls.ts`; a redesign is planned). The stick reads from where the thumb landed, and that origin
   is dragged along past the rim. A direction pressed and let go between ticks still takes one
   step (`player.tapDir`). Losing the pointer capture (the stick hides in dialogue) lets go.
+- **Skill guides are one list** (`game/guide.ts`, `guideEntries`).
+  - The hand-written unlocks (`data/unlocks.ts`) carry details worked out from the data, written
+    under them:
+    - recipes: ingredients, tools, workstation and the quest that opens them
+    - cooking
+    - gathering spots and their tools
+    - Agility shortcuts and things to steal
+  - A data row joins the unlock at its level that names it. A row no unlock names gets its own
+    line, so new content shows up by itself.
+  - Keep unlock levels true to the data.
+  - A recipe behind an unfinished quest hides its ingredients (they can be the puzzle).
+  - Objects with `secret` (Wynne's herb patches) stay out.
+  - The bag's long-press menu shows "Used in" from the same data.
+  - Give a new workstation's opening quest in `STATION`.
 - **Panels stay lean.** Tab panels show controls, icons and numbers, not explanations. Hints go in
   `title` tooltips.
 - **Equipment.** `equip.twoHanded` items (bows) cannot be worn with a shield. `equip()` swaps the
@@ -222,12 +238,26 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
 
 ### UI conventions
 
+- **Storybook look.** Every surface shares one style:
+  - grainy paper (`var(--grain)`) in a carved wood frame (`--frame`), with a dashed seam just inside
+    (the `.box` outline)
+  - cream buttons with a wooden lip, sage when on
+  - sunken pockets for slots, lighter cards (`.jsec`, `.qcard`) laid on the page
+  - serif titles (`--title-font`): panel heads, journal titles, the speaker's ribbon, section headings,
+    the map title
+  - body text in `--body-font`
+  - New UI reuses these, not new colours or flat boxes.
+
 - **Panels.** Every tab panel starts with `panelHead(root, title, icon, meta)`. Inside, group content
   in `.jsec` sections.
   - Buttons: `.pills` / `.pills.c3` for groups, `button.toggle` for on/off options, `button.danger`
     for destructive actions.
   - Every tab panel has one size (`--panel-w` × `--panel-h`), so switching tabs never resizes it.
     Fit content to that size; don't add per-tab widths.
+  - That size is worked out from `--slot`, so the bag (4 × 7) fills the panel exactly. `--slot` is as
+    big as the room under the minimap allows, and phones size it to the full-height panel. If the
+    frame, padding or header height changes, change the sums beside `--panel-w` / `--panel-h` too.
+  - The gear grid is 4 × 3 like the bag. The skill grid stretches to the panel's height.
 - **Focus highlight.** The renderer outlines whatever the player is busy with (`focusTarget`):
   gold for objects, NPCs and items, red for the creature being fought.
 - **Phone layout.** Phone styles live in the `@media` block of `style.css`. The right side holds the

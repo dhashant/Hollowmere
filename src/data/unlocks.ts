@@ -151,7 +151,7 @@ export const SKILL_UNLOCKS: Record<Skill, Unlock[]> = {
   cooking: [
     { level: 1, text: 'Shrimp, sardines and chicken', icon: 'fish:shrimp:cooked', here: true },
     { level: 10, text: 'Herring', icon: 'fish:herring:cooked' },
-    { level: 20, text: 'Trout and simple pies', icon: 'fish:trout:cooked' },
+    { level: 20, text: 'Trout', icon: 'fish:trout:cooked' },
     { level: 25, text: 'Stop burning shrimp and chicken' },
     { level: 30, text: 'Salmon; stews; stop burning sardines' },
     { level: 40, text: 'Lobster', icon: 'lobster:cooked' },

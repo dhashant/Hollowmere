@@ -6,6 +6,8 @@
   scimitars 4, longswords 5, mauls 6–7, shortbows 3–4, longbows 6, crossbows 5, staves 5).
 - **Three styles in a triangle:** Melee beats Ranged, Ranged beats Magic, Magic beats Melee.
   Monsters have weaknesses and defensive stats per style (stab/slash/crush, ranged, magic).
+  Not built yet: planned for S11 ([08 §6, system 5](08-mainland-phase1.md#6-systems-to-build-first)),
+  with the details in [§1.2](#12-attack-types-and-weaknesses-planned-for-s11).
 - **Accuracy roll:** `attackRoll = effLvl * (equipBonus + 64)` against
   `defRoll = effDef * (defBonus + 64)`. Hit chance comes from comparing the two rolls; damage is
   `uniform(0, maxHit)`. This is simple, transparent and easy to test.
@@ -49,6 +51,39 @@ whether you win.
     95% of seeded runs.
   - a **careless bot** that wears the tier the fight drops and ignores the mechanics. It must lose
     most runs.
+
+### 1.2 Attack types and weaknesses (planned for S11)
+
+Asked for 2026-12-14. Today every hit is plain: one Attack, Strength and Defence bonus, and the
+melee style only picks which skill trains.
+
+- **Melee damage types.**
+  - Each melee weapon has one or two of **stab, slash and crush**: a dagger stabs, a sword stabs
+    and slashes, a mace crushes.
+  - The fighting style picks the type and the skill it trains, e.g. a sword's *Lunge* (stab,
+    Accurate), *Slash* (slash, Aggressive) and *Block* (slash, Defensive).
+  - The Combat tab shows the worn weapon's own styles.
+- **Defence per type.**
+  - Armour and monsters have a defence bonus for each of stab, slash, crush, ranged and magic.
+  - Plate is strong against slash and weak against crush; leather is good against ranged.
+- **Weaknesses.**
+  - Every monster has a `weakness` (a melee type, ranged, or a spell element: gale, tide, stone
+    or ember), as listed in [04](04-mobs-dungeons-bosses-raids.md).
+  - Hitting a weakness uses the monster's lowest defence. Elemental spells hit a matching weakness
+    about 25% harder.
+  - Some foes resist an element instead: no ember on fire creatures.
+- **The triangle.**
+  - A monster attacks in one style.
+  - Armour of the style that beats it defends better: ranged armour (leather, hide) against magic
+    attackers, magic robes against melee, metal armour against ranged.
+  - Protection blessings already block by style.
+- **Finding out, in the game.**
+  - Examining a monster gives a hint ("Its shell looks brittle").
+  - Fighting one for a while fills in its weakness in a **bestiary** page (the Slaying guide).
+    No spoilers before you've met it.
+- **Balance.** The simulator ([game/bossSim.ts](../src/game/bossSim.ts)) gains damage types, and every boss still
+  passes the ≥ 95% skilled-bot test with the right type, and still loses most runs with the wrong
+  one and careless play.
 
 ## 2. Equipment slots (11)
 

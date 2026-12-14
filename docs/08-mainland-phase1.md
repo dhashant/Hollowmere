@@ -349,6 +349,9 @@ The mainland needs these before content work starts. They are listed in build or
    already exists). Add rods and bait as fishing methods per spot.
 5. **Smarter monsters.**
    - Ranged and magic attackers, poison, magic-only immunity.
+   - **Attack types and weaknesses** ([03 §1.2](03-combat-and-gear.md#12-attack-types-and-weaknesses-planned-for-s11)):
+     stab, slash and crush per weapon and style, defence per type, monster weaknesses (with spell
+     elements), the style triangle, and a bestiary that fills in as you fight.
    - A "wander area" instead of only a spawn radius.
    - Packs that come together (goblin alarm gongs).
 6. **Bosses.** A small framework for phases, telegraphed attacks (a tile flashes, then is hit) and
@@ -358,8 +361,12 @@ The mainland needs these before content work starts. They are listed in build or
    ([01 §4.1](01-world-and-map.md#41-post-horses)), from S13.
 8. **Quest helpers.** Item-and-count steps ("bring 5 X"), "talk to N people", and visit-a-place
    triggers (needed for *The Unfinished Map*).
-9. **Ambience.** Region names shown when you enter a region, and a music system with one
-   procedurally generated calm track per region. All sound is generated in code, like the art.
+9. **Ambience and sound** ([09-sound.md](09-sound.md)).
+   - Region names show when you enter a region.
+   - **Sound effects** for the interface, gathering, making, combat and rewards: the engine and
+     first effects come in S12, and each later session adds its own.
+   - A music system with one procedurally generated calm track per region (S22).
+   - All sound is generated in code, like the art.
 10. **Quest trees.** Tier quests as data (tree, tier, label, needs), a tree view in the journal,
     XP lamps, a lore journal, and tests for the web ([05 §4](05-quests.md#4-quest-system-implementation-notes)).
 
@@ -485,6 +492,10 @@ adds 3 new spells and more blessings, so Combat would overflow.
     the same, and tapping the orb opens the tab.
   - The Settings cog sits on the minimap: bottom right on desktop, top left on phones. Keys are
     F1–F7, and phone tabs size for 8 slots.
+- **Changed 2026-12-14:** the Combat tab was folded into Equipment.
+  - The style buttons and auto-retaliate sit under the worn gear, in a tab named *Combat* (the
+    sword icon).
+  - Six tabs plus the cog; keys are F1–F6.
 
 ---
 
@@ -735,11 +746,20 @@ work starts.
 
 ### S11 · Smarter monsters (system 5) + Mossgrove map
 - Ranged and magic attackers, wander areas, packs.
+- **Attack types and weaknesses** (03 §1.2):
+  - stab, slash and crush on every weapon, and the Combat tab's styles per weapon
+  - defence per type on armour and monsters
+  - weaknesses and elements for every monster built so far
+  - the style triangle
+  - examine hints and the bestiary
+  - the boss simulator updated
 - The woods map: camp, lodge, Elder Stump, spider glade, wolf ridge, a singing stone.
 - Goblins, spiders, wolves and thornlings.
 - Woodcutters' camp shop and the log-to-plank service.
-- **Done when:** fighting through Mossgrove at combat 5–15 feels fair, and monsters keep to their
-  areas.
+- **Done when:**
+  - fighting through Mossgrove at combat 5–15 feels fair, and monsters keep to their areas
+  - a mace clearly beats a sword on goblins, and a sword beats a mace on spiders
+  - every boss still passes the simulator
 
 ### S12 · Mossgrove quests, tool tiers (system 4) and main chapter 3 → **M4**
 - Iron and steel axes and pickaxes speed up gathering. Oak and willow trees.
@@ -747,8 +767,16 @@ work starts.
 - *The Woodcutters' Camp*, *Lost in the Woods* (opens Ilsa's shop), *Tracks in the Moss*, *Take
   What's Given*, *Scratch and Catch*, *Wolf at the Door* (T3).
 - Main chapter 3 at the Elder Stump.
-- **Done when:** the woodcutting → fletching → selling loop pays for the next axe in about 30–60
-  minutes, and chapter 3 can be finished.
+- **Sound engine and first effects** ([09 §5](09-sound.md#5-build-order)):
+  - a code-made synth
+  - game events queued for the UI
+  - volume settings
+  - the iOS unlock
+  - effects for the interface, gathering, making, combat and rewards
+- **Done when:**
+  - the woodcutting → fletching → selling loop pays for the next axe in about 30–60 minutes
+  - chapter 3 can be finished
+  - every common action is heard, and the game still plays fully muted
 
 ### S13 · Copperhill and the smithing climb
 - The village map, the forge cluster, the kobold mine.
@@ -833,7 +861,8 @@ work starts.
 - **Done when:** all 9 Phase 1 style dungeons exist, and each passes the simulator.
 
 ### S22 · Balance, ambience, full playthrough → **M9**
-- Region name banners. Procedurally generated music, one calm track per region.
+- Region name banners. Procedurally generated music, one calm track per region, with dungeon and
+  boss tracks and world ambience ([09 §3](09-sound.md#3-music)).
 - An economy and XP balance pass against the coin-per-hour targets, and a combat pass: tier gaps of
   about 8–10%, and every Phase 1 boss and quest fight rechecked with the simulator.
 - A full fresh-save playthrough using the console speed-ups, then fixes.

@@ -3,10 +3,10 @@ import { BLESSING, BLESSINGS, SPELL, SPELLS } from '../data/magic';
 import { LORE, LORE_SET, LORE_SETS } from '../data/lore';
 import { QUESTS } from '../data/quests';
 import { CHAPTERS, LADDER, TREE, TREES } from '../data/trees';
-import { SKILL_UNLOCKS } from '../data/unlocks';
 import { runCommand } from '../game/debug';
 import { SELL_CONFIRM_COINS, type Game } from '../game/game';
 import { changeSign, compareGear } from '../game/gear';
+import { guideEntries, usedIn } from '../game/guide';
 import { count } from '../game/inventory';
 import { shopBuys } from '../game/shop';
 import { chapterNeeds, questNeeds, questPlaceLine, tierName, tierNeeds, tierState, type TierState } from '../game/trees';
@@ -19,7 +19,7 @@ import { Controls } from './controls';
 import { bindPress, escapeHtml, fmt, h, isDragging, qtyLabel, stripTags } from './dom';
 
 /** Panel tabs. Settings has no tab-bar button: the cog by the minimap opens it. */
-export const TABS = ['combat', 'skills', 'quests', 'inv', 'equip', 'magic', 'devotion', 'settings'] as const;
+export const TABS = ['skills', 'quests', 'inv', 'equip', 'magic', 'devotion', 'settings'] as const;
 export type Tab = (typeof TABS)[number];
 
 export interface MenuOption { label: string; run: () => void }
@@ -184,8 +184,8 @@ export class UI {
     r.append(this.hover, hud, this.tracker, this.chat, this.xpBar, this.xpdrops, this.panel, this.tabbar, this.dialogue, this.journal, this.guide, this.bank, this.shop, this.useHint, this.consoleEl, this.menuEl, this.worldMap, this.fade, rotate);
 
     const tabs: [Tab, string, string][] = [
-      ['combat', 'sword:steel', 'Combat'], ['skills', 'tab:skills', 'Skills'], ['quests', 'tab:quests', 'Quests'],
-      ['inv', 'tab:bag', 'Inventory'], ['equip', 'helm:steel', 'Equipment'], ['magic', 'skill:magic', 'Magic'],
+      ['skills', 'tab:skills', 'Skills'], ['quests', 'tab:quests', 'Quests'],
+      ['inv', 'tab:bag', 'Inventory'], ['equip', 'sword:steel', 'Combat and equipment'], ['magic', 'skill:magic', 'Magic'],
       ['devotion', 'skill:devotion', 'Devotion'],
     ];
     for (const [id, icon, title] of tabs) {
@@ -237,7 +237,7 @@ export class UI {
 
   private onKey(e: KeyboardEvent) {
     if (e.key === '`') { e.preventDefault(); this.toggleConsole(); return; }
-    const keyTabs: Record<string, Tab> = { F1: 'combat', F2: 'skills', F3: 'quests', F4: 'inv', F5: 'equip', F6: 'magic', F7: 'devotion' };
+    const keyTabs: Record<string, Tab> = { F1: 'skills', F2: 'quests', F3: 'inv', F4: 'equip', F5: 'magic', F6: 'devotion' };
     if (keyTabs[e.key]) { e.preventDefault(); this.selectTab(keyTabs[e.key], true); return; }
     if (e.key === 'm' || e.key === 'M') { this.toggleWorldMap(); return; }
     if (e.key === 'Escape' && this.worldMapOpen) { this.toggleWorldMap(false); return; }
@@ -449,13 +449,13 @@ export class UI {
     const key = `${p.hp}/${p.maxHp}|${p.devPoints}/${p.levels.devotion}|${p.blessings.length}|${Math.floor(p.runEnergy)}|${p.running}`;
     if (key === this.orbCache) return;
     this.orbCache = key;
-    const orb = (el: HTMLElement, val: string, frac: number) => {
-      el.innerHTML = `<div class="fill" style="height:${Math.round(frac * 100)}%"></div><span>${val}</span>`;
+    const orb = (el: HTMLElement, icon: string, val: string, frac: number) => {
+      el.innerHTML = `<div class="fill" style="width:${Math.round(frac * 100)}%"></div><img src="${iconUrl(icon)}" alt=""><span>${val}</span>`;
     };
-    orb(this.orbHp, String(p.hp), p.hp / p.maxHp);
-    orb(this.orbDev, String(p.devPoints), p.devPoints / Math.max(1, p.levels.devotion));
+    orb(this.orbHp, 'skill:vitality', String(p.hp), p.hp / p.maxHp);
+    orb(this.orbDev, 'skill:devotion', String(p.devPoints), p.devPoints / Math.max(1, p.levels.devotion));
     this.orbDev.classList.toggle('on', p.blessings.length > 0);
-    orb(this.orbRun, String(Math.floor(p.runEnergy)), p.runEnergy / 100);
+    orb(this.orbRun, 'skill:agility', String(Math.floor(p.runEnergy)), p.runEnergy / 100);
     this.orbRun.classList.toggle('on', p.running);
   }
 
@@ -544,7 +544,6 @@ export class UI {
       case 'inv': this.renderInventory(p); break;
       case 'equip': this.renderEquipment(p); break;
       case 'skills': this.renderSkills(p); break;
-      case 'combat': this.renderCombat(p); break;
       case 'quests': this.renderQuests(p); break;
       case 'magic': this.renderMagic(p); break;
       case 'devotion': this.renderDevotion(p); break;
@@ -580,6 +579,14 @@ export class UI {
       `<span class="${['down', 'same', 'up'][changeSign(s) + 1]}" title="${s.label}: ${s.from} → ${s.to}">${UI.SHORT[s.key]} ${r.delta(s)}</span>`);
     const miss = r.c.missing.map((m) => `<span class="down">Needs ${SKILL_NAMES[m.skill]} ${m.level}</span>`);
     return `<div class="vs">vs ${r.vs}</div><div class="chips">${[...chips, ...miss].join('') || '<span class="same">No change</span>'}</div>`;
+  }
+
+  /** "Used in" for the long-press menu: what an item is made into, at most four lines. */
+  private usedInHtml(id: string): string {
+    const uses = usedIn(this.game, id);
+    if (!uses.length) return '';
+    const more = uses.length > 4 ? ` and ${uses.length - 4} more` : '';
+    return `<div class="vs">Used in: ${uses.slice(0, 4).join(', ')}${more}</div>`;
   }
 
   /** The same comparison as plain text, for hover tooltips. */
@@ -699,13 +706,14 @@ export class UI {
   private inventoryMenu(i: number, x: number, y: number) {
     if (!this.game.player.inventory[i]) return;
     const s = this.game.player.inventory[i]!;
-    this.openMenu(x, y, item(s.id).name, this.inventoryOptions(i), this.compareHtml(s.id));
+    this.openMenu(x, y, item(s.id).name, this.inventoryOptions(i), this.compareHtml(s.id) + this.usedInHtml(s.id));
   }
 
   private renderEquipment(root: HTMLElement) {
     const g = this.game;
-    this.panelHead(root, 'Equipment', 'helm:steel', `Combat <b>${g.combatLevel}</b>`);
-    const layout: (EquipSlot | null)[] = ['ammo', 'head', 'cape', 'weapon', 'body', 'shield', 'neck', 'legs', 'hands', 'ring', 'feet', null];
+    this.panelHead(root, 'Combat', 'sword:steel', `Combat <b>${g.combatLevel}</b>`);
+    // four across, like the bag, so the gear fills the panel: worn top to bottom down the second column
+    const layout: (EquipSlot | null)[] = ['cape', 'head', 'neck', 'ammo', 'weapon', 'body', 'shield', 'hands', 'ring', 'legs', 'feet', null];
     const grid = h('div', 'equip');
     for (const slot of layout) {
       if (!slot) { grid.append(h('div')); continue; }
@@ -719,6 +727,7 @@ export class UI {
       grid.append(el);
     }
     root.append(grid);
+    this.renderCombatStyle(root);
     const b = g.bonuses;
     const sign = (n: number) => `${n >= 0 ? '+' : ''}${n}`;
     const stat = (label: string, v: string) => `<span>${label}</span><b>${v}</b>`;
@@ -787,16 +796,20 @@ export class UI {
     g.append(h('div', 'qprog gbar', `<i style="width:${Math.round(frac * 100)}%"></i><span>Level ${lvl}${lvl < 99 ? ` → ${lvl + 1}` : ''}</span>`));
     const body = h('div', 'jbody');
     body.append(h('div', 'jsec', `<h4>How to train</h4><p>${SKILL_HOWTO[s]}</p>`));
-    const unlocks = SKILL_UNLOCKS[s];
-    const next = unlocks.find((u) => u.level > lvl);
+    // One list: each unlock, with what it takes (ingredients, tools, place) written under it.
+    const entries = guideEntries(this.game, s);
+    const next = entries.find((e) => e.level > lvl);
     const sec = h('div', 'jsec', `<h4>Unlocks${next ? ` <span class="nexthint">· next at level ${next.level}</span>` : ''}</h4>`);
     const list = h('ul', 'unlocks');
-    for (const u of unlocks) {
-      const got = lvl >= u.level;
-      const cls = got ? 'got' : u === next ? 'next' : 'locked';
-      const icon = u.icon ? `<img src="${iconUrl(u.icon)}" alt="">` : '<i class="noicon"></i>';
-      const where = got ? '' : u.here ? '<span class="tag here">Saltmarrow</span>' : '<span class="tag">Mainland</span>';
-      list.append(h('li', cls, `<span class="lv">${got ? '✓' : u.level}</span>${icon}<span class="ut">${u.text}</span>${where}`));
+    for (const e of entries) {
+      const got = lvl >= e.level && !e.gate;
+      const cls = got ? 'got' : e === next ? 'next' : 'locked';
+      const icon = e.icon ? `<img src="${iconUrl(e.icon)}" alt="">` : '<i class="noicon"></i>';
+      const planned = e.unlock && !e.details.length;
+      const where = e.gate ? `<span class="tag">After ${e.gate}</span>`
+        : got || !planned ? '' : e.unlock?.here ? '<span class="tag here">Saltmarrow</span>' : '<span class="tag">Mainland</span>';
+      const details = e.details.map((d) => `<small>${d.name ? `<b>${d.name}:</b> ` : ''}${d.needs.join(' · ')}</small>`).join('');
+      list.append(h('li', cls, `<span class="lv">${got ? '✓' : e.level}</span>${icon}<span class="ut">${e.text}${details}</span>${where}`));
     }
     sec.append(list);
     body.append(sec);
@@ -804,14 +817,14 @@ export class UI {
     body.scrollTop = scroll;
   }
 
-  private renderCombat(root: HTMLElement) {
+  /** The fighting style (which skill hits train) and auto retaliate, under the worn gear. */
+  private renderCombatStyle(root: HTMLElement) {
     const g = this.game;
     const p = g.player;
     const w = p.equipment.weapon ? item(p.equipment.weapon).name : 'Unarmed';
-    this.panelHead(root, 'Combat', 'skill:attack', `Combat <b>${g.combatLevel}</b>`);
     const label = g.attackMode === 'magic' && p.spell ? SPELL[p.spell].name
       : g.attackMode === 'ranged' ? `${w} <span class="small">· ${fmt(p.ammoQty)} arrows</span>` : w;
-    const style = h('div', 'jsec', `<h4>${label}</h4>`);
+    const style = h('div', 'jsec style', `<h4><span>${label}</span></h4>`);
     style.title = { melee: 'Your style picks which skill your hits train', ranged: 'Shooting trains Ranged', magic: 'Casting trains Magic (change it in the Magic tab)' }[g.attackMode];
     if (g.attackMode === 'melee') {
       const styles: [typeof p.style, string, string][] = [['accurate', 'Accurate', 'Trains Attack'], ['aggressive', 'Aggressive', 'Trains Strength'], ['defensive', 'Defensive', 'Trains Defence']];
@@ -824,10 +837,11 @@ export class UI {
       }
       style.append(row);
     }
-    const ar = h('button', `toggle${p.autoRetaliate ? ' on' : ''}`, `<span>Auto retaliate</span><i>${p.autoRetaliate ? 'On' : 'Off'}</i>`);
-    ar.title = 'Fight back automatically when attacked';
+    // a small switch on the heading line, so the bonuses below fit the panel without scrolling
+    const ar = h('button', `toggle mini${p.autoRetaliate ? ' on' : ''}`, `<span>Retaliate</span><i>${p.autoRetaliate ? '✓' : '–'}</i>`);
+    ar.title = 'Auto retaliate: fight back automatically when attacked';
     ar.addEventListener('click', () => { p.autoRetaliate = !p.autoRetaliate; g.touch(); });
-    style.append(ar);
+    style.querySelector('h4')!.append(ar);
     root.append(style);
   }
 
@@ -909,10 +923,10 @@ export class UI {
     return s === 0 ? 0 : s >= q.completeStage ? 2 : 1;
   }
 
-  /** A small Track / Tracking toggle that pins a quest to the on-screen tracker. */
-  private trackButton(id: string) {
+  /** A small Track / Tracking toggle that pins a quest to the on-screen tracker (`compact`: a round + / ✓ for list cards). */
+  private trackButton(id: string, compact = false) {
     const on = this.game.isTracked(id);
-    const b = h('button', `track${on ? ' on' : ''}`, on ? '✓ Tracking' : '+ Track');
+    const b = h('button', `track${on ? ' on' : ''}${compact ? ' round' : ''}`, compact ? (on ? '✓' : '+') : on ? '✓ Tracking' : '+ Track');
     b.title = on ? 'Stop showing this quest on screen' : 'Show this quest on screen';
     b.addEventListener('click', (e) => { e.stopPropagation(); this.game.toggleTrack(id); });
     return b;
@@ -1004,7 +1018,7 @@ export class UI {
         `<span class="qi">${icon}</span><div class="qt"><div class="qn">${q.name}</div><div class="qm">${stars(q.difficulty)} · ${questPlaceLine(q.id)}</div></div>`);
       card.title = `${label} · ${q.difficulty} (tap for the journal)`;
       card.addEventListener('click', () => this.openJournal(q.id));
-      if (st !== 2) card.append(this.trackButton(q.id));
+      if (st !== 2) card.append(this.trackButton(q.id, true));
       list.append(card);
     }
     root.append(list);
@@ -1208,7 +1222,7 @@ export class UI {
     const zoom = h('div', 'pills');
     zoom.append(button('Zoom out', () => this.renderer.setZoom(-1)), button('Zoom in', () => this.renderer.setZoom(1)));
     ctl.append(zoom);
-    ctl.title = 'Joystick / WASD / arrows: move · Action button / E: use what you face · Tap: walk or do the default action · Long-press / right-click: all options · F1–F7: tabs · `: console';
+    ctl.title = 'Joystick / WASD / arrows: move · Action button / E: use what you face · Tap: walk or do the default action · Long-press / right-click: all options · F1–F6: tabs · `: console';
     root.append(ctl);
 
     const more = h('div', 'jsec', '<h4>More</h4>');

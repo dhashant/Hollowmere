@@ -10,12 +10,14 @@ import { runGroundBench } from './render/bench';
 import { Renderer } from './render/renderer';
 import { escapeHtml } from './ui/dom';
 import { setupCanvasInput } from './ui/input';
+import { applyTheme } from './ui/theme';
 import { TABS, type Tab, UI } from './ui/ui';
 
 /** Set just before an import reloads the page, so the next load can say the import worked. */
 const IMPORTED_KEY = 'hollowmere.imported';
 
 const canvas = document.getElementById('game') as HTMLCanvasElement;
+applyTheme();
 const root = document.getElementById('ui') as HTMLElement;
 
 const game = new Game(buildSaltmarrow());

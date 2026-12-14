@@ -59,7 +59,7 @@ const defs: ItemDef[] = [
   { id: 'coins', name: 'Coins', examine: 'Shiny and round.', icon: 'coins', value: 1, stackable: true, tradeable: false },
   { id: 'bones', name: 'Bones', examine: 'Someone had a bad day.', icon: 'bones', value: 2, offerXp: 5 },
   { id: 'feather', name: 'Feather', examine: 'Light as one.', icon: 'feather', value: 2, stackable: true },
-  { id: 'rat_tail', name: 'Rat tail', examine: 'Long, pink and unpleasant.', icon: 'tail', value: 1 },
+  { id: 'rat_tail', name: 'Rat tail', examine: 'Long, pink and unpleasant. Nobody has found a use for one yet, but a shop will give you a coin for it.', icon: 'tail', value: 1 },
 
   { id: 'logs', name: 'Logs', examine: 'Freshly cut wood.', icon: 'logs:normal', value: 4 },
   { id: 'oak_logs', name: 'Oak logs', examine: 'Sturdy oak.', icon: 'logs:oak', value: 15 },

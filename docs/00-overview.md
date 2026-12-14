@@ -16,6 +16,8 @@
 | [05-quests.md](05-quests.md) | Main story + ~50 side quests |
 | [06-systems-and-economy.md](06-systems-and-economy.md) | Death, banking, shops, saves, UI |
 | [07-story-branching.md](07-story-branching.md) | Paths, factions, branching quests, endings, choice-linked gear |
+| [08-mainland-phase1.md](08-mainland-phase1.md) | The Phase 1 build plan: mainland regions, systems, sessions |
+| [09-sound.md](09-sound.md) | Sound effects and music, all generated in code, and when they're built |
 | [lore/](lore/README.md) | **Spoilers.** The full history, lore, peoples and quest trees |
 
 ---

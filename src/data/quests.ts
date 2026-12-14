@@ -26,7 +26,7 @@ export const QUESTS: Record<string, QuestDef> = {
     journal: {
       0: 'I woke up on a beach in the south-west of Saltmarrow Isle. I should search the wreck, then find someone who lives here. There is a lighthouse to the north.',
       10: 'Wren the lighthouse keeper wants <b>3 logs</b> for the lamp and wants me to eat something: <b>1 cooked shrimp</b>. I can chop trees north of the village and net shrimp at the east dock, then cook on the range in the village kitchen.',
-      20: 'Giant rats from the south-west burrows are gnawing the lighthouse ropes. Wren gave me a sword and shield. I need to kill <b>3 giant rats</b>. The Combat tab lets me choose which skill my hits train.',
+      20: 'Giant rats from the south-west burrows are gnawing the lighthouse ropes. Wren gave me a sword and shield. I need to kill <b>3 giant rats</b>. The Combat tab (the sword) lets me choose which skill my hits train.',
       30: 'I dealt with the rats. I should report back to Wren at the lighthouse.',
       100: 'Wren helped me back on my feet. The islanders can teach me more: <b>Brann</b> (smithing), <b>Ash</b> (bows), <b>Sister Maren</b> (devotion and magic), <b>Orla</b> (crafting) and <b>Pip</b> (banking). Old Tamsin at the east dock will ferry me to the mainland once the storm passes.',
     },
