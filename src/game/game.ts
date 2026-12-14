@@ -57,6 +57,9 @@ export function burnChance(c: CookDef, lvl: number): number {
   return lvl >= c.stopBurn ? 0 : BURN_START * (1 - (lvl - c.level) / (c.stopBurn - c.level));
 }
 
+/** How far a glyph can be thrown at a creature. */
+const GLYPH_REACH = 4;
+
 export class Game {
   readonly player = new Player(0, 0);
   /** Every map visited this session, by id. */
@@ -1318,6 +1321,8 @@ export class Game {
     const p = this.player;
     if (a.type === 'pickup') return p.x === a.gi.x && p.y === a.gi.y;
     if (a.type === 'npc' && a.option === 'Attack') return this.inAttackRange(a.npc);
+    // A glyph is thrown, so it works from a few tiles off (a frog that hops away can still be caught).
+    if (a.type === 'use-on-npc' && a.itemId.endsWith('_glyph')) return chebyshev(p, a.npc) <= GLYPH_REACH && this.lineOfSight(p, a.npc);
     // Objects and conversations work from any of the 8 surrounding tiles.
     return chebyshev(p, this.actionTarget(a)) === 1;
   }

@@ -161,6 +161,15 @@ describe('Weeds and Wonders', () => {
 });
 
 describe('Spellbound', () => {
+  it('a glyph thrown from a few tiles off catches the frog, though it hops away from anyone near', () => {
+    const g = onMainland();
+    talk(g, 'tobiah', 'worried', 'catch him');
+    const frog = npc(g, 'frog')!;
+    g.interact({ type: 'use-on-npc', itemId: 'stone_glyph', npc: frog });
+    for (let i = 0; i < 300 && g.questStage('spellbound') === 10; i++) g.tick();
+    expect(g.questStage('spellbound')).toBe(20);
+  });
+
   it('catches the frog with a stone glyph, and turns a newt back into Wil with the right strokes', () => {
     const g = onMainland();
     talk(g, 'tobiah', 'worried', 'catch him');

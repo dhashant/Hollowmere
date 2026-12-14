@@ -27,9 +27,9 @@ function optionsAt(game: Game, renderer: Renderer, ui: UI, clientX: number, clie
         run: () => { ui.clearSelection(); game.interact({ type: 'use-on-object', itemId: game.player.inventory[slot]?.id ?? s.id, obj: o }); },
       }];
     }
-    // Using an item on a shopkeeper sells it.
-    const keeper = game.npcs.find((n) => !n.dead && n.def.shop && n.x === tile.x && n.y === tile.y) ?? renderer.npcNear(clientX, clientY, t);
-    if (s && keeper?.def.shop) {
+    // Using an item on anyone: a shopkeeper buys it, and quests catch the rest (a glyph on a frog).
+    const keeper = game.npcs.find((n) => !n.dead && n.x === tile.x && n.y === tile.y) ?? renderer.npcNear(clientX, clientY, t);
+    if (s && keeper) {
       const slot = ui.selectedSlot;
       return [{
         kind: 'npc', label: `Use ${item(s.id).name} → <span class="npc">${keeper.def.name}</span>`,
