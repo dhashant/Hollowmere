@@ -170,11 +170,10 @@ describe('the boss framework', () => {
     expect(before - g.player.curHp).toBeGreaterThanOrEqual(Math.min(before, Math.ceil(slam.share * g.player.maxHp)));
   });
 
-  it('a special is judged on the tile the player stood on as the telegraph filled', () => {
-    // The fill completes as the landing tick begins, while the screen still shows the player on
-    // the tile they held at the end of the tick before. A step taken on the landing tick is still
-    // being walked (too late); one taken the tick before has arrived (in time).
-    const land = (stepEarly: boolean) => {
+  it('tick dodging: a special is judged on where the player stands after moving on the landing tick', () => {
+    // The player moves before the boss acts, so a step off on the very tick it lands dodges it,
+    // and a step onto a marked tile on that tick is hit.
+    const land = (marked: 'here' | 'there', stepOn: 'before' | 'landing' | 'never') => {
       const { g, grisk } = atGrisk();
       g.player.combatTarget = null;
       run(g, 3, () => !!grisk.boss);
@@ -182,18 +181,22 @@ describe('the boss framework', () => {
       const off = [[0, -1], [-1, 0], [1, 0]].map(([dx, dy]) => ({ x: from.x + dx, y: from.y + dy }))
         .find((q) => g.world.walkable(q.x, q.y) && !(q.x === grisk.x && q.y === grisk.y))!;
       const slam = grisk.def.boss!.attacks.find((a) => a.id === 'slam')!;
-      grisk.boss!.cast = { atk: slam, release: g.tickCount + 2, tiles: [from] };
+      grisk.boss!.cast = { atk: slam, release: g.tickCount + 2, tiles: [marked === 'here' ? from : off] };
       grisk.boss!.stunnedUntil = 0;
       const before = p.curHp;
-      if (stepEarly) g.walkTo(off.x, off.y);
+      if (stepOn === 'before') g.walkTo(off.x, off.y);
       g.tick(); // the tick before the landing
-      if (!stepEarly) g.walkTo(off.x, off.y);
+      if (stepOn === 'landing') {
+        g.walkTo(off.x, off.y);
+        expect(g.nextTile()).toEqual(off); // the "moving to" marker shows where the step goes
+      }
       g.tick(); // the landing tick
-      expect(p.x === off.x && p.y === off.y, 'stepped off by the end').toBe(true);
       return before - p.curHp;
     };
-    expect(land(true)).toBe(0);
-    expect(land(false)).toBeGreaterThan(0);
+    expect(land('here', 'never')).toBeGreaterThan(0); // stood on it
+    expect(land('here', 'before')).toBe(0); // stepped off early
+    expect(land('here', 'landing')).toBe(0); // stepped off on the tick: a tick dodge
+    expect(land('there', 'landing')).toBeGreaterThan(0); // stepped onto it on the tick
   });
 
   it('calls his subjects below half HP, and starts over when the player leaves', () => {

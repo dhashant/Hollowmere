@@ -223,6 +223,28 @@ scattered.
 - **Screenshots:** phone and desktop.
 - No new issues.
 
+## Addendum 10 · tick dodging restored
+
+- Read the diff:
+  - the strike test, back to `p.x` / `p.y`
+  - `Game.nextTile`
+  - the bot
+  - `drawTelegraphs` (early fill, dodge window)
+  - `drawTrueTiles`
+  - the console `last` option
+  - the test
+- **Checked:**
+  - `nextTile` matches `processPlayer`'s order: stun first, then a held direction, then a tap
+    (only with no action or path), then the path, with the same `canStep` and two steps at a
+    run. It changes nothing.
+  - It skips the step an action would path toward before its path is built. That is a one-tick
+    gap after a click on an object, and harmless in a fight.
+  - The early fill guards a one-tick wind-up (`Math.max(1, windup - 1)`).
+  - The markers draw only while a boss fight is on.
+  - The console's `last` isn't read as an HP percentage.
+- **Screenshots:** desktop and phone.
+- No new issues.
+
 ## 4. Open items carried forward
 
 - Re-run the ground benchmark in S11b (ruts and wear).

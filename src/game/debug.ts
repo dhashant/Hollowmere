@@ -15,7 +15,7 @@ export function runCommand(g: Game, line: string): string {
   const p = g.player;
   switch (cmd) {
     case 'help':
-      return 'Commands: tele x y · give id [qty] · setlvl skill lvl · xp skill n · heal · spawn npc · talk npc · bank · shop id · goto map [x y] · wear id · face dir · use itemA itemB · walk x y · act x y · pos · items · quest id stage · flag name [0|1] · lore id|all · boss attack|land attack|call|say|daze [hp%]';
+      return 'Commands: tele x y · give id [qty] · setlvl skill lvl · xp skill n · heal · spawn npc · talk npc · bank · shop id · goto map [x y] · wear id · face dir · use itemA itemB · walk x y · act x y · pos · items · quest id stage · flag name [0|1] · lore id|all · boss attack [last]|land attack|call|say|daze [hp%]';
     case 'tele': {
       const x = +args[0], y = +args[1];
       if (!g.world.walkable(x, y)) return 'That tile is not walkable.';
@@ -138,20 +138,21 @@ export function runCommand(g: Game, line: string): string {
       const b = n.def.boss!;
       n.target = p;
       n.boss ??= { phase: 0, cast: null, nextSpecial: g.tickCount + 5, turn: 0, stunnedUntil: 0 };
-      if (args[0] !== 'land' && args[1] !== undefined && Number.isFinite(+args[1])) n.curHp = Math.max(1, Math.round((n.maxHp * +args[1]) / 100));
+      if (args[0] !== 'land' && args[1] !== undefined && args[1] !== 'last' && Number.isFinite(+args[1])) n.curHp = Math.max(1, Math.round((n.maxHp * +args[1]) / 100));
       n.lastCombatTick = p.lastCombatTick = g.tickCount;
       if (args[0] === 'say') { n.say = { text: b.intro, until: g.tickCount + 6 }; return `${n.def.name} speaks.`; }
       if (args[0] === 'daze') { n.boss.stunnedUntil = g.tickCount + 5; return `${n.def.name} is dazed.`; }
       if (args[0] === 'call') { n.boss.calledAt = g.tickCount; n.face(p); return `${n.def.name} calls for help.`; }
       const land = args[0] === 'land';
       const atk = b.attacks.find((a) => a.id === args[land ? 1 : 0]);
-      if (!atk) return `boss ${b.attacks.map((a) => a.id).join('|')}|land <attack>|call|say|daze [hp%]`;
+      if (!atk) return `boss ${b.attacks.map((a) => a.id).join('|')} [last]|land <attack>|call|say|daze [hp%]`;
       const tiles = atk.shape === 'area'
         ? neighbours8(p).concat([{ x: p.x, y: p.y }]).filter((q) => g.world.walkable(q.x, q.y))
         : neighbours8(n).filter((q) => g.world.walkable(q.x, q.y));
       n.face(p);
       if (land) { n.boss.struck = { atk, tick: g.tickCount, tiles }; return `${n.def.name}'s ${atk.id} lands.`; }
-      n.boss.cast = { atk, release: g.tickCount + atk.windup, tiles };
+      // `last`: already in the final tick of the wind-up, the dodge window
+      n.boss.cast = { atk, release: g.tickCount + (args.includes('last') ? 1 : atk.windup), tiles };
       return `${n.def.name} winds up ${atk.id}.`;
     }
     default:

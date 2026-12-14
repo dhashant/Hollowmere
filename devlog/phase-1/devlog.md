@@ -2047,3 +2047,46 @@ playtest ("commence S9").
   - docs/12-art-and-animation.md, CLAUDE.md
 - **Audit:** [audit-s11-town-life.md](audit-s11-town-life.md), ninth addendum
 
+### Tick dodging back, made readable; true and next tiles in boss fights
+
+- **Asked:** bring tick dodging back, since it's part of this kind of game. Add a highlight on
+  the current tile and the tile being moved to, but only in boss fights; elsewhere it's
+  overkill.
+- **Rule** (back to the original):
+  - The strike tests the player's tile after their move on the landing tick (`p.x`, `p.y`;
+    the player moves before the boss acts).
+  - A step off on the landing tick dodges. A step onto a marked tile on that tick is hit.
+  - The simulator's skilled bot again tick-dodges the gnash, swinging until the tick it lands.
+- **Making it readable:**
+  - **Telegraph** (`drawTelegraphs`): it fills over the wind-up minus one tick, so it completes
+    a tick before the landing. That last tick, the dodge window, shows solid red with
+    cream-white edges pulsing twice as fast.
+  - **Impact:** it appears on the landing tick as before, which is when a tick dodge begins to
+    walk away.
+  - **True and next tiles** (`drawTrueTiles`), only while a boss fight is on:
+    - a cream outline on the tile the game has the player on now
+    - gold corner brackets on the tile the next tick will move them to
+  - `Game.nextTile()` predicts that tile without moving the player, matching `processPlayer`:
+    - a held or tapped direction, with diagonal sliding
+    - or the path
+    - two steps at a run
+    - none while stunned
+- **Console:** `boss <attack> last` starts a wind-up already in its last tick (for screenshots of
+  the dodge window).
+- **Tests:** `sewers.test.ts` covers four cases:
+  - standing on a marked tile is hit
+  - stepping off early dodges
+  - stepping off on the landing tick dodges
+  - stepping onto a marked tile on the landing tick is hit, with `nextTile` showing that step
+- **Docs:** docs/12 §1.4 and CLAUDE.md (Bosses, console).
+- **Checks:** `npm run check` passes.
+- **Screenshots:**
+  - desktop during the wind-up, with both markers
+  - phone in the dodge window
+- **Files:**
+  - src/game/game.ts, bossSim.ts, debug.ts
+  - src/render/renderer.ts
+  - tests/sewers.test.ts
+  - docs/12-art-and-animation.md, CLAUDE.md
+- **Audit:** [audit-s11-town-life.md](audit-s11-town-life.md), tenth addendum
+

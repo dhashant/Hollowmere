@@ -194,6 +194,7 @@ export class Renderer {
     }
 
     this.drawTelegraphs(t, now);
+    this.drawTrueTiles();
     const focus = this.focusTarget();
     const glow = focus ? 0.8 + 0.2 * Math.sin(now / 260) : 0;
     this.drawFocus(focus, t, now);
@@ -591,7 +592,9 @@ export class Renderer {
 
   /**
    * A boss's wind-up: the tiles it is about to strike glow red and fill in from the middle as the
-   * blow nears, so where to stand is readable at a glance (docs/08 system 6).
+   * blow nears, so where to stand is readable at a glance (docs/08 system 6). The fill completes a
+   * tick before the blow lands; that last tick is the dodge window (a step taken in it still gets
+   * out, docs/12 §1.4), so the full tiles pulse fast and bright: now.
    */
   private drawTelegraphs(t: number, now: number) {
     const { ctx, game } = this;
@@ -600,20 +603,53 @@ export class Renderer {
     for (const n of game.npcs) {
       const cast = n.boss?.cast;
       if (n.dead || !cast) continue;
-      const k = Math.min(1, Math.max(0, (game.tickCount + t - (cast.release - cast.atk.windup)) / cast.atk.windup));
-      const pulse = 0.5 + 0.5 * Math.sin(now / 90);
+      const fill = Math.max(1, cast.atk.windup - 1);
+      const k = Math.min(1, Math.max(0, (game.tickCount + t - (cast.release - cast.atk.windup)) / fill));
+      const last = game.tickCount >= cast.release - 1; // the dodge window: full, and about to land
+      const pulse = 0.5 + 0.5 * Math.sin(now / (last ? 45 : 90));
       for (const q of cast.tiles) {
         const x = this.sx(q.x * TILE), y = this.sy(q.y * TILE), w = TILE * s;
         ctx.fillStyle = `rgba(220, 60, 40, ${0.18 + 0.12 * pulse})`;
         ctx.fillRect(x, y, w, w);
         const m = (w * (1 - k)) / 2;
-        ctx.fillStyle = `rgba(255, 110, 60, ${0.25 + 0.3 * k})`;
+        ctx.fillStyle = last ? `rgba(255, 90, 50, ${0.5 + 0.25 * pulse})` : `rgba(255, 110, 60, ${0.25 + 0.3 * k})`;
         ctx.fillRect(x + m, y + m, w - 2 * m, w - 2 * m);
-        ctx.strokeStyle = `rgba(255, 200, 120, ${0.5 + 0.4 * pulse})`;
-        ctx.lineWidth = Math.max(1, s * 0.6);
+        ctx.strokeStyle = last ? `rgba(255, 246, 220, ${0.6 + 0.4 * pulse})` : `rgba(255, 200, 120, ${0.5 + 0.4 * pulse})`;
+        ctx.lineWidth = Math.max(1, s * (last ? 1 : 0.6));
         ctx.strokeRect(x + s * 0.5, y + s * 0.5, w - s, w - s);
       }
     }
+  }
+
+  /**
+   * In a boss fight only (elsewhere it's clutter): the player's true tile, where the game has them
+   * now, outlined in cream, and the tile the next tick will move them to in gold with corner
+   * brackets. A special lands on whoever stands on its tiles after that move, so these two show
+   * whether a step will get out in time (tick dodging, docs/12 §1.4).
+   */
+  private drawTrueTiles() {
+    const { ctx, game } = this;
+    if (!game.npcs.some((n) => n.boss && !n.dead && !n.summoned)) return;
+    const s = this.scale, p = game.player, w = TILE * s;
+    ctx.save();
+    const x = this.sx(p.x * TILE), y = this.sy(p.y * TILE);
+    ctx.fillStyle = 'rgba(255, 246, 220, 0.10)';
+    ctx.fillRect(x, y, w, w);
+    ctx.strokeStyle = 'rgba(255, 246, 220, 0.85)';
+    ctx.lineWidth = Math.max(1, s * 0.7);
+    ctx.strokeRect(x + s * 0.5, y + s * 0.5, w - s, w - s);
+    const next = game.nextTile();
+    if (next) {
+      const nx = this.sx(next.x * TILE), ny = this.sy(next.y * TILE), c = 4 * s, i = s * 0.6;
+      ctx.strokeStyle = 'rgba(242, 200, 74, 0.95)';
+      ctx.lineWidth = Math.max(1, s * 1.1);
+      ctx.beginPath();
+      for (const [cx, cy, dx, dy] of [[nx + i, ny + i, 1, 1], [nx + w - i, ny + i, -1, 1], [nx + i, ny + w - i, 1, -1], [nx + w - i, ny + w - i, -1, -1]]) {
+        ctx.moveTo(cx + dx * c, cy); ctx.lineTo(cx, cy); ctx.lineTo(cx, cy + dy * c);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
   }
 
   /**

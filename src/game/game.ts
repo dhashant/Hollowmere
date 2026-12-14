@@ -1161,6 +1161,36 @@ export class Game {
 
   // ───────────────────────────── player ─────────────────────────────
 
+  /**
+   * Where the player will stand after the next tick, if they are moving: the same steps
+   * `processPlayer` would take (a held or tapped direction, or the path; two at a run), without
+   * taking them. Null when standing still or stunned. Shown as the "moving to" tile in boss fights.
+   */
+  nextTile(): Pt | null {
+    const p = this.player;
+    if (this.tickCount + 1 < p.stunnedUntil) return null;
+    const run = p.running && p.runEnergy > 0;
+    const dir = p.heldDir ?? (p.tapDir && !p.action && !p.path.length ? p.tapDir : null);
+    let x = p.x, y = p.y;
+    if (dir) {
+      for (let i = 0; i < (run ? 2 : 1); i++) {
+        const tries = !(dir.dx && dir.dy) ? [[dir.dx, dir.dy]]
+          : dir.slideY ? [[dir.dx, dir.dy], [0, dir.dy], [dir.dx, 0]] : [[dir.dx, dir.dy], [dir.dx, 0], [0, dir.dy]];
+        const ok = tries.find(([dx, dy]) => canStep(this.world.walkable, x, y, dx, dy));
+        if (!ok) break;
+        x += ok[0]; y += ok[1];
+      }
+    } else {
+      const steps = run && p.path.length > 1 ? 2 : 1;
+      for (let i = 0; i < steps && i < p.path.length; i++) {
+        const next = p.path[i];
+        if (!canStep(this.world.walkable, x, y, next.x - x, next.y - y)) break;
+        x = next.x; y = next.y;
+      }
+    }
+    return x === p.x && y === p.y ? null : { x, y };
+  }
+
   private moveAlongPath() {
     const p = this.player;
     const steps = p.running && p.runEnergy > 0 && p.path.length > 1 ? 2 : 1;
@@ -2013,10 +2043,11 @@ export class Game {
       s.nextSpecial = t + atk.cooldown;
       n.lastAttackTick = t;
       n.attackCooldown = Math.max(n.attackCooldown, 2);
-      // Judged on the tile the player stood on as the telegraph filled: the end of the last tick
-      // (p.px, p.py), which is what the screen showed then. A step taken this tick is still
-      // being walked, and is too late; one taken last tick is in time.
-      if (tiles.some((q) => q.x === p.px && q.y === p.py)) {
+      // Judged on where the player stands after their move this tick (they move before the boss
+      // acts): a step off on the landing tick itself dodges (tick dodging), a step onto a marked
+      // tile on that tick is hit. The telegraph fills a tick early so that last tick is the
+      // window, and the boss fight marks the player's true and next tiles (docs/12 §1.4).
+      if (tiles.some((q) => q.x === p.x && q.y === p.y)) {
         // A share of max HP: Defence and armour don't soften it, so dodging matters at any tier.
         this.hit(p, Math.min(p.curHp, Math.ceil(atk.share * p.maxHp)));
         p.lastCombatTick = t;

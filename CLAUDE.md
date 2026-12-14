@@ -211,9 +211,12 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
   their work in one table, `DRESS` in `data/npcs.ts`.
 - **Bosses.** An NPC with `boss` (`data/npcs.ts`) runs `bossTick` in `game.ts`.
   - Specials are telegraphed: `cast.tiles` are marked for `windup` ticks, then struck for a share of
-    max HP. The strike tests the tile the player held at the end of the tick before (`p.px`,
-    `p.py`), which is what the screen shows as the fill completes. A step on the landing tick is
-    too late. `interrupt` wind-ups are cancelled (and the boss stunned) by any damaging hit
+    max HP.
+    - The player moves before the boss acts, so the strike tests where they stand after moving
+      that tick. A step off on the landing tick dodges (tick dodging).
+    - The fill completes a tick early, so the last tick shows as the "now" window.
+    - In boss fights, the true tile and the next tile (`Game.nextTile`) are marked
+      (`drawTrueTiles`). `interrupt` wind-ups are cancelled (and the boss stunned) by any damaging hit
     (`hitBoss`, called from melee and from landed projectiles).
   - Phases start at an HP share, with a line (`say`, drawn as a bubble) and adds (`summoned`, never
     respawn). Losing the target resets the fight (`resetBoss`).
@@ -343,7 +346,7 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
 - Open it with `` ` `` or from Settings.
 - Commands: `help`, `tele x y`, `give id [n]`, `setlvl skill n`, `xp skill n`, `heal`, `spawn id`,
   `talk npc`, `bank`, `shop id`, `goto map [x y]`, `wear id`, `face dir`, `use`, `walk x y`, `act x y`, `pos`, `items`, `quest`,
-  `flag name [0|1]`, `lore id|all`, `boss slam|gnash|land <attack>|call|say|daze [hp%]` (put the nearest boss mid-fight, or show an attack landing, for screenshots).
+  `flag name [0|1]`, `lore id|all`, `boss slam|gnash [last]|land <attack>|call|say|daze [hp%]` (put the nearest boss mid-fight, or show an attack landing, for screenshots).
 
 **URL parameters** (combine freely):
 

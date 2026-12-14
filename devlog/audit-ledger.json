@@ -163,6 +163,10 @@
     {
       "report": "devlog/phase-1/audit-s11-town-life.md",
       "date": "2026-12-14"
+    },
+    {
+      "report": "devlog/phase-1/audit-s11-town-life.md",
+      "date": "2026-12-14"
     }
   ],
   "files": {
@@ -327,7 +331,7 @@
       "audit": "devlog/phase-1/audit-s10g.md"
     },
     "src/game/bossSim.ts": {
-      "hash": "2ef77cddd8eb529c",
+      "hash": "00dd9d70666aeea8",
       "depth": "full",
       "audit": "devlog/phase-1/audit-s11-town-life.md"
     },
@@ -337,7 +341,7 @@
       "audit": "devlog/phase-0.5/audit.md"
     },
     "src/game/debug.ts": {
-      "hash": "961544d6a41fa36c",
+      "hash": "7554165bd3b591f8",
       "depth": "full",
       "audit": "devlog/phase-1/audit-s11-town-life.md"
     },
@@ -352,7 +356,7 @@
       "audit": "devlog/phase-1/audit-s11-town-life.md"
     },
     "src/game/game.ts": {
-      "hash": "ed43c9ea6b4b5502",
+      "hash": "e6b3d4af69e19a12",
       "depth": "full",
       "audit": "devlog/phase-1/audit-s11-town-life.md"
     },
@@ -447,7 +451,7 @@
       "audit": "devlog/phase-0.5/audit.md"
     },
     "src/render/renderer.ts": {
-      "hash": "7b9c28f42540dc41",
+      "hash": "2db704a1a0729a1b",
       "depth": "full",
       "audit": "devlog/phase-1/audit-s11-town-life.md"
     },
@@ -562,7 +566,7 @@
       "audit": "devlog/phase-1/audit-s11-town-life.md"
     },
     "tests/sewers.test.ts": {
-      "hash": "59deff71290831e6",
+      "hash": "6b692a7f4eceb729",
       "depth": "full",
       "audit": "devlog/phase-1/audit-s11-town-life.md"
     },

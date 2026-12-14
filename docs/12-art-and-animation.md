@@ -73,11 +73,18 @@ and eye states. A new pose moves those same parts rather than redrawing the boss
 
 ### 1.4 Motion stays readable
 
-- **A hit is judged on what the screen showed.** A special lands as its telegraph finishes
-  filling. At that moment the screen shows the player on the tile they held at the end of the
-  tick before (`p.px`, `p.py`), so that is the tile it tests.
-  - A step taken the tick before has arrived, and is in time.
-  - A step still being walked is too late.
+- **Tick dodging is part of the skill, and the screen shows it.** The player moves before the
+  boss acts, so a special hits whoever stands on its tiles *after* their move on the landing
+  tick.
+  - A step off on the very tick it lands still dodges it.
+  - A step onto a marked tile on that tick is hit.
+  - To make that readable:
+    - The telegraph fills a tick early. Its last tick, the dodge window, shows solid red with
+      bright, fast-pulsing edges.
+    - The impact appears on the landing tick, as a tick dodge starts walking away.
+    - In boss fights only, the player's true tile is outlined in cream and the tile the next tick
+      moves them to gets gold corner brackets (`drawTrueTiles`, `Game.nextTile`). Elsewhere
+      they'd be clutter.
   - Any new timed attack follows the same rule.
 - **The top of the screen stays clear in a fight.**
   - The boss's health is the bar across the top, with no second bar overhead.
