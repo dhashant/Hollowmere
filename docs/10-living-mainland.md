@@ -163,6 +163,8 @@ Critters are a new, light kind of creature: no combat, no drops, never saved, sp
 
 ## 5. Fixes and conveniences in this session
 
+**Built 2026-12-14**, ahead of the rest of S11 (`tests/conveniences.test.ts`).
+
 ### 5.1 Making things with a full bag
 
 - **What happens.** Smelting a bronze bar fails with "Your inventory is too full" when every slot
@@ -209,7 +211,18 @@ Critters are a new, light kind of creature: no combat, no drops, never saved, sp
 - The switch is remembered (`hollowmere.bank.bundle`, a UI preference).
 - **Save.** A bundle is the item id with a `bundle` mark on the stack. Old saves need nothing.
 
-## 6. Tests
+## 6. Build order
+
+S11 is split into three sittings. Each is playable and committed before the next:
+
+1. **S11a: Gullwind moved and the River Road** (§2). This goes first: it's the riskiest (map layout,
+   save migration, quest places), and the rest builds on the new ground.
+2. **S11b: Plants by habitat** (§3).
+3. **S11c: Critters and town life** (§4).
+
+The fixes in §5 were built first, on their own.
+
+## 7. Tests
 
 - **Reachable on foot.** A path exists from the ferry landing to Brindlewick's bank, and from the
   bank to every gate. The road walk is between 60 and 100 tiles.
@@ -232,7 +245,7 @@ Critters are a new, light kind of creature: no combat, no drops, never saved, sp
   - bundles (they withdraw, stack, sell at the item's price, go back to the bank, and can't be
     eaten)
 
-## 7. Done when
+## 8. Done when
 
 - Walking from the ferry to Brindlewick takes about 45 seconds, past the saltings, the weir and the
   farm, and it's somewhere you'd stop.

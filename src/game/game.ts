@@ -1,7 +1,7 @@
 import { AUTOSAVE_TICKS, GRAVESTONE_TICKS, HOME_TP_COOLDOWN } from '../core/constants';
 import { mulberry32, type Rng } from '../core/rng';
 import { DIALOGUES } from '../data/dialogues';
-import { EQUIP_SLOTS, ITEMS, item, type EquipSlot } from '../data/items';
+import { bundleId, EQUIP_SLOTS, ITEMS, item, type EquipSlot } from '../data/items';
 import type { MapData, MapLink } from '../data/maps/builder';
 import { LORE, LORE_SET } from '../data/lore';
 import { MAP_BUILDERS } from '../data/maps';
@@ -83,7 +83,9 @@ export class Game {
   projectiles: Projectile[] = [];
   private pendingHits: { npc: Npc; dmg: number; at: number; mode: AttackMode }[] = [];
   /** A "what would you like to make?" choice for the UI to show; it clears it once shown. */
-  choice: { title: string; recipes: Recipe[]; obj?: WorldObject } | null = null;
+  choice: { title: string; recipes: Recipe[]; obj?: WorldObject; cook?: string[] } | null = null;
+  /** The raw food last chosen at a range: Cook goes straight to it while you have some (not saved). */
+  lastCook: string | null = null;
   /** Bumped whenever something the side panel shows changes. */
   uiVersion = 0;
   onSave: (() => void) | null = null;
@@ -715,6 +717,15 @@ export class Game {
     this.touch();
   }
 
+  /** Drop every item marked as junk from the bag. Returns how many were dropped. */
+  dropJunk(): number {
+    const p = this.player;
+    let n = 0;
+    p.inventory.forEach((s, i) => { if (s && this.isJunk(s.id)) { n += s.qty; this.drop(i); } });
+    if (n) this.message(`You drop ${n} junk item${n === 1 ? '' : 's'}.`);
+    return n;
+  }
+
   examineItem(id: string) {
     const d = item(id);
     const note = id === 'coins' ? ''
@@ -748,8 +759,8 @@ export class Game {
     const s = p.inventory[slotIndex];
     if (!s) return;
     const qty = all ? count(p.inventory, s.id) : (item(s.id).stackable ? s.qty : 1);
-    const id = s.id;
-    remove(p.inventory, id, qty);
+    remove(p.inventory, s.id, qty);
+    const id = item(s.id).bundleOf ?? s.id; // a bundle is untied in the bank
     const b = p.bank.find((x) => x.id === id);
     if (b) b.qty += qty; else p.bank.push({ id, qty });
     this.emit({ type: 'deposit', item: id });
@@ -775,10 +786,20 @@ export class Game {
     this.touch();
   }
 
-  withdraw(bankIndex: number, qty: number) {
+  /** Take up to `qty` of a bank slot. With `bundle`, items that don't stack come out as one bundle. */
+  withdraw(bankIndex: number, qty: number, bundle = false) {
     const p = this.player;
     const b = p.bank[bankIndex];
     if (!b) return;
+    const bid = bundleId(b.id);
+    if (bundle && ITEMS[bid]) {
+      if (!hasRoomFor(p.inventory, bid)) { this.message("You don't have enough inventory space.", 'warn'); return; }
+      const n = add(p.inventory, bid, Math.min(qty, b.qty));
+      b.qty -= n;
+      if (b.qty <= 0) p.bank.splice(bankIndex, 1);
+      this.touch();
+      return;
+    }
     let want = Math.min(qty, b.qty);
     if (!item(b.id).stackable) want = Math.min(want, freeSlots(p.inventory));
     if (want <= 0 || !hasRoomFor(p.inventory, b.id)) { this.message("You don't have enough inventory space.", 'warn'); return; }
@@ -838,7 +859,8 @@ export class Game {
     const shop = this.shopOpen ? SHOPS[this.shopOpen] : undefined;
     if (!shop) return 0;
     qty = Math.min(qty, count(this.player.inventory, itemId)); // never price more than the bag holds (or Infinity)
-    return payTotal(shop, item(itemId), qty, this.shopHeld(shop.id)[itemId] ?? 0, this.shopBase(shop.id)[itemId] ?? 0);
+    const d = item(itemId), sid = d.bundleOf ?? itemId; // a bundle is priced as the item, against the same stock
+    return payTotal(shop, d, qty, this.shopHeld(shop.id)[sid] ?? 0, this.shopBase(shop.id)[sid] ?? 0);
   }
 
   /** Buy up to `qty` from the open shop, one at a time while coins, stock and bag space last. */
@@ -875,8 +897,9 @@ export class Game {
     if (!shopBuys(shop, d)) { this.message(`${shop.name} doesn't buy that.`, 'warn'); return 0; }
     const n = Math.min(qty, count(p.inventory, itemId));
     if (n <= 0) return 0;
-    const held = this.shopHeld(shop.id), base = this.shopBase(shop.id)[itemId] ?? 0;
-    const coins = payTotal(shop, d, n, held[itemId] ?? 0, base);
+    const sid = d.bundleOf ?? itemId; // a bundle sells as the item, into the same stock
+    const held = this.shopHeld(shop.id), base = this.shopBase(shop.id)[sid] ?? 0;
+    const coins = payTotal(shop, d, n, held[sid] ?? 0, base);
     remove(p.inventory, itemId, n);
     if (coins > 0 && !hasRoomFor(p.inventory, 'coins')) {
       add(p.inventory, itemId, n); // nowhere to put the coins: undo
@@ -884,7 +907,7 @@ export class Game {
       return 0;
     }
     if (coins > 0) add(p.inventory, 'coins', coins);
-    held[itemId] = (held[itemId] ?? 0) + n;
+    held[sid] = (held[sid] ?? 0) + n;
     this.message(`You sell ${n > 1 ? `${n} × ` : ''}${d.name.toLowerCase()} for ${coins} coin${coins === 1 ? '' : 's'}.`);
     this.touch();
     return coins;
@@ -1368,10 +1391,15 @@ export class Game {
     if (res) { this.startGather(o, res); return; }
     switch (o.def.id) {
       case 'range': {
+        // "Cook:<raw>" from the range's long-press menu cooks that food
+        if (option.startsWith('Cook:')) { this.cook(o, option.slice(5)); return; }
         const have = COOKING.filter((c) => count(p.inventory, c.raw) > 0);
-        const c = have.find((c) => p.levels.cooking >= c.level) ?? have[0];
-        if (!c) { this.message('You have nothing to cook.'); return; }
-        this.startCook(o, c.raw);
+        if (!have.length) { this.message('You have nothing to cook.'); return; }
+        // one kind: cook it; several: the last one chosen if you still have it, else ask
+        const last = have.find((c) => c.raw === this.lastCook);
+        if (have.length === 1 || last) { this.cook(o, (last ?? have[0]).raw); return; }
+        this.choice = { title: 'What would you like to cook?', recipes: [], obj: o, cook: have.map((c) => c.raw) };
+        this.touch();
         return;
       }
       case 'snagged_pot': {
@@ -1460,7 +1488,7 @@ export class Game {
     if (this.questHook((q) => q.onUseItem?.(this, itemId, { obj: o }))) return;
     // The mill is Bess's until Flour Power gets it turning (a hammer on it fixes the brake).
     if (o.def.id === 'windmill' && this.questStage('flour_power') < 30) { this.objectOption(o, 'Grind'); return; }
-    if (o.def.id === 'range' && COOKING.some((c) => c.raw === itemId)) { this.startCook(o, itemId); return; }
+    if (o.def.id === 'range' && COOKING.some((c) => c.raw === itemId)) { this.cook(o, itemId); return; }
     if ((o.def.id === 'shrine' || o.def.id === 'altar') && itemId === 'bones') { this.player.activity = { type: 'offer', timer: 0, at: o.def.id }; return; }
     const station = o.def.id as Recipe['station'];
     const rs = this.known(recipesAt(station)).filter((r) => itemId in r.inputs || r.tool === itemId);
@@ -1581,6 +1609,15 @@ export class Game {
     this.player.activity = { type: 'cook', obj: o, raw, timer: 1 };
   }
 
+  /** Cook one kind of raw food on a range, and remember it as the range's next choice. */
+  cook(o: WorldObject, raw: string) {
+    this.choice = null;
+    this.lastCook = raw;
+    const c = COOKING.find((x) => x.raw === raw);
+    if (c && this.player.levels.cooking < c.level) { this.message(`You need a Cooking level of ${c.level} to cook that.`, 'warn'); return; }
+    this.startCook(o, raw);
+  }
+
   /**
    * What the player is busy doing, for the progress bar over their head: the skill, a short label,
    * and where they are in the current attempt (`period` ticks long, `timer` ticks to go).
@@ -1685,7 +1722,10 @@ export class Game {
       const n = Math.min(this.canMake(r), r.batch ?? 1);
       if (n <= 0) { p.activity = null; return; }
       const made = r.qty * n;
-      if (!hasRoomFor(p.inventory, r.output, made) && freeSlots(p.inventory) === 0) {
+      // the ingredients come out first, so their slots count as room for what's made
+      const after = p.inventory.map((s) => (s ? { ...s } : null));
+      for (const [id, q] of Object.entries(r.inputs)) remove(after, id, q * n);
+      if (!hasRoomFor(after, r.output, made) && freeSlots(after) === 0) {
         this.message('Your inventory is too full.', 'warn'); p.activity = null; return;
       }
       for (const [id, q] of Object.entries(r.inputs)) remove(p.inventory, id, q * n);

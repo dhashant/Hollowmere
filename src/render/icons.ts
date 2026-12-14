@@ -67,7 +67,31 @@ function herbFlowers(p: Px, a: string) {
   }
 }
 
+/**
+ * A bank bundle: the item's own icon, a second copy peeking out behind it, and twine tied round
+ * the middle with a bow, so it reads as "a bundle of these" at a glance.
+ */
+function bundleIcon(inner: string): HiCanvas {
+  const base = iconCanvas(inner);
+  const c: HiCanvas = document.createElement('canvas');
+  c.width = base.width; c.height = base.height; c.k = base.k;
+  const ctx = c.getContext('2d');
+  if (!ctx) return base;
+  const u = c.width / 16; // one logical pixel
+  ctx.globalAlpha = 0.55;
+  ctx.drawImage(base, -2 * u, -2 * u); // the copy behind
+  ctx.globalAlpha = 1;
+  ctx.drawImage(base, u, u);
+  // twine: a band across the middle, and a small bow on top
+  ctx.fillStyle = '#6a4a2a'; ctx.fillRect(0, 9 * u, c.width, 2 * u);
+  ctx.fillStyle = '#c8a06a'; ctx.fillRect(0, 9 * u, c.width, u);
+  ctx.fillStyle = '#6a4a2a'; ctx.fillRect(6 * u, 7 * u, 4 * u, 4 * u);
+  ctx.fillStyle = '#d8b47a'; ctx.fillRect(6.5 * u, 7.5 * u, u, u); ctx.fillRect(8.5 * u, 7.5 * u, u, u);
+  return c;
+}
+
 function draw(key: string): HiCanvas {
+  if (key.startsWith('bundle:')) return bundleIcon(key.slice(7));
   const [kind, a, b] = key.split(':');
   if (kind === 'skill') return skillIcon(a);
   if (kind === 'slot') return slotIcon(a);

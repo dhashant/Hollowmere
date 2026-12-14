@@ -1,5 +1,7 @@
 import { TILE } from '../core/constants';
 import { item } from '../data/items';
+import { COOKING } from '../data/objects';
+import { count } from '../game/inventory';
 import type { Npc } from '../game/entities';
 import type { Game } from '../game/game';
 import type { Renderer } from '../render/renderer';
@@ -66,6 +68,12 @@ function optionsAt(game: Game, renderer: Renderer, ui: UI, clientX: number, clie
   if (o) {
     const name = `<span class="obj">${o.def.name}</span>`;
     for (const a of o.def.actions) opts.push({ kind: 'obj', label: `${a} ${name}`, run: () => game.interact({ type: 'object', obj: o, option: a }) });
+    // a range lists each kind of raw food you carry, so you can pick one
+    if (o.def.id === 'range') {
+      for (const c of COOKING.filter((c) => count(game.player.inventory, c.raw) > 0)) {
+        opts.push({ kind: 'obj', label: `Cook <span class="itm">${item(c.raw).name}</span>`, run: () => game.interact({ type: 'object', obj: o, option: `Cook:${c.raw}` }) });
+      }
+    }
     examines.push({ kind: 'examine', label: `Examine ${name}`, run: () => game.examineObject(o) });
   }
 

@@ -95,6 +95,10 @@
     {
       "report": "devlog/phase-1/audit-s10k.md",
       "date": "2026-12-14"
+    },
+    {
+      "report": "devlog/phase-1/audit-s11-fixes.md",
+      "date": "2026-12-14"
     }
   ],
   "files": {
@@ -154,9 +158,9 @@
       "audit": "devlog/phase-1/audit-s10h.md"
     },
     "src/data/items.ts": {
-      "hash": "65a0b34931853b1b",
+      "hash": "994396c292d17715",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s10f.md"
+      "audit": "devlog/phase-1/audit-s11-fixes.md"
     },
     "src/data/lore.ts": {
       "hash": "7daf65e7973f90d4",
@@ -284,9 +288,9 @@
       "audit": "devlog/phase-1/audit-s10b.md"
     },
     "src/game/game.ts": {
-      "hash": "5a7c9fd896e4b168",
+      "hash": "04ca547de2068fc2",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s10c.md"
+      "audit": "devlog/phase-1/audit-s11-fixes.md"
     },
     "src/game/gear.ts": {
       "hash": "69b0baaac24b192c",
@@ -364,9 +368,9 @@
       "audit": "devlog/phase-1/audit-s10b.md"
     },
     "src/render/icons.ts": {
-      "hash": "2c4a9063cc55c254",
+      "hash": "0e51f61b1cb964ea",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s10c.md"
+      "audit": "devlog/phase-1/audit-s11-fixes.md"
     },
     "src/render/palette.ts": {
       "hash": "f9e04eb2232bc124",
@@ -404,9 +408,9 @@
       "audit": "devlog/phase-0.5/audit.md"
     },
     "src/ui/input.ts": {
-      "hash": "8d83d82f515ac5cf",
+      "hash": "8e891ae591808408",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s1.md"
+      "audit": "devlog/phase-1/audit-s11-fixes.md"
     },
     "src/ui/style.css": {
       "hash": "ebb167b6079759b6",
@@ -419,9 +423,9 @@
       "audit": "devlog/phase-1/audit-s10i.md"
     },
     "src/ui/ui.ts": {
-      "hash": "a2abb5d38a05a932",
+      "hash": "aa6919144a76ec2b",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s10i.md"
+      "audit": "devlog/phase-1/audit-s11-fixes.md"
     },
     "tests/boss.test.ts": {
       "hash": "7a005e6ebd5d9040",
@@ -432,6 +436,11 @@
       "hash": "4fbd8967cf1eb987",
       "depth": "full",
       "audit": "devlog/phase-1/audit-s8c.md"
+    },
+    "tests/conveniences.test.ts": {
+      "hash": "b3033057050e9910",
+      "depth": "full",
+      "audit": "devlog/phase-1/audit-s11-fixes.md"
     },
     "tests/core.test.ts": {
       "hash": "ff7c139402e65a02",

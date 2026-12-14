@@ -74,7 +74,8 @@ src/
 tests/       core.test.ts (math, pathfinding, UI text helpers), data.test.ts (cross-references
              between content files), game.test.ts (headless gameplay and regressions),
              shop.test.ts, gear.test.ts, maps.test.ts (moving between maps), gullwind.test.ts
-             (ferry, bait fishing, Gullwind shops, Tall Tales), brindlewick.test.ts (respawn,
+             (ferry, bait fishing, Gullwind shops, Tall Tales), conveniences.test.ts (full-bag making,
+             the cooking choice, drop all junk, bank bundles), brindlewick.test.ts (respawn,
              gravestone fee, stalls and theft, fly fishing, altar), quests-s7.test.ts (the four
              Brindlewick quests, world-map fog), sewers.test.ts (the Sewers, Rats in the Cellar,
              boss framework, home teleport), boss.test.ts (fight simulator checks), ground.test.ts
@@ -176,6 +177,15 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
   yields go in `methods` (a fishing spot you can Net or Bait). A `bait` item is used up per catch.
 - **Specialist shops** buy bank categories and/or item trades (`trade` on items: fish, craft, metal, bakery, …).
   A shop with `buys: []` (the tavern) has no Sell tab.
+- **Bank bundles.** Each item that doesn't stack, can be sold and isn't a letter has a bundle twin,
+  `bundle:<id>` (`bundleId`, registered with `bundleOf` in `data/items.ts`).
+  - It's a separate id, so nothing that counts the real item counts a bundle.
+  - It stacks, sells as the item into the same shop stock, and is untied when deposited.
+  - It has no food, gear or use. Its icon is `bundle:<icon>`.
+  - The bank's *Bundle* switch (`hollowmere.bank.bundle`) sends `withdraw(i, qty, true)`.
+- **Cooking.** With several kinds of raw food, *Cook* on a range sets `choice.cook` (the UI asks).
+  `g.cook(range, raw)` cooks one kind and sets `lastCook`, which the next *Cook* reuses. The range's
+  long-press menu sends the option `Cook:<raw>`.
 - **Market stalls** are objects with `stall` (shop, Thieving level, XP, loot): *Steal-from* or
   *Trade*. Getting caught bans that shop for `STALL_BAN_TICKS` (`stallBans`, not saved).
 - **Ground rendering.** `render/ground.ts` paints the ground in 32 × 32-tile chunks as they're needed.

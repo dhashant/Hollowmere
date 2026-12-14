@@ -1,4 +1,4 @@
-import { ITEM_CATEGORIES, item, itemCategory, type EquipSlot, type ItemCategory } from '../data/items';
+import { ITEM_CATEGORIES, ITEMS, bundleId, item, itemCategory, type EquipSlot, type ItemCategory } from '../data/items';
 import { BLESSING, BLESSINGS, SPELL, SPELLS } from '../data/magic';
 import { LORE, LORE_SET, LORE_SETS } from '../data/lore';
 import { QUESTS } from '../data/quests';
@@ -7,6 +7,7 @@ import { runCommand } from '../game/debug';
 import { SELL_CONFIRM_COINS, type Game } from '../game/game';
 import { changeSign, compareGear } from '../game/gear';
 import { guideEntries, usedIn } from '../game/guide';
+import { COOKING } from '../data/objects';
 import { count } from '../game/inventory';
 import { shopBuys } from '../game/shop';
 import { chapterNeeds, questNeeds, questPlaceLine, tierName, tierNeeds, tierState, type TierState } from '../game/trees';
@@ -35,6 +36,8 @@ const TYPE_CPS = 55; // dialogue typewriter speed (characters per second)
 const JOYSTICK_KEY = 'hollowmere.joystick';
 const TRACKER_KEY = 'hollowmere.tracker.folded';
 const BANK_VIEW_KEY = 'hollowmere.bankview';
+/** The bank's Bundle switch: withdraw items that don't stack as one bundle. */
+const BANK_BUNDLE_KEY = 'hollowmere.bank.bundle';
 const HIDE_DONE_KEY = 'hollowmere.quests.hidedone';
 const QUEST_VIEW_KEY = 'hollowmere.quests.view';
 const QUEST_VIEWS = ['list', 'trees', 'lore'] as const;
@@ -53,6 +56,7 @@ export class UI {
   journalQuest: string | null = null;
   skillInfo: Skill | null = null;
   withdrawQty = 1;
+  private withdrawBundle = localStorage.getItem(BANK_BUNDLE_KEY) === '1';
   /** How many a tap buys or sells in the shop screen. */
   shopQty = 1;
   private shopTab: 'buy' | 'sell' = 'buy';
@@ -465,6 +469,20 @@ export class UI {
     const c = g.choice!;
     g.choice = null;
     const p = g.player;
+    if (c.cook) {
+      // which raw food to cook at a range: icon, how many you have, and the level when it's too high
+      const obj = c.obj;
+      const cooks: MenuOption[] = c.cook.map((raw) => {
+        const cd = COOKING.find((x) => x.raw === raw)!;
+        const ok = p.levels.cooking >= cd.level;
+        const icon = `<img class="mi" src="${iconUrl(item(raw).icon)}" alt="">`;
+        const tag = ok ? `<span class="ok">×${count(p.inventory, raw)}</span>` : `<span class="lock">Lv ${cd.level}</span>`;
+        return { label: `${icon}<span class="${ok ? '' : 'dim'}">${item(raw).name}</span> ${tag}`, run: () => { if (obj) g.cook(obj, raw); } };
+      });
+      const r = this.root.getBoundingClientRect();
+      this.openMenu(r.width / 2, r.height * 0.3, c.title, cooks);
+      return;
+    }
     const opts: MenuOption[] = c.recipes.map((r) => {
       const n = g.canMake(r);
       const lvlOk = p.levels[r.skill] >= r.level;
@@ -665,6 +683,10 @@ export class UI {
     if (d.equip) opts.push({ label: `${d.equip.slot === 'weapon' || d.equip.slot === 'shield' ? 'Wield' : 'Wear'} ${name}`, run: () => g.equip(i) });
     opts.push({ label: `Use ${name}`, run: () => this.selectSlot(i) });
     opts.push({ label: `Drop ${name}`, run: () => { this.clearSelection(); g.drop(i); } });
+    if (g.isJunk(s.id)) {
+      const junk = g.player.inventory.reduce((n, x) => n + (x && g.isJunk(x.id) ? x.qty : 0), 0);
+      opts.push({ label: `Drop all junk <small>(${fmt(junk)})</small>`, run: () => { this.clearSelection(); g.dropJunk(); } });
+    }
     opts.push({ label: `${g.isJunk(s.id) ? 'Unmark' : 'Mark'} ${name} as junk`, run: () => g.toggleJunk(s.id) });
     opts.push({ label: `Examine ${name}`, run: () => g.examineItem(s.id) });
     return opts;
@@ -1362,11 +1384,13 @@ export class UI {
       if (this.bankView.sort === 'value') el.insertAdjacentHTML('beforeend', `<span class="v">${qtyLabel(d.value * s.qty)}</span>`);
       el.title = `${d.name} ×${fmt(s.qty)} · ${fmt(d.value * s.qty)} coins${this.compareText(s.id)}`;
       const name = `<span class="itm">${d.name}</span>`;
-      bindPress(el, () => g.withdraw(i, this.withdrawQty), (x, y) => this.openMenu(x, y, `${d.name} ×${fmt(s.qty)}`, [
-        { label: `Withdraw-1 ${name}`, run: () => g.withdraw(i, 1) },
-        { label: `Withdraw-5 ${name}`, run: () => g.withdraw(i, 5) },
-        { label: `Withdraw-10 ${name}`, run: () => g.withdraw(i, 10) },
-        { label: `Withdraw-All ${name}`, run: () => g.withdraw(i, Infinity) },
+      const bun = this.withdrawBundle && !!ITEMS[bundleId(s.id)];
+      const as = bun ? ' <small>(bundle)</small>' : '';
+      bindPress(el, () => g.withdraw(i, this.withdrawQty, bun), (x, y) => this.openMenu(x, y, `${d.name} ×${fmt(s.qty)}`, [
+        { label: `Withdraw-1 ${name}${as}`, run: () => g.withdraw(i, 1, bun) },
+        { label: `Withdraw-5 ${name}${as}`, run: () => g.withdraw(i, 5, bun) },
+        { label: `Withdraw-10 ${name}${as}`, run: () => g.withdraw(i, 10, bun) },
+        { label: `Withdraw-All ${name}${as}`, run: () => g.withdraw(i, Infinity, bun) },
         { label: `Examine ${name}`, run: () => g.examineItem(s.id) },
       ], this.compareHtml(s.id)), canDrag ? {
         icon: iconUrl(d.icon),
@@ -1392,6 +1416,14 @@ export class UI {
       btn.addEventListener('click', () => { this.withdrawQty = q; this.renderBank(); });
       qtys.append(btn);
     }
+    const bundle = h('button', this.withdrawBundle ? 'on' : '', 'Bundle');
+    bundle.title = 'Take items that don\'t stack as one bundle: one slot, sells as the item, unties in the bank';
+    bundle.addEventListener('click', () => {
+      this.withdrawBundle = !this.withdrawBundle;
+      localStorage.setItem(BANK_BUNDLE_KEY, this.withdrawBundle ? '1' : '0');
+      this.renderBank();
+    });
+    qtys.append(bundle);
     foot.append(qtys);
     const deps = h('div', 'bdep');
     const dep = h('button', '', `<img src="${iconUrl('tab:bag')}" alt="">${this.compact ? 'Bag' : 'Deposit bag'}`);

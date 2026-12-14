@@ -547,7 +547,7 @@ work starts.
 | S6–S7 | M2 | Brindlewick |
 | S8 | M3 | Sewers and the boss framework |
 | S9–S10 | M3b | Quest trees, town tier quests |
-| S11 | M3c | World update: Gullwind moved, the River Road, plants and animals |
+| S11a–S11c | M3c | World update: Gullwind moved and the River Road; plants; critters and town life |
 | S12–S13 | M4 | Mossgrove |
 | S14–S15 | M5 | Copperhill |
 | S16 | M6 | Goblin Warren |
@@ -752,21 +752,39 @@ work starts.
   - **Agility hops** land straight across when you come at the stones from a diagonal.
   - The tutorial quests' small surprises are still to do.
 
-### S11 · A lived-in mainland → **M3c**
+### S11 · A lived-in mainland → **M3c** (three sittings: S11a, S11b, S11c)
 Plan: [10-living-mainland.md](10-living-mainland.md). Only the mainland that exists now (the
-towns and the outskirts); Saltmarrow and the regions beyond the gates are left alone.
-- **Gullwind moved:**
-  - The map grows 56 columns west (344 × 240), with Gullwind on the new coast.
-  - The lower river and the **River Road** run between the towns: the Saltings, the Old Weir,
-    Thistledown Farm, the wayside lamp, and hedgerows.
-  - A carter drives the road.
-  - Saves are moved (layout 3).
-  - *Lamp Roads*: the old road is longer, gets two more lamps, and the fuse is tuned again.
-- **Plants by habitat:**
-  - willows, alders, hazel, hawthorn, elder, orchards
-  - drifts of wildflowers, ferns, bluebells, bulrushes, lilies
-  - marram grass, thrift and samphire on the shore
-  - gardens, flower boxes and hedgerows
+towns and the outskirts); Saltmarrow and the regions beyond the gates are left alone. It's split in
+three, each one playable and committed before the next.
+
+**Fixes and conveniences** (10 §5). **Built 2026-12-14**, ahead of S11a:
+- Making with a full bag counts the room the ingredients free.
+- *Cook* asks which raw food when you carry several, and remembers it. The range's menu lists each.
+- *Drop all junk (N)* is in a junk item's menu.
+- Bank **bundles**: a *Bundle* switch beside *Take*.
+
+#### S11a · Gullwind moved and the River Road
+- The map grows 56 columns west (344 × 240), with Gullwind on the new coast.
+- The lower river and the **River Road** run between the towns: the Saltings, the Old Weir,
+  Thistledown Farm, the wayside lamp, and hedgerows along the road.
+- A carter drives the road (the first NPC that follows a route).
+- Saves are moved (layout 3).
+- *Lamp Roads*: the old road is longer, gets two more lamps, and the fuse is tuned again.
+- **Done when:**
+  - the walk from the ferry to Brindlewick takes about 45 seconds
+  - old saves land in the right place with their fog
+  - every Gullwind quest still works
+
+#### S11b · Plants by habitat
+- Willows, alders, hazel, hawthorn, elder and orchards.
+- Drifts of wildflowers, ferns, bluebells, bulrushes and lilies.
+- Marram grass, thrift and samphire on the shore.
+- Gardens, flower boxes and hedgerows.
+- **Done when:**
+  - every habitat inside the fence looks different
+  - the ground benchmark is no slower
+
+#### S11c · Critters and town life
 - **Critters:**
   - rabbits, butterflies, bees
   - sheep, pigs, dogs, cats, pigeons
@@ -777,22 +795,10 @@ towns and the outskirts); Saltmarrow and the regions beyond the gates are left a
 - **Town life:**
   - chimney and forge smoke, washing lines, drifting petals
   - townsfolk on slow routines with the odd speech bubble
-  - NPCs that follow routes
-- **Fixes and conveniences** (10 §5):
-  - **Making with a full bag.** The room check runs before the ingredients are taken out, so
-    smelting copper and tin into a bar fails with every slot full.
-  - **Cooking choice.** *Cook* on a range picks the first raw food; with several kinds it should
-    ask, and remember the choice.
-  - **Drop all junk** from the bag in one tap.
-  - **Bank bundles.** Withdraw as a one-slot bundle that sells at the item's price and goes back
-    into the bank.
+  - more NPCs that follow routes
 - **Done when:**
-  - The walk from the ferry to Brindlewick takes about 45 seconds and is worth stopping on.
-  - Every habitat looks different, and both towns feel lived in.
-  - Old saves land in the right place with their fog.
-  - A full bag no longer blocks smelting or smithing.
-  - You choose what to cook, junk drops in one tap, and bundles work.
-  - Phone frame times are no worse.
+  - both towns and the River Road feel lived in
+  - phone frame times are no worse
 
 ### S12 · Smarter monsters (system 5) + Mossgrove map
 - Ranged and magic attackers, wander areas, packs.

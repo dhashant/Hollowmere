@@ -28,6 +28,8 @@ export interface ItemDef {
   /** Base price in coins. Shops pay a share of it and sell at a markup (see game/shop.ts). */
   value: number;
   stackable?: boolean;
+  /** A bank bundle of this item (see `bundleId`): one stacking slot that sells as the item and unties in the bank. */
+  bundleOf?: string;
   /** False for quest items and rewards that can't be sold (default true). */
   tradeable?: boolean;
   /** Boss and raid uniques: shops pay only 10% of value, so the chase stays personal. */
@@ -236,11 +238,27 @@ function armourSet(mat: string, name: string, level: number, k: number, price: n
 
 export const ITEMS: Record<string, ItemDef> = Object.fromEntries(defs.map((d) => [d.id, d]));
 
+/** The id of an item's bank bundle. */
+export const bundleId = (id: string) => `bundle:${id}`;
+/**
+ * Bank bundles: anything that doesn't stack and can be sold can be withdrawn tied up in twine, as
+ * one stacking slot. It sells as the item and turns back into the item when banked, but can't be
+ * eaten, worn or used. A separate id, so nothing that counts the real item ever counts a bundle.
+ */
+for (const d of defs) {
+  if (d.stackable || d.tradeable === false || d.lore) continue;
+  ITEMS[bundleId(d.id)] = {
+    id: bundleId(d.id), name: `${d.name} (bundle)`, icon: `bundle:${d.icon}`, value: d.value, stackable: true,
+    examine: `${d.name}, tied up in twine. Shops buy it as it is; a bank unties it.`, trade: d.trade, unique: d.unique, bundleOf: d.id,
+  };
+}
+
 /** Bank tabs. Every item falls in exactly one, worked out from what it is. */
 export const ITEM_CATEGORIES = ['gear', 'ammo', 'food', 'materials', 'tools', 'misc'] as const;
 export type ItemCategory = (typeof ITEM_CATEGORIES)[number];
 
 export function itemCategory(d: ItemDef): ItemCategory {
+  if (d.bundleOf) return itemCategory(ITEMS[d.bundleOf]);
   if (d.tool || ['hammer', 'knife', 'needle', 'thread', 'fishing_bait', 'tinderbox', 'bucket', 'jug'].includes(d.id)) return 'tools';
   if (d.equip?.slot === 'ammo' || d.id.includes('arrow') || d.id.endsWith('_glyph')) return 'ammo';
   if (d.equip) return 'gear';
