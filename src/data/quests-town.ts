@@ -3,7 +3,7 @@ import type { WorldObject } from '../game/entities';
 import type { Game } from '../game/game';
 import { count } from '../game/inventory';
 import { readBoard } from '../game/slaying';
-import { town } from './maps/layout';
+import { port, town } from './maps/layout';
 import { OLD_LAMPS } from './maps/mainland';
 import { OBJECTS, SIGNAL_POSTS } from './objects';
 
@@ -28,7 +28,7 @@ export const CANDLE_COLOURS = ['red', 'white', 'green'] as const;
 type Colour = (typeof CANDLE_COLOURS)[number];
 /** Hesper's signal code: red where the rocks are, white where the quay is clear, green where a boat is still out. */
 export const SIGNAL_CODE: Record<string, Colour> = { rocks: 'red', quay: 'white', pier: 'green' };
-export const SIGNAL_AT: Record<string, { x: number; y: number }> = { rocks: town(6, 78), quay: town(5, 60), pier: town(5, 67) };
+export const SIGNAL_AT: Record<string, { x: number; y: number }> = { rocks: port(6, 78), quay: port(5, 60), pier: port(5, 67) };
 const postOf = (o: WorldObject) => SIGNAL_POSTS.find((p) => o.def.id === `signal_${p.id}` || o.def.id.startsWith(`signal_${p.id}_`))?.id;
 
 function setPosts(g: Game) {
@@ -56,7 +56,7 @@ function checkPosts(g: Game) {
 
 /** The undoing strokes, in order (Tobiah's primer and Wil's slate). */
 export const STROKES = ['wave', 'crack', 'curl'] as const;
-export const FROG_SPAWN = town(31, 56);
+export const FROG_SPAWN = port(31, 56);
 
 // ─── Militia Drill ───
 
@@ -124,11 +124,12 @@ export const BOWED_WHEAT = town(76, 76);
 /**
  * Ticks the parcel's candle stub burns, and the ticks each old road lamp adds as you pass it (a
  * lamplighter's seal drinks from every lamp). Running the old road makes it; the main road doesn't
- * (tests/quests-s10.test.ts checks both with the pathfinder).
+ * (tests/quests-s10.test.ts checks both with the pathfinder). Since the River Road (S11a) the two
+ * roads are about as long, so the lamps are what win the race: retuned from 26 to 46.
  */
-export const FUSE_TICKS = 26;
+export const FUSE_TICKS = 46;
 export const LAMP_TICKS = 3;
-const lampAt = (i: number) => town(OLD_LAMPS[i][0], OLD_LAMPS[i][1]);
+const lampAt = (i: number) => port(OLD_LAMPS[i][0], OLD_LAMPS[i][1]);
 function setLamps(g: Game) {
   if (!onMainland(g)) return;
   const done = g.questStage('lamp_roads') >= 100, lit = v(g, 'lamp_roads', 'lamps');
@@ -204,14 +205,14 @@ export const TOWN_QUESTS: Record<string, QuestDef> = {
     },
     markers: {
       0: { npc: 'corra', map: 'mainland', label: 'Talk to Corra' },
-      10: { ...town(19, 68), map: 'mainland', label: 'Make a red, a white and a green candle' },
+      10: { ...port(19, 68), map: 'mainland', label: 'Make a red, a white and a green candle' },
       20: (['rocks', 'quay', 'pier'] as const).map((post) => ({
         ...SIGNAL_AT[post], map: 'mainland', label: `Light the ${post} post`,
         done: (g: Game) => v(g, 'wick_and_wax', `post_${post}`) > 0,
       })),
       30: { npc: 'corra', map: 'mainland', label: 'Tell Corra' },
     },
-    npcs: [{ npc: 'kip', map: 'mainland', ...town(6, 70), when: (g) => g.questStage('wick_and_wax') >= 30 }],
+    npcs: [{ npc: 'kip', map: 'mainland', ...port(6, 70), when: (g) => g.questStage('wick_and_wax') >= 30 }],
     onArea: setPosts,
     onEvent: (g, ev) => {
       if (ev.type !== 'make' || g.questStage('wick_and_wax') !== 10) return;
@@ -296,13 +297,13 @@ export const TOWN_QUESTS: Record<string, QuestDef> = {
       10: { ...FROG_SPAWN, map: 'mainland', label: 'Catch the frog' },
       20: { npc: 'tobiah', map: 'mainland', label: 'Bring Wil to Tobiah' },
       30: [
-        { ...town(30, 50), map: 'mainland', label: "Read Wil's slate", done: (g: Game) => v(g, 'spellbound', 'slate') > 0 },
+        { ...port(30, 50), map: 'mainland', label: "Read Wil's slate", done: (g: Game) => v(g, 'spellbound', 'slate') > 0 },
         { npc: 'tobiah', map: 'mainland', label: 'Tell Tobiah the strokes' },
       ],
     },
     npcs: [
       { npc: 'frog', map: 'mainland', ...FROG_SPAWN, when: (g) => g.questStage('spellbound') === 10 },
-      { npc: 'wil', map: 'mainland', ...town(28, 50), when: (g) => g.questStage('spellbound') >= 100 },
+      { npc: 'wil', map: 'mainland', ...port(28, 50), when: (g) => g.questStage('spellbound') >= 100 },
     ],
     onUseItem: (g, itemId, on) => {
       if (on.npc?.def.id !== 'frog') return false;
@@ -536,7 +537,7 @@ export const TOWN_QUESTS: Record<string, QuestDef> = {
     },
     markers: {
       0: { npc: 'aldous', map: 'mainland', label: 'Talk to Brother Aldous' },
-      10: { ...town(19, 68), map: 'mainland', label: "Make Hesper's candle at Corra's bench" },
+      10: { ...port(19, 68), map: 'mainland', label: "Make Hesper's candle at Corra's bench" },
       20: { npc: 'aldous', map: 'mainland', label: 'Light it from a given flame' },
       30: { npc: 'aldous', map: 'mainland', label: 'Show Aldous' },
     },

@@ -155,8 +155,22 @@ const defs: ObjectDef[] = [
   { id: 'net_pile', name: 'Fishing nets', examine: 'A tangle of nets waiting to be mended.', sprite: 'net_pile', blocks: true, actions: [] },
   // Gullwind
   { id: 'snagged_pot', name: 'Tangled rope', examine: 'Rope and weed, snagged on the last stone of the breakwater.', sprite: 'snagged_pot', blocks: true, actions: ['Pull up'] },
-  { id: 'signpost', name: 'Signpost', examine: 'East: Brindlewick, over the new bridge. West: the ferry.', sprite: 'signpost', blocks: true, actions: ['Read'] },
+  { id: 'signpost', name: 'Signpost', examine: 'East: over the bridge, the River Road to Thistledown Farm and Brindlewick, a good walk. West: the ferry.', sprite: 'signpost', blocks: true, actions: ['Read'] },
+  { id: 'signpost_gate', name: 'Signpost', examine: 'Back: Brindlewick. Beyond the gate: the wild country, barred until the wardens say otherwise.', sprite: 'signpost', blocks: true, actions: ['Read'] },
   { id: 'lamp_cold', name: 'Cold lamp', examine: 'The great lamp of the Gullwind light. It went out the night of the storm, and no oil will light it.', sprite: 'lamp_cold', blocks: true, actions: [] },
+  // The River Road country (S11a)
+  { id: 'hedge', name: 'Hedgerow', examine: 'Hawthorn and hazel, laid by hand years ago and thick with birds.', sprite: 'hedge', blocks: true, actions: [] },
+  { id: 'samphire', name: 'Samphire', examine: 'Little green fingers on the mud, salty as the sea.', sprite: 'samphire', blocks: false, actions: [], flat: true },
+  { id: 'beehive', name: 'Beehive', examine: "A straw skep, humming. Best admired from here.", sprite: 'beehive', blocks: true, actions: [] },
+  { id: 'washing_line', name: 'Washing line', examine: 'Shirts, sheets and one very large sock, drying in the wind off the river.', sprite: 'washing_line', blocks: true, actions: [] },
+  { id: 'apple_tree', name: 'Apple tree', examine: 'An old orchard tree, knobbly and laden.', sprite: 'apple_tree', blocks: true, actions: [] },
+  { id: 'hay_bale', name: 'Hay bale', examine: 'Sweet-smelling, and itchy.', sprite: 'hay_bale', blocks: true, actions: [] },
+  { id: 'scarecrow', name: 'Scarecrow', examine: 'He wears a better coat than you do.', sprite: 'scarecrow', blocks: true, actions: [] },
+  { id: 'wayside_lamp', name: 'Wayside lamp', examine: 'A Lantern Order lamp on a post, kept trimmed by whoever passes with oil to spare.', sprite: 'old_lamp_lit', blocks: true, actions: [] },
+  { id: 'milestone', name: 'Milestone', examine: 'Carved deep: "Gullwind 2 · Brindlewick 2". Somebody has added "Farm ↑" in chalk.', sprite: 'milestone', blocks: true, actions: ['Read'] },
+  { id: 'bench', name: 'Bench', examine: 'A plank on two stones, worn smooth by tired walkers.', sprite: 'bench', blocks: true, actions: [] },
+  { id: 'eel_trap', name: 'Eel trap', examine: "A long wicker trap staked below the weir. Somebody's breakfast, not yours.", sprite: 'eel_trap', blocks: true, onWater: true, actions: [] },
+  { id: 'willow', name: 'Weeping willow', examine: 'It trails its fingers in the water.', sprite: 'willow', blocks: true, actions: [] },
   // Brindlewick
   { id: 'altar', name: 'Lantern altar', examine: 'The Lantern Order\'s altar. Offer bones here, or pray to restore Devotion points.', sprite: 'altar', blocks: true, actions: ['Offer bones', 'Pray'] },
   stall('baker_stall', "Baker's stall", 'Loaves, buns and honey cakes, all smelling wonderful.', 'baker', 5, 16,
@@ -246,6 +260,7 @@ export const COOKING: CookDef[] = [
   { raw: 'raw_trout', cooked: 'trout', level: 20, xp: 70, stopBurn: 50 },
   { raw: 'raw_beef', cooked: 'cooked_beef', level: 1, xp: 30, stopBurn: 25 },
   { raw: 'raw_salmon', cooked: 'salmon', level: 30, xp: 90, stopBurn: 58 },
+  { raw: 'egg', cooked: 'fried_egg', level: 3, xp: 25, stopBurn: 28 },
   { raw: 'raw_pie', cooked: 'meat_pie', level: 5, xp: 60, stopBurn: 38 },
   { raw: 'raw_lobster', cooked: 'lobster', level: 40, xp: 120, stopBurn: 70 },
 ];

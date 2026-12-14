@@ -1,5 +1,5 @@
 import type { MapBuilder, TileCode } from './builder';
-import { TOWN_OY, town } from './layout';
+import { EAST_OX, TOWN_OY, town } from './layout';
 import { GOOSE_TRAPDOOR, TOWN_GRATE } from './sewers';
 
 /** Brindlewick's home area (mainland coordinates): walking into it makes the chapel your respawn point. */
@@ -8,8 +8,8 @@ export const BRINDLEWICK_AREA = { ...town(40, 42), w: 50, h: 70, name: 'Brindlew
 export const BRINDLEWICK_RESPAWN = town(79, 53);
 
 const SOFT: TileCode[] = ['.', ',', ':', 's'];
-/** A mainland point in the towns' own coordinates (the town is built shifted by TOWN_OY). */
-const local = (p: { x: number; y: number }) => ({ x: p.x, y: p.y - TOWN_OY });
+/** A mainland point in Brindlewick's own coordinates (the town is built shifted by EAST_OX, TOWN_OY). */
+const local = (p: { x: number; y: number }) => ({ x: p.x - EAST_OX, y: p.y - TOWN_OY });
 
 /**
  * A fence along a line of tiles, kept 4-connected so nothing slips through diagonally. Where it

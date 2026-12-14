@@ -33,7 +33,7 @@ with what is already built:
 | Respawn | Brindlewick | You respawn on Saltmarrow until you first walk into Brindlewick; from then on at Brindlewick's chapel. **Gravedigger Moss** fetches a gravestone from anywhere for max(10, 5% of its value) coins, paid from the bag, then the bank; the items go to the bank | A new player who dies on the ferry's far side isn't sent somewhere they've never been |
 | First boss's tier | Grisk drops Warbone (the Sewers are the tier 1 ranged dungeon) | Until Warbone exists (S16), Grisk drops **iron** helm and platelegs as stand-ins. The simulator checks him against iron (the tier below Warbone) and, stricter, bronze. The careless check reruns with Warbone in S14 | Warbone pieces aren't designed yet |
 | Lore and quests | The *Starfall Chronicle* backstory; ~19 Phase 1 quests | **New lore** ([lore/](lore/README.md), spoilers): magic went quiet in the Hush, 412 years ago. **14 skill trees** of 8 quests each, chained by difficulty ([05](05-quests.md)), main chapters gated by tree tiers, and best-in-slot gear in some slots from quests. Phase 1 builds main chapters 3–5, tiers 1–3 and 6 side quests ([section 4](#4-quests)) | Asked for 2026-12-14: deeper quest trees, every skill with a tree, harder as they go |
-| Map size | One 176 × 128 map | **288 × 240**: the towns are a small part of it. Gullwind and Brindlewick keep their layout, 64 rows further south (`TOWN_OY`, `data/maps/layout.ts`; old saves are moved on load). Brindlewick is ringed by **outskirts** (meadows, copses, a stream, south meadows to the Sunscar border) inside its fence, with gates north, east and south. Beyond them the regions are wild ground, with trees, rocks and water from noise, until their sessions | Playtest 2026-12-14: the towns were most of the map and the land looked laid out by hand |
+| Map size | One 176 × 128 map | **288 × 240**: the towns are a small part of it. Gullwind and Brindlewick keep their layout, 64 rows further south (`TOWN_OY`, `data/maps/layout.ts`; old saves are moved on load). Brindlewick is ringed by **outskirts** (meadows, copses, a stream, south meadows to the Sunscar border) inside its fence, with gates north, east and south. Beyond them the regions are wild ground, with trees, rocks and water from noise, until their sessions. **S11a:** 344 × 240, with Gullwind on the west coast and everything east of Gull Water 56 columns further east (`EAST_OX`), so the River Road country lies between the towns (layout 3) | Playtest 2026-12-14: the towns were most of the map and the land looked laid out by hand; then, the two towns stood ten seconds apart |
 | Towns' distance | Gullwind and Brindlewick about 40 seconds apart | **S11 (planned):** the map grows 56 columns west to **344 × 240** and Gullwind moves with the new coast; the **River Road** (about 75 tiles, past the Saltings, the Old Weir and Thistledown Farm) joins the towns. Plants and animals by habitat, townsfolk routines ([10](10-living-mainland.md)) | Playtest 2026-12-14: the towns stood side by side with two banks ten seconds apart, and the land felt empty |
 | Glyphs | From Inscription (Phase 2) | Sold in Gullwind once *Spellbound* is done; Sister Maren stays the free fallback | Magic needs a supply before Inscription exists |
 
@@ -41,35 +41,34 @@ with what is already built:
 
 ## 2. Layout
 
-The mainland slice is **one 288 × 240 tile map** (Saltmarrow is 64 × 48). Dungeons and building
+The mainland slice is **one 344 × 240 tile map** (Saltmarrow is 64 × 48). Dungeons and building
 interiors that need their own space are separate small maps. The towns are built in their own
-coordinates and shifted `TOWN_OY` = 64 rows south (`town(x, y)` in `data/maps/layout.ts`).
-
-> **Changes in S11** ([10-living-mainland.md](10-living-mainland.md)): the map grows 56 columns
-> west (344 × 240). Gullwind stays at the west coast, and everything east of Gull Water moves 56
-> tiles east. The lower river and the River Road open up between the towns. The diagram and table
-> below show the layout before that move; they're redrawn when S11 is built.
+coordinates (`data/maps/layout.ts`): Gullwind with `port(x, y)`, which shifts it `TOWN_OY` = 64
+rows south, and Brindlewick with `town(x, y)`, which also shifts it `EAST_OX` = 56 columns east.
+The land beyond the gates is laid out in the old 288-wide coordinates, shifted 56 columns east.
+S11a made the gap between the towns ([10-living-mainland.md](10-living-mainland.md)).
 
 ```
- x→ 0      40      80      120     160     200     240    287
- y  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- 0  ~~~~~~~~~~  ♣♣ lake ♣♣♣♣ ≈ spring ═══════════╗  ▲▲▲▲▲  ~~~
- 40 ~~~~~~~~  ♣♣ MOSSGROVE WOODS ♣ ≈ ♣♣♣♣♣♣    ▲ COPPERHILL ▲ ~
-    ~~~~~~~  ♣♣♣♣♣♣♣♣♣ ║ ♣♣♣♣♣♣♣ ≈ ♣♣♣♣♣      ▲  ore ▲ tarn  ~
- 86 ~~~~~~~ ─ fence ─ gate ─ fence ─ ≈ ─ fence ┐     ▲▲▲▲▲    ~
-100 ~ light   outskirts  ║ outskirts ≈ copses │  wilds  ║     ~
-    ~ GULLWIND ═ bridge ═ BRINDLEWICK ═══ ≈ ═ gate ═════╝     ~
-126 ~ PORT ⛵  Gull     market · chapel     ≈  │    ║          ~
-    ~ docks   Water  ≈≈≈≈ river ≈≈≈≈≈≈≈≈≈≈≈≈≈≈≈│≈≈  ║ ≈≈≈≈     ~
-150 ~ cove           farms · Sewers ⌂          │    ║  ░ ░  ░  ~
-    ~ ~ ~            south meadows · pond      │  FENWICK BOG ░~
-200 ~ ~ ~ ~              ║                     │ ░ pools ░ ░  ~
-    ~ ~ ~ ~ ~ ~ ~ ~ ~ ─ gate ─ (Sunscar road)  ┘  ░  ░       ~
-239 ~~~~~~~~~~~~~~~~~~~ isthmus ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-    ⌂ = dungeon entrance (own map)  ═ ║ = road  ≈ = water
+ x→ 0      40      80      120     160     200     240     280   343
+ y  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 0  ~~~~~~~~~~~~~~~~~~~~  ♣♣ lake ♣♣♣ ≈ spring ═══════════╗  ▲▲▲▲  ~
+ 40 ~~~~~~~~~~~~~~~~~~  ♣♣ MOSSGROVE WOODS ♣ ≈ ♣♣♣♣♣      ▲ COPPERHILL~
+ 86 ~~~~~~~~~~~~~~~~~~~ ─ fence ─ gate ─ fence ─ ≈ ─ fence ┐  ▲ tarn ▲ ~
+100 ~ light ≈ ─ old lamp road ─────── outskirts ≈ copses  │  wilds    ~
+    ~ GULLWIND ═ bridge ═ River Road ═ BRINDLEWICK ═ ≈ ═ gate ═══╝    ~
+126 ~ PORT ⛵ Gull  Thistledown    market · chapel  ≈  │    ║          ~
+    ~ docks  Water Farm  ┬ weir                     ≈  │    ║          ~
+146 ~ cove   ≈Saltings≈≈≈≈≈≈≈ lower river ≈≈≈≈≈≈≈≈≈≈≈≈≈≈│≈≈  ║ ≈≈≈≈     ~
+150 ~          south bank      farms · Sewers ⌂        │    ║  ░ ░  ░  ~
+    ~ ~ ~ ~ ~ ~ ~ ~ ~          south meadows · pond    │  FENWICK BOG ░~
+200 ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~      ║                   │ ░ pools ░ ░  ~
+    ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ─ gate ─ (Sunscar road)  ┘  ░  ░       ~
+239 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ isthmus ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    ⌂ = dungeon entrance (own map)  ═ ║ = road  ≈ = water  ┬ = weir
 ```
 
-- **Roads** link every hub. Walking from Gullwind to Brindlewick takes about 40 seconds; from
+- **Roads** link every hub. Walking from Gullwind's bridge to Brindlewick along the River Road
+  takes about 40 seconds (ferry to bank about a minute, half that running); from
   Brindlewick to Copperhill or Fenwick about 60 seconds.
 - **The river** runs west to east through Brindlewick into the bog. Its two bridges are choke points.
   A stepping-stone crossing (Agility 10) cuts across it.
@@ -84,11 +83,12 @@ coordinates and shifted `TOWN_OY` = 64 rows south (`town(x, y)` in `data/maps/la
 | Region | Centre (x,y) | Size | Band | Feeling |
 |---|---|---|---|---|
 | Gullwind Port | (16, 126) | 30 × 70 | 1–20 | Gulls, ropes, wet planks, the sea always in view |
-| Brindlewick | (64, 126) | 50 × 70 | 1–15 | Warm market village: thatch, gardens, river mill |
-| Brindlewick outskirts | (100, 160) | 110 × 140, inside the fence | 1–10 | Meadows, birch copses, a stream, ponds |
-| Mossgrove Woods | (92, 52) | 120 × 80 | 5–40 | Deep green, dappled light, mossy giants |
-| Copperhill | (226, 70) | 110 × 90 | 10–30 | Dusty terraces, cart tracks, ore glinting in rock |
-| Fenwick Bog | (224, 192) | 110 × 90 | 25–45 | Mist, reeds, still water, lantern-lit paths |
+| River Road country | (65, 130) | 56 × 85, inside the fence | 1 | Hedgerows, a farm, a weir, salt marsh: lowland England |
+| Brindlewick | (120, 126) | 50 × 70 | 1–15 | Warm market village: thatch, gardens, river mill |
+| Brindlewick outskirts | (156, 160) | 110 × 140, inside the fence | 1–10 | Meadows, birch copses, a stream, ponds |
+| Mossgrove Woods | (148, 52) | 120 × 80 | 5–40 | Deep green, dappled light, mossy giants |
+| Copperhill | (282, 70) | 110 × 90 | 10–30 | Dusty terraces, cart tracks, ore glinting in rock |
+| Fenwick Bog | (280, 192) | 110 × 90 | 25–45 | Mist, reeds, still water, lantern-lit paths |
 
 ---
 
@@ -763,13 +763,13 @@ three, each one playable and committed before the next.
 - *Drop all junk (N)* is in a junk item's menu.
 - Bank **bundles**: a *Bundle* switch beside *Take*.
 
-#### S11a · Gullwind moved and the River Road
+#### S11a · Gullwind moved and the River Road (**Built 2026-12-14**)
 - The map grows 56 columns west (344 × 240), with Gullwind on the new coast.
 - The lower river and the **River Road** run between the towns: the Saltings, the Old Weir,
-  Thistledown Farm, the wayside lamp, and hedgerows along the road.
-- A carter drives the road (the first NPC that follows a route).
+  Thistledown Farm (Farmer Maud sells eggs and milk), the wayside lamp, and hedgerows along the road.
+- The carter moved to S11c, where NPCs learn to follow routes.
 - Saves are moved (layout 3).
-- *Lamp Roads*: the old road is longer, gets two more lamps, and the fuse is tuned again.
+- *Lamp Roads*: the old road is longer, gets two more lamps, and the fuse is tuned again (26 → 46).
 - **Done when:**
   - the walk from the ferry to Brindlewick takes about 45 seconds
   - old saves land in the right place with their fog
@@ -795,7 +795,8 @@ three, each one playable and committed before the next.
 - **Town life:**
   - chimney and forge smoke, washing lines, drifting petals
   - townsfolk on slow routines with the odd speech bubble
-  - more NPCs that follow routes
+  - NPCs that follow routes: the carter on the River Road first (moved from S11a)
+  - the farm's animals: sheep in the hedged field, pigs in a sty, Maud's sheepdog
 - **Done when:**
   - both towns and the River Road feel lived in
   - phone frame times are no worse

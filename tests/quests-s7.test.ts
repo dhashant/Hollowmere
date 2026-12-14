@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FERRY_LANDING } from '../src/data/dialogues';
-import { TOWN_OY, town } from '../src/data/maps/layout';
+import { EAST_OX, TOWN_OY, port, town } from '../src/data/maps/layout';
 import { buildMainland } from '../src/data/maps/mainland';
 import { buildSaltmarrow } from '../src/data/maps/saltmarrow';
 import { QUESTS } from '../src/data/quests';
@@ -274,9 +274,10 @@ describe('The Unfinished Map', () => {
 describe('world-map fog', () => {
   it('reveals what you walk past, and keeps it in the save', () => {
     const g = inBrindlewick();
-    expect(g.seen(64, 60 + TOWN_OY)).toBe(true);
+    const bw = town(64, 60), gw = port(5, 62);
+    expect(g.seen(bw.x, bw.y)).toBe(true);
     expect(g.seen(64, 20)).toBe(false);
-    expect(g.seen(5, 62 + TOWN_OY)).toBe(false); // Gullwind, not visited in this test
+    expect(g.seen(gw.x, gw.y)).toBe(false); // Gullwind, not visited in this test
     g.teleport(5, 62 + TOWN_OY);
     g.tick();
     expect(g.seen(5, 62 + TOWN_OY)).toBe(true);
@@ -284,8 +285,8 @@ describe('world-map fog', () => {
     const h = new Game(buildSaltmarrow(), 7);
     apply(h, JSON.parse(JSON.stringify(serialize(g))));
     expect(h.map.id).toBe('mainland');
-    expect(h.seen(5, 62 + TOWN_OY)).toBe(true);
-    expect(h.seen(64, 60 + TOWN_OY)).toBe(true);
+    expect(h.seen(gw.x, gw.y)).toBe(true);
+    expect(h.seen(bw.x, bw.y)).toBe(true);
     expect(h.seen(64, 20)).toBe(false);
   });
 
@@ -295,15 +296,41 @@ describe('world-map fog', () => {
     // Rewrite it as an old save: town coordinates, the old 22 × 16 fog grid, no layout.
     delete data.layout;
     data.player.y -= TOWN_OY;
+    data.player.x -= EAST_OX;
     const old = new Uint8Array(22 * 16);
     old[7 * 22 + 8] = 1; // the cell holding (64, 60) in the old layout
+    old[7 * 22 + 0] = 1; // and one in Gullwind's columns, (5, 60)
     data.player.explored = packExplored({ mainland: old });
     const h = new Game(buildSaltmarrow(), 7);
     apply(h, data);
     expect([h.map.id, h.player.x, h.player.y]).toEqual(['mainland', g.player.x, g.player.y]);
-    expect(h.seen(64, 60 + TOWN_OY)).toBe(true);
+    const bw = town(64, 60);
+    expect(h.seen(bw.x, bw.y)).toBe(true);
+    expect(h.seen(64, 60 + TOWN_OY)).toBe(false); // where Brindlewick stood before the River Road
+    expect(h.seen(5, 60 + TOWN_OY)).toBe(true); // Gullwind didn't move
     expect(h.seen(64, 60)).toBe(false);
-    expect(serialize(h).layout).toBeGreaterThan(1);
+    expect(serialize(h).layout).toBe(3);
+  });
+
+  it('moves layout 2 saves east of Gull Water, and leaves Gullwind where it was', () => {
+    const g = inBrindlewick();
+    const data = JSON.parse(JSON.stringify(serialize(g)));
+    data.layout = 2;
+    data.player.x -= EAST_OX;
+    data.player.questVars = { lamp_roads: { lamps: 0b1110001 } }; // lamps 0, 4, 5, 6 (the old west three)
+    data.gravestone = { x: 20, y: 66 + TOWN_OY, items: [], ticksLeft: 50, map: 'mainland' };
+    const old = new Uint8Array(36 * 30);
+    old[15 * 36 + 15] = 1; // (120..127, 120..127): Brindlewick's old columns
+    old[15 * 36 + 1] = 1; // Gullwind
+    data.player.explored = packExplored({ mainland: old });
+    const h = new Game(buildSaltmarrow(), 7);
+    apply(h, data);
+    expect([h.player.x, h.player.y]).toEqual([g.player.x, g.player.y]);
+    expect(h.gravestoneAt?.obj.x).toBe(20);
+    expect(h.player.questVars.lamp_roads.lamps).toBe(0b111000001);
+    expect(h.seen(15 * 8 + EAST_OX, 15 * 8)).toBe(true);
+    expect(h.seen(15 * 8, 15 * 8)).toBe(false);
+    expect(h.seen(8, 15 * 8)).toBe(true);
   });
 
   it('Saltmarrow has no fog', () => {

@@ -2,7 +2,7 @@ import type { DialogueDef } from '../game/dialogue';
 import type { Game } from '../game/game';
 import { count } from '../game/inventory';
 import { canStartQuest } from '../game/trees';
-import { town } from './maps/layout';
+import { port } from './maps/layout';
 import { extendDialogues } from './dialogues-town';
 import { SHORTCUT_FLAG } from './maps/sewers';
 
@@ -30,7 +30,7 @@ function sail(g: Game, to: string, x: number, y: number, text: string) {
 }
 
 /** Where the ferry lands on each side. */
-export const FERRY_LANDING = { saltmarrow: { x: 58, y: 21 }, mainland: town(5, 62) } as const;
+export const FERRY_LANDING = { saltmarrow: { x: 58, y: 21 }, mainland: port(5, 62) } as const;
 const toGullwind = (g: Game) => sail(g, 'mainland', FERRY_LANDING.mainland.x, FERRY_LANDING.mainland.y, 'Old Tamsin rows you east across the strait to Gullwind Port.');
 const toSaltmarrow = (g: Game) => sail(g, 'saltmarrow', FERRY_LANDING.saltmarrow.x, FERRY_LANDING.saltmarrow.y, 'Old Tamsin rows you back to Saltmarrow Isle.');
 const fareText = (g: Game, to: string) => (firstCrossing(g) ? 'free, Wren paid' : freeCrossing(g, to) ? 'free, for your gravestone' : `${FERRY_FARE} coins`);
@@ -535,6 +535,21 @@ export const DIALOGUES: Record<string, DialogueDef> = {
         speaker: 'npc', text: "I saw a pot snagged on the end of the south breakwater this morning. Bet you a herring it's his.",
         action: (g) => { g.setQuestStage('tall_tales', 30); g.message('Dunn says the pot is snagged at the end of the south breakwater.', 'quest'); },
       },
+    },
+  },
+
+  maud: {
+    start: () => 'a',
+    nodes: {
+      a: {
+        speaker: 'npc', text: "Thistledown Farm. Eggs and milk at the door, fair prices, no haggling. If you're walking to Brindlewick, you're halfway.",
+        options: [
+          { text: "Let's trade.", next: null, action: (g) => g.openShop('thistledown') },
+          { text: 'Quiet road, this.', next: 'road' },
+          { text: 'Goodbye.', next: null },
+        ],
+      },
+      road: { speaker: 'npc', text: "Quiet now. Before the bridge was mended, everything came up the river by boat and down the old lamp road by cart. Now folk walk it, and stop at my gate for milk. I'm not complaining.", next: 'a' },
     },
   },
 

@@ -8,7 +8,7 @@ import { SHOPS } from '../data/shops';
 import { SLAY_TASK } from '../data/slaying';
 import type { Game } from './game';
 import { emptyInventory, type Stack } from './inventory';
-import { MAINLAND_H, MAINLAND_LAYOUT, MAINLAND_W, TOWN_OY } from '../data/maps/layout';
+import { EAST_OX, MAINLAND_H, MAINLAND_LAYOUT, MAINLAND_W, OLD_EAST_FROM, TOWN_OY } from '../data/maps/layout';
 import { sellable } from './shop';
 import { SKILLS, xpForLevel, type Skill } from './skills';
 
@@ -56,7 +56,8 @@ export interface SaveData {
   map?: string;
   /**
    * Version of the mainland's layout (added after S8). Saves without it are from the first,
-   * 176 × 128 mainland, whose towns now stand TOWN_OY rows further south.
+   * 176 × 128 mainland, whose towns now stand TOWN_OY rows further south. Layout 2 saves predate
+   * the River Road (S11a), which moved everything east of Gull Water EAST_OX columns east.
    */
   layout?: number;
   /** `map` was added in S3; older gravestones are on Saltmarrow. */
@@ -70,26 +71,69 @@ function migrate(data: SaveData): SaveData {
   return data;
 }
 
-/** Old mainland width and height in fog cells (176 × 128 tiles, 8-tile cells). */
-const OLD_FOG_W = 22, OLD_FOG_H = 16;
+/** Mainland width and height in fog cells (8-tile cells) at layouts 1 (176 × 128) and 2 (288 × 240). */
+const FOG_1 = { w: 22, h: 16 }, FOG_2 = { w: 36, h: 30 };
+
+/** Moves a save onto the current mainland, one layout step at a time (layout 1 → 2 → 3). */
+export function moveMainland(data: SaveData) {
+  const from = data.layout ?? 1;
+  if (from < 2) moveLayout2(data);
+  if (from < 3) moveLayout3(data);
+  data.layout = MAINLAND_LAYOUT;
+}
+
+/** The fog cells of a save's mainland, as a grid `w` cells wide (null without any). */
+function fogCells(data: SaveData, w: number, h: number): Uint8Array | null {
+  const hex = data.player.explored?.mainland;
+  if (typeof hex !== 'string') return null;
+  const all = unpackExplored({ mainland: hex }).mainland;
+  if (!all) return null;
+  const cells = new Uint8Array(w * h);
+  cells.set(all.subarray(0, w * h));
+  return cells;
+}
+function setFog(data: SaveData, cells: Uint8Array) {
+  data.player.explored = { ...data.player.explored, mainland: packExplored({ mainland: cells }).mainland };
+}
 
 /**
- * Moves a save from the first mainland onto the bigger one: the player and a mainland gravestone
+ * Layout 1 → 2: from the first mainland onto the bigger one. The player and a mainland gravestone
  * shift TOWN_OY rows south, and the fog cells shift with them.
  */
-export function moveMainland(data: SaveData) {
-  data.layout = MAINLAND_LAYOUT;
+function moveLayout2(data: SaveData) {
   const sp = data.player;
   if (data.map === 'mainland' && typeof sp.y === 'number') sp.y += TOWN_OY;
   if (data.gravestone?.map === 'mainland' && typeof data.gravestone.y === 'number') data.gravestone.y += TOWN_OY;
-  const hex = sp.explored?.mainland;
-  if (typeof hex !== 'string') return;
-  const old = unpackExplored({ mainland: hex }).mainland;
+  const old = fogCells(data, FOG_1.w, FOG_1.h);
   if (!old) return;
-  const w = Math.ceil(MAINLAND_W / 8), dy = TOWN_OY / 8;
+  const dy = TOWN_OY / 8, cells = new Uint8Array(FOG_2.w * FOG_2.h);
+  for (let cy = 0; cy < FOG_1.h; cy++) for (let cx = 0; cx < FOG_1.w; cx++) if (old[cy * FOG_1.w + cx]) cells[(cy + dy) * FOG_2.w + cx] = 1;
+  setFog(data, cells);
+}
+
+/**
+ * Layout 2 → 3 (S11a): the land beyond Gull Water moved EAST_OX columns east, so the River Road
+ * country fits between the towns. Anyone (and any gravestone) east of Gull Water moves with it;
+ * Gullwind stays put. Fog east of the inlet moves EAST_OX / 8 cells; the cell column holding the
+ * inlet is kept on both sides. Lamp Roads' lit-lamp bits make room for the two new lamps.
+ */
+function moveLayout3(data: SaveData) {
+  const sp = data.player;
+  if (data.map === 'mainland' && typeof sp.x === 'number' && sp.x >= OLD_EAST_FROM) sp.x += EAST_OX;
+  const gs = data.gravestone;
+  if (gs?.map === 'mainland' && typeof gs.x === 'number' && gs.x >= OLD_EAST_FROM) gs.x += EAST_OX;
+  const lamps = sp.questVars?.lamp_roads?.lamps;
+  if (typeof lamps === 'number') sp.questVars.lamp_roads.lamps = (lamps & 0b1111) | ((lamps >> 4) << 6);
+  const old = fogCells(data, FOG_2.w, FOG_2.h);
+  if (!old) return;
+  const w = Math.ceil(MAINLAND_W / 8), dx = EAST_OX / 8, split = Math.floor(OLD_EAST_FROM / 8);
   const cells = new Uint8Array(w * Math.ceil(MAINLAND_H / 8));
-  for (let cy = 0; cy < OLD_FOG_H; cy++) for (let cx = 0; cx < OLD_FOG_W; cx++) if (old[cy * OLD_FOG_W + cx]) cells[(cy + dy) * w + cx] = 1;
-  sp.explored = { ...sp.explored, mainland: packExplored({ mainland: cells }).mainland };
+  for (let cy = 0; cy < FOG_2.h; cy++) for (let cx = 0; cx < FOG_2.w; cx++) {
+    if (!old[cy * FOG_2.w + cx]) continue;
+    if (cx <= split) cells[cy * w + cx] = 1;
+    if (cx >= split) cells[cy * w + cx + dx] = 1;
+  }
+  setFog(data, cells);
 }
 
 export function serialize(g: Game): SaveData {

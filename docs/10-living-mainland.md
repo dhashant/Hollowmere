@@ -22,7 +22,39 @@ each gets the same treatment, from the same kit, in its own session.
   - It's placed by noise, so the same seed always gives the same world.
   - Nothing copied from another game.
 
+## 1a. Biome direction
+
+Asked for 2026-12-14. **The base theme is the British Isles**, and the user loves the UK: lowland
+England, the Scottish Highlands, Irish and Welsh coasts and hills. Other parts of the world inspire
+the later and further regions. Everything stays original: these are moods and plant and animal
+palettes, not copied places.
+
+| Where | Inspired by | What that means |
+|---|---|---|
+| Gullwind, the Saltings | Cornish and Welsh harbours, Norfolk salt marsh | Slate and whitewash, gulls, mudflats, samphire, oystercatchers |
+| The River Road, Brindlewick, the outskirts | Lowland England (Cotswolds, the Weald) | Hedgerows, thatch, orchards, water meadows, weirs, sheep |
+| Mossgrove Woods | Ancient English and Welsh woodland, Irish oakwoods | Mossy oaks, bluebells, ferns, deer, badgers |
+| Copperhill | Welsh mining valleys, the Peak District, Scottish glens | Slate and stone walls, heather, cairns, red deer |
+| Fenwick Bog | The Fens, Irish raised bogs, Scottish moss | Peat, cotton grass, bog myrtle, herons, will-o'-the-wisps |
+| Later: high country | Switzerland and Austria | Alpine meadows, pines, chalets, goats, snowy peaks |
+| Later: the Sunscar beyond the border | The Australian Outback | Red earth, spinifex, gum trees, rock spires |
+| Later: other regions | US mountains and plains, the Amazon | Big pine ranges and canyons, open grassland, rainforest canopy |
+
 ## 2. Moving Gullwind
+
+**Built 2026-12-14 (S11a).** What changed from the plan below:
+- The farmer is **Farmer Maud**, because Hale is already one of the woodcutters in *Bandages*. She
+  sells eggs, milk and grain. Eggs fry on a range (Cooking 3).
+- **Moved to S11c:** the carter, who needs routes. So do the sheep and pigs: the sheep field is
+  hedged and waiting, with hay bales and a scarecrow, and there is no sty yet.
+- **The Old Weir** is a stone sill you can walk across. With the Saltings' boardwalk over the
+  estuary, the lower river's south bank can be reached from the road.
+- **Lamp Roads.** The two roads now run side by side and are about the same length (64 and 66
+  running ticks), so the lamps are what win the race. The new lamps stand at (78, 35) and
+  (50, 34), in `port` coordinates, and the fuse went from 26 to 46 ticks.
+- `town(x, y)` now places Brindlewick and `port(x, y)` places Gullwind. The land beyond the gates
+  is built in the old coordinates, shifted `EAST_OX` columns east.
+- **Fixed:** the south gate's signpost stood on the road.
 
 ### 2.1 The new shape
 
@@ -215,7 +247,7 @@ Critters are a new, light kind of creature: no combat, no drops, never saved, sp
 
 S11 is split into three sittings. Each is playable and committed before the next:
 
-1. **S11a: Gullwind moved and the River Road** (§2). This goes first: it's the riskiest (map layout,
+1. **S11a: Gullwind moved and the River Road** (§2). **Built 2026-12-14.** This goes first: it's the riskiest (map layout,
    save migration, quest places), and the rest builds on the new ground.
 2. **S11b: Plants by habitat** (§3).
 3. **S11c: Critters and town life** (§4).

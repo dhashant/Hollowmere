@@ -52,8 +52,8 @@ src/
              quests-town / dialogues-town (the S10 town tier quests), slaying (contracts),
              trees (quest trees and story chapters), lore (lore-journal texts),
              unlocks (skill guides), shops, maps/ (builder, index = every map by id,
-             saltmarrow, cellar, mainland = the 288×240 mainland (Gullwind Port, the outskirts,
-             the regions to come), brindlewick = the hub, built into the mainland map,
+             saltmarrow, cellar, mainland = the 344×240 mainland (Gullwind Port, the River Road,
+             the outskirts, the regions to come), brindlewick = the hub, built into the mainland map,
              layout = mainland size and the towns' offset, sewers = the first dungeon,
              testfield = a 176×128 dev map for the ground benchmark)
   game/      simulation with no DOM, so tests can run it headless:
@@ -76,7 +76,8 @@ tests/       core.test.ts (math, pathfinding, UI text helpers), data.test.ts (cr
              shop.test.ts, gear.test.ts, maps.test.ts (moving between maps), gullwind.test.ts
              (ferry, bait fishing, Gullwind shops, Tall Tales), conveniences.test.ts (full-bag making,
              the cooking choice, drop all junk, bank bundles), brindlewick.test.ts (respawn,
-             gravestone fee, stalls and theft, fly fishing, altar), quests-s7.test.ts (the four
+             gravestone fee, stalls and theft, fly fishing, altar), riverroad.test.ts (the S11a River Road
+             country, layout 3), quests-s7.test.ts (the four
              Brindlewick quests, world-map fog), sewers.test.ts (the Sewers, Rats in the Cellar,
              boss framework, home teleport), boss.test.ts (fight simulator checks), ground.test.ts
              (chunks match a whole-map paint pixel for pixel), trees.test.ts (tree web, labels,
@@ -153,10 +154,14 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
     objective past the edge sits on the rim with a gold pointer toward it (nearest wins on overlap).
   - Maps with `fog` (the mainland) fog the world map where the player hasn't been
     (`player.explored`, 8-tile cells, saved as hex) until `flags.charted_<map>` is set.
-  - **Mainland layout.** Gullwind and Brindlewick are written in their own coordinates and placed
-    `TOWN_OY` rows south with `m.shifted(0, TOWN_OY, …)`; code outside the towns uses `town(x, y)`
-    (`data/maps/layout.ts`). Saves carry `layout`; older ones are moved on load (`moveMainland`).
-    Bump `MAINLAND_LAYOUT` and extend `moveMainland` if the towns ever move again.
+  - **Mainland layout** (`data/maps/layout.ts`, 344 × 240). Each part is written in its own coordinates:
+    - Gullwind and the River Road country: `port(x, y)`, built in `m.shifted(0, TOWN_OY, …)`.
+    - Brindlewick: `town(x, y)`, built in `m.shifted(EAST_OX, TOWN_OY, …)`.
+    - The land beyond the gates: the old 288-wide coordinates, in `m.shifted(EAST_OX, 0, …)`.
+    - Saves carry `layout` (now 3); older ones are moved on load (`moveMainland`, one step per
+      layout). Bump `MAINLAND_LAYOUT` and add a step if anything moves again.
+  - **Biomes** take the British Isles as the base theme. Other parts of the world inspire the
+    further regions (docs/10 §1a).
   - Roads and streams beyond the towns are `m.curve` splines (`bridge: true` bridges water).
     Scenery there comes from noise (`decorate` in `mainland.ts`): groves by region, with a free
     tile kept around every blocking object and every NPC spawn.

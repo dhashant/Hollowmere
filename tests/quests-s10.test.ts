@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { town } from '../src/data/maps/layout';
+import { port, town } from '../src/data/maps/layout';
 import { OLD_CROSSING, OLD_LAMPS } from '../src/data/maps/mainland';
 import { buildSaltmarrow } from '../src/data/maps/saltmarrow';
 import { QUESTS } from '../src/data/quests';
@@ -73,13 +73,14 @@ describe('S10: the town tier quests are linked and placed', () => {
     const reach = (p: Pt, label: string) => {
       const goals = [p, ...neighbours8(p)].filter((q) => g.world.walkable(q.x, q.y));
       expect(goals.length, label).toBeGreaterThan(0);
-      expect(findPath(g.world.walkable, from, goals)?.length ?? 0, label).toBeGreaterThan(0);
+      const path = findPath(g.world.walkable, from, goals, { maxNodes: 60000 });
+      expect(path?.length ?? 0, label).toBeGreaterThan(0);
     };
     const objects: [string, Pt][] = [
-      ['candle_bench', at(19, 68)], ['signal_rocks', SIGNAL_AT.rocks], ['signal_quay', SIGNAL_AT.quay], ['signal_pier', SIGNAL_AT.pier],
-      ['scorched_slate', at(30, 50)], ['sweet_cicely_patch', at(63, 55)], ['hemlock_patch', at(48, 79)], ['feverfew_patch', at(57, 67)],
+      ['candle_bench', port(19, 68)], ['signal_rocks', SIGNAL_AT.rocks], ['signal_quay', SIGNAL_AT.quay], ['signal_pier', SIGNAL_AT.pier],
+      ['scorched_slate', port(30, 50)], ['sweet_cicely_patch', at(63, 55)], ['hemlock_patch', at(48, 79)], ['feverfew_patch', at(57, 67)],
       ['chamomile_patch', at(68, 77)], ['comfrey_patch', at(70, 78)], ['foxglove_patch', at(91, 68)], ['fallen_log', PATIENT_LOG],
-      ['contract_board', at(52, 44)], ['bowed_wheat', BOWED_WHEAT], ...OLD_LAMPS.map(([x, y]): [string, Pt] => ['old_lamp', at(x, y)]),
+      ['contract_board', at(52, 44)], ['bowed_wheat', BOWED_WHEAT], ...OLD_LAMPS.map(([x, y]): [string, Pt] => ['old_lamp', port(x, y)]),
     ];
     for (const [id, p] of objects) {
       expect(g.objAt(p.x, p.y)?.def.id, `${id} at ${p.x},${p.y}`).toBe(id);
@@ -136,10 +137,10 @@ describe('Wick and Wax', () => {
     const g = onMainland();
     g.player.quests.wick_and_wax = 10;
     g.giveItem('beeswax'); g.giveItem('salted_wick');
-    stand(g, at(19, 69));
-    act(g).useItemOnObject('salted_wick', objAt(g, at(19, 68).x, at(19, 68).y));
+    stand(g, port(19, 69));
+    act(g).useItemOnObject('salted_wick', objAt(g, port(19, 68).x, port(19, 68).y));
     run(g, 10, () => bag(g, 'green_candle') > 0 || !!g.choice);
-    if (g.choice) g.startMake('green_candle', objAt(g, at(19, 68).x, at(19, 68).y));
+    if (g.choice) g.startMake('green_candle', objAt(g, port(19, 68).x, port(19, 68).y));
     run(g, 10, () => bag(g, 'green_candle') > 0);
     expect(bag(g, 'green_candle')).toBe(1);
   });
@@ -173,7 +174,7 @@ describe('Spellbound', () => {
     expect(g.npcs.some((n) => n.def.id === 'frog')).toBe(false);
     talk(g, 'tobiah');
     expect(g.questStage('spellbound')).toBe(30);
-    act(g).objectOption(objAt(g, at(30, 50).x, at(30, 50).y), 'Read');
+    act(g).objectOption(objAt(g, port(30, 50).x, port(30, 50).y), 'Read');
     // Curl first makes a newt and starts again; then wave, crack, curl.
     expect(talk(g, 'tobiah', 'I know the strokes', 'curl', 'wave', 'crack', 'curl', 'Thank')).toContain('newt');
     expect(g.questStage('spellbound')).toBe(100);
@@ -319,7 +320,7 @@ describe('Harvest Give', () => {
 describe('Lamp Roads', () => {
   /** Running ticks (2 tiles a tick) along the shortest walk from `a` to beside `b`. */
   const runTicks = (g: Game, a: Pt, b: Pt) => {
-    const path = findPath(g.world.walkable, a, neighbours8(b).filter((q) => g.world.walkable(q.x, q.y))) ?? [];
+    const path = findPath(g.world.walkable, a, neighbours8(b).filter((q) => g.world.walkable(q.x, q.y)), { maxNodes: 60000 }) ?? [];
     expect(path.length).toBeGreaterThan(0);
     return Math.ceil(path.length / 2);
   };
@@ -327,12 +328,12 @@ describe('Lamp Roads', () => {
   it('the fuse is long enough for the old road, and too short for the main road', () => {
     const g = onMainland();
     const fen = npc(g, 'fen'), ness = npc(g, 'ness');
-    const east = town(OLD_CROSSING.x + 1, OLD_CROSSING.y), west = town(OLD_CROSSING.x - 1, OLD_CROSSING.y);
+    const east = port(OLD_CROSSING.x + 1, OLD_CROSSING.y), west = port(OLD_CROSSING.x - 1, OLD_CROSSING.y);
     const lamps = OLD_LAMPS.length * LAMP_TICKS;
     const old = runTicks(g, fen, { x: east.x + 1, y: east.y }) + 2 + runTicks(g, west, ness);
     const main = runTicks(g, fen, ness); // the stones block, so this is the bridge on the main road
-    // Lighting the four lamps east of Gull Water, then doubling back to the bridge, isn't enough either.
-    const eastLamps = OLD_LAMPS.filter(([x]) => x > OLD_CROSSING.x).map(([x, y]) => town(x, y));
+    // Lighting the lamps east of Gull Water, then cutting down to the bridge, isn't enough either.
+    const eastLamps = OLD_LAMPS.filter(([x]) => x > OLD_CROSSING.x).map(([x, y]) => port(x, y));
     const far = eastLamps[eastLamps.length - 1];
     const detour = runTicks(g, fen, far) + runTicks(g, far, ness);
     expect(old).toBeLessThan(FUSE_TICKS + lamps - 8);
@@ -342,9 +343,9 @@ describe('Lamp Roads', () => {
 
   it('the crossing stones need Agility 10 and carry you over Gull Water', () => {
     const g = onMainland();
-    const stones = objAt(g, town(OLD_CROSSING.x, OLD_CROSSING.y).x, town(OLD_CROSSING.x, OLD_CROSSING.y).y);
+    const stones = objAt(g, port(OLD_CROSSING.x, OLD_CROSSING.y).x, port(OLD_CROSSING.x, OLD_CROSSING.y).y);
     expect(stones.def.id).toBe('lamp_road_stones');
-    const east = town(OLD_CROSSING.x + 1, OLD_CROSSING.y);
+    const east = port(OLD_CROSSING.x + 1, OLD_CROSSING.y);
     g.teleport(east.x, east.y);
     act(g).objectOption(stones, 'Cross');
     expect(g.player.x).toBe(east.x);
@@ -369,13 +370,13 @@ describe('Lamp Roads', () => {
     expect(bag(g, 'sealed_parcel')).toBe(1);
     // Passing a lamp lights it.
     const [lx, ly] = OLD_LAMPS[0];
-    stand(g, town(lx, ly + 1));
+    stand(g, port(lx, ly + 1));
     g.tick();
-    expect(objAt(g, town(lx, ly).x, town(lx, ly).y).def.id).toBe('old_lamp_lit');
+    expect(objAt(g, port(lx, ly).x, port(lx, ly).y).def.id).toBe('old_lamp_lit');
     stand(g, ness(g));
     talk(g, 'ness');
     expect(g.questStage('lamp_roads')).toBe(100);
-    for (const [x, y] of OLD_LAMPS) expect(objAt(g, town(x, y).x, town(x, y).y).def.id).toBe('old_lamp_lit');
+    for (const [x, y] of OLD_LAMPS) expect(objAt(g, port(x, y).x, port(x, y).y).def.id).toBe('old_lamp_lit');
   });
   const ness = (g: Game) => ({ x: npc(g, 'ness').x + 1, y: npc(g, 'ness').y });
 });

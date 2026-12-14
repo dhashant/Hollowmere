@@ -1399,3 +1399,71 @@ playtest ("commence S9").
   - docs/08-mainland-phase1.md, docs/10-living-mainland.md, CLAUDE.md, devlog/README.md
 - **Audit:** [audit-s11-fixes.md](audit-s11-fixes.md)
 
+
+### 22:30 · S11a: Gullwind moved, the River Road country; biome direction
+
+- **Asked:** "commence 11a". Partway through: take inspiration for the biomes from the UK,
+  Scotland, Ireland and Wales (the base theme), Switzerland, Austria, the Australian Outback, US
+  mountains and plains, and the Amazon.
+- **Layout 3** (`data/maps/layout.ts`):
+  - The mainland is 344 × 240.
+  - `EAST_OX = 56`. `town(x, y)` now places Brindlewick (56 columns east), and a new
+    `port(x, y)` places Gullwind, which didn't move.
+  - The land beyond the gates is built in the old coordinates, inside `m.shifted(EAST_OX, 0, …)`.
+    `NORTH_GATE` moved with it.
+- **The River Road country** (`buildRiverland` in `mainland.ts`), between Gull Water and Brindlewick:
+  - the lower river (`lowerRiver`), widening into the estuary
+  - **the Saltings:** mudflats, tidal pools, samphire, and a boardwalk over the estuary
+  - **the River Road:** about 60 tiles winding along the north bank
+  - **Thistledown Farm:** farmhouse, orchard, beehives, a washing line, and a hedged sheep field
+    with hay bales and a scarecrow
+  - **Farmer Maud**, who sells eggs, milk and grain. Eggs fry at Cooking 3.
+  - **the crossroads:** wayside lamp, milestone and bench
+  - hedgerows along the road
+  - **the Old Weir:** a stone sill you can cross, an eel trap, two fishing spots, a willow and a bench
+- **Scenery:** 11 new sprites, all in code:
+  - hedge (3 looks), apple tree (2 looks)
+  - samphire, beehive, washing line, hay bale, scarecrow
+  - milestone, bench, eel trap, weeping willow
+- **New items:** egg, fried egg and jug of milk, with icons.
+- **Lamp Roads.** The old road got two more lamps (9 in all). `OLD_LAMPS` and `OLD_CROSSING` are
+  now in `port` coordinates.
+  - Both routes are now about the same length (64 and 66 running ticks), so the lamps decide the
+    race. `FUSE_TICKS` went from 26 to 46.
+  - The test still proves the old road makes it in time, and that the main road and the
+    east-lamps detour don't.
+- **Saves.** `moveMainland` now runs one step per layout:
+  - **2 → 3:** a player or gravestone at x ≥ 36 moves 56 columns east. Fog east of the inlet moves
+    7 cells (the inlet's column is kept on both sides).
+  - Lamp Roads' lamp bits are remapped to the new lamp order.
+- **Quest places moved to `port`:**
+  - the ferry landing
+  - the signal posts, Corra's bench, Kip, Wil's slate and Wil, the frog
+  - the marker labels that name Brindlewick places (now `town`)
+- **Fixed:**
+  - Gate signposts have their own text (`signpost_gate`) and find a verge tile. The south one
+    stood on the road.
+  - The Gullwind bridge signpost now names the River Road.
+- **Moved to S11c:** the carter (routes), and the farm's sheep, pigs and sheepdog.
+- **Docs:**
+  - docs/10: §1a biome direction, and §2 marked built with what changed
+  - docs/08: §1 row, §2 layout diagram and *Places at a glance*, S11a marked built, S11c gains
+    the carter and the farm animals
+  - CLAUDE.md: mainland layout and biome notes, the new test file
+- **Memory:** biome direction.
+- **Tests:**
+  - tests/riverroad.test.ts (new, 6 tests): the walk, every gate reachable, the places along the
+    road, no blocking scenery on roads, doors or spawns, Farmer Maud's shop
+  - quests-s7: the layout 2 → 3 save test
+  - brindlewick, quests-s7, quests-s10: coordinates moved to `town` / `port`, and a bigger path
+    search limit
+- **Checks:** `npm run check` passes (236 tests). Screenshots: the farm, the farmyard, the weir and
+  the Saltings.
+- **Files:**
+  - src/data/maps/layout.ts, mainland.ts, brindlewick.ts
+  - src/data/dialogues.ts, items.ts, npcs.ts, objects.ts, quests.ts, quests-town.ts, shops.ts
+  - src/game/game.ts, save.ts
+  - src/render/icons.ts, sprites.ts
+  - tests/riverroad.test.ts (new), brindlewick.test.ts, quests-s7.test.ts, quests-s10.test.ts
+  - docs/08-mainland-phase1.md, docs/10-living-mainland.md, CLAUDE.md, devlog/README.md
+- **Audit:** [audit-s11a.md](audit-s11a.md)

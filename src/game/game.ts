@@ -1421,6 +1421,8 @@ export class Game {
         return;
       }
       case 'signpost':
+      case 'signpost_gate':
+      case 'milestone':
         this.message(o.def.examine);
         return;
       case 'windmill': { // Flour Power: hammer the seized brake free, then the millstones are yours

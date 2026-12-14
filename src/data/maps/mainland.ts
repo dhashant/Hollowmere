@@ -1,7 +1,10 @@
 import { hash2 } from '../../core/rng';
 import { BRINDLEWICK_AREA, BRINDLEWICK_RESPAWN, buildBrindlewick, fenceLine } from './brindlewick';
 import { MapBuilder, type MapData, type TileCode } from './builder';
-import { MAINLAND_H as H, MAINLAND_W as W, NORTH_GATE, TOWN_OY, town } from './layout';
+import { EAST_OX as E, MAINLAND_H as H, MAINLAND_W as W, NORTH_GATE, TOWN_OY, port } from './layout';
+
+/** The old mainland's width: the land east of Gull Water is laid out in its coordinates, shifted E columns east. */
+const OW = W - E;
 
 /** Smooth 1-D noise in [-1, 1] along `t`, for wobbling coastlines. */
 function wobble(t: number, seed: number, scale = 6): number {
@@ -55,14 +58,35 @@ function riverY(x: number): number {
   return 80 + Math.round(wobble(x, 23, 9) * 2) + (x > 120 ? Math.round((x - 120) / 3) : 0) + meander;
 }
 
-// ── the wider mainland, in mainland coordinates ──
+/**
+ * The lower river (S11a), in Gullwind's coordinates (mainland columns, the towns' rows): its top and
+ * bottom rows at column x. It leaves Brindlewick 3 tiles wide, bends, and widens into the reedy
+ * estuary where it meets Gull Water.
+ */
+export function lowerRiver(x: number): [number, number] {
+  const base = riverY(x - E);
+  const t = Math.max(0, Math.min(1, (E + 30 - x) / (E - 6)));
+  const bend = Math.round(wobble(x, 113, 11) * 3 * Math.max(0, Math.min(1, (E + 34 - x) / 10, (x - 34) / 10)));
+  const wide = Math.round(t * t * 6);
+  return [base + bend - Math.round(wide * 0.3), base + bend + 2 + wide];
+}
+
+/** The new land between Gull Water and Brindlewick's outskirts (S11a), in Gullwind's coordinates. */
+function inRiverland(x: number, ly: number): boolean {
+  if (x > E + 50 || x < eastWest(ly)) return false;
+  const north = 29 + Math.round(wobble(x, 111, 7) * 2);
+  const south = 114 + Math.round(wobble(x, 112, 8) * 4 + wobble(x, 114, 3));
+  return ly >= north && ly <= south;
+}
+
+// ── the wider mainland, in the old mainland's coordinates (shifted E columns east) ──
 
 /** The mainland beyond the inlet: a big landmass whose coast wanders in bays, coves and headlands. */
 function inLand(x: number, y: number): boolean {
   const dx = Math.abs(x - 160) / 112, dy = Math.abs(y - 120) / 104;
   const a = Math.atan2(y - 120, x - 160) * 40;
   const edge = 1 + (fbm(x, y, 43, 26) - 0.5) * 0.42 + wobble(a, 41, 4) * 0.05 + wobble(a, 42, 1.4) * 0.02;
-  return x < W - 4 && y > 3 && y < H - 4 && dx ** 3 + dy ** 3 < edge;
+  return x < OW - 4 && y > 3 && y < H - 4 && dx ** 3 + dy ** 3 < edge;
 }
 
 /** West coast of the land beyond the inlet at mainland row y: Gull Water by the towns, open sea north and south. */
@@ -83,8 +107,9 @@ const SOUTH_FENCE: [number, number][] = [[108, 230], [124, 229], [140, 230], [15
 
 type Region = 'town' | 'outskirts' | 'mossgrove' | 'copperhill' | 'fenwick' | 'wilds';
 /** Which part of the mainland a tile belongs to, for its scenery. */
-function regionAt(x: number, y: number): Region {
-  if (x < 36 && y > 92 && y < 180) return 'town'; // Gullwind
+function regionAt(gx: number, y: number): Region {
+  if (gx < 36 && y > 92 && y < 180) return 'town'; // Gullwind
+  const x = gx - E; // the rest is laid out in the old mainland's coordinates
   if (x >= 37 && x <= 97 && y >= 100 && y <= 176) return 'town'; // Brindlewick
   if (y < 86 + wobble(x, 61, 9) * 2 && x < 160 + wobble(y, 62, 9) * 8) return 'mossgrove';
   if (x >= 150 && y < 112 + wobble(x, 63, 9) * 6) return 'copperhill';
@@ -94,12 +119,17 @@ function regionAt(x: number, y: number): Region {
 }
 
 /**
- * The mainland (288 × 240). Gullwind Port fills the western headland; Gull Water, a tidal inlet,
- * separates it from Brindlewick, joined by the west road's bridge. Brindlewick sits in a ring of
- * outskirts (meadows, copses, a stream, the south meadows down to the Sunscar border), fenced off
- * from the regions beyond: Mossgrove Woods to the north, Copperhill's hills to the north-east,
- * Fenwick Bog to the south-east. Those regions are rough terrain until their sessions (S9–S17).
- * The towns are laid out in their own coordinates, shifted TOWN_OY rows south (see layout.ts).
+ * The mainland (344 × 240). Gullwind Port fills the western headland. Gull Water, a tidal inlet,
+ * separates it from the lower river's country: the River Road runs east from the bridge along the
+ * river's north bank, past the Saltings, Thistledown Farm and the Old Weir, to Brindlewick (S11a).
+ * Brindlewick sits in a ring of outskirts (meadows, copses, a stream, the south meadows down to the
+ * Sunscar border), fenced off from the regions beyond: Mossgrove Woods to the north, Copperhill's
+ * hills to the north-east, Fenwick Bog to the south-east. Those regions are rough terrain until
+ * their sessions (S9–S17).
+ *
+ * Three frames of coordinates (see layout.ts): Gullwind and the River Road use mainland columns
+ * and the towns' rows (`port`); Brindlewick uses the towns' coordinates shifted E columns east
+ * (`town`); the land beyond is laid out in the old mainland's coordinates, shifted E columns east.
  */
 export function buildMainland(): MapData {
   const m = new MapBuilder(W, H, '~');
@@ -107,10 +137,10 @@ export function buildMainland(): MapData {
 
   // ── land ──
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const ly = y - TOWN_OY;
+    const ly = y - TOWN_OY, ex = x - E;
     const gull = ly >= 36 + Math.round(wobble(x, 9, 5)) && ly <= 107 + Math.round(wobble(x, 11, 5)) && x >= gullCoast(ly) && x <= gullEast(ly);
-    const east = x >= westCoast(y) && (inLand(x, y) || inOldEastLand(x, ly));
-    if (gull || east || isthmus(x, y)) m.set(x, y, '.');
+    const east = ex >= westCoast(y) && (inLand(ex, y) || inOldEastLand(ex, ly));
+    if (gull || east || inRiverland(x, ly) || isthmus(ex, y)) m.set(x, y, '.');
   }
 
   // ── water: Gullwind's brook, the river, Fenwick's pools, Mossgrove's stream and lake, tarns and ponds ──
@@ -120,21 +150,27 @@ export function buildMainland(): MapData {
       m.set(x, y, '~'); m.set(x, y + 1, '~');
     }
     m.blob(28, 91.5, 2.2, 1.8, '~', 0.1, 20); // the spring pool it rises from
+    for (let x = 35; x <= E + 34; x++) { // the lower river, out to Gull Water
+      const [top, bot] = lowerRiver(x);
+      for (let y = top; y <= bot; y++) m.set(x, y, '~');
+    }
   });
-  for (let x = 34; x <= 246; x++) {
-    const w = x > 150 ? 4 : 3;
-    for (let i = 0; i < w; i++) m.set(x, riverY(x) + TOWN_OY + i, '~');
-  }
-  for (let i = 0; i < 34; i++) {
-    const x = 170 + hash2(i, 0, 25) * 100, y = 150 + hash2(i, 1, 25) * 75;
-    m.blob(x, y, 1.5 + hash2(i, 2, 25) * 3.5, 1 + hash2(i, 3, 25) * 2.5, '~', 0.35, 30 + i, ['.']);
-  }
-  m.blob(147, 24, 2.2, 1.6, '~', 0.2, 27, ['.']); // the spring the Mossgrove stream rises from
-  m.curve([[147, 25], [142, 36], [132, 52], [127, 74], [124, 98], [120, 118], [118, riverY(118) + TOWN_OY + 1]], '~', 2, { only: ['.'], wander: 3, seed: 21 });
-  m.blob(96, 42, 8, 5, '~', 0.18, 22, ['.']); // Mossgrove's lake
-  m.blob(236, 56, 4, 3, '~', 0.2, 23, ['.']); // a tarn above Copperhill
-  m.blob(104, 200, 4, 2.6, '~', 0.2, 24, ['.']); // a pond in the south meadows
-  m.blob(126, 104, 2.5, 1.8, '~', 0.2, 26, ['.']); // and one by the stream
+  m.shifted(E, 0, () => {
+    for (let x = 34; x <= 246; x++) {
+      const w = x > 150 ? 4 : 3;
+      for (let i = 0; i < w; i++) m.set(x, riverY(x) + TOWN_OY + i, '~');
+    }
+    for (let i = 0; i < 34; i++) {
+      const x = 170 + hash2(i, 0, 25) * 100, y = 150 + hash2(i, 1, 25) * 75;
+      m.blob(x, y, 1.5 + hash2(i, 2, 25) * 3.5, 1 + hash2(i, 3, 25) * 2.5, '~', 0.35, 30 + i, ['.']);
+    }
+    m.blob(147, 24, 2.2, 1.6, '~', 0.2, 27, ['.']); // the spring the Mossgrove stream rises from
+    m.curve([[147, 25], [142, 36], [132, 52], [127, 74], [124, 98], [120, 118], [118, riverY(118) + TOWN_OY + 1]], '~', 2, { only: ['.'], wander: 3, seed: 21 });
+    m.blob(96, 42, 8, 5, '~', 0.18, 22, ['.']); // Mossgrove's lake
+    m.blob(236, 56, 4, 3, '~', 0.2, 23, ['.']); // a tarn above Copperhill
+    m.blob(104, 200, 4, 2.6, '~', 0.2, 24, ['.']); // a pond in the south meadows
+    m.blob(126, 104, 2.5, 1.8, '~', 0.2, 26, ['.']); // and one by the stream
+  });
 
   m.edge('.', '~', ':', 1); // beaches and sandy banks
 
@@ -147,66 +183,92 @@ export function buildMainland(): MapData {
     else if (r === 'mossgrove' && fbm(x, y, 73, 6) > 0.74) m.set(x, y, ',');
   }
 
-  // ── the towns, in their own coordinates ──
+  // ── the towns, each in its own coordinates, and the River Road between them ──
+  let quiet: Quiet[] = [];
   m.shifted(0, TOWN_OY, () => {
     buildGullwind(m, SOFT);
-    buildBrindlewick(m, riverY);
+    quiet = buildRiverland(m, SOFT).map((r) => ({ ...r, y: r.y + TOWN_OY }));
     buildOldRoad(m, SOFT);
   });
+  m.shifted(E, TOWN_OY, () => {
+    m.line(37, 62, 64, 62, '=', 2, SOFT); // the west lane into Brindlewick, where the River Road arrives
+    buildBrindlewick(m, riverY);
+  });
 
-  // ── roads beyond the towns, winding, with bridges where they cross water ──
-  const road = (pts: [number, number][], seed: number) => m.curve(pts, '=', 2, { only: SOFT, bridge: true, wander: 1.4, seed });
-  const T = (x: number, y: number): [number, number] => { const p = town(x, y); return [p.x, p.y]; };
-  road([T(64, 62), T(64, 44), [64, 96], [NORTH_GATE.x, NORTH_GATE.y], [66, 74], [74, 58], [86, 40], [100, 32], [112, 30]], 3); // north into Mossgrove
-  road([T(64, 62), T(96, 63), [118, 126], [136, 124], [149, 127], [172, 121], [198, 118], [222, 100], [232, 76]], 4); // east to Copperhill
-  road([[198, 118], [204, 138], [212, 158], [222, 178]], 5); // down to Fenwick
-  road([[112, 30], [140, 32], [170, 38], [204, 52], [232, 76]], 6); // through the woods to the hills
-  road([T(64, 104), [66, 182], [78, 196], [100, 210], [122, 222], [130, 239]], 7); // south to the Sunscar border
+  m.shifted(E, 0, () => {
+    // ── roads beyond the towns, winding, with bridges where they cross water ──
+    const road = (pts: [number, number][], seed: number) => m.curve(pts, '=', 2, { only: SOFT, bridge: true, wander: 1.4, seed });
+    const T = (x: number, y: number): [number, number] => [x, y + TOWN_OY];
+    const gate = { x: NORTH_GATE.x - E, y: NORTH_GATE.y };
+    road([T(64, 62), T(64, 44), [64, 96], [gate.x, gate.y], [66, 74], [74, 58], [86, 40], [100, 32], [112, 30]], 3); // north into Mossgrove
+    road([T(64, 62), T(96, 63), [118, 126], [136, 124], [149, 127], [172, 121], [198, 118], [222, 100], [232, 76]], 4); // east to Copperhill
+    road([[198, 118], [204, 138], [212, 158], [222, 178]], 5); // down to Fenwick
+    road([[112, 30], [140, 32], [170, 38], [204, 52], [232, 76]], 6); // through the woods to the hills
+    road([T(64, 104), [66, 182], [78, 196], [100, 210], [122, 222], [130, 239]], 7); // south to the Sunscar border
 
-  // ── the fence around the outskirts, with gates on the roads (barred until each region is built) ──
-  const gates: { x: number; y: number }[] = [];
-  for (const line of [NORTH_FENCE, EAST_FENCE, SOUTH_FENCE]) for (let i = 1; i < line.length; i++) fenceLine(m, line[i - 1][0], line[i - 1][1], line[i][0], line[i][1], gates);
-  // Where a road runs along the fence, keep only the first three gates of the run and fence the rest.
-  for (let i = gates.length - 1; i >= 3; i--) {
-    const g = gates[i], run = gates.slice(i - 3, i).every((h, k) => Math.abs(h.x - g.x) + Math.abs(h.y - g.y) === 3 - k);
-    if (run) { m.unobj(g.x, g.y); m.set(g.x, g.y, 'x'); gates.splice(i, 1); }
-  }
-  const northGate = gates.find((g) => g.y < 95), eastGate = gates.find((g) => g.x > 140 && g.y < 200), southGate = gates.find((g) => g.y > 220);
-  if (northGate) { m.spawn(northGate.x, northGate.y + 2, 'gate_guard'); m.obj(northGate.x - 2, northGate.y + 2, 'signpost'); }
-  if (eastGate) { m.spawn(eastGate.x - 2, eastGate.y, 'gate_guard'); m.obj(eastGate.x - 3, eastGate.y - 2, 'signpost'); }
-  if (southGate) { m.spawn(southGate.x, southGate.y - 2, 'gate_guard'); m.obj(southGate.x - 2, southGate.y - 3, 'signpost'); }
-
-  // Gulls on the beaches nearest the south and north shores (the coast is noise, so search for sand).
-  const beach = (x0: number, y0: number) => {
-    for (let r = 0; r < 30; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) {
-      if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue;
-      if (m.get(x0 + i, y0 + j) === ':' && !m.hasObj(x0 + i, y0 + j)) return { x: x0 + i, y: y0 + j };
+    // ── the fence around the outskirts, with gates on the roads (barred until each region is built) ──
+    const gates: { x: number; y: number }[] = [];
+    for (const line of [NORTH_FENCE, EAST_FENCE, SOUTH_FENCE]) for (let i = 1; i < line.length; i++) fenceLine(m, line[i - 1][0], line[i - 1][1], line[i][0], line[i][1], gates);
+    // Where a road runs along the fence, keep only the first three gates of the run and fence the rest.
+    for (let i = gates.length - 1; i >= 3; i--) {
+      const g = gates[i], run = gates.slice(i - 3, i).every((h, k) => Math.abs(h.x - g.x) + Math.abs(h.y - g.y) === 3 - k);
+      if (run) { m.unobj(g.x, g.y); m.set(g.x, g.y, 'x'); gates.splice(i, 1); }
     }
-    return { x: x0, y: y0 };
-  };
-  for (const [x, y, n] of [[110, 228, 3], [48, 80, 2], [232, 26, 2]] as const) {
-    for (let i = 0; i < n; i++) { const b = beach(x + i * 4, y); m.spawn(b.x, b.y, 'gull'); }
-  }
+    /** A signpost by a gate, on the nearest free verge (never on the road itself). */
+    const sign = (x0: number, y0: number) => {
+      for (let r = 0; r < 4; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) {
+        const x = x0 + i, y = y0 + j;
+        if (Math.max(Math.abs(i), Math.abs(j)) !== r || !SOFT.includes(m.get(x, y)) || m.hasObj(x, y)) continue;
+        m.obj(x, y, 'signpost_gate');
+        return;
+      }
+    };
+    const northGate = gates.find((g) => g.y < 95), eastGate = gates.find((g) => g.x > 140 && g.y < 200), southGate = gates.find((g) => g.y > 220);
+    if (northGate) { m.spawn(northGate.x, northGate.y + 2, 'gate_guard'); sign(northGate.x - 2, northGate.y + 2); }
+    if (eastGate) { m.spawn(eastGate.x - 2, eastGate.y, 'gate_guard'); sign(eastGate.x - 3, eastGate.y - 2); }
+    if (southGate) { m.spawn(southGate.x, southGate.y - 2, 'gate_guard'); sign(southGate.x - 2, southGate.y - 3); }
 
-  decorate(m);
+    // Gulls on the beaches nearest the south and north shores (the coast is noise, so search for sand).
+    const beach = (x0: number, y0: number) => {
+      for (let r = 0; r < 30; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) {
+        if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue;
+        if (m.get(x0 + i, y0 + j) === ':' && !m.hasObj(x0 + i, y0 + j)) return { x: x0 + i, y: y0 + j };
+      }
+      return { x: x0, y: y0 };
+    };
+    for (const [x, y, n] of [[110, 228, 3], [48, 80, 2], [232, 26, 2]] as const) {
+      for (let i = 0; i < n; i++) { const b = beach(x + i * 4, y); m.spawn(b.x, b.y, 'gull'); }
+    }
+  });
+
+  decorate(m, quiet);
 
   // ── landmarks beyond the gates (charted by The Unfinished Map) ──
-  m.landmark(92, 52, 'woodcutting', 'Mossgrove Woods');
-  m.landmark(226, 70, 'mining', 'Copperhill');
-  m.landmark(224, 192, 'forage', 'Fenwick Bog');
+  m.shifted(E, 0, () => {
+    m.landmark(92, 52, 'woodcutting', 'Mossgrove Woods');
+    m.landmark(226, 70, 'mining', 'Copperhill');
+    m.landmark(224, 192, 'forage', 'Fenwick Bog');
+  });
 
-  return m.build('mainland', 'The Mainland', town(5, 62), BRINDLEWICK_RESPAWN, { homeArea: BRINDLEWICK_AREA, fog: true });
+  return m.build('mainland', 'The Mainland', port(5, 62), BRINDLEWICK_RESPAWN, { homeArea: BRINDLEWICK_AREA, fog: true });
 }
 
-/** Where the old coast road's lamps stand (Lamp Roads), in the towns' coordinates. */
-export const OLD_LAMPS: [number, number][] = [[60, 39], [54, 38], [48, 37], [42, 36], [30, 36], [22, 36], [14, 37]];
-/** The old road's broken crossing over Gull Water: the footings stand on (35, 37). */
+/** A rectangle (mainland coordinates) the scenery scatter leaves alone: a farmyard, the weir. */
+type Quiet = { x: number; y: number; w: number; h: number };
+
+/**
+ * Where the old coast road's lamps stand (Lamp Roads), in Gullwind's coordinates (`port`), from
+ * Brindlewick west to the lighthouse. The two at 78 and 50 were added with the River Road country (S11a).
+ */
+export const OLD_LAMPS: [number, number][] = [[E + 60, 39], [E + 54, 38], [E + 48, 37], [E + 42, 36], [78, 35], [50, 34], [30, 36], [22, 36], [14, 37]];
+/** The old road's broken crossing over Gull Water: the footings stand on (35, 37), in Gullwind's coordinates. */
 export const OLD_CROSSING = { x: 35, y: 37 };
 
 /**
- * The old coast road (Lamp Roads), in the towns' coordinates: from Brindlewick's north road west
- * along the top of the outskirts, over Gull Water by the old bridge's footings (Agility 10), and
- * along the cliff top to the lighthouse door. Its lamps stand dark until the quest lights them.
+ * The old coast road (Lamp Roads), in Gullwind's coordinates: from Brindlewick's north road west
+ * along the top of the outskirts and the River Road country, over Gull Water by the old bridge's
+ * footings (Agility 10), and along the cliff top to the lighthouse door. Its lamps stand dark until
+ * the quest lights them.
  */
 function buildOldRoad(m: MapBuilder, soft: TileCode[]) {
   const seg = (x0: number, y0: number, x1: number, y1: number) => {
@@ -218,12 +280,81 @@ function buildOldRoad(m: MapBuilder, soft: TileCode[]) {
     }
   };
   m.set(OLD_CROSSING.x - 1, OLD_CROSSING.y, '.');
-  seg(63, 40, 36, 37);
+  seg(E + 63, 40, E + 36, 37);
+  seg(E + 36, 37, 64, 34);
+  seg(64, 34, 36, 37);
   seg(34, 37, 12, 38);
   seg(12, 38, 8, 44);
   seg(8, 44, 6, 45);
   m.obj(OLD_CROSSING.x, OLD_CROSSING.y, 'lamp_road_stones');
   for (const [x, y] of OLD_LAMPS) { m.unobj(x, y); m.obj(x, y, 'old_lamp'); }
+}
+
+/**
+ * The River Road country (S11a), in Gullwind's coordinates: the road from Gull Water's bridge east
+ * along the lower river's north bank to Brindlewick's west lane, and what's along it. The Saltings
+ * (salt marsh and mudflats at the estuary, with a boardwalk over to the south bank), Thistledown
+ * Farm (farmhouse, orchard, beehives, a hedged sheep field), the wayside lamp and milestone at the
+ * farm track, and the Old Weir (a stone weir you can cross, an eel trap, fishing, a willow and a
+ * bench). Returns the rectangles the scenery scatter should leave alone.
+ */
+function buildRiverland(m: MapBuilder, soft: TileCode[]): Quiet[] {
+  // The River Road: about 60 tiles of winding road, well clear of the river.
+  m.curve([[eastWest(62), 62], [44, 64], [52, 67], [61, 68], [70, 67], [80, 64], [88, 62], [E + 37, 62]], '=', 2, { only: soft, wander: 1.4, seed: 101 });
+  /** The road's top row at column x. */
+  const rt = (x: number) => { for (let y = 55; y < 76; y++) if (m.get(x, y) === '=') return y; return 66; };
+  const hedge = (x: number, y: number) => { if (soft.includes(m.get(x, y)) && !m.hasObj(x, y)) m.obj(x, y, 'hedge'); };
+
+  // ── the Saltings, where the river meets Gull Water ──
+  m.blob(44, 91, 7, 4, ':', 0.3, 102, ['.', ',']); // mudflats on the south bank
+  m.blob(43, 74, 5, 2, ':', 0.3, 103, ['.', ',']); // and a strip on the north
+  m.blob(41, 92, 1.6, 1, '~', 0.3, 104, [':']); m.blob(47, 90, 1.4, 1, '~', 0.3, 105, [':']); // tidal pools
+  m.line(46, rt(46) + 2, 46, 97, '_', 1, ['~', ':']); // the boardwalk, over the mud and water to the south bank
+  for (const [x, y] of [[44, 76], [48, 75], [42, 89], [49, 93], [44, 95]] as const) if (m.get(x, y) === ':' && !m.hasObj(x, y)) m.obj(x, y, 'samphire');
+
+  // ── Thistledown Farm, north of the road halfway along ──
+  m.house(56, 47, 7, 5, 59, 'thatch', true); // the farmhouse
+  m.obj(57, 48, 'bed'); m.obj(61, 48, 'table'); m.obj(58, 49, 'rug_green');
+  const track = 59, tr = rt(track);
+  m.line(track, 52, track, tr - 1, '=', 1, soft); // the farm track, down to the road
+  m.spawn(60, 54, 'maud');
+  for (const [x, y] of [[52, 46], [52, 49], [53, 52]] as const) m.obj(x, y, 'beehive');
+  m.obj(63, 53, 'washing_line');
+  for (let y = 45; y <= 51; y += 3) for (let x = 66; x <= 77; x += 3) m.obj(x, y, 'apple_tree'); // the orchard
+  // The sheep field: hedged all round, a gap for a gate on its west side (sheep come in S11c).
+  for (let x = 70; x <= 85; x++) { hedge(x, 54); hedge(x, 61); }
+  for (let y = 55; y <= 60; y++) { if (y !== 57 && y !== 58) hedge(70, y); hedge(85, y); }
+  for (const [x, y] of [[74, 56], [79, 58], [82, 56]] as const) m.obj(x, y, 'hay_bale');
+  m.obj(77, 56, 'scarecrow');
+  // Hedgerows along the road's north side, with gaps.
+  for (let x = 47; x <= 68; x++) {
+    if (x >= track - 3 && x <= track + 4) continue; // the crossroads
+    if (x % 9 === 0) continue;
+    hedge(x, rt(x) - 2);
+  }
+  // The crossroads: a Lantern Order lamp on a post, the milestone and a seat.
+  m.obj(track - 2, tr - 1, 'wayside_lamp');
+  m.obj(track + 2, tr - 1, 'milestone');
+  m.obj(track + 3, tr - 1, 'bench');
+
+  // ── the Old Weir ──
+  const wx = 72, [wt, wb] = lowerRiver(wx);
+  for (let y = wt; y <= wb; y++) m.set(wx, y, 's'); // the weir: a stone sill you can walk along
+  m.line(wx, rt(wx) + 2, wx, wt - 1, '=', 1, soft);
+  m.obj(wx - 1, wt, 'eel_trap');
+  m.obj(wx + 2, lowerRiver(wx + 2)[0], 'river_spot');
+  m.obj(wx - 3, lowerRiver(wx - 3)[1], 'river_spot');
+  m.unobj(wx - 5, lowerRiver(wx - 5)[0] - 2); m.obj(wx - 5, lowerRiver(wx - 5)[0] - 2, 'willow');
+  m.obj(wx + 3, lowerRiver(wx + 3)[0] - 2, 'bench');
+
+  m.landmark(44, 86, 'forage', 'The Saltings');
+  m.landmark(60, 49, 'shop', 'Thistledown Farm');
+  m.landmark(wx, wt, 'fishing', 'Old Weir (trout)');
+  return [
+    { x: 46, y: 42, w: 42, h: 22 }, // the farm
+    { x: wx - 7, y: wt - 6, w: 15, h: wb - wt + 9 }, // the weir
+    { x: 38, y: 86, w: 16, h: 12 }, // the Saltings' mud
+  ];
 }
 
 /** Gullwind Port, in the towns' coordinates. */
@@ -327,11 +458,10 @@ function buildGullwind(m: MapBuilder, soft: TileCode[]) {
   m.obj(30, 50, 'scorched_slate');
   m.spawn(17, 62, 'gullwinder'); m.spawn(22, 88, 'gullwinder');
 
-  // The bridge over Gull Water, mended by Brindlewick's crews (S6), and the west road to Brindlewick.
+  // The bridge over Gull Water, mended by Brindlewick's crews (S6). The River Road goes on from it.
   const be = gullEast(62);
   for (const y of [62, 63]) for (let x = be; x < eastWest(y) + 1; x++) if (m.get(x, y) !== '=') m.set(x, y, '_');
   m.obj(be - 1, 60, 'signpost');
-  m.line(eastWest(62), 62, 64, 62, '=', 2, soft);
 
   // ── landmarks ──
   m.landmark(3, 62, 'dock', 'Ferry to Saltmarrow');
@@ -362,7 +492,7 @@ const FLORA: Record<Exclude<Region, 'town'>, { trees: [string, number][]; woods:
  * edges, toadstools in the shade, reeds along the water, long grass in the meadows. Blocking things
  * keep a free tile all round, so there's always a way through.
  */
-function decorate(m: MapBuilder) {
+function decorate(m: MapBuilder, quiet: Quiet[]) {
   const near = (x: number, y: number, r: number, test: (t: TileCode) => boolean) => {
     for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (test(m.get(x + i, y + j))) return true;
     return false;
@@ -379,11 +509,12 @@ function decorate(m: MapBuilder) {
   };
   const standing = new Set(m.spawns.map((s) => s.y * W + s.x)); // where NPCs start: kept clear
   const built = (t: TileCode) => t === '=' || t === 'x' || t === '#' || t === '_' || t === 'D';
+  const still = (x: number, y: number) => quiet.some((r) => x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h);
   for (let y = 2; y < H - 2; y++) for (let x = 2; x < W - 2; x++) {
     const t = m.get(x, y);
     if (t !== '.' && t !== ',' && t !== 's' && t !== ':') continue;
     const region = regionAt(x, y);
-    if (region === 'town' || m.hasObj(x, y) || standing.has(y * W + x) || near(x, y, 1, built)) continue;
+    if (region === 'town' || m.hasObj(x, y) || standing.has(y * W + x) || near(x, y, 1, built) || still(x, y)) continue;
     const f = FLORA[region];
     const h = hash2(x, y, 90), h2 = hash2(x, y, 91);
     if (near(x, y, 1, (c) => c === '~')) {
@@ -414,7 +545,7 @@ function decorate(m: MapBuilder) {
     else if (h2 > 1 - f.shrooms * 0.3) m.obj(x, y, 'mushrooms');
   }
   // Copperhill's ore: a few clusters of copper and tin among the boulders.
-  for (const [cx, cy, seed] of [[214, 46, 1], [248, 84, 2], [238, 30, 3]] as const) {
+  for (const [cx, cy, seed] of [[E + 214, 46, 1], [E + 248, 84, 2], [E + 238, 30, 3]] as const) {
     for (let i = 0; i < 6; i++) {
       const x = cx + Math.round((hash2(i, 0, 95 + seed) - 0.5) * 8), y = cy + Math.round((hash2(i, 1, 95 + seed) - 0.5) * 6);
       if ((m.get(x, y) !== '.' && m.get(x, y) !== 's') || crowded(x, y)) continue;

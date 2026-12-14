@@ -227,6 +227,18 @@ function draw(key: string): HiCanvas {
       p.ellipse(8, 10, 6.5, 4, (_x, _y, nx, ny) => (nx + ny < -0.6 ? '#f0c880' : ny > 0.5 ? '#a8682e' : '#d89a50'));
       for (const x of [5, 8, 11]) p.line(x - 1, 8, x + 1, 9.5, '#f4dca0', 0.6);
       break;
+    case 'egg':
+      if (a === 'fried') {
+        p.ellipse(8, 9, 6.5, 4.6, (_x, _y, nx, ny) => (nx + ny < -0.7 ? '#ffffff' : '#f2ece0'));
+        p.ellipse(7.5, 8.5, 2.4, 2, (_x, _y, nx, ny) => (nx + ny < -0.5 ? '#ffe070' : '#f0b020'));
+      } else p.ellipse(8, 9, 4.2, 5.4, (_x, _y, nx, ny) => (nx + ny < -0.6 ? '#f2d6b0' : ny > 0.5 ? '#a8704a' : '#d0a074'));
+      break;
+    case 'milk':
+      p.rect(4.5, 5, 7, 9.5, '#e8e4dc'); p.rect(4.5, 5, 7, 2.5, '#fbfaf6'); p.rect(10, 5, 1.5, 9.5, '#c8c4bc');
+      p.ellipse(8, 5, 3.5, 1.2, '#ffffff'); p.tri(4.5, 5, 3, 4, 4.5, 6.5, '#e8e4dc'); // lip
+      p.line(11.5, 7, 13.5, 8.5, '#a8a49c', 0.7); p.line(13.5, 8.5, 11.5, 12, '#a8a49c', 0.7); // handle
+      p.rect(4.5, 9, 5.5, 1, '#6a8ab0'); // a blue band
+      break;
     case 'cake':
       p.rect(3, 8, 10, 6, '#e8b060'); p.rect(3, 8, 10, 1.5, '#fff0c8'); p.rect(3, 11, 10, 0.8, '#f0d890');
       p.ellipse(8, 8, 5, 1.6, '#ffe8b0'); p.ellipse(8, 6.5, 1.2, 1, '#d8402e'); p.dot(7.7, 6.2, '#ffffff');

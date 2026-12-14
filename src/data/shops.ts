@@ -36,6 +36,15 @@ export const SHOPS: Record<string, ShopDef> = {
       { item: 'shrimp', qty: 10 },
     ],
   },
+  // The River Road
+  thistledown: {
+    id: 'thistledown', name: 'Thistledown Farm', owner: 'maud', buys: ['bakery'], buyRate: 0.6, sellRate: 1.1,
+    stock: [
+      { item: 'egg', qty: 20 },
+      { item: 'milk', qty: 10 },
+      { item: 'grain', qty: 15 },
+    ],
+  },
   // Gullwind Port
   marisol: {
     id: 'marisol', name: "Marisol's Fish Stall", owner: 'marisol', buys: ['fish'], buyRate: 0.6, sellRate: 1.2,

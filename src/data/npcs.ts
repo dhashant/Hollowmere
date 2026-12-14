@@ -202,6 +202,11 @@ const defs: NpcDef[] = [
     id: 'nell', name: 'Harbourmaster Nell', examine: 'Ledger under one arm, spyglass under the other. Misses nothing.', sprite: 'humanoid', wander: 1, dialogue: 'nell',
     look: { skin: SKIN.deep, hair: '#2a2420', hairStyle: 'ponytail', eyes: '#3a2a1e', shirt: '#2e4a6a', legs: '#3a3a44', boots: '#2e2420' },
   },
+  // ─── the River Road (S11a) ───
+  {
+    id: 'maud', name: 'Farmer Maud', examine: 'Runs Thistledown Farm with a sheepdog, a stick and no patience for nonsense.', sprite: 'humanoid', wander: 2, dialogue: 'maud', shop: 'thistledown',
+    look: { skin: SKIN.fair, hair: '#a8a49a', hairStyle: 'bun', eyes: '#3a4a2a', shirt: '#8a6a3a', legs: '#4a5a3a', boots: '#3a2a1e' },
+  },
   {
     id: 'brannick', name: 'Sailor Brannick', examine: 'Weathered, tattooed and halfway through a story.', sprite: 'humanoid', wander: 2, dialogue: 'brannick',
     look: { skin: SKIN.tan, hair: '#8a8a84', hairStyle: 'short', eyes: '#3a4a5a', shirt: '#e8e4d8', legs: '#2e3a5a', boots: '#3a2a1e', beard: true },
