@@ -7,6 +7,8 @@ import { Game } from './game/game';
 import { apply, clearStorage, isSaveData, loadFromStorage, saveToStorage, serialize, writeSave } from './game/save';
 import { charSprite, type Facing } from './render/characters';
 import { runGroundBench } from './render/bench';
+import { lh, lw } from './render/px';
+import { CREATURE_KINDS, creature } from './render/sprites';
 import { Renderer } from './render/renderer';
 import { escapeHtml } from './ui/dom';
 import { setupCanvasInput } from './ui/input';
@@ -110,6 +112,25 @@ if (params.get('sprites') === '1') {
     for (const f of [0, 1, 2] as const) {
       const img = charSprite(game.player.appearance, d, f);
       ctx.drawImage(img, (f * 20 + 2) * S, (r * 24 + 1) * S, 16 * S, 21 * S);
+    }
+  });
+  document.body.append(sheet);
+}
+// Dev helper: ?sprites=creatures lays out every creature (or `&kinds=dog,horse`), standing then stepping, beside the player for scale.
+if (params.get('sprites') === 'creatures') {
+  const only = params.get('kinds')?.split(',');
+  const S = 5, kinds = CREATURE_KINDS.filter((k) => !only || only.includes(k)), cols = Math.min(4, kinds.length);
+  const sheet = document.createElement('canvas');
+  sheet.width = cols * 66 * S; sheet.height = Math.ceil(kinds.length / cols) * 26 * S;
+  sheet.style.cssText = 'position:fixed;inset:0;z-index:99;background:#cfe0b8;image-rendering:pixelated;width:100vw;height:100vh;object-fit:contain';
+  const ctx = sheet.getContext('2d')!;
+  ctx.imageSmoothingEnabled = false;
+  kinds.forEach((k, i) => {
+    const x0 = (i % cols) * 66, y0 = Math.floor(i / cols) * 26 + 24;
+    ctx.drawImage(charSprite(game.player.appearance, 'right', 0), (x0 + 1) * S, (y0 - 21) * S, 16 * S, 21 * S);
+    for (const f of [0, 1] as const) {
+      const img = creature(k, 'right', f);
+      ctx.drawImage(img, (x0 + 18 + f * 24) * S, (y0 - lh(img)) * S, lw(img) * S, lh(img) * S);
     }
   });
   document.body.append(sheet);

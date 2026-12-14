@@ -75,27 +75,46 @@ function drawChicken(p: Px, f: 0 | 1) {
   p.dot(11.5, 6 + bob, '#1e1612');
 }
 
+/**
+ * Stubby chibi legs for a four-legged creature seen side on (same proportions as the people: big
+ * head, round body, short legs). Standing, the near front and back legs hide the far ones, so only
+ * two show; walking, the near legs swing and the far pair steps out behind them, a shade darker.
+ */
+function legs4(p: Px, back: number, front: number, top: number, len: number, w: number, coat: string, foot: string, f: 0 | 1) {
+  const leg = (x: number, lean: number, c: string) => {
+    for (let t = 0; t <= 1; t += 0.1) p.rect(x - w / 2 + lean * t, top + len * t, w, 1, c);
+    p.rect(x - w / 2 + lean - 0.1, top + len - 0.2, w + 0.2, 1, foot);
+  };
+  if (f) {
+    const far = shade(coat, -0.22);
+    leg(back + 1.4, 0.6, far); leg(front + 1.4, -0.6, far);
+    leg(back - 0.4, -0.8, coat); leg(front - 0.2, 0.8, coat);
+  } else {
+    leg(back, 0, coat); leg(front, 0, coat);
+  }
+}
+
+/** A big chibi eye: a dark oval with a highlight. */
+function eye(p: Px, x: number, y: number) {
+  p.ellipse(x, y, 0.7, 0.9, '#1e1612'); p.dot(x - 0.25, y - 0.35, '#ffffff');
+}
+
 /** Goat: a shaggy cream body, curved horns, a little beard and dark hooves. */
 function drawGoat(p: Px, f: 0 | 1) {
-  const W = '#efe6d4', S = '#cdbfa6', L = '#a8977c', K2 = '#3a3028', H = '#9a8a6a';
-  const legs: [number, number][] = f ? [[3, 0.6], [5, -0.6], [8.5, -0.6], [10, 0.6]] : [[3, 0], [5, 0], [8.5, 0], [10, 0]];
-  legs.forEach(([x, d], i) => {
-    const c = i % 2 ? shade(L, -0.12) : L;
-    p.line(x, 11.5, x + d, 14.6, c, 1.1);
-    p.rect(x + d - 0.5, 14.6, 1.2, 0.9, K2);
-  });
-  p.tri(0.6, 7.5, 2.4, 8, 1.4, 9.6, S); // tail
-  p.ellipse(6.6, 9.4, 5.6, 3.1, (_x, _y, nx, ny, fx, fy) => {
+  const W = '#efe6d4', S = '#cdbfa6', L = '#cfc2a8', K2 = '#3a3028', H = '#9a8a6a';
+  legs4(p, 3.8, 8.6, 11.6, 2.8, 1.8, L, K2, f);
+  p.tri(0.8, 7.6, 2.6, 8.2, 1.4, 9.8, S); // tail
+  p.ellipse(6.2, 10, 4.6, 2.9, (_x, _y, nx, ny, fx, fy) => {
     if (ny > 0.5) return S;
     if (nx + ny < -0.7) return '#fffaf0';
     return (Math.floor(fx * 2) * 5 + Math.floor(fy * 2) * 3) % 7 === 0 ? S : W; // shaggy coat
   });
-  p.ellipse(11.6, 6.4, 2.1, 2.5, (_x, _y, nx, ny) => (nx + ny < -0.5 ? '#fffaf0' : W)); // head
-  p.ellipse(13.4, 7.6, 1.3, 1.1, (_x, _y, nx) => (nx > 0.3 ? '#d8a8a0' : W)); // muzzle
-  p.tri(11.6, 8.6, 12.8, 8.6, 12, 10.8, S); // beard
-  for (let t = 0; t <= 1; t += 0.04) p.line(11 - t * 2.4, 4.2 - Math.sin(t * 2.4) * 1.8, 11 - t * 2.4, 4.2 - Math.sin(t * 2.4) * 1.8, H, 0.7); // horn
-  p.ellipse(10, 5.8, 1.4, 0.7, S); // ear
-  p.dot(12.5, 5.8, '#1e1612'); p.dot(12.5, 5.4, '#ffffff');
+  for (let t = 0; t <= 1; t += 0.04) p.line(10.4 - t * 2.6, 3.6 - Math.sin(t * 2.4) * 1.8, 10.4 - t * 2.6, 3.6 - Math.sin(t * 2.4) * 1.8, H, 0.8); // horn
+  p.ellipse(11.4, 6.6, 3.2, 3.1, (_x, _y, nx, ny) => (nx + ny < -0.5 ? '#fffaf0' : ny > 0.55 ? S : W)); // head
+  p.ellipse(13.9, 8, 1.6, 1.3, (_x, _y, nx) => (nx > 0.3 ? '#d8a8a0' : W)); // muzzle
+  p.tri(12, 9.2, 13.4, 9.2, 12.6, 11.6, S); // beard
+  p.ellipse(9, 6.2, 1.6, 0.8, S); // ear
+  eye(p, 12.4, 6.2);
 }
 
 /** Seagull: a white body with grey wings, a yellow beak with a red spot, and pink feet; flaps while it walks. */
@@ -116,64 +135,63 @@ function drawGull(p: Px, f: 0 | 1) {
 /** Cow: a big cream body with brown patches, a pink nose, little horns and a swishing tail. */
 function drawCow(p: Px, f: 0 | 1) {
   const W = '#f4efe4', S = '#d8cfbe', B = '#7a5236', K2 = '#3a3028';
-  const legs: [number, number][] = f ? [[2.5, 0.5], [4.5, -0.5], [9.5, -0.5], [11.5, 0.5]] : [[2.5, 0], [4.5, 0], [9.5, 0], [11.5, 0]];
-  legs.forEach(([x, d], i) => { p.line(x, 11, x + d, 14.6, i % 2 ? S : W, 1.3); p.rect(x + d - 0.6, 14.6, 1.3, 0.9, K2); });
-  p.line(0.8, 7.5, 0.4, 11 + (f ? 0.6 : 0), S, 0.6); p.ellipse(0.4, 11.4, 0.6, 0.8, B); // tail
-  p.ellipse(6.8, 8.8, 6.2, 3.4, (_x, _y, nx, ny, fx, fy) => {
+  legs4(p, 3.6, 9.4, 11.6, 2.8, 2.1, W, K2, f);
+  p.line(1.2, 7.8, 0.8, 11 + (f ? 0.6 : 0), S, 0.6); p.ellipse(0.8, 11.4, 0.6, 0.8, B); // tail
+  p.ellipse(6.4, 9.6, 5.4, 3.3, (_x, _y, nx, ny, fx, fy) => {
     if (ny > 0.55) return S;
     const patch = Math.sin(fx * 0.9) + Math.cos(fy * 1.3 + fx * 0.4) > 1.1;
     return patch ? B : nx + ny < -0.7 ? '#ffffff' : W;
   });
-  p.ellipse(13, 6.8, 2.4, 2.4, (_x, _y, nx, ny) => (nx + ny < -0.5 ? '#ffffff' : W)); // head
-  p.ellipse(14.4, 8.2, 1.5, 1.2, '#e8a8a0'); p.dot(14.2, 8, '#8a4a44'); p.dot(15, 8.2, '#8a4a44'); // nose
-  p.line(12, 4.6, 11.4, 3.4, '#e8dcb8', 0.7); p.line(13.8, 4.6, 14.4, 3.4, '#e8dcb8', 0.7); // horns
-  p.ellipse(11.2, 5.6, 1.2, 0.6, B); // ear
-  p.dot(13.4, 6.2, '#1e1612'); p.dot(13.4, 5.8, '#ffffff');
+  p.line(10.6, 3.4, 10, 2, '#e8dcb8', 0.8); p.line(13.4, 3.4, 14, 2, '#e8dcb8', 0.8); // horns
+  p.ellipse(12, 6.4, 3.4, 3.2, (_x, _y, nx, ny) => (nx + ny < -0.5 ? '#ffffff' : ny > 0.55 ? S : W)); // head
+  p.ellipse(9.2, 5.4, 1.4, 0.7, B); // ear
+  p.ellipse(14, 8.4, 1.9, 1.5, '#e8a8a0'); p.dot(13.7, 8.3, '#8a4a44'); p.dot(14.7, 8.4, '#8a4a44'); // nose
+  eye(p, 12.6, 5.8);
 }
 
 /** A town dog (a scruffy brown-and-white mongrel): ears up, tail going. */
 function drawDog(p: Px, f: 0 | 1) {
   const B = '#9a6a42', L = '#f2e8d8', D = '#5e3e26', N = '#2a201a';
-  const legs: [number, number][] = f ? [[3.5, 0.6], [5, -0.6], [10, -0.6], [11.5, 0.6]] : [[3.5, 0], [5, 0], [10, 0], [11.5, 0]];
-  legs.forEach(([x, d], i) => { p.line(x, 11, x + d, 14.6, i % 2 ? L : B, 1.2); p.rect(x + d - 0.6, 14.4, 1.3, 0.8, i % 2 ? L : D); });
-  p.line(2.6, 9.6, 0.6, 6 + (f ? -1 : 0.5), B, 0.9); // tail, wagging
-  p.ellipse(7.4, 9.8, 5, 2.8, (_x, _y, nx, ny) => (ny > 0.35 ? L : nx + ny < -0.6 ? shade(B, 0.2) : B));
-  p.ellipse(12.2, 7.4, 2.6, 2.4, (_x, _y, nx, ny) => (nx > 0.3 && ny > -0.2 ? L : nx + ny < -0.5 ? shade(B, 0.2) : B)); // head
-  p.ellipse(14.6, 8.4, 1.5, 1, L); p.dot(15.6, 8, N); // muzzle and nose
-  p.tri(10.4, 6, 11.6, 3.6, 12.4, 6, D); // ear
-  p.dot(13, 6.8, N); p.dot(13, 6.4, '#ffffff');
-  p.line(9.4, 8.2, 10.6, 9.6, '#c8402e', 0.6); // a red collar
+  legs4(p, 4, 8.6, 12, 2.8, 1.9, B, L, f);
+  p.line(2.6, 9.8, 1, 6.4 + (f ? -1 : 0.4), B, 1); // tail, wagging
+  p.ellipse(6.4, 10.4, 4.3, 2.8, (_x, _y, nx, ny) => (ny > 0.35 ? L : nx + ny < -0.6 ? shade(B, 0.2) : B));
+  p.line(8.6, 8.4, 9.6, 10.4, '#c8402e', 0.7); // a red collar
+  p.ellipse(11.4, 7, 3.5, 3.3, (_x, _y, nx, ny) => (nx > 0.35 && ny > -0.2 ? L : nx + ny < -0.5 ? shade(B, 0.2) : B)); // head
+  p.ellipse(14.2, 8.4, 1.7, 1.2, L); p.ellipse(15.4, 7.9, 0.6, 0.5, N); // muzzle and nose
+  p.tri(8.6, 6, 9.6, 2.2, 11.2, 4.8, D); // ear
+  eye(p, 12.4, 6.4);
 }
 
 /** A cat: tabby or black, sitting up with its tail curled round. */
 function drawCat(fur: string, stripe: string, eye: string) {
   return (p: Px, f: 0 | 1) => {
     const L = shade(fur, 0.22);
-    for (let t = 0; t <= 1; t += 0.03) p.dot(4 - t * 3, 14 - Math.sin(t * Math.PI) * (3 + (f ? 1 : 0)), fur); // tail
-    p.ellipse(7.6, 11.6, 3.8, 3.4, (_x, _y, nx, ny, fx) => (Math.sin(fx * 3) > 0.6 ? stripe : nx + ny < -0.5 ? L : fur));
-    p.ellipse(9.6, 6.8, 2.8, 2.6, (_x, _y, nx, ny) => (nx + ny < -0.5 ? L : fur)); // head
-    p.tri(7.2, 5.4, 7.8, 2.6, 9.2, 4.6, fur); p.tri(10.2, 4.6, 11.6, 2.6, 12, 5.4, fur); // ears
-    p.dot(8.6, 6.6, eye); p.dot(10.8, 6.6, eye); p.dot(9.7, 7.8, '#e8a0a0');
-    for (const x of [6.4, 8.8]) p.ellipse(x, 14.8, 1, 0.6, L); // paws
+    for (let t = 0; t <= 1; t += 0.03) p.dot(4.4 - t * 3, 14.4 - Math.sin(t * Math.PI) * (3 + (f ? 1 : 0)), fur); // tail
+    p.ellipse(7.4, 12.2, 3.4, 3, (_x, _y, nx, ny, fx) => (Math.sin(fx * 3) > 0.6 ? stripe : nx + ny < -0.5 ? L : fur));
+    p.tri(6.4, 5.2, 7, 1.6, 8.8, 4, fur); p.tri(10.2, 4, 12, 1.6, 12.6, 5.2, fur); // ears
+    p.ellipse(9.5, 6.6, 3.5, 3.2, (_x, _y, nx, ny) => (nx + ny < -0.5 ? L : fur)); // head
+    for (const x of [8.1, 10.9]) { p.ellipse(x, 6.4, 0.7, 0.9, eye); p.dot(x - 0.2, 6, '#ffffff'); }
+    p.dot(9.5, 7.8, '#e8a0a0');
+    for (const x of [6.2, 8.6]) p.ellipse(x, 15, 1.1, 0.7, L); // paws
   };
 }
 
-/** A horse (24x20): a bay or a dapple grey, standing tethered, with a saddle blanket. */
+/** A horse (22x21): a bay or a dapple grey, standing tethered, with a saddle blanket. */
 function drawHorse(coat: string, mane: string, blanket: string) {
   return (p: Px, f: 0 | 1) => {
     const L = shade(coat, 0.18), D = shade(coat, -0.25), hoof = '#3a3028';
-    const legs: [number, number][] = [[5, 0], [7.5, f ? -0.4 : 0], [15, 0], [17.5, f ? 0.4 : 0]];
-    legs.forEach(([x, d], i) => { p.line(x, 12, x + d, 18.4, i % 2 ? D : coat, 1.5); p.rect(x + d - 0.8, 18.2, 1.6, 1, hoof); });
-    p.line(3.4, 9, 2 + (f ? 0.5 : 0), 15, mane, 1.3); // tail
-    p.ellipse(11.4, 10.2, 8, 3.8, (_x, _y, nx, ny, fx, fy) => (ny > 0.5 ? D : nx + ny < -0.6 ? L : coat === '#c8c4bc' && (Math.floor(fx) * 3 + Math.floor(fy) * 5) % 7 === 0 ? '#a8a49c' : coat));
-    p.rect(8.5, 6.8, 6.5, 4.6, blanket); p.rect(8.5, 10.4, 6.5, 1, shade(blanket, -0.3)); // saddle blanket
-    p.line(17.4, 9, 20, 3.6, coat, 3.2); // neck
-    p.ellipse(21.2, 4.4, 2.2, 1.6, (_x, _y, nx, ny) => (nx + ny < -0.4 ? L : coat)); // head
-    p.ellipse(23, 5, 1.2, 1.1, D);
-    p.line(17.2, 7, 19.4, 1.8, mane, 1); // mane
-    p.tri(19.4, 2.6, 20.2, 0.4, 20.8, 2.8, coat); // ear
-    p.dot(21.4, 3.8, '#1e1612');
-    p.line(22.6, 5.6, 23.6, 9, '#6a4a2e', 0.4); // tether rope
+    legs4(p, 4.6, 12.4, 14, 4.2, 2.4, coat, hoof, f);
+    p.line(2.6, 10, 1.4 + (f ? 0.5 : 0), 16, mane, 1.5); // tail
+    p.ellipse(8.6, 12, 6.4, 3.6, (_x, _y, nx, ny, fx, fy) => (ny > 0.5 ? D : nx + ny < -0.6 ? L : coat === '#c8c4bc' && (Math.floor(fx) * 3 + Math.floor(fy) * 5) % 7 === 0 ? '#a8a49c' : coat));
+    p.rect(6, 8.6, 5.6, 4.4, blanket); p.rect(6, 12, 5.6, 1, shade(blanket, -0.3)); // saddle blanket
+    p.line(12.6, 10.6, 14.6, 6.4, coat, 3.4); // neck
+    p.line(12, 9.6, 13.6, 4.4, mane, 1.2); // mane
+    p.tri(14.4, 3.2, 15, 0.4, 16.4, 2.8, coat); // ear
+    p.ellipse(16.4, 5.4, 3.6, 3.2, (_x, _y, nx, ny) => (nx + ny < -0.4 ? L : ny > 0.5 ? D : coat)); // head
+    p.ellipse(19.2, 7, 1.8, 1.5, D); p.dot(20.2, 6.8, '#1e1612'); // muzzle
+    p.tri(15.2, 2.4, 16.6, 2.2, 15.6, 3.8, mane); // forelock, between the ears
+    eye(p, 17, 4.8);
+    p.line(19.6, 8.2, 21, 12, '#b08a5a', 0.4); // tether rope
   };
 }
 
@@ -208,8 +226,9 @@ const CREATURES = {
   dog: drawDog, cat: drawCat('#d88a44', '#a85a28', '#6aa84a'), cat_black: drawCat('#3a3438', '#2a2428', '#e8c040'),
   horse: drawHorse('#8a5232', '#2e2420', '#3a5a8a'), horse_grey: drawHorse('#c8c4bc', '#f0ece4', '#8a3a3a'),
 };
+export const CREATURE_KINDS = Object.keys(CREATURES) as CreatureKind[];
 /** Creatures bigger than a tile. */
-const CREATURE_SIZE: Partial<Record<CreatureKind, [number, number]>> = { rat_king: [24, 20], horse: [26, 22], horse_grey: [26, 22] };
+const CREATURE_SIZE: Partial<Record<CreatureKind, [number, number]>> = { rat_king: [24, 20], horse: [22, 21], horse_grey: [22, 21] };
 
 export function creature(kind: CreatureKind, facing: 'down' | 'up' | 'left' | 'right', frame: 0 | 1): HTMLCanvasElement {
   const left = facing === 'left';

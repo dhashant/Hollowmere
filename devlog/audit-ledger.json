@@ -139,6 +139,10 @@
     {
       "report": "devlog/phase-1/audit-s11-town-life.md",
       "date": "2026-12-14"
+    },
+    {
+      "report": "devlog/phase-1/audit-s11-town-life.md",
+      "date": "2026-12-14"
     }
   ],
   "files": {
@@ -383,9 +387,9 @@
       "audit": "devlog/phase-0.5/audit.md"
     },
     "src/main.ts": {
-      "hash": "37ce90557b9c13ba",
+      "hash": "54c657ea01fb9fc7",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s10i.md"
+      "audit": "devlog/phase-1/audit-s11-town-life.md"
     },
     "src/render/bench.ts": {
       "hash": "d7c9cfddeab1851a",
@@ -428,7 +432,7 @@
       "audit": "devlog/phase-1/audit-s11-town-life.md"
     },
     "src/render/sprites.ts": {
-      "hash": "e535014507f59858",
+      "hash": "936e54b90e23d373",
       "depth": "full",
       "audit": "devlog/phase-1/audit-s11-town-life.md"
     },

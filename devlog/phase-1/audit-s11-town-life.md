@@ -127,6 +127,22 @@ scattered.
 - **Screenshots:** the chapel, a Copperhill slope, the woods.
 - No new issues. Groups now take fewer objects, so there is less to draw.
 
+## Addendum 4 · chibi animals
+
+- Read the diff:
+  - `sprites.ts`: `legs4`, `eye`, the redrawn goat, cow, dog, cat and horse, and the horse's size
+  - `main.ts`: the `?sprites=creatures` sheet
+- **Checked:**
+  - Every leg, head and tail stays inside its canvas, so no outline is clipped on the sheet.
+  - The horse at 22 × 21 still stands on its tile's bottom edge (`blitOnTile`), and the shadow
+    is the same as before.
+  - `CREATURE_KINDS` is derived from the creature table, so a new creature appears on the sheet
+    by itself.
+  - The dev sheet runs only with its URL parameter, and it reads `kinds` only to filter a fixed
+    list. Nothing it reads is put into HTML.
+- **Screenshots:** the creature sheet at two scales, and the Goose's horses in the game.
+- No new issues.
+
 ## 4. Open items carried forward
 
 - Re-run the ground benchmark in S11b (ruts and wear).

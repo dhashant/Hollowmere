@@ -284,6 +284,11 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
 - **Finishing.** `light(rim, shadow)` adds a rim light and lower-right shading.
   `softOutline(strength)` adds the warm outline.
 - **Colours.** Use hex colours only. `mix`, `shade` and `mirror` work on them.
+- **Animals are chibi like the people:** a big head, a round body and short stubby legs.
+  - Side on, a standing four-legged animal shows two legs: the near front and back legs hide the
+    far ones.
+  - Walking, the far pair steps out behind them, a shade darker.
+  - Use `legs4` and `eye` (`sprites.ts`), and check new creatures with `?sprites=creatures`.
 - **No `light()` on map-size character sprites.** It brightens bare skin into a stripe. Portraits and
   icons can use it.
 - **Weapon and shield overlays.** These are drawn in `renderer.ts` with per-facing offsets and
@@ -346,6 +351,7 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
 | `?bankfill=1` | Fill the bank with test items |
 | `?inspect=<itemId>` | Open the long-press menu (with the gear comparison) of that item in the bag |
 | `?sprites=1` | Show the player's walk frames (rows down/up/left/right, columns frame 0–2) |
+| `?sprites=creatures` | Show every creature standing and stepping, beside the player for scale (`&kinds=dog,horse` picks some) |
 | `?bench=1` | Run the ground benchmark at startup and print frame times, stalls and image memory in chat (use with `?cmd=goto testfield`) |
 
 **Screenshots.**

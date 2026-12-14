@@ -1850,3 +1850,26 @@ playtest ("commence S9").
   - docs/11-world-building.md, CLAUDE.md
 - **Audit:** [audit-s11-town-life.md](audit-s11-town-life.md), third addendum
 
+### Chibi animals: two legs standing, proportioned like the people
+
+- **Asked:** the animals looked odd. When standing, show two legs instead of four, and give them
+  the same proportions as the people.
+- **Changed** (`sprites.ts`):
+  - The dog, goat, cow and horses are redrawn chibi style: a bigger head (about as tall as the
+    body), a rounder, shorter body and short, thick legs.
+  - Their eyes are bigger, with a highlight (`eye`), like the people's.
+  - `legs4` draws the legs:
+    - Standing, the near front and back legs hide the far ones, so two show.
+    - Walking, the near legs swing and the far pair steps out behind them, a shade darker.
+  - The horse shrinks from 26 × 22 to 22 × 21, with a shorter, thicker neck. Its forelock sits
+    between the ears, and its tether rope is a lighter tan.
+  - The cats get the same big heads and eyes.
+  - The chicken, gull, rat, frog and Grisk already stood on two feet and are unchanged.
+- **Dev:** `?sprites=creatures` (`&kinds=` to pick some) lays out every creature standing and
+  stepping, beside the player for scale.
+- **Docs:** CLAUDE.md (art pipeline and the URL table), and memory.
+- **Tests:** `npm run check` passes.
+- **Screenshots:** the creature sheet, and the horses by the Goose.
+- **Files:** src/render/sprites.ts, src/main.ts, CLAUDE.md
+- **Audit:** [audit-s11-town-life.md](audit-s11-town-life.md), fourth addendum
+
