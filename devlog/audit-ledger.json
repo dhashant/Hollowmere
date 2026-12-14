@@ -63,6 +63,10 @@
     {
       "report": "devlog/phase-1/audit-s10c.md",
       "date": "2026-12-14"
+    },
+    {
+      "report": "devlog/phase-1/audit-s10d.md",
+      "date": "2026-12-14"
     }
   ],
   "files": {
@@ -302,9 +306,9 @@
       "audit": "devlog/phase-0.5/audit.md"
     },
     "src/main.ts": {
-      "hash": "00a593d4fadec33d",
+      "hash": "0692a7879231eaac",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s9.md"
+      "audit": "devlog/phase-1/audit-s10d.md"
     },
     "src/render/bench.ts": {
       "hash": "d7c9cfddeab1851a",
@@ -342,9 +346,9 @@
       "audit": "devlog/phase-0.5/audit.md"
     },
     "src/render/renderer.ts": {
-      "hash": "5b3379252d494340",
+      "hash": "dae40ab9f87f179e",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s10c.md"
+      "audit": "devlog/phase-1/audit-s10d.md"
     },
     "src/render/sprites.ts": {
       "hash": "55832905de34bd7c",
@@ -372,14 +376,14 @@
       "audit": "devlog/phase-1/audit-s1.md"
     },
     "src/ui/style.css": {
-      "hash": "4e6642af644ca8a5",
+      "hash": "d5fa07b9c1b9cbf6",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s10b.md"
+      "audit": "devlog/phase-1/audit-s10d.md"
     },
     "src/ui/ui.ts": {
-      "hash": "39cb9bb515ac786c",
+      "hash": "748cb0593c8e8249",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s10c.md"
+      "audit": "devlog/phase-1/audit-s10d.md"
     },
     "tests/boss.test.ts": {
       "hash": "62d121569959ba95",

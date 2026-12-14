@@ -1081,3 +1081,22 @@ playtest ("commence S9").
   tests/data.test.ts, tests/quests-s10.test.ts, CLAUDE.md, docs/05-quests.md,
   devlog/README.md
 - Audit: [audit-s10c.md](audit-s10c.md).
+
+### 17:10 · Save import fixed, desktop minimap four times the size
+
+- **Asked:** an exported save, imported on the PC, came back as a fresh Saltmarrow game with the
+  quests undone; and the minimap is far too small on PC.
+- **Changed:**
+  - **Save import:** the exported file was fine. The bug was in importing it: the reload after
+    writing the file to the save slot fired the save-on-hide handler, which wrote the running
+    game straight back over it. Saving is now switched off before the import writes, and the
+    next load says "Save imported".
+  - **Desktop minimap:** 240 px across instead of 120 (four times the area).
+    - The canvas is now 480 px.
+    - Badges and the player's square scale with it.
+    - The tab panel is now at most 100vh − 330 px high, so it clears the minimap (390 px on a
+      720 px window).
+    - Phones are unchanged.
+- Tests: 214, all passing.
+- Files: src/main.ts, src/ui/style.css, src/ui/ui.ts, src/render/renderer.ts, devlog/README.md
+- Audit: [audit-s10d.md](audit-s10d.md).

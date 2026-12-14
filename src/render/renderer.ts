@@ -1075,18 +1075,20 @@ export class Renderer {
     const gs = this.game.gravestone;
     if (gs) dot(gs.x, gs.y, '#ffffff', 2.4);
     // landmark and quest badges
+    const bs = Math.round((22 * size) / 240), hb = bs / 2; // badge size, in step with the canvas
     const badge = (x: number, y: number, key: string) => {
       const bx = (x + 0.5 - cx + span / 2) * k, by = (y + 0.5 - cy + span / 2) * k;
-      if (bx < -11 || by < -11 || bx > size + 11 || by > size + 11) return;
+      if (bx < -hb || by < -hb || bx > size + hb || by > size + hb) return;
       ctx.imageSmoothingEnabled = true;
-      ctx.drawImage(iconCanvas(key), Math.round(bx - 11), Math.round(by - 11), 22, 22);
+      ctx.drawImage(iconCanvas(key), Math.round(bx - hb), Math.round(by - hb), bs, bs);
       ctx.imageSmoothingEnabled = false;
     };
     for (const l of this.game.map.landmarks ?? []) if (this.game.seen(l.x, l.y)) badge(l.x, l.y, `map:${l.kind}`);
     // tracked quests only: quests you could start are on the world map
     for (const q of this.game.questMarkers()) if (!q.start) badge(q.x, q.y, 'map:quest');
+    const you = Math.round(size / 60); // the player's square, in step with the canvas
     ctx.fillStyle = '#fff';
-    ctx.fillRect(size / 2 - 2, size / 2 - 2, 4, 4);
+    ctx.fillRect(size / 2 - you / 2, size / 2 - you / 2, you, you);
     const dest = p.destination;
     if (dest) dot(dest.x, dest.y, '#ff4040', 1.4);
   }

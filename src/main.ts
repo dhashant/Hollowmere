@@ -12,6 +12,9 @@ import { escapeHtml } from './ui/dom';
 import { setupCanvasInput } from './ui/input';
 import { TABS, type Tab, UI } from './ui/ui';
 
+/** Set just before an import reloads the page, so the next load can say the import worked. */
+const IMPORTED_KEY = 'hollowmere.imported';
+
 const canvas = document.getElementById('game') as HTMLCanvasElement;
 const root = document.getElementById('ui') as HTMLElement;
 
@@ -20,7 +23,8 @@ const saved = loadFromStorage();
 if (saved) {
   try {
     apply(game, saved);
-    game.message('Welcome back to Hollowmere.');
+    game.message(sessionStorage.getItem(IMPORTED_KEY) ? 'Save imported. Welcome back to Hollowmere.' : 'Welcome back to Hollowmere.');
+    sessionStorage.removeItem(IMPORTED_KEY);
   } catch (err) {
     console.error('Save could not be loaded', err);
     game.message('Your save could not be loaded; starting fresh.', 'warn');
@@ -66,7 +70,11 @@ const ui = new UI(root, game, renderer, {
     try {
       const data: unknown = JSON.parse(await file.text());
       if (!isSaveData(data)) throw new Error('not a save file');
-      if (!writeSave(data)) throw new Error('storage full');
+      // Stop saving first: the reload hides the page, and saving then would write the game in
+      // memory straight over the file just imported.
+      game.onSave = null;
+      if (!writeSave(data)) { game.onSave = () => saveToStorage(game); throw new Error('storage full'); }
+      sessionStorage.setItem(IMPORTED_KEY, '1');
       location.reload();
     } catch {
       game.message('That file is not a valid Hollowmere save.', 'warn');

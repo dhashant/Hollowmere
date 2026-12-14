@@ -131,7 +131,7 @@ export class UI {
     const orbs = h('div'); orbs.id = 'orbs';
     orbs.append(this.orbHp, this.orbDev, this.orbRun);
     this.minimap.id = 'minimap';
-    this.minimap.width = this.minimap.height = 240;
+    this.minimap.width = this.minimap.height = 480; // 2× the desktop size, so it stays sharp
     const mmWrap = h('div'); mmWrap.id = 'mmwrap';
     const mapBtn = h('button', '', '⤢') as HTMLButtonElement;
     mapBtn.id = 'mapbtn';

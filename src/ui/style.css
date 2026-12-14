@@ -25,8 +25,10 @@
   --safe-l: env(safe-area-inset-left, 0px);
   /* every tab panel has the same size, so switching tabs doesn't make the panel jump */
   --panel-w: 250px;
-  --panel-h: min(470px, calc(100vh - 200px));
+  --panel-h: min(470px, calc(100vh - 330px)); /* clear of the minimap above it */
   --right: 0px;
+  /* desktop minimap size (phones set their own --mm) */
+  --mm: 240px;
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -104,7 +106,7 @@ h3 { color: var(--wood); }
 #worldmap .title small { font-weight: 500; color: var(--muted); font-size: 12px; }
 #worldmap .close { position: absolute; top: calc(8px + var(--safe-t)); right: calc(10px + var(--safe-r)); width: 40px; height: 40px;
   border-radius: 50%; font-size: 18px; padding: 0; border: 2px solid var(--wood); }
-#minimap { width: 120px; height: 120px; border-radius: 50%; border: 3px solid var(--wood); box-shadow: 0 0 0 2px var(--paper), 0 3px 8px rgba(30,24,12,.4); cursor: pointer; display: block; }
+#minimap { width: var(--mm); height: var(--mm); border-radius: 50%; border: 3px solid var(--wood); box-shadow: 0 0 0 2px var(--paper), 0 3px 8px rgba(30,24,12,.4); cursor: pointer; display: block; }
 
 /* ── Quest tracker (top left) ── */
 #tracker { position: fixed; left: calc(var(--gap) + var(--safe-l)); top: calc(30px + var(--safe-t)); width: 240px; max-height: calc(100vh - 230px);
