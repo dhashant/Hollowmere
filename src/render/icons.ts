@@ -979,9 +979,14 @@ function mapIcon(kind: string): HiCanvas {
     mining: 'skill:mining', woodcutting: 'skill:woodcutting', chickens: 'feather', combat: 'skill:attack',
     agility: 'skill:agility', forage: 'skill:foraging',
     smithing: 'skill:smithing', crafting: 'skill:crafting', goats: 'hide', archery: 'skill:ranged', shop: 'tab:bag',
+    general: 'tab:bag', arms: 'sword:iron', fishmonger: 'fish:herring:raw', gems: 'gem:sapphire', silk: 'silk', spice: 'spice',
+    bakery: 'bread', chandler: 'candle:white', farm: 'egg', tavern: 'ale', glyphs: 'glyph:gale', herbs: 'herb:green', pottery: 'pot', maps: 'letter',
   };
+  const SHOP = '#d8a040'; // shops wear a gold ring, services (bank, inn range, altar) blue
   const ring: Record<string, string> = {
-    bank: '#5aa0cc', shop: '#5aa0cc', cooking: '#5aa0cc', shrine: '#5aa0cc', lighthouse: '#5aa0cc',
+    bank: '#5aa0cc', cooking: '#5aa0cc', shrine: '#5aa0cc', lighthouse: '#5aa0cc', tavern: '#5aa0cc',
+    shop: SHOP, general: SHOP, arms: SHOP, fishmonger: SHOP, gems: SHOP, silk: SHOP, spice: SHOP, bakery: SHOP,
+    chandler: SHOP, farm: SHOP, glyphs: SHOP, herbs: SHOP, pottery: SHOP, maps: SHOP,
     combat: '#c8503a', quest: '#c8962a', quest_new: '#c8962a', wreck: '#8a6440',
   };
   const p = new Px(22, 22, K);

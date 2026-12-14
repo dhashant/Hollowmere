@@ -173,7 +173,7 @@ export function buildSaltmarrow(): MapData {
   m.landmark(44, 26, 'crafting', 'Tanning rack');
   m.landmark(51, 31, 'goats', 'Goat meadow');
   m.landmark(21, 22, 'archery', 'Bowyer');
-  m.landmark(29, 20, 'shop', "Juno's cart");
+  m.landmark(29, 20, 'general', "Juno's cart · buys anything");
 
   return m.build('saltmarrow', 'Saltmarrow Isle', { x: 12, y: 34 }, { x: 31, y: 21 });
 }

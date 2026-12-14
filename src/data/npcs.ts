@@ -68,6 +68,25 @@ export interface Look {
   /** Goblin-style pointed ears, no eye shine. */
   monster?: boolean;
   beard?: boolean;
+  /** Clothes over the shirt, so a smith looks like a smith (S11 polish). */
+  outfit?: Outfit;
+}
+
+export type HatStyle = 'cap' | 'wide' | 'hood' | 'scarf' | 'baker' | 'skullcap' | 'pointed';
+/** Workwear and robes drawn over a townsperson's shirt, on the map and in portraits. */
+export interface Outfit {
+  /** An apron over the front (smiths, bakers, potters, innkeepers). */
+  apron?: string;
+  /** The shirt runs down to the ankles (priests, wizards, the well-off). */
+  robe?: boolean;
+  /** A waistcoat or jerkin, open over the shirt. */
+  vest?: string;
+  /** Two bands from the shoulders down the front (the Lantern Order's stole). */
+  stole?: string;
+  belt?: string;
+  /** A collar or neckerchief. */
+  collar?: string;
+  hat?: { style: HatStyle; color: string; band?: string };
 }
 
 export interface NpcDef {
@@ -78,6 +97,8 @@ export interface NpcDef {
   sprite: 'humanoid' | CreatureKind;
   look?: Look;
   wander?: number; // tiles from spawn
+  /** Which way the NPC faces when standing still (worshippers face the altar). */
+  face?: 'up' | 'down' | 'left' | 'right';
   /** Hops away from the player when they come within this many tiles (a frog that won't be caught). */
   flee?: number;
   dialogue?: string;
@@ -99,7 +120,7 @@ export interface NpcDef {
   };
 }
 
-const SKIN = { fair: '#f8d8bc', tan: '#e2b48c', deep: '#a8764e', goblin: '#8aae5a' };
+const SKIN = { fair: '#f8d8bc', rose: '#f4c8ae', olive: '#d6a678', tan: '#e2b48c', brown: '#8e5c3c', deep: '#a8764e', goblin: '#8aae5a' };
 
 const islanderPockets = { level: 1, xp: 8, stunTicks: 5, damage: 1, loot: { main: [{ weight: 8, drop: { item: 'coins', min: 3, max: 9 } }, { weight: 1, drop: { item: 'redberries' } }] } };
 
@@ -359,6 +380,19 @@ const defs: NpcDef[] = [
     { skin: SKIN.fair, hair: '#a86a3a', hairStyle: 'spiky', eyes: '#3a4a2a', shirt: '#5a7a4a', legs: '#4a3e34', boots: '#3a2a1e' }, { wander: 0 }),
   person('bryn', 'Bryn', 'A woodcutter, flat on his back by the log, grey-lipped.', 'patient',
     { skin: SKIN.deep, hair: '#1e1a18', hairStyle: 'short', eyes: '#3a2a1e', shirt: '#8a4a3a', legs: '#4a3e34', boots: '#3a2a1e' }, { wander: 0 }),
+  // ─── people indoors (S11 polish): inn regulars and the chapel's faithful ───
+  person('patron', 'Regular', 'Has been on that spot so long the floor has a dip in it.', 'patron',
+    { skin: SKIN.tan, hair: '#6a4a2e', hairStyle: 'short', eyes: '#3a2a1e', shirt: '#7a6a3a', legs: '#4a3e34', boots: '#3a2a1e', beard: true }, { wander: 0 }),
+  person('patron2', 'Regular', 'Nursing a mug and a grudge against the weather.', 'patron',
+    { skin: SKIN.olive, hair: '#2a2420', hairStyle: 'ponytail', eyes: '#3a2a1e', shirt: '#8a3a4a', legs: '#4a4a52', boots: '#2e2420' }, { wander: 0 }),
+  person('patron3', 'Sailor', 'Off a boat and not keen to get back on one.', 'patron',
+    { skin: SKIN.brown, hair: '#1e1a18', hairStyle: 'short', eyes: '#3a2a1e', shirt: '#e8e4dc', legs: '#2e3e5a', boots: '#2e2420' }, { wander: 0 }),
+  person('patron4', 'Fisher', 'Telling the one about the fish that got away. It gets bigger every time.', 'patron',
+    { skin: SKIN.rose, hair: '#c8a060', hairStyle: 'long', eyes: '#3a4a6a', shirt: '#4a6a8a', legs: '#4a4a52', boots: '#3a2a1e' }, { wander: 0 }),
+  person('worshipper', 'Worshipper', 'Head bowed, lips moving. Praying for someone.', 'worshipper',
+    { skin: SKIN.fair, hair: '#a8a49a', hairStyle: 'bun', eyes: '#3a4a2a', shirt: '#6a5a8a', legs: '#4a4a52', boots: '#3a2a1e' }, { wander: 0, face: 'up' }),
+  person('worshipper2', 'Worshipper', 'Kneeling with a candle stub, very still.', 'worshipper',
+    { skin: SKIN.deep, hair: '#2a2420', hairStyle: 'short', eyes: '#3a2a1e', shirt: '#5a6a4a', legs: '#4a3e34', boots: '#3a2a1e' }, { wander: 0, face: 'up' }),
   {
     // What Grisk Ate: a rat that ate a sliver of the strange glass, and grew bold on it.
     id: 'shard_rat', name: 'Glittering rat', examine: 'A farm rat with something glinting in its fur. It is far too bold.', sprite: 'rat', wander: 3,
@@ -368,8 +402,81 @@ const defs: NpcDef[] = [
 ];
 
 /** A talking townsperson (no combat). Wanders 1 tile unless told otherwise. */
-function person(id: string, name: string, examine: string, dialogue: string, look: Look, opts: { shop?: string; wander?: number } = {}): NpcDef {
-  return { id, name, examine, sprite: 'humanoid', look, dialogue, shop: opts.shop, wander: opts.wander ?? 1 };
+function person(id: string, name: string, examine: string, dialogue: string, look: Look, opts: { shop?: string; wander?: number; face?: NpcDef['face'] } = {}): NpcDef {
+  return { id, name, examine, sprite: 'humanoid', look, dialogue, shop: opts.shop, wander: opts.wander ?? 1, face: opts.face };
+}
+
+/**
+ * How each townsperson dresses for their work (S11 polish): aprons for smiths, bakers and
+ * innkeepers, robes and stoles for the Lantern Order, hats for farmers and sailors, and more skin
+ * tones and colours, so a crowd isn't all one look. Merged over each NPC's `look`.
+ */
+const LANTERN = '#e8c060', LANTERN_ROBE = '#3e4a7a';
+const DRESS: Record<string, Partial<Look>> = {
+  // Saltmarrow
+  wren: { outfit: { hat: { style: 'cap', color: '#2e4a6a' }, collar: '#e8e0d0', belt: '#4a3424' } },
+  juno: { skin: SKIN.olive, outfit: { hat: { style: 'scarf', color: '#c8502e' }, vest: '#6a3a5a', belt: '#c8a040' } },
+  tamsin: { outfit: { hat: { style: 'scarf', color: '#5a7a9a' }, vest: '#4a3a2e' } },
+  fisher: { skin: SKIN.brown, outfit: { hat: { style: 'wide', color: '#e0c040' }, apron: '#d8c040' } },
+  villager: { skin: SKIN.rose, outfit: { vest: '#6a5a3a', collar: '#c8604a' } },
+  villager2: { skin: SKIN.olive, outfit: { hat: { style: 'scarf', color: '#7a9a6a' }, apron: '#c8b898' } },
+  brann: { skin: SKIN.brown, shirt: '#d8ccb0', outfit: { apron: '#6e4a2e', belt: '#2e2018' } },
+  ash: { outfit: { vest: '#4a6a3a', belt: '#5a3e2a', hat: { style: 'hood', color: '#3e5a32' } } },
+  maren: { skin: SKIN.olive, shirt: LANTERN_ROBE, outfit: { robe: true, stole: LANTERN, hat: { style: 'hood', color: '#4a5688' } } },
+  orla: { outfit: { hat: { style: 'scarf', color: '#d88a3a' }, apron: '#8aa8b8' } },
+  pip: { skin: SKIN.rose, outfit: { vest: '#6a2e3a', collar: '#f0e8d8', belt: '#2e2420' } },
+  // Gullwind
+  nell: { outfit: { hat: { style: 'cap', color: '#1e2e4a', band: '#c8a040' }, vest: '#1e2e4a', collar: '#f0e8d8' } },
+  brannick: { skin: SKIN.tan, outfit: { hat: { style: 'scarf', color: '#b8302e' }, vest: '#2e3e5a', belt: '#5a3e2a' } },
+  tobiah: { shirt: '#5a3a7a', outfit: { robe: true, hat: { style: 'pointed', color: '#4a2e6a', band: '#e8c060' }, belt: '#c8a040' } },
+  marisol: { outfit: { apron: '#e8e4dc', hat: { style: 'scarf', color: '#4a8a8a' } } },
+  dunn: { outfit: { apron: '#e8dcc0', vest: '#5a2e22' } },
+  corra: { skin: SKIN.olive, outfit: { apron: '#8a6a4a', collar: '#c8402e', hat: { style: 'scarf', color: '#3a5a4a' } } },
+  dockhand: { skin: SKIN.brown, outfit: { hat: { style: 'cap', color: '#5a4a3a' }, belt: '#3a2a1e' } },
+  dockhand2: { outfit: { hat: { style: 'scarf', color: '#3a5a8a' }, vest: '#6a5a4a' } },
+  poppy: { outfit: { collar: '#ffffff', hat: { style: 'scarf', color: '#e86a6a' } } },
+  gullwinder: { skin: SKIN.rose, outfit: { hat: { style: 'cap', color: '#3a4a5a' }, collar: '#e8c84a' } },
+  maud: { outfit: { hat: { style: 'wide', color: '#d8c080', band: '#8a4a3a' }, apron: '#c8b8a0' } },
+  ness: { skin: SKIN.brown, outfit: { hat: { style: 'hood', color: '#5a4a6a' }, stole: LANTERN, belt: '#3a2a1e' } },
+  kip: { skin: SKIN.olive, outfit: { hat: { style: 'wide', color: '#e0c040' } } },
+  wil: { outfit: { robe: true, hat: { style: 'pointed', color: '#6a5a9a' } } },
+  // Brindlewick
+  aldous: { shirt: LANTERN_ROBE, outfit: { robe: true, stole: LANTERN, hat: { style: 'skullcap', color: '#2e3660' }, belt: '#c8a040' } },
+  bess: { skin: SKIN.rose, outfit: { apron: '#f4f0e4', hat: { style: 'scarf', color: '#e8e0c8' } } },
+  pell: { skin: SKIN.brown, outfit: { apron: '#f0e8d4', vest: '#7a2e2a', collar: '#e8c060' } },
+  odo: { outfit: { hat: { style: 'wide', color: '#c8a868', band: '#5a3e2a' }, vest: '#6a5a3a' } },
+  hobb: { shirt: '#d8ccb0', outfit: { apron: '#6e4a2e', belt: '#2a1e16' } },
+  wynne: { skin: SKIN.olive, outfit: { hat: { style: 'hood', color: '#5a7a4a' }, apron: '#b8a878', belt: '#6a4a2e' } },
+  moss: { outfit: { hat: { style: 'wide', color: '#3a3a36' }, vest: '#2e2e2a' } },
+  yara: { skin: SKIN.brown, outfit: { apron: '#b8785a', hat: { style: 'scarf', color: '#d8a050' } } },
+  fen: { outfit: { vest: '#5a4a6a', collar: '#e8e0d0', hat: { style: 'cap', color: '#6a5a3a' } } },
+  cord: { outfit: { vest: '#8a2e2a', belt: '#c8a040', hat: { style: 'cap', color: '#7a2a26', band: '#c8a040' } } },
+  tilda: { skin: SKIN.olive, outfit: { vest: '#2e4a3a', collar: '#f0e8d8' } },
+  gus: { skin: SKIN.rose, outfit: { apron: '#6a8a5a' } },
+  baker_keeper: { outfit: { apron: '#f8f4ea', hat: { style: 'baker', color: '#faf6ee' } } },
+  silk_keeper: { skin: SKIN.brown, outfit: { robe: true, hat: { style: 'scarf', color: '#c84a8a' }, belt: '#e8c848', collar: '#4a7ac8' } },
+  spice_keeper: { skin: SKIN.olive, outfit: { hat: { style: 'scarf', color: '#d8502e' }, vest: '#c88a30', belt: '#5a2e1e' } },
+  gems_keeper: { outfit: { vest: '#2e4a7a', collar: '#e8c060', hat: { style: 'cap', color: '#2e2a4a' } } },
+  townsfolk: { skin: SKIN.brown, outfit: { vest: '#7a6a4a' } },
+  townsfolk2: { skin: SKIN.rose, outfit: { hat: { style: 'scarf', color: '#e8a8a8' }, apron: '#e8e0d0' } },
+  townsfolk3: { skin: SKIN.olive, outfit: { hat: { style: 'cap', color: '#4a5a3a' } } },
+  townsfolk4: { outfit: { hat: { style: 'wide', color: '#8a7a5a' }, collar: '#c8b8a0' } },
+  gate_guard: { outfit: { vest: '#8a2e2a', belt: '#c8a040', hat: { style: 'cap', color: '#7a2a26' } } },
+  mabb: { skin: SKIN.brown, outfit: { apron: '#d8d0c0', hat: { style: 'scarf', color: '#8a6aa8' } } },
+  jory: { outfit: { vest: '#5a6a3a', hat: { style: 'cap', color: '#6a4a2e' } } },
+  rook: { outfit: { vest: '#5a3e2a', belt: '#2e2018' } },
+  patron: { outfit: { vest: '#4a3a2a' } },
+  patron2: { outfit: { hat: { style: 'scarf', color: '#3a6a5a' }, collar: '#e8c060' } },
+  patron3: { outfit: { hat: { style: 'cap', color: '#2e3e5a' }, belt: '#5a3e2a' } },
+  patron4: { outfit: { hat: { style: 'wide', color: '#e0c040' } } },
+  worshipper: { outfit: { hat: { style: 'scarf', color: '#e8e0d0' }, collar: '#e8c060' } },
+  worshipper2: { outfit: { stole: '#e8c060' } },
+  hale: { outfit: { hat: { style: 'cap', color: '#5a6a3a' } } },
+  bryn: { outfit: { vest: '#4a5a3a' } },
+};
+for (const d of defs) {
+  const dress = DRESS[d.id];
+  if (dress && d.look) d.look = { ...d.look, ...dress };
 }
 
 export const NPCS: Record<string, NpcDef> = Object.fromEntries(defs.map((d) => [d.id, d]));

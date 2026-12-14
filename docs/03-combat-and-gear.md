@@ -85,6 +85,38 @@ melee style only picks which skill trains.
   passes the ≥ 95% skilled-bot test with the right type, and still loses most runs with the wrong
   one and careless play.
 
+### 1.3 Weapon families (rough draft, asked for 2026-12-14)
+
+**Draft.** Today each style has one line of weapons that differ only in their numbers. Families
+should differ in *how* they fight. The numbers below are a starting point for S12's balance work.
+
+| Family | Style | Type | Speed | Hands | Quirk |
+|---|---|---|---|---|---|
+| Dagger | Melee | Stab | 3 | 1 | Fast and accurate, low damage |
+| Sword | Melee | Stab, slash | 4 | 1 | The all-rounder |
+| Scimitar | Melee | Slash | 4 | 1 | Higher max hit than a sword, weaker stab |
+| Mace | Melee | Crush | 5 | 1 | Ignores part of plate and shell defence |
+| Spear | Melee | Stab | 5 | 2 | Reaches two tiles: hit before they close |
+| Warhammer | Melee | Crush | 6 | 2 | Slow and heavy, can stagger (an interrupt hit) |
+| Twin blades | Melee | Slash | 3 | 2 | Two light hits a swing |
+| Shortbow | Ranged | Ranged | 4 | 2 | Quick, range 7 |
+| Longbow | Ranged | Ranged | 6 | 2 | Slow, range 10, hits harder |
+| Crossbow | Ranged | Ranged | 5 | 2 | Bolts, high accuracy, can be used with a buckler |
+| Sling | Ranged | Crush | 4 | 1 | Cheap stones, short range; for early game and crush-weak foes |
+| Staff | Magic | — | 5 | 2 | Magic bonus, a melee crush in a pinch |
+| Wand | Magic | — | 4 | 1 | Quicker, weaker casts; leaves a hand free for an off-hand book |
+
+- **Every tier adds every family.** The smithing ladder gets maces, scimitars, spears and
+  warhammers; Fletching gets longbows and crossbows; Crafting gets slings and wands.
+- **First pieces in S12:** bronze and iron mace, scimitar and spear, a sling, a wand. They give
+  the attack-type checks (mace against goblins, sword against spiders) real choices.
+- **Later:** the warhammer, twin blades, longbow and crossbow come with the S14 smithing climb and
+  the ranged tiers. Boss uniques can bend a family's rules (a spear that reaches three tiles).
+- **Open questions:**
+  - Do twin blades use the shield slot?
+  - Are crossbows a separate skill line, or Ranged only?
+  - Do off-hand books exist?
+
 ## 2. Equipment slots (11)
 
 Head · Cape · Neck · Ammo · Weapon · Body · Shield/Off-hand · Legs · Hands · Feet · Ring

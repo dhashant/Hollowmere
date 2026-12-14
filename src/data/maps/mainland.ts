@@ -314,7 +314,7 @@ function buildRiverland(m: MapBuilder, soft: TileCode[]): Quiet[] {
 
   // ── Thistledown Farm, north of the road halfway along ──
   m.house(56, 47, 7, 5, 59, 'thatch', true); // the farmhouse
-  m.obj(57, 48, 'bed'); m.obj(61, 48, 'table'); m.obj(58, 49, 'rug_green');
+  m.obj(57, 48, 'bed'); m.obj(59, 48, 'fireplace'); m.obj(61, 48, 'table'); m.obj(58, 49, 'rug_green'); m.obj(60, 49, 'stool');
   const track = 59, tr = rt(track);
   m.line(track, 52, track, tr - 1, '=', 1, soft); // the farm track, down to the road
   m.spawn(60, 54, 'maud');
@@ -348,7 +348,7 @@ function buildRiverland(m: MapBuilder, soft: TileCode[]): Quiet[] {
   m.obj(wx + 3, lowerRiver(wx + 3)[0] - 2, 'bench');
 
   m.landmark(44, 86, 'forage', 'The Saltings');
-  m.landmark(60, 49, 'shop', 'Thistledown Farm');
+  m.landmark(60, 49, 'farm', 'Thistledown Farm · eggs, milk, buys grain');
   m.landmark(wx, wt, 'fishing', 'Old Weir (trout)');
   return [
     { x: 46, y: 42, w: 42, h: 22 }, // the farm
@@ -387,28 +387,34 @@ function buildGullwind(m: MapBuilder, soft: TileCode[]) {
   m.house(10, 54, 7, 6, 13, 'slate', false, { kind: 'bank' }); // harbourmaster's office
   m.obj(11, 55, 'bank_booth');
   m.obj(15, 55, 'bookshelf'); m.obj(14, 55, 'table'); m.obj(11, 57, 'crate'); m.obj(12, 57, 'rug_blue');
+  m.obj(12, 55, 'candles');
   m.spawn(13, 56, 'nell');
   m.line(13, 60, 13, 61, '=', 1, soft);
   m.house(18, 53, 9, 7, 22, 'thatch', true, { kind: 'inn', sign: 'mug' }); // the Salt & Lantern
   m.obj(25, 54, 'range');
   m.obj(19, 54, 'barrel'); m.obj(20, 54, 'barrel'); m.obj(23, 54, 'cupboard');
   m.obj(19, 57, 'table'); m.obj(24, 57, 'table'); m.obj(20, 56, 'rug_red');
+  m.obj(21, 54, 'back_bar'); m.obj(22, 54, 'back_bar'); m.obj(24, 54, 'fireplace'); m.obj(20, 57, 'stool'); m.obj(23, 57, 'stool');
   m.spawn(21, 55, 'dunn');
+  m.spawn(19, 58, 'patron3'); m.spawn(25, 58, 'patron4');
   m.line(22, 60, 22, 61, '=', 1, soft);
   m.house(27, 46, 5, 6, 29, 'moss', false, { kind: 'tower' }); // Tobiah's crooked tower
   m.obj(28, 47, 'bookshelf'); m.obj(30, 47, 'potted_plant'); m.obj(28, 49, 'rug_green');
+  m.obj(30, 49, 'cauldron');
   m.spawn(29, 48, 'tobiah');
   m.line(29, 52, 29, 61, '=', 1, soft);
 
   // Between the road and Quay Lane: Marisol's fish stall, Corra's chandlery, a cottage.
   m.house(10, 65, 6, 6, 12, 'terracotta', false, { kind: 'shop', sign: 'fish' }); // Marisol's fish stall
   m.obj(11, 66, 'barrel'); m.obj(14, 66, 'barrel'); m.obj(14, 68, 'net_pile');
+  m.obj(13, 66, 'shelf_goods');
   m.spawn(12, 67, 'marisol');
   m.house(18, 65, 7, 6, 21, 'moss', false, { kind: 'shop', sign: 'candle' }); // Corra's chandlery
   m.obj(19, 66, 'cupboard'); m.obj(23, 66, 'crate'); m.obj(22, 66, 'crate'); m.obj(20, 68, 'rug_blue');
+  m.obj(20, 66, 'shelf_candles');
   m.spawn(21, 67, 'corra');
   m.house(25, 65, 4, 5, 26, 'thatch');
-  m.obj(27, 66, 'bed');
+  m.obj(27, 66, 'bed'); m.obj(26, 66, 'fireplace');
   for (const x of [12, 21]) m.set(x, 71, '=');
   m.line(26, 70, 26, 71, '=', 1, soft);
 
@@ -422,9 +428,9 @@ function buildGullwind(m: MapBuilder, soft: TileCode[]) {
   m.obj(2, bw, 'snagged_pot');
   for (const [x, y] of [[4, bw - 1], [6, bw + 1], [3, bw + 1]] as const) m.obj(x, y, 'rock_spot');
   m.house(14, 81, 6, 5, 16, 'thatch');
-  m.obj(15, 82, 'bed_blue'); m.obj(18, 82, 'table');
+  m.obj(15, 82, 'bed_blue'); m.obj(17, 82, 'fireplace'); m.obj(18, 82, 'table');
   m.house(22, 77, 5, 5, 24, 'terracotta', true);
-  m.obj(23, 78, 'bed'); m.obj(25, 78, 'potted_plant');
+  m.obj(23, 78, 'bed'); m.obj(24, 78, 'fireplace'); m.obj(25, 78, 'potted_plant');
   m.line(16, 86, 16, 88, '=', 1, soft);
   m.line(24, 82, 24, 84, '=', 1, soft);
   m.line(16, 88, 24, 84, '=', 1, soft);
@@ -469,9 +475,10 @@ function buildGullwind(m: MapBuilder, soft: TileCode[]) {
   m.landmark(14, 92, 'fishing', 'Brook mouth (trout)');
   m.landmark(4, bw, 'fishing', 'Breakwater (lobster)');
   m.landmark(11, 56, 'bank', "Harbourmaster's office");
-  m.landmark(22, 56, 'cooking', 'The Salt & Lantern');
-  m.landmark(12, 67, 'shop', "Marisol's fish stall");
-  m.landmark(21, 67, 'crafting', "Corra's chandlery");
+  m.landmark(22, 56, 'tavern', 'The Salt & Lantern (range)');
+  m.landmark(12, 67, 'fishmonger', "Marisol's fish stall · buys fish");
+  m.landmark(21, 67, 'chandler', "Corra's chandlery · buys hides, thread, silk, gems");
+  m.landmark(29, 48, 'glyphs', "Tobiah's tower (glyphs)");
   m.landmark(5, 42, 'lighthouse', 'Gullwind light (dark)');
   m.landmark(15, 77, 'combat', 'Dock yard');
   m.landmark(20, 42, 'woodcutting', 'Cliff trees');

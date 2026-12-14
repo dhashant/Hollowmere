@@ -637,6 +637,26 @@ export const DIALOGUES: Record<string, DialogueDef> = {
     },
   },
 
+  patron: {
+    start: (g) => g.rngPick(['a', 'b', 'c', 'd', 'e']),
+    nodes: {
+      a: { speaker: 'npc', text: "Pull up a stool. Not that one, it bites." },
+      b: { speaker: 'npc', text: "They say the sewers have a rat in them the size of a pony. I say they've never met my brother-in-law." },
+      c: { speaker: 'npc', text: "One more, then home. That's what I said an hour ago." },
+      d: { speaker: 'npc', text: "Walked the River Road this morning. Maud gave me milk at the gate and a lecture for free." },
+      e: { speaker: 'npc', text: "If you're buying, I'm drinking. If you're not, I'm still drinking, just slower." },
+    },
+  },
+
+  worshipper: {
+    start: (g) => g.rngPick(['a', 'b', 'c']),
+    nodes: {
+      a: { speaker: 'npc', text: "Shh. I'm asking the Lantern to keep a light in my son's window. He fishes off the cove." },
+      b: { speaker: 'npc', text: "Brother Aldous says the light never truly goes out. I come to keep it company anyway." },
+      c: { speaker: 'npc', text: "...and the barley, and the hens, and the roof. That's everything. Oh, and the cat." },
+    },
+  },
+
   // ─── Brindlewick ───
 
   aldous: {

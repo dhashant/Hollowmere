@@ -57,30 +57,37 @@ export function buildBrindlewick(m: MapBuilder, riverY: (x: number) => number) {
   // ── north of the road ──
   m.house(44, 50, 7, 6, 47, 'slate', false, { kind: 'bank' }); // bank
   m.obj(45, 51, 'bank_booth'); m.obj(49, 51, 'bookshelf'); m.obj(46, 53, 'rug_red'); m.obj(49, 54, 'potted_plant');
+  m.obj(48, 51, 'candles');
   m.spawn(47, 52, 'tilda');
   road(47, 56, 47, 61);
   m.house(47, 43, 9, 6, 51, 'thatch', true, { kind: 'inn', sign: 'mug' }); // the Gilded Goose
   m.obj(54, 44, 'range'); m.obj(48, 44, 'barrel'); m.obj(49, 44, 'barrel'); m.obj(48, 46, 'table'); m.obj(53, 46, 'table'); m.obj(50, 45, 'rug_green');
+  m.obj(50, 44, 'back_bar'); m.obj(51, 44, 'back_bar'); m.obj(49, 46, 'stool'); m.obj(52, 46, 'stool');
   m.spawn(51, 45, 'pell');
+  m.spawn(49, 47, 'patron'); m.spawn(54, 45, 'patron2');
   const goose = local(GOOSE_TRAPDOOR);
   m.obj(goose.x, goose.y, 'trapdoor'); // Rats in the Cellar
   m.link(goose.x, goose.y, 'sewers', 4, 3, 'object', 'You climb down into the cellar. It smells of spilt ale and wet fur.');
   road(51, 49, 51, 61);
   m.house(57, 43, 6, 5, 59, 'terracotta', false, { kind: 'shop', sign: 'sack' }); // general store
   m.obj(58, 44, 'crate'); m.obj(61, 44, 'cupboard'); m.obj(58, 45, 'barrel');
+  m.obj(59, 44, 'shelf_goods'); m.obj(60, 44, 'shelf_goods');
   m.spawn(60, 45, 'gus');
   road(59, 48, 59, 50);
   m.house(67, 43, 6, 5, 69, 'moss', false, { kind: 'shop', sign: 'map' }); // Fen's map room
-  m.obj(68, 44, 'bookshelf'); m.obj(71, 44, 'table'); m.obj(69, 45, 'rug_blue');
+  m.obj(68, 44, 'bookshelf'); m.obj(70, 44, 'bookshelf'); m.obj(71, 44, 'map_table'); m.obj(69, 45, 'rug_blue');
   m.spawn(70, 45, 'fen');
   road(69, 48, 69, 50);
   m.house(75, 43, 9, 9, 79, 'slate', false, { kind: 'chapel' }); // the Lantern Order chapel
   m.obj(79, 44, 'altar'); m.obj(76, 44, 'potted_plant'); m.obj(82, 44, 'potted_plant'); m.obj(78, 47, 'rug_red');
-  for (const x of [76, 77, 81, 82]) m.obj(x, 48, 'chair');
+  m.obj(77, 44, 'candles'); m.obj(81, 44, 'candles');
+  for (const y of [48, 50]) for (const x of [76, 77, 81, 82]) m.obj(x, y, 'pew');
+  m.spawn(77, 49, 'worshipper'); m.spawn(81, 49, 'worshipper2');
   m.spawn(80, 46, 'aldous');
   road(79, 52, 79, 54); road(72, 54, 79, 54); road(72, 54, 72, 61);
   m.house(76, 56, 7, 5, 78, 'terracotta', true, { kind: 'shop', sign: 'sword' }); // Hobb's Arms & Armour
   m.obj(77, 57, 'cupboard'); m.obj(81, 57, 'crate'); m.obj(81, 58, 'barrel');
+  m.obj(78, 57, 'weapon_rack'); m.obj(80, 57, 'armour_stand');
   m.spawn(79, 58, 'hobb');
   road(78, 61, 78, 61);
   m.blob(87, 57, 3, 2.5, 's', 0.15, 82, ['.', ',', ':']); // the forge yard
@@ -90,10 +97,12 @@ export function buildBrindlewick(m: MapBuilder, riverY: (x: number) => number) {
   // ── south of the road, north of the river ──
   m.house(42, 66, 6, 5, 44, 'moss', false, { kind: 'shop', sign: 'herb' }); // Wynne's herb cottage
   m.obj(46, 67, 'potted_plant'); m.obj(43, 67, 'cupboard');
+  m.obj(45, 67, 'herb_rack');
   m.spawn(44, 68, 'wynne');
   for (const [x, y] of [[42, 72], [45, 73], [49, 68]] as const) m.obj(x, y, 'herb_bush');
   m.house(50, 66, 6, 5, 52, 'terracotta', true, { kind: 'shop', sign: 'pot' }); // Yara's pottery
   m.obj(51, 67, 'barrel'); m.obj(54, 67, 'table');
+  m.obj(52, 67, 'shelf_pots'); m.obj(53, 67, 'shelf_pots');
   m.spawn(53, 68, 'yara');
   // Their doors face south, so a lane runs along their fronts and up between them to the road.
   road(44, 71, 52, 71); road(48, 71, 48, 64);
@@ -106,11 +115,12 @@ export function buildBrindlewick(m: MapBuilder, riverY: (x: number) => number) {
   m.link(grate.x, grate.y, 'sewers', 41, 21, 'object', 'You lift the grate and climb down the rungs into the dark.');
   m.house(70, 65, 6, 5, 72, 'slate', false, { kind: 'guard' }); // militia post
   m.obj(71, 66, 'crate'); m.obj(74, 66, 'barrel');
+  m.obj(72, 66, 'weapon_rack'); m.obj(73, 66, 'armour_stand');
   m.spawn(73, 67, 'cord');
   m.house(78, 65, 5, 5, 80, 'thatch'); // cottages
-  m.obj(79, 66, 'bed'); m.obj(81, 66, 'table');
+  m.obj(79, 66, 'bed'); m.obj(80, 66, 'fireplace'); m.obj(81, 66, 'table');
   m.house(85, 65, 5, 5, 87, 'moss', true);
-  m.obj(86, 66, 'bed_blue'); m.obj(88, 66, 'potted_plant');
+  m.obj(86, 66, 'bed_blue'); m.obj(87, 66, 'fireplace'); m.obj(88, 66, 'potted_plant');
   road(66, 70, 87, 70); // a lane along the doors of the militia post and the cottages, from the south road
   m.obj(69, 75, 'windmill');
   m.spawn(67, 75, 'bess');
@@ -120,7 +130,7 @@ export function buildBrindlewick(m: MapBuilder, riverY: (x: number) => number) {
 
   // ── south of the river: Odo's farm ──
   m.house(54, 90, 7, 5, 57, 'thatch', true);
-  m.obj(55, 91, 'bed'); m.obj(59, 91, 'table'); m.obj(56, 92, 'rug_green');
+  m.obj(55, 91, 'bed'); m.obj(57, 91, 'fireplace'); m.obj(59, 91, 'table'); m.obj(56, 92, 'rug_green'); m.obj(58, 92, 'stool');
   road(57, 95, 63, 95);
   m.spawn(58, 97, 'odo');
   m.obj(60, 97, 'tanning_rack');
@@ -151,11 +161,17 @@ export function buildBrindlewick(m: MapBuilder, riverY: (x: number) => number) {
 
   // ── landmarks ──
   m.landmark(45, 52, 'bank', 'Bank');
-  m.landmark(54, 45, 'cooking', 'The Gilded Goose');
-  m.landmark(60, 45, 'shop', 'General store');
-  m.landmark(64, 54, 'shop', 'Market');
+  m.landmark(54, 45, 'tavern', 'The Gilded Goose (range, contracts)');
+  m.landmark(60, 45, 'general', "Gus's general store · buys anything");
+  m.landmark(59, 52, 'bakery', "Baker's stall · buys bread & grain");
+  m.landmark(70, 52, 'silk', 'Silk stall · buys silk');
+  m.landmark(59, 57, 'spice', 'Spice stall · buys spices');
+  m.landmark(70, 57, 'gems', 'Gem stall · buys gems');
+  m.landmark(70, 45, 'maps', "Fen's map room");
+  m.landmark(44, 68, 'herbs', "Wynne's herb cottage");
+  m.landmark(53, 68, 'pottery', "Yara's pottery");
   m.landmark(79, 45, 'shrine', 'Chapel altar');
-  m.landmark(79, 58, 'shop', "Hobb's Arms & Armour");
+  m.landmark(79, 58, 'arms', "Hobb's Arms & Armour · buys metal");
   m.landmark(87, 57, 'smithing', 'Forge');
   m.landmark(80, 74, 'forage', 'Wheat field');
   m.landmark(65, riverY(65), 'fishing', 'River (trout, salmon)');

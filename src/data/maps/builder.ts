@@ -35,7 +35,9 @@ export interface Building {
 /** Kinds of landmark shown with an icon on the minimap and world map. */
 export type LandmarkKind =
   | 'bank' | 'cooking' | 'shrine' | 'lighthouse' | 'fishing' | 'mining' | 'woodcutting'
-  | 'chickens' | 'combat' | 'agility' | 'wreck' | 'forage' | 'dock' | 'smithing' | 'crafting' | 'goats' | 'archery' | 'shop';
+  | 'chickens' | 'combat' | 'agility' | 'wreck' | 'forage' | 'dock' | 'smithing' | 'crafting' | 'goats' | 'archery' | 'shop'
+  // shops by what they trade (S11 polish), so the right merchant can be found from the map
+  | 'general' | 'arms' | 'fishmonger' | 'gems' | 'silk' | 'spice' | 'bakery' | 'chandler' | 'farm' | 'tavern' | 'glyphs' | 'herbs' | 'pottery' | 'maps';
 export interface Landmark { x: number; y: number; kind: LandmarkKind; label: string }
 
 /**

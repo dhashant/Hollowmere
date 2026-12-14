@@ -324,7 +324,7 @@ Each quest's difficulty follows the ladder in [05](05-quests.md#the-difficulty-l
 
 | Area | New content |
 |---|---|
-| Melee gear | Iron (10), steel (20) and cobalt (30) daggers, swords, scimitars and maces. The armour sets already exist; they need smithing recipes and drops |
+| Melee gear | Iron (10), steel (20) and cobalt (30) daggers, swords, scimitars, maces, spears and warhammers (the weapon families, 03 §1.3). The armour sets already exist; they need smithing recipes and drops |
 | Ranged | Oak shortbow (Fletching 20 / Ranged 20), willow shortbow (35/30); iron and steel arrows; studded leather (Crafting 30) |
 | Magic | Stone Bolt (9), Ember Bolt (13), Bind (20); stone and ember glyphs; apprentice robes (Magic 10) |
 | Boss uniques | Skarg's Cleaver or Nikk's Shiv; Old Gnarl's bow (path variants); the Reed charm; Bogmother's veil (magic defence) |
@@ -810,6 +810,9 @@ three, each one playable and committed before the next.
   - the style triangle
   - examine hints and the bestiary
   - the boss simulator updated
+- **Weapon families** (draft, [03 §1.3](03-combat-and-gear.md#13-weapon-families-rough-draft-asked-for-2026-12-14)):
+  bronze and iron mace, scimitar and spear, a sling and a wand; spear reach; the Combat tab's
+  styles per family
 - **Boss types** ([04 §3.0](04-mobs-dungeons-bosses-raids.md#30-boss-types-decided-2026-12-14)):
   - damage check, technical, gear check, skill check and endurance, each with its own simulator
     check

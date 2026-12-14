@@ -1467,3 +1467,68 @@ playtest ("commence S9").
   - tests/riverroad.test.ts (new), brindlewick.test.ts, quests-s7.test.ts, quests-s10.test.ts
   - docs/08-mainland-phase1.md, docs/10-living-mainland.md, CLAUDE.md, devlog/README.md
 - **Audit:** [audit-s11a.md](audit-s11a.md)
+
+### 22:50 · Plan: weapon families (rough draft)
+
+- **Asked:** is there only one weapon per style? Add some variety to the plan, as a rough draft.
+- **Changed:**
+  - **docs/03 §1.3 weapon families:** dagger, sword, scimitar, mace, spear, warhammer, twin
+    blades, shortbow, longbow, crossbow, sling, staff and wand, each with attack type, speed,
+    hands and a quirk. Every tier adds every family. Open questions listed.
+  - **docs/08:**
+    - **S12:** first pieces (bronze and iron mace, scimitar and spear, a sling and a wand), and
+      the spear's reach.
+    - **Melee gear row:** spears and warhammers added.
+- **Files:** docs/03-combat-and-gear.md, docs/08-mainland-phase1.md
+
+### 23:30 · Polish before S11b: NPC outfits, furnished interiors, shop map icons
+
+- **Asked:**
+  1. NPCs look bland: the smith has no apron, the priest no robes. Add more colour and diversity.
+  2. Interiors look bare. Make them lifelike: customers in the bar, people praying in the chapel.
+  3. Every shop has the same money-bag icon on the minimap. Use icons for what each one sells.
+- **Outfits:**
+  - `Look.outfit` adds an apron, robe, vest, stole, belt, collar and a hat (cap, wide-brimmed,
+    hood, headscarf, baker's hat, skullcap, wizard's hat). They're drawn on the map sprite and in
+    the portrait, and hidden under armour.
+  - `DRESS` in `data/npcs.ts` dresses 57 NPCs for their work:
+    - smiths in leather aprons
+    - the Lantern Order in blue robes with gold stoles
+    - Tobiah and Wil in pointed hats
+    - farmers in straw hats, sailors in caps and scarves, the baker in a baker's hat
+    - market traders in their own colours
+  - Three more skin tones (rose, olive, brown) are spread across the townsfolk.
+- **Interiors:**
+  - **12 new furniture sprites:** back bar (2 looks), stool, pew, candle stand, fireplace with a
+    kettle, four kinds of shelves (goods, cloth, pots, candles), weapon rack, armour stand, map
+    table, herb drying rack, cauldron.
+  - **Every mainland building is furnished:**
+    - the inns get back bars, stools and a fire
+    - the chapel gets two rows of pews and candles
+    - Hobb and the militia post get weapon racks and armour stands
+    - the shops get shelves, Fen a map table, Wynne an herb rack, Tobiah a cauldron
+    - the cottages and farmhouses get fireplaces
+  - **New people:**
+    - regulars in the Gilded Goose (two) and the Salt & Lantern (a sailor and a fisher), with
+      short random lines
+    - two worshippers in the chapel, facing the altar (new `NpcDef.face`)
+  - Stone floors were left out: an `s` floor inside a building breaks how the walls are drawn.
+- **Map icons:** 14 new landmark kinds, by trade:
+  - general, arms, fishmonger, gems, silk, spice, bakery, chandler, farm, tavern, glyphs, herbs,
+    pottery, maps
+  - Each badge shows that item's icon in a gold ring; services (bank, inn, altar) stay blue.
+  - The market is now four badges, one per stall.
+  - Labels say what each shop buys (e.g. "Hobb's Arms & Armour · buys metal").
+- **Tests:** a Lamp Roads save test's gravestone moved off Corra's new shelf. `npm run check`
+  passes (236 tests).
+- **Screenshots:**
+  - the Gilded Goose, the chapel, Hobb's and the market
+  - the world map
+  - Hobb's and Aldous's portraits
+- **Files:**
+  - src/data/npcs.ts, dialogues.ts, objects.ts, maps/brindlewick.ts, maps/mainland.ts,
+    maps/saltmarrow.ts, maps/builder.ts
+  - src/game/entities.ts
+  - src/render/characters.ts, sprites.ts, icons.ts
+  - tests/quests-s7.test.ts, CLAUDE.md
+- **Audit:** [audit-s11-polish.md](audit-s11-polish.md)

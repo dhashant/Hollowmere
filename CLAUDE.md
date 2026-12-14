@@ -168,6 +168,13 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
   - Scenery sprites have variants: `sceneryAt(id, x, y)` (`sprites.ts`) picks one per tile.
   - Buildings take a `kind` (cottage, chapel, bank, inn, shop, guard, tower) and a shop `sign`;
     `buildings.ts` gives each kind its own walls, windows, roof and details.
+  - Landmarks for shops use the kind of trade (`arms`, `fishmonger`, `gems`, `bakery`, …) with a
+    gold ring, and the label says what the shop buys, so players can find the right merchant.
+  - Interiors are furnished for their use (back bar, pews, candles, fireplace, shelves, racks), and
+    inns and the chapel have people in them (`patron*`, `worshipper*`; `face` sets which way they look).
+- **NPC outfits.** `Look.outfit` adds an apron, robe, vest, stole, belt, collar and hat. They are
+  drawn on the map sprite and in the portrait, and hidden under armour. Townsfolk are dressed for
+  their work in one table, `DRESS` in `data/npcs.ts`.
 - **Bosses.** An NPC with `boss` (`data/npcs.ts`) runs `bossTick` in `game.ts`.
   - Specials are telegraphed: `cast.tiles` are marked for `windup` ticks, then struck for a share of
     max HP. `interrupt` wind-ups are cancelled (and the boss stunned) by any damaging hit

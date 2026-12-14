@@ -67,6 +67,7 @@ export class Npc extends Mob {
     super(spawn.x, spawn.y);
     this.curHp = def.combat?.hp ?? 1;
     this.uid = Npc.nextUid++;
+    if (def.face) this.facing = def.face;
   }
   get hp() { return this.curHp; }
   get maxHp() { return this.def.combat?.hp ?? 1; }

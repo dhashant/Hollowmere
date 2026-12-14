@@ -144,6 +144,32 @@ function drawSprite(look: Look, dir: 'down' | 'up' | 'side', frame: 0 | 1 | 2, g
       p.rect(5, 16, 6, 1, shade(shirt, -0.35)); p.set(7, 14, shade(shirt, 0.3)); // belt + stitching
     }
   }
+  // ── workwear and robes over the shirt (townsfolk; armour hides them)
+  const o = B ? undefined : look.outfit;
+  if (o) {
+    if (o.robe) {
+      if (side) { p.rect(6, 17, 5, 2, shirt); p.rect(6, 17, 1, 2, shirtShade); p.set(5, 18, shirt); }
+      else { p.rect(5, 17, 6, 2, shirt); p.rect(10, 17, 1, 2, shirtShade); p.set(4, 18, shirt); p.set(11, 18, shirtShade); }
+    }
+    if (o.vest) {
+      if (side) p.rect(6, 13, 3, 4, o.vest);
+      else if (dir === 'up') p.rect(5, 13, 6, 4, o.vest);
+      else { p.rect(5, 13, 2, 4, o.vest); p.rect(9, 13, 2, 4, shade(o.vest, -0.2)); }
+    }
+    if (o.apron) {
+      const a = o.apron, aS = shade(a, -0.18);
+      if (side) p.rect(9, 14, 2, o.robe ? 5 : 4, a);
+      else if (dir === 'up') { p.set(7, 15, a); p.set(8, 15, aS); }
+      else { p.rect(6, 14, 4, o.robe ? 5 : 4, a); p.rect(9, 14, 1, o.robe ? 5 : 4, aS); p.set(6, 13, aS); p.set(9, 13, aS); }
+    }
+    if (o.stole && dir !== 'up') {
+      if (side) p.rect(9, 13, 1, 5, o.stole);
+      else { p.rect(6, 13, 1, 5, o.stole); p.rect(9, 13, 1, 5, shade(o.stole, -0.15)); }
+    }
+    if (o.belt) side ? p.rect(6, 16, 5, 1, o.belt) : p.rect(5, 16, 6, 1, o.belt);
+    if (o.collar && dir !== 'up') side ? p.rect(9, 13, 2, 1, o.collar) : p.rect(6, 13, 4, 1, o.collar);
+  }
+
   // the back of a cape covers the body when walking away
   if (cape && dir === 'up') {
     p.rect(4, 13, 8, 6, cape.color); p.rect(10, 13, 2, 6, shade(cape.color, -0.2)); p.rect(4, 13, 1, 6, shade(cape.color, 0.2));
@@ -228,6 +254,44 @@ function drawSprite(look: Look, dir: 'down' | 'up' | 'side', frame: 0 | 1 | 2, g
     }
   }
 
+  // ── a hat over the hair
+  const hat = Hm ? undefined : look.outfit?.hat;
+  if (hat) {
+    const c = hat.color, cS = shade(c, -0.22), cL = shade(c, 0.25);
+    const tone = (x: number) => ((!side && x >= 11) || (side && x <= 4) ? cS : c);
+    switch (hat.style) {
+      case 'cap':
+        p.ellipse(8, 4.6, 6.6, 3, (x, y) => (y <= 5 ? tone(x) : null));
+        if (side) p.rect(8, 5, 7, 1, cS); else if (dir === 'down') p.rect(3, 5, 10, 1, cS);
+        break;
+      case 'wide':
+        p.rect(side ? 1 : 0, 5, side ? 15 : 16, 1, cS);
+        p.ellipse(8, 3.4, 4.6, 2.6, (x) => tone(x));
+        if (hat.band) p.rect(4, 4, 8, 1, hat.band);
+        break;
+      case 'hood':
+        if (dir === 'up') p.ellipse(8, 8, 6.9, 6.3, (x) => tone(x));
+        else if (side) p.ellipse(8, 8, 6.9, 6.3, (x, y, nx, ny) => (y <= 6 || nx < 0.15 || (nx < 0.4 && ny < -0.2) ? tone(x) : null));
+        else { p.ellipse(8, 7.8, 7, 6.2, (x, y) => (y <= 6 || x <= 2 || x >= 13 ? tone(x) : null)); p.rect(4, 6, 8, 1, cL); }
+        break;
+      case 'scarf':
+        p.ellipse(8, 5, 6.9, 3.7, (x, y) => (y <= 6 ? tone(x) : null));
+        if (dir === 'down') p.rect(12, 6, 2, 2, cS); else if (side) p.rect(2, 6, 2, 2, cS);
+        break;
+      case 'baker':
+        p.rect(3, 4, 10, 2, c); p.ellipse(8, 2.4, 5, 2.6, (x) => (x >= 11 ? cS : c)); p.dot(6, 1.5, '#ffffff');
+        break;
+      case 'skullcap':
+        p.ellipse(8, 3.8, 4.4, 2.2, (x, y) => (y <= 4 ? tone(x) : null));
+        break;
+      case 'pointed':
+        p.tri(3, 5, 13, 5, side ? 4 : 9, 0, (x) => tone(x));
+        p.rect(1, 5, 14, 1, cS);
+        if (hat.band) p.rect(4, 4, 8, 1, hat.band);
+        break;
+    }
+  }
+
   // ── face: two dark eyes, rosy cheeks, a hint of a mouth
   if (dir === 'down') {
     for (const ex of [5, 10]) {
@@ -271,8 +335,8 @@ function drawSprite(look: Look, dir: 'down' | 'up' | 'side', frame: 0 | 1 | 2, g
     }
   }
   if (dir === 'down' && !look.monster) p.dot(3.5, 9.5, shade(skin, 0.3));
-  if (!side && !plate) { p.dot(7, 14.5, shirtShade); p.dot(8.5, 15.5, shirtShade); p.dot(5.5, 13.5, shirtLight); }
-  if (side && !plate) { p.dot(8, 14.5, shirtShade); p.dot(9.5, 13.5, shirtLight); }
+  if (!side && !plate && !o?.apron && !o?.vest) { p.dot(7, 14.5, shirtShade); p.dot(8.5, 15.5, shirtShade); p.dot(5.5, 13.5, shirtLight); }
+  if (side && !plate && !o?.apron && !o?.vest) { p.dot(8, 14.5, shirtShade); p.dot(9.5, 13.5, shirtLight); }
   if (!side && frame === 0) { p.dot(5, 19, shade(boots, 0.35)); p.dot(9, 19, shade(boots, 0.35)); } // toe glints, only with both feet down
 
   p.softOutline(0.6);
@@ -319,6 +383,16 @@ function drawPortrait(look: Look, gear: Gear): HTMLCanvasElement {
     const t = gear.body.trim;
     if (t) { p.line(1, 47, 13, 47, t); p.line(35, 47, 47, 47, t); p.line(17, 41, 21, 44, t); p.line(31, 41, 27, 44, t); p.ellipse(24, 46, 2, 1.6, t); }
   }
+
+  // Workwear and robes over the tunic
+  const o = gear.body ? undefined : look.outfit;
+  if (o?.vest) p.ellipse(24, 53, 22, 14, (x) => (x < 18 ? shade(o.vest!, 0.1) : x > 30 ? shade(o.vest!, -0.22) : null));
+  if (o?.apron) {
+    p.rect(17, 42, 14, 7, o.apron); p.rect(28, 42, 3, 7, shade(o.apron, -0.18));
+    p.line(18, 42, 21, 39, shade(o.apron, -0.2)); p.line(30, 42, 27, 39, shade(o.apron, -0.2));
+  }
+  if (o?.stole) { p.rect(17, 40, 3, 9, o.stole); p.rect(28, 40, 3, 9, shade(o.stole, -0.15)); for (const x of [18, 29]) p.dot(x + 0.5, 45, shade(o.stole, 0.4)); }
+  if (o?.collar) p.ellipse(24, 41.5, 7.5, 2.6, (_x, y) => (y >= 40 ? o.collar! : null));
 
   // Ears
   if (look.monster) {
@@ -373,6 +447,44 @@ function drawPortrait(look: Look, gear: Gear): HTMLCanvasElement {
         const horn = H.trim ?? '#efe6d0';
         p.tri(6, 14, 13, 8, -2, -2, horn); p.tri(35, 8, 42, 14, 50, -2, shade(horn, -0.15));
       }
+    }
+  }
+
+  // A hat over the hair
+  const hat = gear.helm ? undefined : look.outfit?.hat;
+  if (hat) {
+    const c = hat.color, cS = shade(c, -0.24);
+    const tone = (x: number) => (x > 32 ? cS : x < 14 ? shade(c, 0.12) : c);
+    switch (hat.style) {
+      case 'cap':
+        p.ellipse(24, 11, 17, 8, (x, y) => (y <= 14 ? tone(x) : null));
+        p.ellipse(24, 15, 18, 2.2, cS);
+        break;
+      case 'wide':
+        p.ellipse(24, 15, 24, 3.6, (x) => (x > 34 ? shade(c, -0.32) : cS));
+        p.ellipse(24, 8, 12, 8, (x, y) => (y <= 14 ? tone(x) : null));
+        if (hat.band) p.rect(12, 11, 24, 2, hat.band);
+        break;
+      case 'hood':
+        p.ellipse(24, 18, 19, 16, (x, y) => (y <= 14 || x < 12 || x > 36 ? tone(x) : null));
+        p.ellipse(24, 15, 15, 2, shade(c, 0.2));
+        break;
+      case 'scarf':
+        p.ellipse(24, 13, 17.5, 9, (x, y) => (y <= 16 ? tone(x) : null));
+        p.ellipse(40, 21, 3, 3, cS); p.tri(39, 22, 44, 22, 43, 30, cS);
+        break;
+      case 'baker':
+        p.rect(11, 9, 26, 5, c); p.rect(31, 9, 6, 5, cS);
+        p.ellipse(24, 4, 13, 7, (x) => (x > 30 ? cS : c));
+        break;
+      case 'skullcap':
+        p.ellipse(24, 9, 11.5, 6, (x, y) => (y <= 12 ? tone(x) : null));
+        break;
+      case 'pointed':
+        p.tri(9, 14, 39, 14, 31, -6, (x) => tone(x));
+        p.ellipse(24, 14.5, 21, 2.6, cS);
+        if (hat.band) p.rect(11, 11, 26, 2, hat.band);
+        break;
     }
   }
 
