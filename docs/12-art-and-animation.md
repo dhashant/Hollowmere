@@ -100,6 +100,19 @@ and eye states. A new pose moves those same parts rather than redrawing the boss
 See [docs/11 §1.3](11-world-building.md). Groups of barrels, crates, scatter and furniture are
 one group sprite or one long piece, never single pieces side by side.
 
+### 1.6 Every item looks like itself (asked for 2026-12-15, planned)
+
+Herring and sardine icons are the same fish today. Items of one kind must tell apart at a glance,
+by **silhouette first**, then colour and markings, never by colour alone:
+- Fish: each species its own shape and marks (sardine small and slim with a spotted silver flank,
+  herring deeper-bodied blue-green back, trout speckled with a pink band, salmon hooked jaw, pike
+  long with a duck-bill snout, eel a ribbon, and so on).
+- The same goes for ores and bars, logs, herbs, hides, bones and potions: every tier or species
+  its own shape or mark, not a recolour.
+- **Planned pass:** a contact sheet of every icon (a test page drawing all of them in a grid),
+  look-alikes listed, each redrawn; then a check that no two items in a family share a silhouette.
+- A new item from now on gets an icon that passes this rule.
+
 ---
 
 ## 2. Where each rule is built

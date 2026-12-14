@@ -116,6 +116,11 @@ with British flavour in content (coracles and eel traps, woad and madder dyeing,
 **weapon-family drill** (using a family earns small perks for it) rather than a rewrite that would
 touch the simulator, saves and every requirement.
 
+**Thieving / Smuggling: no click per attempt** (asked for 2026-12-15). One click starts a
+pickpocket, stall or chest and it **repeats on its own until a fail** (caught, stunned, the mark
+turns, the stall is watched), a full bag, or the player moving: the same auto-repeat as gathering.
+Can be built before the rest of the rework.
+
 **Before building:** saves rename skill keys with a migration; quests, unlocks and docs follow.
 
 ---
