@@ -38,6 +38,20 @@ There are no players, so the economy must be simulated.
 ## 4. Collection log & goals
 
 - **Collection log:** every unique from bosses, raids, Slaying monsters and Thieving chests.
+- **The Commonplace Book** (asked for 2026-12-15; built with the bestiary in S12b): one book with
+  two parts, the **bestiary** (03 §1.2) and an **item catalogue**. Entries fill in as you learn them,
+  never before (no spoilers):
+  - **Seen:** an item you've held or examined gets its page: icon, examine text, value.
+  - **Used in:** each skill that takes or makes it (from recipes, objects and quests' data), each
+    filled in once you've done it or someone has told you ("Smiths use this for…").
+  - **Arms and armour:** family, hit type, styles, speed, reach, bonuses, per-type defence,
+    requirements and any quirk (bane, kinship, set effect), shown in full once you've worn it.
+  - **Where from:** drops, shops, gathering and makers, filled in as you see them happen, or as an
+    NPC, lore book or examine hint tells you. Told-not-seen entries show in italics.
+  - Unseen items show as a shadowed silhouette within their section, so a player can tell what's left.
+  - The collection log is a view of the catalogue: its uniques, with a count of each.
+  - All of it derives from the data files; only "seen / told" flags go into the save (optional
+    field, default empty).
 - **Region diaries (Phase 4):** Easy/Medium/Hard/Elite task lists per region, rewarding region perks
   (e.g. Gullwind Hard: noted lobsters at the docks).
 - **Skill capes at 99** with a perk; max cape for all 99s.

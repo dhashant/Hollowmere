@@ -812,8 +812,8 @@ Split into three sittings:
   armour, the weapon families, drawn from the British Isles' own arms (bronze and iron falchion, flail
   and bill, an ash and an iron-shod quarterstaff, a shepherd's sling and stones, a rowan rod), Stone and Ember Bolt, examine hints, styles per weapon in the Combat tab, and the
   simulator's loadouts naming a style. See [03 §1.2–1.3](03-combat-and-gear.md#12-attack-types-and-weaknesses-built-in-s12a).
-- **S12b:** ranged and magic attackers, wander areas, packs, the bestiary, boss types, honest boss
-  setups.
+- **S12b:** ranged and magic attackers, wander areas, packs, the Commonplace Book (bestiary with
+  tells in the fight and hints from people, 03 §1.2; item catalogue, 06 §4), boss types, honest boss setups.
 - **S12c:** the Mossgrove map, its monsters, and the woodcutters' camp.
 - Ranged and magic attackers, wander areas, packs.
 - **Attack types and weaknesses** (03 §1.2):
