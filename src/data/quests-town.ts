@@ -197,7 +197,7 @@ export const TOWN_QUESTS: Record<string, QuestDef> = {
     rewards: ['1 Renown', '250 Crafting XP', "Corra's candle bench is yours to use", 'The harbour lights stay lit'],
     journal: {
       0: 'Corra the Chandler is clearing out her loft.',
-      10: "Corra found an old letter in her loft, from someone called <b>Hesper</b>, about a candle code. She gave me wax and wicks: I should work out at her <b>candle bench</b> which wax and which wick burn <b>red</b>, <b>white</b> and <b>green</b>.",
+      10: "Corra found an old letter in her loft, from someone called <b>Hesper</b>, about a candle code (I can <b>read</b> it from my bag). She gave me wax and wicks: I should work out at her <b>candle bench</b> which wax and which wick burn <b>red</b>, <b>white</b> and <b>green</b>.",
       20: 'I can make all three colours. Now to set them in the harbour\'s three <b>signal posts</b> the way Hesper\'s letter reads: the rocks, the quay and the fishing pier. Is any boat still out? Harbourmaster <b>Nell</b> would know.',
       30: 'The fog came in, and the lights brought a boat home. I should tell <b>Corra</b>.',
       100: "Hesper's code works, after all these years. Corra says her bench is mine to use, and the harbour lights stay lit.",
@@ -427,7 +427,7 @@ export const TOWN_QUESTS: Record<string, QuestDef> = {
     rewards: ['1 Renown', '500 Farming XP', 'Golden grain', 'The wheat field sometimes gives a little extra'],
     journal: {
       0: "Miller Bess says it's nearly Harvest Give.",
-      10: "Bess taught me the old Give rhyme (it's in my lore journal). I should find the sheaf in her wheat field that <b>bows to the town</b>, and tie it with <b>red</b>. The silk stall sells ribbon.",
+      10: "Bess wrote out the old <b>Give rhyme</b> for me (I can <b>read</b> it from my bag). I should find the sheaf in her wheat field that <b>bows to the town</b>, and tie it with <b>red</b>. The silk stall sells ribbon.",
       20: "I tied the sheaf. But Farmer <b>Odo</b> is cutting Bess's field this year, and he'll cut it with the rest unless I talk him round.",
       30: 'Odo will leave the sheaf. Now I should say the words from the rhyme at the <b>tied sheaf</b>.',
       40: 'The field answered. I should tell <b>Bess</b>.',
@@ -529,7 +529,7 @@ export const TOWN_QUESTS: Record<string, QuestDef> = {
     rewards: ['1 Renown', '400 Devotion XP', 'A lesson lamp', "Hesper's candle, lit"],
     journal: {
       0: "Brother Aldous has heard about the harbour lights.",
-      10: "The Order kept another of <b>Hesper's letters</b> (it's in my lore journal), and her candle mould. I should make her candle in the mould at <b>Corra's candle bench</b>, the way her letter says.",
+      10: "The Order kept another of <b>Hesper's letters</b> (I can <b>read</b> it from my bag), and her candle mould. I should make her candle in the mould at <b>Corra's candle bench</b>, the way her letter says. Corra sells wax and wicks.",
       20: "I made Hesper's candle. Her letter says it must be lit from a <b>given flame</b>, never a struck one.",
       30: "Lit from the altar, it burns gold. I should show <b>Aldous</b>.",
       100: 'Aldous had never seen a flame that colour. Neither had I.',

@@ -1052,3 +1052,32 @@ playtest ("commence S9").
   tests/ground.test.ts, tests/quests-s10.test.ts, CLAUDE.md, docs/05-quests.md,
   devlog/README.md
 - Audit: [audit-s10b.md](audit-s10b.md).
+
+### 16:40 · Map panning, quest letters in the bag, joystick redesign queued
+
+- **Asked:** the world map couldn't bring its left side to the middle; *Wick and Wax* said to
+  read Hesper's letter but there was no letter in the bag; check that every quest hands over what
+  it needs or says where to find it; the joystick still feels poor, so rethink it in a later
+  update.
+- **Changed:**
+  - **World map:** zoomed in, any point can be dragged to the middle of the screen (the edges
+    used to stop at the screen's edge, under the buttons and the notch).
+  - **Readable letters:** items can carry a lore piece (`lore`). *Read* in the bag opens it in
+    the lore journal.
+    - Corra gives *Hesper's letter*, Aldous *Hesper's second letter* and Bess the *Give rhyme*.
+    - Each gives it again if you've lost it.
+    - The journals now say to read them from the bag.
+  - "Added to your lore journal" now says where it is (Quests tab, Lore).
+  - **Every quest checked** (all 22) for materials, tools and clues. Apart from the three letters,
+    each one hands over what it needs, sells it nearby, or says where to get it.
+    *Hesper's Candle*'s journal now also says Corra sells wax and wicks.
+  - **Rule added** (docs/05 checklist): the giver hands over anything the quest refers to, gives
+    it again if lost, and the journal says where to get the rest.
+- **Not done:** the joystick redesign is queued for a later update, at the user's request.
+- Tests: 214, all passing (new: readable items name real lore pieces; the letters are handed over
+  and handed over again).
+- Files: src/render/renderer.ts, src/data/items.ts, src/render/icons.ts,
+  src/data/dialogues-town.ts, src/data/quests-town.ts, src/ui/ui.ts, src/game/game.ts,
+  tests/data.test.ts, tests/quests-s10.test.ts, CLAUDE.md, docs/05-quests.md,
+  devlog/README.md
+- Audit: [audit-s10c.md](audit-s10c.md).

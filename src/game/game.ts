@@ -702,7 +702,7 @@ export class Game {
     p.lore.push(id);
     const set = LORE_SET[piece.set];
     const have = p.lore.filter((l) => LORE[l]?.set === set.id).length;
-    this.message(`Added to your lore journal: <b>${set.name}</b>, ${have} of ${set.size}.`, 'quest');
+    this.message(`Added to your lore journal (Quests tab, Lore): <b>${set.name}</b>, ${have} of ${set.size}.`, 'quest');
     this.touch();
   }
 

@@ -932,9 +932,10 @@ export class Renderer {
     const ww = world.width * TILE, wh = world.height * TILE;
     const fit = Math.min(W / ww, H / wh);
     const s = fit * this.wm.zoom;
-    // Centre on wm (clamped so the map never leaves a gap it doesn't need), or centre the whole map.
+    // Zoomed in, any point of the map can be dragged to the middle of the screen (so the edges,
+    // under the buttons and the notch, can be brought into the clear). At full view, centre it.
     const place = (span: number, screen: number, c: number) =>
-      span <= screen ? (screen - span) / 2 : Math.min(0, Math.max(screen - span, screen / 2 - c * s));
+      this.wm.zoom <= 1 ? (screen - span) / 2 : screen / 2 - Math.max(0, Math.min(span / s, c)) * s;
     const ox = place(ww * s, W, this.wm.cx), oy = place(wh * s, H, this.wm.cy);
     this.wm.cx = (W / 2 - ox) / s; this.wm.cy = (H / 2 - oy) / s;
     this.worldMapView = { s, ox, oy, dpr, W, H, fit };

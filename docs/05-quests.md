@@ -39,6 +39,9 @@ Hall needs 100.
      - a different main activity from its neighbours in the chain
      - the skill used as the tool that solves the problem
      - something that changes in the world
+     - everything the puzzle needs in reach: the giver hands over any material, letter or note the
+       quest refers to (a letter is a readable item, not only a lore piece), gives it again if
+       it's lost, and the journal says where to get anything else. Asked for 2026-12-14
    - **Banned as a whole quest** (fine as one small step):
      - kill N
      - bring N

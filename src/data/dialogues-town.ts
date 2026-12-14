@@ -267,6 +267,7 @@ const EXTENSIONS: Record<string, Extension> = {
         action: (g) => {
           g.setQuestStage('wick_and_wax', 10);
           for (const id of ['tallow', 'beeswax', 'wick', 'salted_wick']) g.giveItem(id, 2);
+          g.giveItem('hesper_letter');
           g.addLore('hesper_1');
         },
       },
@@ -274,6 +275,7 @@ const EXTENSIONS: Record<string, Extension> = {
         speaker: 'npc', text: (g) => (stage(g, 'wick_and_wax') === 10
           ? "Wax and a wick at the bench. The letter wants red, white and green. If you run short, I sell more."
           : "The posts are the old iron boxes on the harbour: one on the point above the rocks, one on the quay, one by the fishing pier. Set them the way Hesper's letter reads."),
+        action: (g) => { if (!g.owned('hesper_letter')) { g.giveItem('hesper_letter'); g.message('Corra hands you Hesper\'s letter again. Read it from your bag.'); } },
       },
       ww_finish: {
         speaker: 'npc', text: "I saw it from my window! The fog, the green light, young Kip's boat feeling its way in. And the lighthouse. Tell me you saw the lighthouse. The bench is yours, any time you like.",
@@ -490,13 +492,14 @@ const EXTENSIONS: Record<string, Extension> = {
         options: startOpts('harvest_give', "I'll do it.", 'hg_accept', 'hg_ny'),
       },
       hg_ny: nyNode('harvest_give'),
-      hg_accept: { speaker: 'npc', text: "Bless you, love. Here's the rhyme. Granny sang it, and hers before her, and nobody ever asked why.", action: (g) => { g.setQuestStage('harvest_give', 10); g.addLore('rhymes_1'); } },
+      hg_accept: { speaker: 'npc', text: "Bless you, love. Here's the rhyme. Granny sang it, and hers before her, and nobody ever asked why.", action: (g) => { g.setQuestStage('harvest_give', 10); g.giveItem('give_rhyme'); g.addLore('rhymes_1'); } },
       hg_r: {
         speaker: 'npc', text: (g) => [
           '', "Find the sheaf that bows to town, and tie it red. The silk stall sells ribbon.",
           "Odo's cutting my field this year, and he's no patience for rhymes. Talk to him, love.",
           'Now say the words, at the sheaf. Out loud, mind. The field\'s a bit deaf.',
         ][stage(g, 'harvest_give') / 10],
+        action: (g) => { if (!g.owned('give_rhyme')) { g.giveItem('give_rhyme'); g.message('Bess writes the rhyme out for you again.'); } },
       },
       hg_finish: {
         speaker: 'npc', text: "The field bowed? To you? Oh, Granny would have cried. Here: the first sheaf of the year, and look at it, gold as late sun. The field will remember you now.",
@@ -553,9 +556,9 @@ const EXTENSIONS: Record<string, Extension> = {
       hc_ny: nyNode('hespers_candle'),
       hc_accept: {
         speaker: 'npc', text: 'Her letter tells you how she made it. Corra\'s bench will do for the making. I should love to see it lit.',
-        action: (g) => { g.setQuestStage('hespers_candle', 10); g.giveItem('hesper_mould'); g.addLore('hesper_2'); },
+        action: (g) => { g.setQuestStage('hespers_candle', 10); g.giveItem('hesper_mould'); g.giveItem('hesper_letter_2'); g.addLore('hesper_2'); },
       },
-      hc_r10: { speaker: 'npc', text: "Hesper's letter says how. Fill the mould at Corra's bench.", action: (g) => { if (g.owned('hesper_mould') === 0) g.giveItem('hesper_mould'); } },
+      hc_r10: { speaker: 'npc', text: "Hesper's letter says how. Fill the mould at Corra's bench.", action: (g) => { if (g.owned('hesper_mould') === 0) g.giveItem('hesper_mould'); if (!g.owned('hesper_letter_2')) g.giveItem('hesper_letter_2'); } },
       hc_r20: { speaker: 'npc', text: 'A given flame, she says, never a struck one. Think what in this chapel is given, not struck.' },
       hc_finish: {
         speaker: 'npc', text: "Gold. In all the Order's records I have never read of a gold flame. Except... the old paintings of the Gullwind lamp. Keep it lit, and keep it close.",

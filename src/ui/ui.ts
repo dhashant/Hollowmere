@@ -648,6 +648,10 @@ export class UI {
       ];
     }
     const opts: MenuOption[] = [];
+    if (d.lore) {
+      const lore = d.lore;
+      opts.push({ label: `Read ${name}`, run: () => { g.addLore(lore); this.openJournal(`lore:${LORE[lore].set}`); } });
+    }
     if (d.lamp) opts.push({ label: `Rub ${name}`, run: () => this.openLampPicker(i) });
     if (d.use) opts.push({ label: `${d.use} ${name}`, run: () => g.useItem(i) });
     if (d.food) opts.push({ label: `${d.food.verb ?? 'Eat'} ${name}`, run: () => g.eat(i) });

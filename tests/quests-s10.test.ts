@@ -102,6 +102,10 @@ describe('Wick and Wax', () => {
     talk(g, 'corra', 'loft', "Let's find out");
     expect(g.questStage('wick_and_wax')).toBe(10);
     expect(g.player.lore).toContain('hesper_1');
+    expect(bag(g, 'hesper_letter')).toBe(1); // the letter the code is in, readable from the bag
+    g.takeItem('hesper_letter');
+    talk(g, 'corra');
+    expect(bag(g, 'hesper_letter')).toBe(1); // lost it? Corra hands it over again
     for (const id of ['red_candle', 'white_candle', 'green_candle']) g.emit({ type: 'make', item: id, qty: 1 });
     expect(g.questStage('wick_and_wax')).toBe(20);
     expect(talk(g, 'nell', 'boat')).toContain('fishing pier');
@@ -297,6 +301,7 @@ describe('Harvest Give', () => {
     talk(g, 'bess', 'harvest', "I'll do it");
     expect(g.questStage('harvest_give')).toBe(10);
     expect(g.player.lore).toContain('rhymes_1');
+    expect(bag(g, 'give_rhyme')).toBe(1);
     g.giveItem('red_ribbon');
     act(g).useItemOnObject('red_ribbon', objAt(g, BOWED_WHEAT.x, BOWED_WHEAT.y));
     expect(g.questStage('harvest_give')).toBe(20);
@@ -385,6 +390,7 @@ describe("Hesper's Candle", () => {
     g.player.quests.wick_and_wax = 100;
     talk(g, 'aldous', 'harbour posts', 'honoured');
     expect(g.questStage('hespers_candle')).toBe(10);
+    expect(bag(g, 'hesper_letter_2')).toBe(1);
     expect(g.player.lore).toContain('hesper_2');
     g.emit({ type: 'make', item: 'lumpy_candle', qty: 1 });
     expect(g.questStage('hespers_candle')).toBe(10);

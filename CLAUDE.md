@@ -120,7 +120,8 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
 - **Slaying contracts.** The board in the Gilded Goose (after *What Grisk Ate*) gives a contract
   (`player.slayTask`, saved); `slayKill` counts kills on it; `readBoard` pays out.
 - **Lore journal and XP lamps.** `g.addLore(id)` adds a `data/lore.ts` piece (saved as
-  `player.lore`). Items with `lamp` are rubbed from the bag; the player picks a skill.
+  `player.lore`). A letter or note a quest refers to is also an item with `lore` (*Read* opens it),
+  handed over by the giver and given again if lost. Items with `lamp` are rubbed from the bag; the player picks a skill.
 - **Game → UI queues.** The game appends messages (`messageSeq` counts them) and XP drops
   (`xpDrops`); the UI drains `xpDrops` as it shows them. The simulation never reads the wall clock.
 - **HTML safety.** Chat lines, menus and panels are built with `innerHTML`. Anything the player
@@ -182,6 +183,7 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
   - Chunks are kept in an LRU cache capped at 40 MB, but chunks near the view are never dropped.
   - Each chunk is also copied into a small map image used by the minimap and world map
     (up to 1280 px on a side). The world map zooms (buttons, pinch, wheel) and pans by dragging.
+  - Zoomed in, any point of the world map can be dragged to the middle of the screen.
   - Under the map image the renderer draws one flat colour per tile (`mapBase`), so unpainted
     parts show land and water. While the world map is open, the map image gets 12 ms a frame
     (`MAP_WORK_MS`) and fills out from the map's centre.
@@ -189,7 +191,7 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
     (`tests/ground.test.ts`). Keep every ground effect a function of world pixel coordinates, and
     keep any distance or neighbour lookup within that margin.
   - Loops in the painter must `yield` once per band of rows, outside any `continue`.
-- **Joystick** (`ui/controls.ts`). The stick reads from where the thumb landed, and that origin
+- **Joystick** (`ui/controls.ts`; a redesign is planned). The stick reads from where the thumb landed, and that origin
   is dragged along past the rim. A direction pressed and let go between ticks still takes one
   step (`player.tapDir`). Losing the pointer capture (the stick hides in dialogue) lets go.
 - **Panels stay lean.** Tab panels show controls, icons and numbers, not explanations. Hints go in

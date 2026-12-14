@@ -51,6 +51,8 @@ export interface ItemDef {
   lamp?: { min: number; perLevel: number };
   /** An action of its own in the bag menu (Hum, Read), handled by a quest's `onItem`. */
   use?: string;
+  /** A letter or note that is a lore piece: *Read* in the bag opens it in the lore journal. */
+  lore?: string;
 }
 
 const defs: ItemDef[] = [
@@ -172,6 +174,9 @@ const defs: ItemDef[] = [
   { id: 'green_candle', name: 'Green candle', examine: 'Beeswax on a salted wick. The flame is the green of deep water.', icon: 'candle:green', value: 6, trade: 'craft' },
   { id: 'sputter_candle', name: 'Sputtering candle', examine: 'Tallow on a salted wick. It hisses, spits and smells of a wet dog.', icon: 'candle:sputter', value: 4 },
   { id: 'lumpy_candle', name: 'Lumpy candle', examine: 'It came out of the mould the wrong shape and the wrong colour. It still burns, sort of.', icon: 'candle:lumpy', value: 1 },
+  { id: 'hesper_letter', name: "Hesper's letter", examine: "An old letter from Corra's loft, from Hesper to her sister. It's about candles.", icon: 'letter', value: 0, tradeable: false, lore: 'hesper_1' },
+  { id: 'hesper_letter_2', name: "Hesper's second letter", examine: 'Kept by the Lantern Order for longer than anyone remembers.', icon: 'letter', value: 0, tradeable: false, lore: 'hesper_2' },
+  { id: 'give_rhyme', name: 'Give rhyme', examine: "Bess's granny's Harvest Give rhyme, written out on the back of a flour bag.", icon: 'letter:rhyme', value: 0, tradeable: false, lore: 'rhymes_1' },
   { id: 'hesper_mould', name: "Hesper's mould", examine: 'A tin candle mould, old and dented, with an H scratched on the base.', icon: 'mould', value: 0, tradeable: false },
   { id: 'hesper_candle', name: "Hesper's candle", examine: 'Three white, one red, green at the heart. It has never been lit.', icon: 'candle:hesper', value: 0, tradeable: false },
   { id: 'hesper_candle_lit', name: "Hesper's candle (lit)", examine: 'Lit from the altar flame. It burns gold, and it does not flicker.', icon: 'candle:gold', value: 0, tradeable: false },

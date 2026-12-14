@@ -656,6 +656,14 @@ function draw(key: string): HiCanvas {
       p.line(7.5, 8, 5, 14, '#d84a3a', 1.1); p.line(8.5, 8, 11, 14, '#c03a2e', 1.1);
       p.ellipse(8, 7, 1.3, 1.3, '#a83026'); p.dot(4, 5.5, '#f88a7a');
       break;
+    case 'letter': { // a folded letter: a wax seal, or (the Give rhyme) a sprig of wheat
+      p.rect(2, 4, 12, 9, '#f2e8cc'); p.rect(2, 4, 12, 1, '#fbf4e0'); p.rect(13, 4, 1, 9, '#d8c8a0');
+      p.line(2.5, 4.5, 8, 9, '#d8c8a0', 0.5); p.line(13.5, 4.5, 8, 9, '#d8c8a0', 0.5);
+      for (const y of [10.5, 12]) p.line(4, y, 11, y, '#a8987a', 0.4);
+      if (a === 'rhyme') { p.line(8, 6, 8, 12, '#c89a3a', 0.6); for (const y of [6.5, 8, 9.5]) { p.ellipse(7.2, y, 0.8, 0.5, '#e8b848'); p.ellipse(8.8, y, 0.8, 0.5, '#e8b848'); } }
+      else { p.ellipse(8, 9, 1.6, 1.6, '#c8402c'); p.dot(7.6, 8.5, '#e87060'); }
+      break;
+    }
     case 'parcel': // an oilcloth parcel, tied, with a burning candle-stub seal
       p.rect(2.5, 6, 11, 8, '#8a7a5a'); p.rect(2.5, 6, 11, 1.2, '#a8987a'); p.rect(12.4, 6, 1.1, 8, '#6a5a40');
       p.rect(7.4, 6, 1.2, 8, '#c8a060'); p.rect(2.5, 9.4, 11, 1.2, '#c8a060');

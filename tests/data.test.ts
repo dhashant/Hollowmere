@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DIALOGUES } from '../src/data/dialogues';
 import { ITEMS } from '../src/data/items';
+import { LORE } from '../src/data/lore';
 import { BLESSINGS, SPELLS } from '../src/data/magic';
 import { MAP_BUILDERS } from '../src/data/maps';
 import { buildSaltmarrow } from '../src/data/maps/saltmarrow';
@@ -34,6 +35,10 @@ describe('item references', () => {
       expect(d.name.length, id).toBeGreaterThan(0);
       expect(d.value, id).toBeGreaterThanOrEqual(0);
     }
+  });
+
+  it('readable items name real lore pieces', () => {
+    for (const d of Object.values(ITEMS)) if (d.lore) expect(d.lore in LORE, `${d.id} → ${d.lore}`).toBe(true);
   });
 
   it('recipes only use and make items that exist', () => {
