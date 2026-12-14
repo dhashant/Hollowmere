@@ -40,6 +40,29 @@ palettes, not copied places.
 | Later: the Sunscar beyond the border | The Australian Outback | Red earth, spinifex, gum trees, rock spires |
 | Later: other regions | US mountains and plains, the Amazon | Big pine ranges and canyons, open grassland, rainforest canopy |
 
+## 1b. No dead content
+
+Asked for 2026-12-14. Nothing on the map is only decoration if it stands out. **Every named place,
+landmark or one-off object is used by a quest, a lore piece or both.** That includes set pieces
+added for looks, like the Knoll's cairn. Ground cover from noise (trees, flowers, loose rocks,
+hedgerows) is exempt.
+
+- When a session adds such a thing before its use exists, it goes in the table below.
+- A session that writes quests or lore first looks here for hooks, and gives the place a role that
+  fits it. Story details go in `lore/`, not here.
+- A row leaves the table once a quest or lore piece uses it. Each session's audit checks for new
+  unused set pieces.
+
+| Place or object | Where | Added | Waiting for |
+|---|---|---|---|
+| The Knoll and its cairn | South bank of the lower river | Elevation pass | A quest or lore piece (e.g. a cairn stone to add, a view to read) |
+| Harrow Edge | Above Thistledown Farm, under the old lamp road | Elevation pass | A quest or lore piece (the climb, what the escarpment hides) |
+| The Gullwind headland cliff | Behind Gullwind's harbour | Elevation pass | Lore or a quest |
+| The Old Weir and its eel trap | Lower river | S11a | A quest (the trap is scenery for now) |
+| The milestone | The River Road | S11a | A lore piece (its *Read* text is a start) |
+| Thistledown's scarecrow and the hedged sheep field | Thistledown Farm | S11a | Maud's quest line; the sheep arrive in S11c |
+| The Saltings' boardwalk | The estuary | S11a | A quest or lore piece |
+
 ## 2. Moving Gullwind
 
 **Built 2026-12-14 (S11a).** What changed from the plan below:
@@ -55,6 +78,16 @@ palettes, not copied places.
 - `town(x, y)` now places Brindlewick and `port(x, y)` places Gullwind. The land beyond the gates
   is built in the old coordinates, shifted `EAST_OX` columns east.
 - **Fixed:** the south gate's signpost stood on the road.
+- **Elevation** (playtest 2026-12-14: "the map is a bit too flat"):
+  - The ground has a height per tile (`MapData.heights`). Rolling hills come from noise. They are
+    gentle in the towns and the bog, bigger in the wilds and Mossgrove, biggest at Copperhill, and
+    they sink into valleys along every river and coast.
+  - The renderer lights slopes from the north-west, darkens the far sides and warms the high ground.
+    It only shades; movement is unchanged.
+  - **Cliffs** are a blocking tile (`c`) drawn as a rock face. **Harrow Edge** runs above
+    Thistledown Farm, under the old lamp road, with two ways up (Gullwind columns 44–46 and 70–72).
+    The Gullwind headland steps up behind the harbour.
+  - **The Knoll**, a round hill on the lower river's south bank, has a walkers' cairn on top.
 
 ### 2.1 The new shape
 

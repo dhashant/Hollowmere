@@ -165,6 +165,10 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
   - Roads and streams beyond the towns are `m.curve` splines (`bridge: true` bridges water).
     Scenery there comes from noise (`decorate` in `mainland.ts`): groves by region, with a free
     tile kept around every blocking object and every NPC spawn.
+  - **Elevation.** `m.heights` (`MapData.heights`, one float per tile, set by `shapeLand`) only
+    shades the ground: `hillShade` in `tiles.ts` lights slopes from the north-west. Keep cliff steps
+    out of it (a step in the smooth field shades as streaks); cliffs are the blocking tile `c`, laid
+    with `cliffLine` and drawn as rock faces by `drawCliff`.
   - Scenery sprites have variants: `sceneryAt(id, x, y)` (`sprites.ts`) picks one per tile.
   - Buildings take a `kind` (cottage, chapel, bank, inn, shop, guard, tower) and a shop `sign`;
     `buildings.ts` gives each kind its own walls, windows, roof and details.
@@ -342,4 +346,6 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
   Section 1 of `docs/08-mainland-phase1.md` lists decisions that override the older docs.
 - **Editing in PowerShell.** `Get-Content` / `Set-Content` corrupt UTF-8 (the source uses `─`, `✦`,
   `▾` and similar). Use the Edit tool, or Python with `encoding='utf-8'`, for scripted edits.
+- **No dead content.** Every named place, landmark or one-off object on the map must be used by a
+  quest or lore. If it's added before its use exists, list it in docs/10 §1b until it gets one.
 - **Verify art changes visually** with a screenshot before calling them done.

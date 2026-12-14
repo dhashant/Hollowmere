@@ -4,10 +4,11 @@ import { hash2, mulberry32 } from '../../core/rng';
  * Tile codes:
  *  ~ water   . grass   , flowers   : sand   = dirt path   s stone ground
  *  # wall    _ wood floor/planks   x fence   D doorway (walkable; drawn as a door that opens)
+ *  c cliff: the rock face where the ground steps up to higher land (blocking; S11 elevation)
  */
-export type TileCode = '~' | '.' | ',' | ':' | '=' | 's' | '#' | '_' | 'x' | 'D';
+export type TileCode = '~' | '.' | ',' | ':' | '=' | 's' | '#' | '_' | 'x' | 'D' | 'c';
 
-export const BLOCKING_TILES = new Set<TileCode>(['~', '#', 'x']);
+export const BLOCKING_TILES = new Set<TileCode>(['~', '#', 'x', 'c']);
 
 /** Look of a building's roof and walls when seen from outside. */
 export type BuildingStyle = 'terracotta' | 'slate' | 'thatch' | 'moss' | 'lighthouse';
@@ -71,6 +72,11 @@ export interface MapData {
   homeArea?: { x: number; y: number; w: number; h: number; name: string };
   /** The world map is fogged where the player hasn't been, until the map is charted (*The Unfinished Map*). */
   fog?: boolean;
+  /**
+   * Ground height per tile (row-major; 1 = about one cliff high). The ground painter shades slopes
+   * from it, so hills and valleys read. Left out, the map is flat.
+   */
+  heights?: Float32Array;
 }
 
 export class MapBuilder {
@@ -80,6 +86,8 @@ export class MapBuilder {
   buildings: Building[] = [];
   landmarks: Landmark[] = [];
   links: MapLink[] = [];
+  /** Ground height per tile (see MapData.heights), in map coordinates; null until a map sets it. */
+  heights: Float32Array | null = null;
 
   /**
    * Offset added to every coordinate passed to the builder's methods (see `shifted`). Methods that
@@ -255,6 +263,7 @@ export class MapBuilder {
       id, name, width: this.width, height: this.height, tiles: this.tiles,
       objects: [...this.objects].map(([k, oid]) => ({ x: k % this.width, y: Math.floor(k / this.width), id: oid })),
       spawns: this.spawns, buildings: this.buildings, landmarks: this.landmarks, playerStart, respawn, links: this.links, ...extra,
+      ...(this.heights ? { heights: this.heights } : {}),
     };
   }
 }

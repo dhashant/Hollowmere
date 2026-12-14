@@ -70,6 +70,23 @@ describe('S11a: the River Road', () => {
     }
   });
 
+  it('has hills, a cliff you climb only at its gaps, and a cairn on the Knoll', () => {
+    expect(map.heights).toBeDefined();
+    expect(map.heights!.length).toBe(map.width * map.height);
+    expect(Math.max(...map.heights!)).toBeGreaterThan(1);
+    // Harrow Edge: a cliff row under the old lamp road, blocking, with ways up at x 44–46 and 70–72.
+    const row = (x: number) => [...Array(12).keys()].map((k) => port(x, 34 + k)).filter((p) => world.tile(p.x, p.y) === 'c');
+    expect(row(60).length).toBeGreaterThan(0);
+    expect(row(45).length).toBe(0);
+    const c = row(60)[0];
+    expect(world.walkable(c.x, c.y)).toBe(false);
+    const below = world.nearestFree(port(60, 46).x, port(60, 46).y), above = world.nearestFree(port(60, 36).x, port(60, 36).y);
+    const up = path(below, above);
+    expect(up, 'a way up').not.toBeNull();
+    expect(up!.length, 'round by a gap, not straight up').toBeGreaterThan(14);
+    expect(objs('cairn').length).toBe(1);
+  });
+
   it('Farmer Maud sells eggs and milk, and eggs fry on a range', () => {
     const g = new Game(buildSaltmarrow(), 42);
     g.player.quests.washed_ashore = 100;

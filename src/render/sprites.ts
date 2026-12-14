@@ -1229,6 +1229,19 @@ function willowSprite(): HTMLCanvasElement {
   return p.done();
 }
 
+/** A walkers' cairn: a rough cone of piled stones. */
+function cairnSprite(): HTMLCanvasElement {
+  const p = new Px(16, 22, K);
+  const stones: [number, number, number][] = [[4, 18, 3.4], [8, 19, 3.6], [12, 18, 3.2], [6, 14.5, 3], [10.5, 14.8, 2.9], [8, 11, 2.7], [7.5, 7.5, 2.2], [8.5, 4.6, 1.7]];
+  stones.forEach(([x, y, r], i) => {
+    p.ellipse(x, y, r, r * 0.75, (_x, _y, nx, ny) => (nx + ny < -0.5 ? C.stone[2] : i % 3 ? C.stone[0] : C.stone[1]));
+  });
+  p.ellipse(8, 21, 6.5, 1, '#6a8a4a');
+  p.light(0.14, 0.16);
+  p.softOutline(0.5);
+  return p.done();
+}
+
 // ───────────────────────────── interiors (S11 polish) ─────────────────────────────
 
 /** A back bar: a shelf of bottles and a cask over a wooden counter. */
@@ -1476,6 +1489,7 @@ const SCENERY: Record<string, () => HTMLCanvasElement> = {
   bench: benchSprite,
   eel_trap: eelTrapSprite,
   willow: willowSprite,
+  cairn: cairnSprite,
   back_bar: () => backBarSprite(3),
   'back_bar#1': () => backBarSprite(8),
   stool: stoolSprite,

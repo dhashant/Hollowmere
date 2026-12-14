@@ -32,7 +32,7 @@ function kindOf(t: TileCode): number {
     case '=': return PATH;
     case 's': return STONE;
     case '~': return WATER;
-    case '#': case '_': case 'D': return STRUCT;
+    case '#': case '_': case 'D': case 'c': return STRUCT;
     default: return GRASS; // grass, flowers, fences
   }
 }
@@ -433,6 +433,59 @@ export class PixBuf {
   }
 }
 
+// ── elevation (S11): hill shading from the map's heights, and cliff faces ──
+
+/** The map's ground height at world pixel (x, y), bilinear between tile centres. */
+function heightAt(hs: Float32Array, mw: number, mh: number, x: number, y: number): number {
+  const gx = Math.max(0, Math.min(mw - 1.001, x / TILE - 0.5)), gy = Math.max(0, Math.min(mh - 1.001, y / TILE - 0.5));
+  const i = Math.floor(gx), j = Math.floor(gy), fx = gx - i, fy = gy - j, o = j * mw + i;
+  const top = hs[o] + (hs[o + 1] - hs[o]) * fx, bottom = hs[o + mw] + (hs[o + mw + 1] - hs[o + mw]) * fx;
+  return top + (bottom - top) * fy;
+}
+
+/**
+ * Light from the north-west: slopes facing it are a little brighter, slopes facing away darker,
+ * and high ground a touch warmer. Returns a brightness factor around 1.
+ */
+function hillShade(hs: Float32Array, mw: number, mh: number, x: number, y: number): number {
+  const d = 7, s = TILE / (2 * d);
+  const dx = (heightAt(hs, mw, mh, x + d, y) - heightAt(hs, mw, mh, x - d, y)) * s;
+  const dy = (heightAt(hs, mw, mh, x, y + d) - heightAt(hs, mw, mh, x, y - d)) * s;
+  const lit = Math.max(-0.3, Math.min(0.22, (dx + dy) * 0.95));
+  return 1 + lit + Math.min(0.06, heightAt(hs, mw, mh, x, y) * 0.02);
+}
+
+const ROCK = [rgb('#b4ab98'), rgb('#9a907c'), rgb('#7c7262'), rgb('#5e5648')];
+const MOSS = rgb('#6a8a3e');
+
+/**
+ * A cliff tile: the rock face where the ground steps up. Grass lips its top edge (unless the face
+ * goes on above), strata and cracks run across it, it darkens toward its foot, and its open ends
+ * catch the light (west) or fall into shade (east).
+ */
+function drawCliff(p: PixBuf, tx: number, ty: number, w: World) {
+  const top = w.tile(tx, ty - 1) !== 'c', foot = w.tile(tx, ty + 1) !== 'c';
+  const westEnd = w.tile(tx - 1, ty) !== 'c', eastEnd = w.tile(tx + 1, ty) !== 'c';
+  for (let ly = 0; ly < TILE; ly++) for (let lx = 0; lx < TILE; lx++) {
+    const x = tx * TILE + lx, y = ty * TILE + ly;
+    const lip = top ? 2 + Math.floor(hash2(x >> 1, ty, 41) * 3) : -1;
+    let c: RGB;
+    if (ly <= lip) c = ly === lip ? G[3] : hash2(x, y, 42) > 0.5 ? G[1] : G[0];
+    else {
+      const t = ly / (TILE - 1);
+      c = mix(ROCK[0], ROCK[2], Math.min(1, t * 0.9 + (hash2(x >> 2, y >> 1, 43) - 0.5) * 0.25));
+      const band = (ly + Math.floor(hash2(x >> 3, ty, 44) * 4)) % 5;
+      if (band === 0) c = mix(c, ROCK[3], 0.45); else if (band === 1) c = mix(c, ROCK[0], 0.3);
+      if (hash2(x >> 1, ty * 13 + 5, 45) > 0.9 && ly > lip + 2) c = mix(c, ROCK[3], 0.7); // a crack
+      if (ly < lip + 4 && hash2(x, y, 46) > 0.8) c = mix(c, MOSS, 0.6); // moss under the lip
+      if (westEnd && lx < 3) c = mix(c, ROCK[0], 0.4 * (3 - lx) / 3);
+      if (eastEnd && lx > 12) c = mix(c, ROCK[3], 0.35 * (lx - 12) / 3);
+      if (foot && ly >= TILE - 2) c = mix(c, [52, 48, 40], 0.45);
+    }
+    p.setRGB(x, y, c[0], c[1], c[2]);
+  }
+}
+
 /** One painted chunk: its pixel window and one or two animation frames (two only if it has water). */
 export interface GroundChunk {
   x0: number; y0: number; w: number; h: number;
@@ -452,6 +505,9 @@ export function* paintGroundChunk(world: World, tx0: number, ty0: number, size =
   const f = yield* buildField(world, fx0, fy0, fx1 - fx0, fy1 - fy0);
 
   const base = new PixBuf(x0, y0, w, h);
+  const hs = world.map.heights;
+  // Hill shading changes slowly: sample it every 4 px on a world-fixed grid, so chunks agree.
+  const shadeAt = hs ? gridSampler(x0, y0, w, h, 4, (x, y) => hillShade(hs, world.width, world.height, x, y)) : null;
   let water = false;
   for (let y = y0; y < y0 + h; y++) {
     for (let x = x0; x < x0 + w; x++) {
@@ -459,7 +515,8 @@ export function* paintGroundChunk(world: World, tx0: number, ty0: number, size =
       if (k === STRUCT) continue;
       if (k === WATER) water = true;
       const c = groundColor(f, x, y);
-      base.setRGB(x, y, c[0], c[1], c[2]);
+      if (shadeAt && k !== WATER) { const b = shadeAt(x, y); base.setRGB(x, y, c[0] * b, c[1] * b, c[2] * b * (b < 1 ? 1.03 : 1)); }
+      else base.setRGB(x, y, c[0], c[1], c[2]);
     }
     if ((y - y0) % ROWS_PER_YIELD === 0) yield;
   }
@@ -468,9 +525,11 @@ export function* paintGroundChunk(world: World, tx0: number, ty0: number, size =
       const t = world.tile(tx, ty);
       if (t === ',') drawFlowers(base, f, tx, ty);
       else if (t === 'x') drawFence(base, tx, ty, world);
+      else if (t === 'c') drawCliff(base, tx, ty, world);
       else if (t === '#' || t === '_' || t === 'D') drawStructure(base, t, tx, ty, world);
-      // shade on the ground just south of a wall's front face
-      if (world.tile(tx, ty - 1) === '#' && t !== '#' && t !== 'D' && t !== '_') {
+      // shade on the ground just south of a wall's or a cliff's face
+      const above = world.tile(tx, ty - 1);
+      if ((above === '#' || above === 'c') && t !== '#' && t !== 'D' && t !== '_' && t !== 'c') {
         for (let y = 0; y < 4; y++) for (let x = 0; x < TILE; x++) {
           if (f.kind[fi(f, tx * TILE + x, ty * TILE + y)] !== WATER) base.tint(tx * TILE + x, ty * TILE + y, 0.74 + y * 0.065, 3);
         }

@@ -36,6 +36,7 @@ with what is already built:
 | Map size | One 176 × 128 map | **288 × 240**: the towns are a small part of it. Gullwind and Brindlewick keep their layout, 64 rows further south (`TOWN_OY`, `data/maps/layout.ts`; old saves are moved on load). Brindlewick is ringed by **outskirts** (meadows, copses, a stream, south meadows to the Sunscar border) inside its fence, with gates north, east and south. Beyond them the regions are wild ground, with trees, rocks and water from noise, until their sessions. **S11a:** 344 × 240, with Gullwind on the west coast and everything east of Gull Water 56 columns further east (`EAST_OX`), so the River Road country lies between the towns (layout 3) | Playtest 2026-12-14: the towns were most of the map and the land looked laid out by hand; then, the two towns stood ten seconds apart |
 | Towns' distance | Gullwind and Brindlewick about 40 seconds apart | **S11 (planned):** the map grows 56 columns west to **344 × 240** and Gullwind moves with the new coast; the **River Road** (about 75 tiles, past the Saltings, the Old Weir and Thistledown Farm) joins the towns. Plants and animals by habitat, townsfolk routines ([10](10-living-mainland.md)) | Playtest 2026-12-14: the towns stood side by side with two banks ten seconds apart, and the land felt empty |
 | Glyphs | From Inscription (Phase 2) | Sold in Gullwind once *Spellbound* is done; Sister Maren stays the free fallback | Magic needs a supply before Inscription exists |
+| Landmarks and set pieces | Scenery can be just scenery | **No dead content.** Every named place, landmark or one-off object on the map (a cairn, a cliff, a weir, a milestone) is meant for a quest, a lore piece or both. If its use isn't built yet, it goes on the list in [10 §1b](10-living-mainland.md#1b-no-dead-content) until a session gives it one. Plain ground cover (trees, flowers, rocks, hedges) doesn't count | Asked 2026-12-14: the world should feel meant, so what stands out on the map should pay off |
 
 ---
 
@@ -769,6 +770,8 @@ three, each one playable and committed before the next.
   Thistledown Farm (Farmer Maud sells eggs and milk), the wayside lamp, and hedgerows along the road.
 - The carter moved to S11c, where NPCs learn to follow routes.
 - Saves are moved (layout 3).
+- Elevation, added after a playtest: hills and valleys shaded from a height field, the Harrow Edge
+  and Gullwind cliffs (a new blocking `c` tile), and the Knoll with its cairn (10 §2).
 - *Lamp Roads*: the old road is longer, gets two more lamps, and the fuse is tuned again (26 → 46).
 - **Done when:**
   - the walk from the ferry to Brindlewick takes about 45 seconds

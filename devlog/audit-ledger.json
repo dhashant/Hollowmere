@@ -107,6 +107,10 @@
     {
       "report": "devlog/phase-1/audit-s11-polish.md",
       "date": "2026-12-14"
+    },
+    {
+      "report": "devlog/phase-1/audit-s11-elevation.md",
+      "date": "2026-12-14"
     }
   ],
   "files": {
@@ -186,9 +190,9 @@
       "audit": "devlog/phase-1/audit-s11-polish.md"
     },
     "src/data/maps/builder.ts": {
-      "hash": "75a16d15cbc18232",
+      "hash": "dad87c6c702fc60f",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s11-polish.md"
+      "audit": "devlog/phase-1/audit-s11-elevation.md"
     },
     "src/data/maps/cellar.ts": {
       "hash": "cefd1ed48b8b8979",
@@ -206,9 +210,9 @@
       "audit": "devlog/phase-1/audit-s11a.md"
     },
     "src/data/maps/mainland.ts": {
-      "hash": "c3b9ea8dbaeabdb6",
+      "hash": "c903a99d5f59dfaa",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s11-polish.md"
+      "audit": "devlog/phase-1/audit-s11-elevation.md"
     },
     "src/data/maps/saltmarrow.ts": {
       "hash": "8635dc21255d395f",
@@ -231,9 +235,9 @@
       "audit": "devlog/phase-1/audit-s11-polish.md"
     },
     "src/data/objects.ts": {
-      "hash": "9442af8d28c0001b",
+      "hash": "fbd313ac063eb50b",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s11-polish.md"
+      "audit": "devlog/phase-1/audit-s11-elevation.md"
     },
     "src/data/quests-town.ts": {
       "hash": "19b7d1ee79d3d561",
@@ -391,19 +395,19 @@
       "audit": "devlog/phase-0.5/audit.md"
     },
     "src/render/renderer.ts": {
-      "hash": "a7526d4039b6b8da",
+      "hash": "c898df8c966e59cc",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s10e.md"
+      "audit": "devlog/phase-1/audit-s11-elevation.md"
     },
     "src/render/sprites.ts": {
-      "hash": "6eb05f7b35533e28",
+      "hash": "96941fd25dc51ca9",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s11-polish.md"
+      "audit": "devlog/phase-1/audit-s11-elevation.md"
     },
     "src/render/tiles.ts": {
-      "hash": "5f9afe9bf0360bf3",
+      "hash": "ac88106c504b2abc",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s8c.md"
+      "audit": "devlog/phase-1/audit-s11-elevation.md"
     },
     "src/ui/controls.ts": {
       "hash": "72fbe06d403e96a4",
@@ -501,9 +505,9 @@
       "audit": "devlog/phase-1/audit-s11-polish.md"
     },
     "tests/riverroad.test.ts": {
-      "hash": "fcf38cb90655945c",
+      "hash": "bcfec2f1043dfb6f",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s11a.md"
+      "audit": "devlog/phase-1/audit-s11-elevation.md"
     },
     "tests/sewers.test.ts": {
       "hash": "abdd5e204efb9591",

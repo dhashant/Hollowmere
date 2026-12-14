@@ -1532,3 +1532,52 @@ playtest ("commence S9").
   - src/render/characters.ts, sprites.ts, icons.ts
   - tests/quests-s7.test.ts, CLAUDE.md
 - **Audit:** [audit-s11-polish.md](audit-s11-polish.md)
+
+### 23:59 · Elevation: hills, valleys, cliffs and the Knoll
+
+- **Asked:** the map is too flat. Add elevation: hills, valleys and so on. This region doesn't need
+  everything.
+- **Height field:**
+  - `MapData.heights` holds one float per tile, built by `shapeLand` (`mainland.ts`) after the
+    scenery.
+  - Hills come from noise, scaled by region and blurred across borders: the towns 0.35, the
+    outskirts 1.2, the wilds 1.5, Mossgrove 1.6, Copperhill 3, the bog 0.25.
+  - They fade to nothing within 8 tiles of water, so rivers and coasts sit in valleys.
+- **Shading:**
+  - `hillShade` (`tiles.ts`) lights slopes from the north-west and darkens the far sides by up to
+    30%. High ground is a touch warmer.
+  - It's sampled on a 4 px world grid, so chunks still match a whole-map paint.
+  - Water isn't shaded.
+- **Cliffs:**
+  - A new tile, `c`, blocks movement and is drawn as a rock face: a grass lip, strata, cracks,
+    moss, and lit and shaded ends.
+  - **Harrow Edge** runs under the old lamp road above Thistledown Farm, with ways up at
+    columns 44–46 and 70–72. A road crossing it leaves a ramp.
+  - The Gullwind headland steps up behind the harbour.
+  - The cliffs aren't in the height field. Their step, smoothed, shaded as streaks along the foot.
+- **The Knoll:** a round hill south of the lower river, with a new cairn object and a few boulders
+  on top.
+- **Tests:** a riverroad test checks the height field, that the cliff blocks, that the way up goes
+  round by a gap, and the cairn. `npm run check` passes (237 tests).
+- **Screenshots:** Harrow Edge and its gap, the Gullwind cliff, the Knoll, Copperhill and the
+  world map.
+- **Files:**
+  - src/data/maps/builder.ts, maps/mainland.ts, objects.ts
+  - src/render/tiles.ts, renderer.ts, sprites.ts
+  - tests/riverroad.test.ts
+  - docs/10-living-mainland.md, docs/08-mainland-phase1.md, CLAUDE.md
+- **Audit:** [audit-s11-elevation.md](audit-s11-elevation.md)
+
+### 23:59 · Plan: no dead content on the map
+
+- **Asked:** add to the plan that nothing on the map should be dead content. Everything should be
+  used in quests and lore; the cairn, for example, should tie into a quest later.
+- **Changed:**
+  - docs/08 §1 has a new decision row: every named place, landmark or one-off object is meant for
+    a quest, lore or both. Ground cover is exempt.
+  - docs/10 has a new §1b with the rule and a table of set pieces waiting for a use: the Knoll's
+    cairn, Harrow Edge, the Gullwind cliff, the Old Weir's eel trap, the milestone, the scarecrow
+    and sheep field, and the Saltings' boardwalk.
+  - CLAUDE.md's working rules include the rule.
+- **Files:** docs/08-mainland-phase1.md, docs/10-living-mainland.md, CLAUDE.md
+

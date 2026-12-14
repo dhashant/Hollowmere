@@ -242,6 +242,7 @@ export function buildMainland(): MapData {
   });
 
   decorate(m, quiet);
+  shapeLand(m);
 
   // ── landmarks beyond the gates (charted by The Unfinished Map) ──
   m.shifted(E, 0, () => {
@@ -288,6 +289,77 @@ function buildOldRoad(m: MapBuilder, soft: TileCode[]) {
   seg(8, 44, 6, 45);
   m.obj(OLD_CROSSING.x, OLD_CROSSING.y, 'lamp_road_stones');
   for (const [x, y] of OLD_LAMPS) { m.unobj(x, y); m.obj(x, y, 'old_lamp'); }
+}
+
+// ── elevation (S11): cliff lines and the height field ──
+
+/** Harrow Edge, the escarpment above Thistledown Farm (Gullwind's coordinates): its face row at column x. */
+const HARROW = { x0: 38, x1: 90, gaps: [[44, 46], [70, 72]] as [number, number][], y: (x: number) => 40 + Math.round(wobble(x, 121, 13) * 1.6) };
+/** The cliff behind Gullwind's harbour: the headland steps up behind the bank and the inn. */
+const GULL_EDGE = { x0: 11, x1: 26, gaps: [] as [number, number][], y: (_x: number) => 51 };
+/** The Knoll, a round hill on the lower river's south bank, with a cairn on top (Gullwind's coordinates). */
+const KNOLL = { x: 76, y: 102, r: 7 };
+
+/**
+ * A cliff face along row `edge(x)` from x0 to x1, skipping the gaps (where paths climb). It's kept
+ * 4-connected, so nothing slips through diagonally, and laid only on open ground: a road crossing
+ * it leaves a ramp.
+ */
+function cliffLine(m: MapBuilder, line: typeof HARROW, soft: TileCode[]) {
+  let py: number | null = null;
+  const put = (x: number, y: number) => { if (soft.includes(m.get(x, y))) { m.unobj(x, y); m.set(x, y, 'c'); } };
+  for (let x = line.x0; x <= line.x1; x++) {
+    if (line.gaps.some(([a, b]) => x >= a && x <= b)) { py = null; continue; }
+    const y = line.y(x);
+    if (py !== null) for (let yy = Math.min(py, y); yy <= Math.max(py, y); yy++) put(x, yy);
+    put(x, y);
+    py = y;
+  }
+}
+
+/**
+ * The ground's height per tile (MapData.heights): rolling hills from noise, bigger toward
+ * Copperhill and gentler in the towns and the bog, sinking into valleys along the water, plus the
+ * Knoll. Purely for the ground's shading. Cliff lines aren't in it: their rock faces show the step,
+ * and a step in a smooth field would shade as streaks along the foot.
+ */
+function shapeLand(m: MapBuilder) {
+  const n = W * H, hs = new Float32Array(n);
+  // Distance to water, in tiles (4-neighbour, capped).
+  const dw = new Uint8Array(n).fill(255), queue: number[] = [];
+  for (let i = 0; i < n; i++) if (m.tiles[i] === '~') { dw[i] = 0; queue.push(i); }
+  for (let q = 0; q < queue.length; q++) {
+    const i = queue[q], d = dw[i];
+    if (d >= 12) continue;
+    const x = i % W;
+    for (const j of [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i - W, i + W]) if (j >= 0 && j < n && dw[j] > d + 1) { dw[j] = d + 1; queue.push(j); }
+  }
+  // How hilly each region is, blurred so the change is gradual.
+  const AMP: Record<Region, number> = { town: 0.35, outskirts: 1.2, wilds: 1.5, mossgrove: 1.6, copperhill: 3, fenwick: 0.25 };
+  let amp = new Float32Array(n);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) amp[y * W + x] = AMP[regionAt(x, y)];
+  for (let pass = 0; pass < 2; pass++) for (const horiz of [true, false]) {
+    const out = new Float32Array(n), r = 6;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      let sum = 0, cnt = 0;
+      for (let k = -r; k <= r; k++) {
+        const xx = horiz ? x + k : x, yy = horiz ? y : y + k;
+        if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
+        sum += amp[yy * W + xx]; cnt++;
+      }
+      out[y * W + x] = sum / cnt;
+    }
+    amp = out;
+  }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x, ly = y - TOWN_OY;
+    if (m.tiles[i] === '~') continue;
+    const valley = Math.min(1, dw[i] / 8), v = valley * valley * (3 - 2 * valley);
+    let h = Math.max(0, fbm(x, y, 201, 22) - 0.25) * 2.2 * amp[i] * v;
+    h += 1.6 * Math.exp(-((x - KNOLL.x) ** 2 + (ly - KNOLL.y) ** 2) / (KNOLL.r * KNOLL.r));
+    hs[i] = h;
+  }
+  m.heights = hs;
 }
 
 /**
@@ -347,6 +419,11 @@ function buildRiverland(m: MapBuilder, soft: TileCode[]): Quiet[] {
   m.unobj(wx - 5, lowerRiver(wx - 5)[0] - 2); m.obj(wx - 5, lowerRiver(wx - 5)[0] - 2, 'willow');
   m.obj(wx + 3, lowerRiver(wx + 3)[0] - 2, 'bench');
 
+  // ── Harrow Edge, the escarpment the old lamp road runs along, and the Knoll south of the river ──
+  cliffLine(m, HARROW, soft);
+  m.obj(KNOLL.x, KNOLL.y, 'cairn');
+  for (const [dx, dy] of [[-2, 1], [2, 2], [1, -2]] as const) if (soft.includes(m.get(KNOLL.x + dx, KNOLL.y + dy))) m.obj(KNOLL.x + dx, KNOLL.y + dy, 'boulder');
+
   m.landmark(44, 86, 'forage', 'The Saltings');
   m.landmark(60, 49, 'farm', 'Thistledown Farm · eggs, milk, buys grain');
   m.landmark(wx, wt, 'fishing', 'Old Weir (trout)');
@@ -354,6 +431,7 @@ function buildRiverland(m: MapBuilder, soft: TileCode[]): Quiet[] {
     { x: 46, y: 42, w: 42, h: 22 }, // the farm
     { x: wx - 7, y: wt - 6, w: 15, h: wb - wt + 9 }, // the weir
     { x: 38, y: 86, w: 16, h: 12 }, // the Saltings' mud
+    { x: KNOLL.x - 3, y: KNOLL.y - 3, w: 7, h: 7 }, // the Knoll's top
   ];
 }
 
@@ -470,6 +548,8 @@ function buildGullwind(m: MapBuilder, soft: TileCode[]) {
   m.obj(be - 1, 60, 'signpost');
 
   // ── landmarks ──
+  cliffLine(m, GULL_EDGE, soft); // the headland steps up behind the harbour
+
   m.landmark(3, 62, 'dock', 'Ferry to Saltmarrow');
   m.landmark(2, 69, 'fishing', 'Fishing pier');
   m.landmark(14, 92, 'fishing', 'Brook mouth (trout)');
@@ -515,7 +595,7 @@ function decorate(m: MapBuilder, quiet: Quiet[]) {
     return list[0][0];
   };
   const standing = new Set(m.spawns.map((s) => s.y * W + s.x)); // where NPCs start: kept clear
-  const built = (t: TileCode) => t === '=' || t === 'x' || t === '#' || t === '_' || t === 'D';
+  const built = (t: TileCode) => t === '=' || t === 'x' || t === '#' || t === '_' || t === 'D' || t === 'c';
   const still = (x: number, y: number) => quiet.some((r) => x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h);
   for (let y = 2; y < H - 2; y++) for (let x = 2; x < W - 2; x++) {
     const t = m.get(x, y);
