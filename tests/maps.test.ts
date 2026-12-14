@@ -181,6 +181,11 @@ describe('things that stand together are one image (docs/11 §1.3)', () => {
         }
       }
       expect(bad.slice(0, 5)).toEqual([]);
+      // Patches drawn centred (clumps, wildflowers, ferns, lilies…) are a little bigger than a tile:
+      // two side by side would overlap as two images, so each keeps a tile from the next.
+      const patch = (id: string | undefined) => !!id && !!OBJECTS[id]?.centre;
+      const touching = m.objects.filter((o) => patch(o.id) && [[1, 0], [0, 1], [1, 1], [-1, 1]].some(([i, j]) => patch(at.get(`${o.x + i},${o.y + j}`))));
+      expect(touching.slice(0, 5).map((o) => `${o.id}@${o.x},${o.y}`)).toEqual([]);
       for (const o of m.objects) expect(OBJECTS[o.id], o.id).toBeTruthy();
     });
   }

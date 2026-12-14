@@ -296,7 +296,10 @@ function townWall(m: MapBuilder) {
 
 type Props = [number, number, string][];
 const place = (m: MapBuilder, props: Props) => {
-  for (const [x, y, id] of props) m.prop(x, y, id, id === 'litter' || id === 'straw');
+  for (const [x, y, id] of props) {
+    if (id === 'veg_bed') { if (!m.hasObj(x, y) && !m.hasObj(x + 1, y)) m.wide(x, y, id); continue; } // two tiles long, laid exactly
+    m.prop(x, y, id, id === 'litter' || id === 'straw');
+  }
 };
 
 /** Brindlewick, in its own coordinates: horses at the Goose, a busy market, lamps, gardens, pets. */
@@ -317,7 +320,9 @@ function brindlewickLife(m: MapBuilder) {
     // The cottages: hollyhocks against the walls, roses, lavender, firewood.
     [77, 66, 'hollyhock'], [83, 66, 'hollyhock'], [84, 66, 'rose_bush'], [90, 66, 'hollyhock'], [83, 68, 'firewood'], [77, 69, 'lavender'], [84, 69, 'lavender'],
     // Wynne's and Yara's: herbs and pots.
-    [41, 67, 'lavender'], [41, 69, 'rose_bush'], [49, 67, 'hollyhock'], [56, 70, 'planter'],
+    [41, 67, 'lavender'], [41, 69, 'rose_bush'], [49, 67, 'hollyhock'], [56, 70, 'planter'], [43, 71, 'herb_pots'],
+    // Their vegetable plot across the lane, and roses climbing the cottage walls.
+    [47, 73, 'veg_bed'], [50, 73, 'veg_bed'], [47, 75, 'veg_bed'], [50, 75, 'veg_bed'], [41, 68, 'climbing_rose'], [77, 67, 'climbing_rose'],
     // The windmill: a hay cart, straw, sacks.
     [65, 77, 'cart_hay'], [67, 78, 'straw'], [71, 76, 'sacks'], [64, 74, 'straw'],
   ]);
@@ -338,6 +343,8 @@ function gullwindLife(m: MapBuilder) {
     [20, 64, 'street_lamp'], [28, 60, 'street_lamp'], [15, 74, 'street_lamp'], [9, 44, 'street_lamp'], [14, 39, 'town_bench'], [26, 76, 'town_bench'],
     // Flowers: planters by the doors, roses and hollyhocks by the cottages.
     [17, 60, 'planter'], [9, 47, 'planter'], [16, 52, 'rose_bush'], [21, 82, 'hollyhock'], [27, 80, 'rose_bush'], [13, 86, 'lavender'], [20, 86, 'firewood'],
+    // Herb pots by a door, a rose up a cottage wall, and a vegetable patch behind the last cottage.
+    [10, 71, 'herb_pots'], [17, 67, 'climbing_rose'], [28, 78, 'veg_bed'], [29, 80, 'veg_bed'],
   ]);
   for (const [x, y, id] of [[25, 60, 'horse_grey'], [20, 48, 'dog'], [25, 78, 'cat'], [14, 71, 'cat_black']] as const) m.spawnNear(x, y, id);
 }
@@ -485,6 +492,8 @@ function buildRiverland(m: MapBuilder, soft: TileCode[]): Quiet[] {
   for (const y of [46, 48, 50]) m.obj(51, y, 'beehive');
   place(m, [[53, 46, 'lavender'], [53, 47, 'lavender'], [53, 51, 'lavender'], [50, 52, 'hollyhock'], [53, 52, 'rose_bush'], [52, 52, 'lavender']]);
   m.obj(63, 53, 'washing_line');
+  // The kitchen garden south-west of the house: vegetable beds in rows, paths between.
+  for (const y of [55, 57, 59]) for (const x of [46, 49, 52]) if (!m.hasObj(x, y) && !m.hasObj(x + 1, y)) m.wide(x, y, 'veg_bed');
   for (let y = 45; y <= 51; y += 3) for (let x = 66; x <= 77; x += 3) m.obj(x, y, 'apple_tree'); // the orchard
   // The sheep field: hedged all round, a gap for a gate on its west side (sheep come in S11c).
   m.fence(70, 54, 16, 8, [{ x: 70, y: 57 }, { x: 70, y: 58 }], 'hedge');
@@ -700,20 +709,43 @@ export function gatherClutter(m: MapBuilder) {
   }
 }
 
-/** What grows in each region: tree species (with weights), how thick the woods are, and the small things. */
-const FLORA: Record<Exclude<Region, 'town'>, { trees: [string, number][]; woods: number; clump: number; boulder: number; shrub: number; grass: number; shrooms: number; pebbles: number; reeds: number; bushes: number }> = {
-  outskirts: { trees: [['tree', 4], ['oak', 2], ['birch', 2]], woods: 0.6, clump: 0.32, boulder: 0.012, shrub: 0.03, grass: 0.05, shrooms: 0.004, pebbles: 0.01, reeds: 0.18, bushes: 0.006 },
-  wilds: { trees: [['tree', 3], ['oak', 2], ['birch', 2], ['pine', 1]], woods: 0.55, clump: 0.35, boulder: 0.015, shrub: 0.03, grass: 0.06, shrooms: 0.004, pebbles: 0.01, reeds: 0.15, bushes: 0.004 },
-  mossgrove: { trees: [['oak', 3], ['tree', 3], ['pine', 2], ['birch', 2]], woods: 0.32, clump: 0.62, boulder: 0.012, shrub: 0.04, grass: 0.04, shrooms: 0.03, pebbles: 0.004, reeds: 0.2, bushes: 0.01 },
-  copperhill: { trees: [['pine', 5], ['birch', 1]], woods: 0.62, clump: 0.25, boulder: 0.05, shrub: 0.015, grass: 0.05, shrooms: 0, pebbles: 0.06, reeds: 0.1, bushes: 0 },
-  fenwick: { trees: [['birch', 3], ['tree', 1]], woods: 0.6, clump: 0.2, boulder: 0.006, shrub: 0.05, grass: 0.14, shrooms: 0.02, pebbles: 0, reeds: 0.45, bushes: 0.004 },
+/** Where plants grow (docs/10 §3): worked out per tile from what's around it. */
+type Habitat = 'shore' | 'bank' | 'edge' | 'meadow' | 'wayside';
+/** The small plants of each habitat, with weights. They're walkable patches (drawn centred). */
+const PLANTS: Record<Habitat, [string, number][]> = {
+  shore: [['marram', 4], ['thrift', 3], ['sea_lavender', 2], ['shells', 2], ['driftwood', 1]],
+  bank: [['irises', 1]],
+  edge: [['ferns', 5], ['bluebells', 3], ['willowherb', 2], ['nettles', 1]],
+  meadow: [['poppies', 3], ['daisies', 3], ['buttercups', 3], ['cornflowers', 2], ['clover', 2], ['thistles', 1]],
+  wayside: [['daisies', 2], ['clover', 2], ['thistles', 2], ['nettles', 1], ['poppies', 1]],
+};
+/** Every small plant patch, so the small scatter keeps clear of them (one image per growth). */
+export const PLANT_PATCHES = new Set([...Object.values(PLANTS).flatMap((l) => l.map(([id]) => id)), 'lilies']);
+/** The bushes and small trees at a wood's edge, with weights. */
+const EDGE_BUSHES: [string, number][] = [['hazel', 3], ['hawthorn', 2], ['elder', 2], ['shrub', 2], ['old_stump', 1], ['fallen_log', 1]];
+
+/** What grows in each region: tree species (with weights), how thick the woods are, the small things, and how thickly each habitat flowers. */
+const FLORA: Record<Exclude<Region, 'town'>, { trees: [string, number][]; woods: number; clump: number; boulder: number; shrub: number; grass: number; shrooms: number; pebbles: number; reeds: number; bushes: number; plants: Record<Habitat, number>; meadow?: [string, number][] }> = {
+  outskirts: { trees: [['tree', 4], ['oak', 2], ['birch', 2]], woods: 0.6, clump: 0.32, boulder: 0.012, shrub: 0.03, grass: 0.05, shrooms: 0.004, pebbles: 0.01, reeds: 0.18, bushes: 0.006,
+    plants: { shore: 0.3, bank: 0.3, edge: 0.3, meadow: 0.5, wayside: 0.18 } },
+  wilds: { trees: [['tree', 3], ['oak', 2], ['birch', 2], ['pine', 1]], woods: 0.55, clump: 0.35, boulder: 0.015, shrub: 0.03, grass: 0.06, shrooms: 0.004, pebbles: 0.01, reeds: 0.15, bushes: 0.004,
+    plants: { shore: 0.35, bank: 0.3, edge: 0.3, meadow: 0.45, wayside: 0.15 } },
+  mossgrove: { trees: [['oak', 3], ['tree', 3], ['pine', 2], ['birch', 2]], woods: 0.32, clump: 0.62, boulder: 0.012, shrub: 0.04, grass: 0.04, shrooms: 0.03, pebbles: 0.004, reeds: 0.2, bushes: 0.01,
+    plants: { shore: 0.2, bank: 0.35, edge: 0.5, meadow: 0.3, wayside: 0.12 }, meadow: [['bluebells', 3], ['willowherb', 2], ['daisies', 2], ['clover', 1]] },
+  copperhill: { trees: [['pine', 5], ['birch', 1]], woods: 0.62, clump: 0.25, boulder: 0.05, shrub: 0.015, grass: 0.05, shrooms: 0, pebbles: 0.06, reeds: 0.1, bushes: 0,
+    plants: { shore: 0.2, bank: 0.15, edge: 0.15, meadow: 0.18, wayside: 0.1 }, meadow: [['thistles', 3], ['clover', 2], ['buttercups', 1]] },
+  fenwick: { trees: [['birch', 3], ['tree', 1]], woods: 0.6, clump: 0.2, boulder: 0.006, shrub: 0.05, grass: 0.14, shrooms: 0.02, pebbles: 0, reeds: 0.45, bushes: 0.004,
+    plants: { shore: 0.2, bank: 0.55, edge: 0.25, meadow: 0.2, wayside: 0.1 }, meadow: [['irises', 2], ['clover', 1], ['nettles', 1]] },
 };
 
 /**
- * Scatters the land's scenery by region, driven by smooth noise so woods come in groves and
- * clearings rather than an even sprinkle: groves of one kind of tree, shrubs and logs at their
- * edges, toadstools in the shade, reeds along the water, long grass in the meadows. Blocking things
- * keep a free tile all round, so there's always a way through.
+ * Scatters the land's scenery by region and habitat, driven by smooth noise so woods come in groves
+ * and clearings rather than an even sprinkle: groves of one kind of tree; hazel, hawthorn, elder,
+ * ferns and bluebells at their edges; reeds, yellow flags and alders along fresh water, lilies on
+ * still water; marram, thrift and driftwood by the sea; wildflowers in drifts across the meadows
+ * (one kind to a patch: a poppy corner, a daisy bank); clover, thistles and nettles by the roads.
+ * Blocking things keep a free tile all round, so there's always a way through; plant patches keep
+ * a tile from anything else, so a drift never shows two sprites side by side.
  */
 function decorate(m: MapBuilder, quiet: Quiet[]) {
   const near = (x: number, y: number, r: number, test: (t: TileCode) => boolean) => {
@@ -724,12 +756,45 @@ function decorate(m: MapBuilder, quiet: Quiet[]) {
     for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (m.hasObj(x + i, y + j)) return true;
     return false;
   };
+  const besidePatch = (x: number, y: number) => {
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (PLANT_PATCHES.has(m.objAt(x + i, y + j) ?? '')) return true;
+    return false;
+  };
   const pick = (list: [string, number][], r: number) => {
     const total = list.reduce((n, [, w]) => n + w, 0);
     let t = r * total;
     for (const [id, w] of list) { t -= w; if (t < 0) return id; }
     return list[0][0];
   };
+  /** One kind per patch: the nearest of a scatter of seed points (about `cell` tiles apart) chooses. */
+  const drift = (x: number, y: number, cell: number, seed: number) => {
+    const cx = Math.floor(x / cell), cy = Math.floor(y / cell);
+    let best = Infinity, r = 0;
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
+      const px = (cx + i + hash2(cx + i, cy + j, seed)) * cell, py = (cy + j + hash2(cx + i, cy + j, seed + 1)) * cell;
+      const d = (px - x) ** 2 + (py - y) ** 2;
+      if (d < best) { best = d; r = hash2(cx + i, cy + j, seed + 2); }
+    }
+    return r;
+  };
+  const water = waterBodies(m);
+  // Open sea, the inlet and the estuary: salt water, broad enough to be more than a stream (20 of
+  // the 49 tiles round it are water, counted with a summed-area table).
+  const sum = new Int32Array((W + 1) * (H + 1));
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    sum[(y + 1) * (W + 1) + x + 1] = (m.tiles[y * W + x] === '~' ? 1 : 0) + sum[y * (W + 1) + x + 1] + sum[(y + 1) * (W + 1) + x] - sum[y * (W + 1) + x];
+  }
+  const wetAround = (x: number, y: number, r: number) => {
+    const x0 = Math.max(0, x - r), y0 = Math.max(0, y - r), x1 = Math.min(W, x + r + 1), y1 = Math.min(H, y + r + 1);
+    return sum[y1 * (W + 1) + x1] - sum[y0 * (W + 1) + x1] - sum[y1 * (W + 1) + x0] + sum[y0 * (W + 1) + x0];
+  };
+  const salt = new Uint8Array(W * H);
+  for (let x = 0; x < W; x++) {
+    const [top, bot] = x >= E + 20 ? riverRows(x) : [-1, -2]; // the river above the estuary is fresh
+    for (let y = 0; y < H; y++) if (water[y * W + x] === SEA && (y < top || y > bot) && wetAround(x, y, 3) >= 20) salt[y * W + x] = 1;
+  }
+  const nearSalt = reach(m, salt, 2);
+  const byWater = reach(m, (t) => t === '~', 2), byRoad = reach(m, (t) => t === '=', 3);
   const standing = new Set(m.spawns.map((s) => s.y * W + s.x)); // where NPCs start: kept clear
   const built = (t: TileCode) => t === '=' || t === 'x' || t === '#' || t === '_' || t === 'D' || t === 'c' || t === 'w' || t === 'h';
   const still = (x: number, y: number) => quiet.some((r) => x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h);
@@ -739,13 +804,26 @@ function decorate(m: MapBuilder, quiet: Quiet[]) {
     const region = regionAt(x, y);
     if (region === 'town' || m.hasObj(x, y) || standing.has(y * W + x) || near(x, y, 1, built) || still(x, y)) continue;
     const f = FLORA[region];
-    const h = hash2(x, y, 90), h2 = hash2(x, y, 91);
+    const h = hash2(x, y, 90), h2 = hash2(x, y, 91), h3 = hash2(x, y, 98);
+    const patch = (habitat: Habitat, list = PLANTS[habitat], rate = f.plants[habitat]) => {
+      if (h3 >= rate || crowded(x, y)) return false;
+      m.obj(x, y, pick(list, drift(x, y, habitat === 'meadow' ? 12 : 6, 97)));
+      return true;
+    };
+    // by the sea: marram, thrift, sea lavender, shells and driftwood on the sand and the salt marsh
+    if (nearSalt[y * W + x]) {
+      patch('shore');
+      continue;
+    }
+    // fresh water: reeds and bulrushes at the edge, yellow flags among them, alders a step back
     if (near(x, y, 1, (c) => c === '~')) {
       if (h < f.reeds && !crowded(x, y)) m.obj(x, y, 'reeds');
+      else patch('bank');
       continue;
     }
     if (t === ':') continue;
     const blocking = (id: string) => { if (!crowded(x, y)) m.obj(x, y, id); };
+    if (byWater[y * W + x] && h < f.plants.bank * 0.12) { blocking(h2 < 0.75 ? 'alder' : 'willow'); continue; }
     // woods: where the grove noise is high, trees grow thickly; a second noise picks the grove's kind
     const grove = fbm(x, y, 92, 11);
     const thick = grove > f.woods ? Math.min(1, (grove - f.woods) * 4) : 0;
@@ -753,19 +831,29 @@ function decorate(m: MapBuilder, quiet: Quiet[]) {
       blocking(pick(f.trees, (noise(x, y, 93, 9) + h2 * 0.35) % 1));
       continue;
     }
-    // the edges of woods: toadstools, shrubs and fallen logs
-    if (grove > f.woods - 0.08) {
-      if (h < f.shrooms * 3) { m.obj(x, y, 'mushrooms'); continue; }
-      if (h < f.shrub * 2.5) { blocking(h2 < 0.15 ? 'fallen_log' : 'shrub'); continue; }
+    // the edges of woods: toadstools, hazel, hawthorn and elder, ferns and bluebells in the shade
+    if (grove > f.woods - 0.1) {
+      if (h < f.shrooms * 3) { if (!besidePatch(x, y)) m.obj(x, y, 'mushrooms'); continue; }
+      if (h < f.shrub * 2.5 + 0.02) { blocking(pick(EDGE_BUSHES, h2)); continue; }
+      if (patch('edge')) continue;
     }
-    // open ground
+    // open ground: wildflowers in drifts across the meadows, the tougher ones by the roads
+    const wayside = byRoad[y * W + x] === 1;
+    if (wayside ? patch('wayside') : h3 < f.plants.meadow && patch('meadow', f.meadow ?? PLANTS.meadow, f.plants.meadow * (fbm(x, y, 96, 8) > 0.52 ? 1 : 0.2))) continue;
     const b0 = f.boulder, b1 = b0 + f.shrub * 0.4, b2 = b1 + f.bushes, b3 = b2 + f.grass * (noise(x, y, 94, 6) > 0.5 ? 1.6 : 0.4);
     if (h < b0) blocking('boulder');
     else if (h < b1) blocking('shrub');
     else if (h < b2) blocking(h2 < 0.6 ? 'herb_bush' : 'berry_bush');
+    else if (besidePatch(x, y)) continue;
     else if (h < b3) m.obj(x, y, 'tall_grass');
     else if (t === 's' ? h2 < f.pebbles * 3 : h2 < f.pebbles) m.obj(x, y, 'pebbles');
     else if (h2 > 1 - f.shrooms * 0.3) m.obj(x, y, 'mushrooms');
+  }
+  // Water lilies on still water (ponds, pools, tarns and the lake), in a few patches near the edge.
+  for (let y = 2; y < H - 2; y++) for (let x = 2; x < W - 2; x++) {
+    if (water[y * W + x] !== STILL || regionAt(x, y) === 'town' || crowded(x, y) || still(x, y)) continue;
+    if (!near(x, y, 2, (c) => c !== '~') || noise(x, y, 99, 5) < 0.55 || hash2(x, y, 99) > 0.45) continue;
+    m.obj(x, y, 'lilies');
   }
   // Copperhill's ore: a few clusters of copper and tin among the boulders.
   for (const [cx, cy, seed] of [[E + 214, 46, 1], [E + 248, 84, 2], [E + 238, 30, 3]] as const) {
@@ -775,4 +863,59 @@ function decorate(m: MapBuilder, quiet: Quiet[]) {
       m.obj(x, y, hash2(i, 2, 95 + seed) < 0.5 ? 'copper_rock' : 'tin_rock');
     }
   }
+}
+
+/**
+ * Marks every tile within `r` tiles (a square) of one that passes `test` (or is marked in a mask):
+ * a dilation, row then column.
+ */
+function reach(m: MapBuilder, test: ((t: TileCode) => boolean) | Uint8Array, r: number): Uint8Array {
+  const rows = new Uint8Array(W * H), out = new Uint8Array(W * H);
+  let hit: Uint8Array;
+  if (test instanceof Uint8Array) hit = test;
+  else { hit = new Uint8Array(W * H); for (let k = 0; k < W * H; k++) if (test(m.tiles[k])) hit[k] = 1; }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (!hit[y * W + x]) continue;
+    for (let i = Math.max(0, x - r); i <= Math.min(W - 1, x + r); i++) rows[y * W + i] = 1;
+  }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (!rows[y * W + x]) continue;
+    for (let j = Math.max(0, y - r); j <= Math.min(H - 1, y + r); j++) out[j * W + x] = 1;
+  }
+  return out;
+}
+
+/** The river's channel in column x (mainland rows, top and bottom): the lower river, or the river through and past Brindlewick. */
+function riverRows(x: number): [number, number] {
+  if (x >= 35 && x <= E + 34) {
+    const [top, bot] = lowerRiver(x);
+    return [top + TOWN_OY, bot + TOWN_OY];
+  }
+  const ox = x - E, top = riverY(ox) + TOWN_OY;
+  return ox >= 34 && ox <= 246 ? [top, top + (ox > 150 ? 3 : 2)] : [-1, -2];
+}
+
+const SEA = 1, STILL = 2;
+/**
+ * Each tile's water body: `SEA` for water joined to the map's edge (the sea, the inlet, and the
+ * river and streams that run into it), `STILL` for water that isn't (ponds, pools, tarns, the
+ * lake), 0 for land.
+ */
+function waterBodies(m: MapBuilder): Uint8Array {
+  const kind = new Uint8Array(W * H), t = m.tiles;
+  const q = new Int32Array(W * H);
+  let n = 0;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const k = y * W + x;
+    if ((x === 0 || y === 0 || x === W - 1 || y === H - 1) && t[k] === '~') { kind[k] = SEA; q[n++] = k; }
+  }
+  while (n) {
+    const k = q[--n], x = k % W;
+    if (x < W - 1 && !kind[k + 1] && t[k + 1] === '~') { kind[k + 1] = SEA; q[n++] = k + 1; }
+    if (x > 0 && !kind[k - 1] && t[k - 1] === '~') { kind[k - 1] = SEA; q[n++] = k - 1; }
+    if (k + W < W * H && !kind[k + W] && t[k + W] === '~') { kind[k + W] = SEA; q[n++] = k + W; }
+    if (k - W >= 0 && !kind[k - W] && t[k - W] === '~') { kind[k - W] = SEA; q[n++] = k - W; }
+  }
+  for (let k = 0; k < W * H; k++) if (!kind[k] && t[k] === '~') kind[k] = STILL;
+  return kind;
 }

@@ -167,6 +167,10 @@
     {
       "report": "devlog/phase-1/audit-s11-town-life.md",
       "date": "2026-12-14"
+    },
+    {
+      "report": "devlog/phase-1/audit-s11b.md",
+      "date": "2026-12-14"
     }
   ],
   "files": {
@@ -266,9 +270,9 @@
       "audit": "devlog/phase-1/audit-s11a.md"
     },
     "src/data/maps/mainland.ts": {
-      "hash": "a882aeb6a1b943f7",
+      "hash": "d099be3beecb300e",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s11-town-life.md"
+      "audit": "devlog/phase-1/audit-s11b.md"
     },
     "src/data/maps/saltmarrow.ts": {
       "hash": "9c40da405ec80272",
@@ -291,9 +295,9 @@
       "audit": "devlog/phase-1/audit-s11-town-life.md"
     },
     "src/data/objects.ts": {
-      "hash": "c0bc9cb653228e03",
+      "hash": "7e0f965c29459b4a",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s11-town-life.md"
+      "audit": "devlog/phase-1/audit-s11b.md"
     },
     "src/data/quests-town.ts": {
       "hash": "1b42a8a378c9bd9f",
@@ -451,14 +455,14 @@
       "audit": "devlog/phase-0.5/audit.md"
     },
     "src/render/renderer.ts": {
-      "hash": "2db704a1a0729a1b",
+      "hash": "6affe686e9e9d01c",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s11-town-life.md"
+      "audit": "devlog/phase-1/audit-s11b.md"
     },
     "src/render/sprites.ts": {
-      "hash": "0a7d1b6a4b3a2232",
+      "hash": "41aded4ec542a4d7",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s11-town-life.md"
+      "audit": "devlog/phase-1/audit-s11b.md"
     },
     "src/render/tiles.ts": {
       "hash": "e95cb8f10a14c1cf",
@@ -546,9 +550,14 @@
       "audit": "devlog/phase-1/audit-s9.md"
     },
     "tests/maps.test.ts": {
-      "hash": "ea390190e19dae89",
+      "hash": "ccbca5bbd3bdd787",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s11-town-life.md"
+      "audit": "devlog/phase-1/audit-s11b.md"
+    },
+    "tests/plants.test.ts": {
+      "hash": "cca46890c0d450f6",
+      "depth": "full",
+      "audit": "devlog/phase-1/audit-s11b.md"
     },
     "tests/quests-s10.test.ts": {
       "hash": "a8e938f0cdb5ed0f",

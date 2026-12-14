@@ -133,6 +133,7 @@ it feeling like one place.
 | Town walls | `townWall` (`mainland.ts`), `gate_pier`, `watchman` |
 | Barred gates | `boundary('hedge', …, { roadRun: 3 })`, `gate_closed`, `gate_guard` |
 | Scenery by region | `decorate` and `SCENERY` (`mainland.ts`), `sceneryAt` (`sprites.ts`) |
+| Plants by habitat | `PLANTS`, `FLORA.plants`, `drift`, `waterBodies` (`mainland.ts`); patches are `flat` + `centre` |
 | Outfits | `DRESS` (`data/npcs.ts`) |
 | Shop icons | `LandmarkKind` (`builder.ts`), `mapIcon` (`icons.ts`) |
 | Worn ground, ruts, puddles | `m.wearArea` (`MapData.wear`), `worn` and `ruts` (`render/tiles.ts`) |

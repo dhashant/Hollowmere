@@ -158,6 +158,14 @@ groundwork for the hired post-horses planned for travel.
 
 ## 3. Plants
 
+**Built 2026-12-14 (S11b).** What changed from the plan below:
+
+- **No wild foxgloves.** A quest hides a foxglove among its herbs, and drifts of them everywhere would
+  spoil the search. Rosebay willowherb (pink spires in clearings and at wood edges) takes their place.
+- **Moss on stones** was already there: the boulders carry it.
+- **The duck pond** waits for S11c, when the ducks come (§4.1).
+- **Flower boxes under windows** were already drawn on the cottages (`buildings.ts`).
+
 ### 3.1 New scenery
 
 All new scenery is drawn in code, with two to four variants each.
@@ -184,6 +192,37 @@ All new scenery is drawn in code, with two to four variants each.
   block.
 - Ground effects stay functions of world position, within the chunk margin
   ([CLAUDE.md](../CLAUDE.md), ground rendering).
+
+**As built:**
+
+- **Habitats** (`Habitat` in `mainland.ts`), checked in this order:
+  - **shore:** within two tiles of salt water. That's the sea, the inlet and the estuary: water joined
+    to the map's edge (`waterBodies`), broad, and not the river above the estuary.
+  - **bank:** beside fresh water; a step back from it for alders and the odd willow.
+  - **edge:** a little way out from a grove, where the grove noise is just under the woods' level.
+  - **wayside:** within three tiles of a road.
+  - **meadow:** everywhere else in the open.
+  - **Still water** (ponds, pools, tarns and the lake: water not joined to the edge) grows lilies.
+- **Small plants** are walkable patches, a little bigger than a tile and drawn centred, like the
+  clumps. `PLANTS` lists them per habitat, with weights. Each region's `FLORA.plants` says how
+  thickly each habitat flowers. Mossgrove, Copperhill and Fenwick have their own meadow lists:
+  bluebells and willowherb, thistles, yellow flags.
+- **Drifts:** each kind is chosen by the nearest of a scatter of seed points, about 12 tiles apart
+  in meadows and 6 elsewhere. The patches it makes are irregular, with one kind in each.
+- **Spacing:** a patch keeps a tile from every other object, and the small scatter keeps clear of
+  patches. Two patches never stand side by side (`tests/maps.test.ts`).
+- **Bushes:** at wood edges, hazel, hawthorn, elder, shrubs, old stumps and logs (`EDGE_BUSHES`).
+  They block, and keep the free tile.
+- **Gardens:**
+  - vegetable beds (`veg_bed`, two tiles long) in rows at Thistledown Farm, in a plot across the
+    lane from Wynne's and Yara's, and behind a Gullwind cottage
+  - herb pots by doors
+  - climbing roses on trellises between cottages
+- **Drawing:** the renderer looks up only the tiles in view for objects, rather than walking the
+  whole list. The mainland has about 6,500 objects now.
+- **Benchmark** (`?bench=1`, phone size 844 × 390 at 2×, running across the meadows and the River
+  Road): average 10.9–11.0 ms and p95 13.9–14.4 ms, against 10.7–10.8 ms and 14.1–14.2 ms before.
+  No stalls either way.
 
 ## 4. Animals and town life
 
@@ -295,7 +334,7 @@ S11 is split into three sittings. Each is playable and committed before the next
 
 1. **S11a: Gullwind moved and the River Road** (§2). **Built 2026-12-14.** This goes first: it's the riskiest (map layout,
    save migration, quest places), and the rest builds on the new ground.
-2. **S11b: Plants by habitat** (§3).
+2. **S11b: Plants by habitat** (§3). **Built 2026-12-14.**
 3. **S11c: Critters and town life** (§4).
 
 The fixes in §5 were built first, on their own.

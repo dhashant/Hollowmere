@@ -179,9 +179,17 @@ export class Renderer {
 
     const inView = (x: number, y: number, m = 3) =>
       x * TILE > this.camX - m * TILE && x * TILE < this.camX + viewW + m * TILE && y * TILE > this.camY - m * TILE && y * TILE < this.camY + viewH + m * TILE;
+    // The objects in view, looked up tile by tile (the mainland holds thousands; the view a few hundred).
+    const inSight: WorldObject[] = [];
+    {
+      const world = game.world, m = 4;
+      const tx0 = Math.max(0, Math.floor(this.camX / TILE) - m), tx1 = Math.min(world.width - 1, Math.ceil((this.camX + viewW) / TILE) + m);
+      const ty0 = Math.max(0, Math.floor(this.camY / TILE) - m), ty1 = Math.min(world.height - 1, Math.ceil((this.camY + viewH) / TILE) + m);
+      for (let y = ty0; y <= ty1; y++) for (let x = tx0; x <= tx1; x++) { const o = world.objects.get(y * world.width + x); if (o) inSight.push(o); }
+    }
 
     // Flat furnishings (rugs), then ground items: under everything else
-    for (const o of game.world.objects.values()) {
+    for (const o of inSight) {
       if (!o.def.flat || !inView(o.x, o.y, 4)) continue;
       const img = sceneryAt(o.def.sprite, o.x, o.y);
       if (img) this.blit(img, o.x * TILE + (o.def.centre ? (TILE - lw(img)) / 2 : 0), o.y * TILE + (o.def.centre ? (TILE - lh(img)) / 2 : 0));
@@ -201,7 +209,7 @@ export class Renderer {
 
     // Depth-sorted scenery + mobs
     const list: Drawable[] = [];
-    for (const o of game.world.objects.values()) {
+    for (const o of inSight) {
       if (o.def.flat || !inView(o.x, o.y)) continue;
       const wx = o.x * TILE + ((o.def.wide ?? 1) - 1) * TILE / 2, wy = o.y * TILE;
       if (o.def.sprite === 'fishing_spot') {

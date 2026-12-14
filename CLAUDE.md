@@ -77,7 +77,7 @@ tests/       core.test.ts (math, pathfinding, UI text helpers), data.test.ts (cr
              (ferry, bait fishing, Gullwind shops, Tall Tales), conveniences.test.ts (full-bag making,
              the cooking choice, drop all junk, bank bundles), brindlewick.test.ts (respawn,
              gravestone fee, stalls and theft, fly fishing, altar), riverroad.test.ts (the S11a River Road
-             country, layout 3), quests-s7.test.ts (the four
+             country, layout 3), plants.test.ts (S11b plants by habitat), quests-s7.test.ts (the four
              Brindlewick quests, world-map fog), sewers.test.ts (the Sewers, Rats in the Cellar,
              boss framework, home teleport), boss.test.ts (fight simulator checks), ground.test.ts
              (chunks match a whole-map paint pixel for pixel), trees.test.ts (tree web, labels,
@@ -166,6 +166,16 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
   - Roads and streams beyond the towns are `m.curve` splines (`bridge: true` bridges water).
     Scenery there comes from noise (`decorate` in `mainland.ts`): groves by region, with a free
     tile kept around every blocking object and every NPC spawn.
+  - **Plants by habitat** (docs/10 §3). `decorate` sorts each tile into one habitat: shore (by salt
+    water, found with `waterBodies`), bank, wood edge, wayside or meadow.
+    - `PLANTS` holds each habitat's small plants, with weights; `FLORA.plants` holds each region's
+      density for each habitat.
+    - Small plants are walkable patches drawn centred (`flat` + `centre`). They grow in drifts,
+      one kind per patch (`drift`).
+    - A patch keeps a tile from everything else, and the small scatter keeps clear of patches
+      (`PLANT_PATCHES`).
+    - Lilies grow on still water.
+    - There are no wild foxgloves: a quest hides one among its herbs.
   - **Elevation.** `m.heights` (`MapData.heights`, one float per tile, set by `shapeLand`) only
     shades the ground: `hillShade` in `tiles.ts` lights slopes from the north-west. Keep cliff steps
     out of it (a step in the smooth field shades as streaks); cliffs are the blocking tile `c`, laid
