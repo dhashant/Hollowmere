@@ -13,7 +13,7 @@ import { QUESTS } from '../data/quests';
 import { RECIPE, recipesAt, recipesForPair, type Recipe } from '../data/recipes';
 import { SHOPS } from '../data/shops';
 import { ZERO_BONUSES, addBonuses, meleeXp, rollMagic, rollMelee, rollRanged, type AttackMode, type Bonuses, type Combatant, type DamageType, type Shot } from './combat';
-import { AMMO_FOR, BILL_REACH, FLAIL_PIERCE, ROD_POWER, ROD_SPEED, STAFF_PARRY, familyOfIcon, hitType, type WeaponFamily } from '../data/weapons';
+import { AMMO_FOR, BILL_REACH, REACHES, FLAIL_PIERCE, ROD_POWER, ROD_SPEED, STAFF_PARRY, familyOfIcon, hitType, type WeaponFamily } from '../data/weapons';
 import type { ActiveDialogue, DialogueNode, DialogueOption, QuestDef, QuestEvent, QuestPlace, QuestTask } from './dialogue';
 import { Npc, Player, type GroundItem, type Mob, type PlayerAction, type Projectile, type WorldObject } from './entities';
 import { add, count, emptyInventory, freeSlots, hasRoomFor, remove, type Stack } from './inventory';
@@ -524,7 +524,7 @@ export class Game {
   /** Tiles away the player can attack from: bows and spells reach, a bill two tiles in a line, other melee one. */
   get attackRange(): number {
     if (this.player.spell) return 8;
-    if (this.weaponFamily === 'bill') return BILL_REACH;
+    if (REACHES(this.weaponFamily)) return BILL_REACH;
     const w = this.player.equipment.weapon;
     return (w && item(w).equip?.range) || 1;
   }
@@ -1816,6 +1816,11 @@ export class Game {
   }
 
   /** A creature's side of a fight: its type of hit, and what it's weak to or resists. */
+  /** Whether worn gear makes this creature take the player for its own (Grisk's crown and rats). */
+  kin(n: Npc) {
+    return Object.values(this.player.equipment).some((id) => id && item(id).equip?.kinship === n.def.sprite);
+  }
+
   npcCombatant(n: Npc): Combatant {
     const c = n.def.combat!;
     return { atkLevel: c.atk, strLevel: c.str, defLevel: c.def, bonuses: c.bonuses, type: c.type, weakness: c.weakness, resist: c.resist };
@@ -1873,7 +1878,11 @@ export class Game {
     if (mode === 'magic') { if (!this.castAt(n)) return; }
     else if (mode === 'ranged') { if (!this.shootAt(n)) return; }
     else {
-      const dmg = Math.min(n.curHp, rollMelee(this.playerCombatant(), this.npcCombatant(n), this.rng));
+      // A bane weapon (a boss unique) finds the weak spot of one kind of creature.
+      const target = this.npcCombatant(n);
+      const bane = p.equipment.weapon ? item(p.equipment.weapon).equip?.bane : undefined;
+      if (bane && n.def.sprite === bane) target.weakness = this.hitType;
+      const dmg = Math.min(n.curHp, rollMelee(this.playerCombatant(), target, this.rng));
       this.hit(n, dmg);
       this.hitBoss(n, dmg);
       const xp = meleeXp(p.style, dmg);
@@ -2106,7 +2115,7 @@ export class Game {
       return;
     }
 
-    if (c?.aggressive && chebyshev(n, p) <= (c.aggroRange ?? 3) && (n.def.boss || this.combatLevel <= c.level * 2 + 1) && p.curHp > 0) {
+    if (c?.aggressive && chebyshev(n, p) <= (c.aggroRange ?? 3) && (n.def.boss || this.combatLevel <= c.level * 2 + 1) && p.curHp > 0 && !(!n.def.boss && this.kin(n))) {
       n.target = p;
       return;
     }

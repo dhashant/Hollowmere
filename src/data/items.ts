@@ -40,6 +40,10 @@ export interface ItemDef {
     range?: number;
     /** Needs both hands: can't be wielded with a shield (bows, spears). */
     twoHanded?: boolean;
+    /** Boss uniques: hits on creatures drawn as this sprite (`rat`) always find their weak spot. */
+    bane?: string;
+    /** Boss uniques: creatures drawn as this sprite take the wearer for their own and never start a fight. */
+    kinship?: string;
     /** Overrides the look derived from the icon's material (e.g. for boss uniques). */
     look?: Partial<ArmourLook>;
   };
@@ -115,8 +119,8 @@ const defs: ItemDef[] = [
   { id: 'lamp_novice', name: 'Lesson lamp', examine: 'A little brass lamp, warm from the hand that gave it. Rub it and think of a skill.', icon: 'lamp:brass', value: 0, tradeable: false, lamp: { min: 250, perLevel: 25 } },
   { id: 'lamp_adept', name: 'Bright lesson lamp', examine: 'A lamp with a steady blue flame. Rub it and think of a skill: you will learn a great deal.', icon: 'lamp:silver', value: 0, tradeable: false, lamp: { min: 1000, perLevel: 60 } },
   { id: 'hen_charm', name: 'Hen-speak charm', examine: "Wynne's charm of feathers and bone. Chickens make a lot more sense now. Mostly.", icon: 'charm:hen', value: 0, tradeable: false },
-  { id: 'grisk_crown', name: "Grisk's crown", examine: 'A drain cover, bent into a crown and polished with great love. A chip of strange glass is set in the front, warm to the touch.', icon: 'crown', value: 0, tradeable: false,
-    equip: { slot: 'head', bonuses: { def: 1 }, look: { color: '#8a8a82', trim: '#d8b048', style: 'crowned' } } },
+  { id: 'grisk_crown', name: "Grisk's crown", examine: 'A drain cover, bent into a crown and polished with great love. A chip of strange glass is set in the front, warm to the touch. Rats bow to whoever wears it: they never start a fight.', icon: 'crown', value: 0, tradeable: false,
+    equip: { slot: 'head', kinship: 'rat', bonuses: { def: 1 }, look: { color: '#8a8a82', trim: '#d8b048', style: 'crowned' } } },
   { id: 'chicken_mask', name: 'Chicken mask', examine: 'Lord Bertram would like it known that he finds this in poor taste.', icon: 'mask:chicken', value: 0, tradeable: false,
     equip: { slot: 'head', bonuses: {}, look: { color: '#f4eee2', trim: '#d84a32', style: 'chicken' } } },
   { id: 'brannicks_pot', name: "Brannick's pot", examine: 'Weedy, battered and very much not stolen by a giant lobster.', icon: 'pot', value: 0, tradeable: false },
@@ -239,6 +243,9 @@ const defs: ItemDef[] = [
   ...armourSet('steel', 'Steel', 20, 2.3, 8, 'Polished steel'),
   ...armourSet('cobalt', 'Cobalt', 30, 3.1, 20, 'Deep-blue cobalt, crested'),
 
+  // Boss uniques: each boss drops what it fights with (docs/04 §3). Grisk's sceptre, a bent drain fork.
+  { id: 'grisk_fork', name: "Grisk's drain-fork", examine: 'The Rat-King\'s sceptre: an iron fork from a drain, bent and polished with love. Rats know it, and fear it. Reaches two tiles; needs both hands.', icon: 'fork:grisk', value: 400, unique: true,
+    equip: { slot: 'weapon', reqs: { attack: 12 }, bonuses: { atk: 12, str: 13 }, speed: 5, twoHanded: true, bane: 'rat' } },
   // Boss uniques (their bosses arrive in later phases; obtainable with the dev console for now)
   { id: 'kragmaw_plate', name: 'Kragmaw Plate', examine: 'Hammered from the hide-plates of a beast that should not exist.', icon: 'body:kragmaw', value: 60000, unique: true,
     equip: { slot: 'body', reqs: { defence: 65 }, bonuses: { def: 78, str: 2 } } },

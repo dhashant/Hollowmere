@@ -55,7 +55,9 @@ with `_`). Biome lints only; rules turned off in `biome.json` are off on purpose
   chunk margin; loops `yield` once per band of rows.
 - **Panels** start with `panelHead`, group content in `.jsec`, keep the one fixed panel size, and
   reuse the storybook styles (no new colours or flat boxes). Hints go in `title` tooltips.
-- **Bosses** must pass the fight simulator (`tests/boss.test.ts`).
+- **Bosses** must pass the fight simulator (`tests/boss.test.ts`) and drop what they wield as a
+  rare unique, true to their look and style (docs/04). No purely cosmetic items: every drop has
+  an effect or a use.
 - **Quest and lore text are spoilers**: outlines only in chat.
 - **Editing:** never PowerShell `Get-Content`/`Set-Content` (they corrupt UTF-8). Use the Edit
   tool, or Python with `encoding='utf-8'` and `newline='\n'`.

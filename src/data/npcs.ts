@@ -308,7 +308,7 @@ const defs: NpcDef[] = [
       drops: {
         always: [{ item: 'bones' }, { item: 'coins', min: 30, max: 80 }],
         main: [{ weight: 4, drop: { item: 'rat_tail', min: 2, max: 4 } }, { weight: 3, drop: { item: 'herring', min: 2, max: 3 } }, { weight: 2, drop: { item: 'iron_helm' } }, { weight: 1, drop: { item: 'iron_platelegs' } }],
-        rare: [{ chance: 12, drop: { item: 'iron_sword' } }, { chance: 64, drop: { item: 'grisk_crown' } }],
+        rare: [{ chance: 12, drop: { item: 'iron_sword' } }, { chance: 40, drop: { item: 'grisk_fork' } }, { chance: 64, drop: { item: 'grisk_crown' } }],
       } },
     boss: {
       intro: 'Who dares the royal drain? Subjects, behold: lunch!',

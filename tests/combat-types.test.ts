@@ -265,3 +265,45 @@ describe('fight simulator with damage types', () => {
     expect(ticks(flail)).toBeLessThan(ticks(sword));
   });
 });
+
+describe('boss uniques', () => {
+  it("Grisk drops his own sceptre, the drain-fork, as a rare unique", () => {
+    const rare = NPCS.grisk.combat!.drops.rare ?? [];
+    expect(rare.some((r) => r.drop?.item === 'grisk_fork')).toBe(true);
+    expect(ITEMS.grisk_fork.unique).toBe(true);
+    expect(familyOfIcon(ITEMS.grisk_fork.icon)).toBe('fork');
+  });
+
+  it('the drain-fork reaches two tiles and finds every rat\'s weak spot', () => {
+    const fight = (sprite: string) => {
+      const g = newGame();
+      for (const sk of ['attack', 'strength'] as const) g.player.xp[sk] = xpForLevel(30);
+      g.recalcLevels();
+      wield(g, 'grisk_fork');
+      expect(g.attackRange).toBe(2);
+      // soaked in defence against the fork's point: only the bane gets past it
+      const def = { ...NPCS.sewer_rat, sprite, combat: { ...NPCS.sewer_rat.combat!, hp: 9999, bonuses: { atk: 0, str: 0, def: 0, defT: { point: 300 } } } };
+      const rat = new Npc(def as typeof NPCS.sewer_rat, g.world.nearestFree(g.player.x + 1, g.player.y));
+      rat.x = g.player.x + 1; rat.y = g.player.y;
+      g.npcs.push(rat);
+      g.startCombat(rat);
+      for (let i = 0; i < 300; i++) { g.player.curHp = g.player.maxHp; g.tick(); }
+      return 9999 - rat.curHp;
+    };
+    expect(fight('rat')).toBeGreaterThan(fight('goblin') * 2);
+  });
+
+  it("rats never start a fight with whoever wears Grisk's crown", () => {
+    const aggro = (crown: boolean) => {
+      const g = newGame();
+      if (crown) wield(g, 'grisk_crown');
+      const def = { ...NPCS.sewer_rat, combat: { ...NPCS.sewer_rat.combat!, aggressive: true, aggroRange: 5 } };
+      const rat = new Npc(def as typeof NPCS.sewer_rat, g.world.nearestFree(g.player.x + 2, g.player.y));
+      g.npcs.push(rat);
+      for (let i = 0; i < 5; i++) g.tick();
+      return rat.target === g.player;
+    };
+    expect(aggro(false)).toBe(true);
+    expect(aggro(true)).toBe(false);
+  });
+});

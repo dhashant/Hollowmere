@@ -1,6 +1,6 @@
 import { type EquipSlot, item } from '../data/items';
 import { DAMAGE_TYPES, type Bonuses } from './combat';
-import { BILL_REACH, TYPE_NAMES, familyOfIcon } from '../data/weapons';
+import { BILL_REACH, REACHES, TYPE_NAMES, familyOfIcon } from '../data/weapons';
 import type { Skill } from './skills';
 
 /*
@@ -42,7 +42,7 @@ export function compareGear(equipment: Partial<Record<EquipSlot, string>>, level
     const oldWeapon = equipment.weapon && equipment.weapon !== id ? item(equipment.weapon).equip : undefined;
     const from = oldWeapon?.speed ?? UNARMED_SPEED, to = eq.speed ?? UNARMED_SPEED;
     if (from !== to) changes.push({ key: 'speed', label: 'Attack delay', from, to, lowerIsBetter: true });
-    const reach = (wid: string | undefined) => (!wid ? 1 : familyOfIcon(item(wid).icon) === 'bill' ? BILL_REACH : item(wid).equip?.range ?? 1);
+    const reach = (wid: string | undefined) => (!wid ? 1 : REACHES(familyOfIcon(item(wid).icon)) ? BILL_REACH : item(wid).equip?.range ?? 1);
     const rFrom = reach(equipment.weapon && equipment.weapon !== id ? equipment.weapon : undefined), rTo = reach(id);
     if (rFrom !== rTo) changes.push({ key: 'range', label: 'Range', from: rFrom, to: rTo });
   }

@@ -11,7 +11,7 @@ import type { DamageType, MeleeStyle, MeleeType } from '../game/combat';
  */
 
 export type WeaponFamily =
-  | 'unarmed' | 'dagger' | 'sword' | 'falchion' | 'flail' | 'bill' | 'quarterstaff' | 'axe' | 'pickaxe'
+  | 'unarmed' | 'dagger' | 'sword' | 'falchion' | 'flail' | 'bill' | 'fork' | 'quarterstaff' | 'axe' | 'pickaxe'
   | 'staff' | 'wand' | 'bow' | 'sling';
 
 export interface FightStyle {
@@ -34,6 +34,7 @@ export const FAMILY_STYLES: Record<Exclude<WeaponFamily, 'bow' | 'sling'>, Fight
   falchion: trio(['Draw-cut', 'edge'], ['Hew', 'edge'], ['Ward', 'edge']),
   flail: trio(['Thresh', 'blunt'], ['Overhand', 'blunt'], ['Wheel', 'blunt']),
   bill: trio(['Push', 'point'], ['Hook', 'edge'], ['Brace', 'point']),
+  fork: trio(['Prong', 'point'], ['Toss', 'point'], ['Brace', 'point']),
   quarterstaff: trio(['Rap', 'blunt'], ['Quarter', 'blunt'], ['Bar', 'blunt']),
   axe: trio(['Bite', 'edge'], ['Cleave', 'edge'], ['Haft', 'blunt']),
   pickaxe: trio(['Pick', 'point'], ['Drive', 'point'], ['Haft', 'blunt']),
@@ -43,7 +44,7 @@ export const FAMILY_STYLES: Record<Exclude<WeaponFamily, 'bow' | 'sling'>, Fight
 
 /** What each family is called in the Combat tab (a wand is a rod here). */
 export const FAMILY_NAMES: Record<WeaponFamily, string> = {
-  unarmed: 'fists', dagger: 'dagger', sword: 'sword', falchion: 'falchion', flail: 'flail', bill: 'bill',
+  unarmed: 'fists', dagger: 'dagger', sword: 'sword', falchion: 'falchion', flail: 'flail', bill: 'bill', fork: 'fork',
   quarterstaff: 'quarterstaff', axe: 'axe', pickaxe: 'pickaxe', staff: 'staff', wand: 'rod', bow: 'bow', sling: 'sling',
 };
 
@@ -55,6 +56,7 @@ export const FAMILY_NOTE: Record<WeaponFamily, string> = {
   falchion: 'A heavy cleaver of a sword: all edge, and it hews hard.',
   flail: 'The threshing flail: its swinging head goes round a guard and ignores part of armour.',
   bill: 'The hedger\'s bill on a long haft: two hands, reaches two tiles in a straight line.',
+  fork: 'A long-hafted fork: two hands, reaches two tiles in a straight line.',
   quarterstaff: 'Six foot of ash in both hands: blunt, and it turns aside one melee hit in five.',
   axe: 'A tool first: bites with the edge, slowly.',
   pickaxe: 'A tool first: picks with the point, slowly.',
@@ -96,8 +98,9 @@ export const STAFF_PARRY = 0.2;
 /** Rod casts: a tick quicker than a staff's, for this share of the max hit. */
 export const ROD_SPEED = 4;
 export const ROD_POWER = 0.8;
-/** Bills reach this many tiles in a straight line. */
+/** Bills and forks reach this many tiles in a straight line. */
 export const BILL_REACH = 2;
+export const REACHES = (f: WeaponFamily) => f === 'bill' || f === 'fork';
 
 export const TYPE_NAMES: Record<string, string> = {
   point: 'Point', edge: 'Edge', blunt: 'Blunt', ranged: 'Ranged', magic: 'Magic',

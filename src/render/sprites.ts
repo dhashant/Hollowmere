@@ -2230,6 +2230,10 @@ export function weaponOverlay(color: string, kind: string, flip = false, forward
         p.ellipse(11.2, 4.6, 1.2, 1.2, (_x, _y, nx, ny) => (nx < -0.2 && ny < 0.3 ? null : ny < -0.3 ? null : color)); // hook
         p.tri(10, 1.4, 10.8, 1.2, 12.8, 0, shade(color, 0.5)); // spike
         p.line(7.2, 4.2, 7.8, 4.8, '#c8503a', 0.7);
+      } else if (kind === 'fork') {
+        p.line(0, 8.6, 8.8, 3.4, '#5a3a2a', 0.8);
+        p.line(8.2, 2.4, 9.4, 4.4, '#7a7c84', 0.8); // crossbar
+        for (const [x0, y0, x1, y1] of [[8.4, 2.6, 11.6, 0.4], [9, 3.4, 12.6, 1.8], [9.4, 4.2, 12.4, 3.6]] as const) p.line(x0, y0, x1, y1, '#9a9ca4', 0.6);
       } else if (kind === 'quarterstaff') {
         p.line(0, 8.4, 12.6, 0.6, '#b08a5a', 0.9);
         const cap = color === C.metal.iron ? color : '#7a5a3a';
@@ -2275,6 +2279,10 @@ export function weaponOverlay(color: string, kind: string, flip = false, forward
         p.tri(4.2, 4.4, 6.8, 3.6, 5.8, 5.4, shade(color, -0.1));
         p.ellipse(7, 4.6, 1.2, 1.2, (_x, _y, nx, ny) => (nx < -0.2 && ny < 0.3 ? null : ny < -0.3 ? null : color)); // hook
         p.line(4, 4.6, 4.8, 5, '#c8503a', 0.7);
+      } else if (kind === 'fork') {
+        p.line(1.6, 11, 4.8, 3.6, '#5a3a2a', 0.8);
+        p.line(3.6, 3.4, 6.2, 3.8, '#7a7c84', 0.8); // crossbar
+        for (const [x0, y0, x1, y1] of [[3.8, 3.4, 3.6, 0.2], [4.9, 3.6, 5.4, 0], [6, 3.8, 7.2, 0.8]] as const) p.line(x0, y0, x1, y1, '#9a9ca4', 0.6);
       } else if (kind === 'quarterstaff') {
         p.line(1.4, 11, 6.2, 0, '#b08a5a', 0.9);
         p.ellipse(6, 0.4, 0.7, 0.7, color === C.metal.iron ? color : '#7a5a3a');

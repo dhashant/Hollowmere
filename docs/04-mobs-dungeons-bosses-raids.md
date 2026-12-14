@@ -59,6 +59,16 @@ The Contract Spire (Slaying) stays outside the matrix.
   Path variant you chose at that Shard.
 - **Former bosses now run dungeons:** the Bone Abbot, Ysolde and Iksha (Ysolde's and Iksha's lairs
   are folded into their dungeons). Their uniques become the rare pieces of those dungeons' tiers.
+- **Every boss drops what it wields** (decided 2026-12-15): its own weapon, as drawn, is a rare
+  unique in its style (twin blades drop as twin blades), with a quirk fitting the boss. Major bosses
+  and raids (not minor bosses like Grisk, who keep a weapon and a trinket) also drop a themed armour **set** (what they wear, in their style), each piece a rare drop, with a
+  set effect for wearing it together, not just weapons and trinkets. Grisk's
+  drain-fork is a two-tile fork with *Vermin bane* (`equip.bane`: hits on rats always find the weak spot).
+- **No purely cosmetic drops** (decided 2026-12-15): a single-player game has no one to show off to, so
+  every unique needs an effect or a use, or it isn't dropped. Grisk's crown: rats take its wearer
+  for their king and never start a fight (`equip.kinship`).
+- **Meta balance pass** (once all content is in): check every drop, unique and set against the
+  others so none is dead (never worth using), and tune rates and stats.
 
 ---
 
@@ -76,7 +86,7 @@ The level is the monster's combat level. Weakness is the style that hits it best
 | Cliff goat | 2 | Saltmarrow cliffs | Point | Goat hide |
 | Seagull | 3 | Gullwind cliffs | Ranged | Feathers |
 | Glittering rat | 12 | Brindlewick farm (a quest) | Blunt (resists an edge) | — |
-| Rat-King Grisk | 18 | Brindlewick Sewers | Blunt | Iron (stand-in for Warbone) |
+| Rat-King Grisk | 18 | Brindlewick Sewers | Blunt | Iron (stand-in for Warbone); uniques: Grisk's drain-fork (1/40), crown (1/64: a quest shortcut; rats never start a fight with its wearer) |
 | Goblin | 5 | Mossgrove | Blunt | Coins, bronze gear |
 | Goblin archer | 9 | Goblin Warren | Melee | Arrows |
 | Forest spider | 8 | Mossgrove | Edge | Spider silk (Crafting) |

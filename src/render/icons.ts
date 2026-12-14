@@ -477,6 +477,15 @@ function draw(key: string): HiCanvas {
       p.tri(8.6, 7, 9.6, 6.2, 7.2, 4.8, shade(metal, 0.1)); // back spur
       p.line(8, 8.6, 9.6, 10, trim ?? '#c8503a', 0.8); // binding
       break;
+    case 'fork': { // Grisk's drain-fork: a dark haft, three bent iron tines, a gold-wound grip
+      handle(p, 1, 15, 9.5, 6.5, 1.3, '#5a3a2a');
+      for (const t of [0.3, 0.4]) p.line(1 + 8.5 * t - 0.8, 15 - 8.5 * t - 0.8, 1 + 8.5 * t + 0.8, 15 - 8.5 * t + 0.8, '#d8b048', 0.6); // gold wrapping
+      p.line(8.4, 8.6, 11.6, 5.4, '#7a7c84', 1.2); // the crossbar the tines grow from
+      const tines: [number, number, number, number][] = [[8.6, 5.8, 10.4, 1.2], [10, 7, 14.4, 3.2], [11.4, 4.6, 14.6, 0.8]];
+      for (const [x0, y0, x1, y1] of tines) { p.line(x0, y0, x1, y1, '#8a8c94', 0.9); p.line(x0 - 0.3, y0 - 0.3, x1 - 0.3, y1 - 0.3, '#c8ccd4', 0.4); }
+      p.dot(14, 3.6, '#5a5c64'); // the bent tine's kink
+      break;
+    }
     case 'quarterstaff': { // six foot of ash, corner to corner, with caps (iron-shod: bands too)
       handle(p, 1.2, 14.8, 14.8, 1.2, 1.5, '#b08a5a');
       const cap = a === 'iron' ? metal : shade('#b08a5a', -0.35);
