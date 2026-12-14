@@ -77,6 +77,12 @@ function optionsAt(game: Game, renderer: Renderer, ui: UI, clientX: number, clie
     examines.push({ kind: 'examine', label: `Examine ${name}`, run: () => game.examineObject(o) });
   }
 
+  // Critters never stop a tap from walking: examining one is in the long-press menu.
+  for (const c of game.critters) {
+    if (c.hidden || c.x !== tile.x || c.y !== tile.y) continue;
+    examines.push({ kind: 'examine', label: `Examine <span class="npc">${c.def.name}</span>`, run: () => game.examineCritter(c) });
+  }
+
   opts.push({
     kind: 'walk', label: 'Walk here',
     run: () => game.walkTo(tile.x, tile.y),

@@ -226,6 +226,9 @@ All new scenery is drawn in code, with two to four variants each.
 
 ## 4. Animals and town life
 
+**Built 2026-12-14** (S11c, `tests/townlife.test.ts`). What changed from the plan is noted under
+each part, in *As built*.
+
 ### 4.1 Critters
 
 Critters are a new, light kind of creature: no combat, no drops, never saved, spawned by habitat.
@@ -257,12 +260,43 @@ Critters are a new, light kind of creature: no combat, no drops, never saved, sp
 - **Budget.** At most about 40 critters active near the player. The ground benchmark (`?bench=1`)
   must not get slower.
 
+*As built:*
+- **Data:** `CRITTERS` (`data/critters.ts`) holds 18 kinds. Each sets its medium (land, water,
+  air), range, chance to step, grazing, what scares it and how it reacts (flee, fly, hide), and
+  whether it hovers, follows or calls.
+- **Placement:** `placeCritters` (`mainland.ts`) puts them by habitat, with a tile of room round
+  each, about 380 on the mainland.
+  - Still water: ducks, with ducklings trailing behind, and dragonflies.
+  - Flower patches: butterflies and bees.
+  - The shore: crabs and oystercatchers. The banks: herons and frogs.
+  - Wood edges: deer, robins and squirrels. Meadows: rabbits.
+  - Placed by hand: the farm's flock, hens and bees at the hives; the pigs in Brindlewick's pen;
+    pigeons in the market and on Gullwind's quay; seals on Gullwind's rocks; and a new **duck
+    pond** with a bench, west of the wheat field.
+- **Ticking:** `tickCritters` (`game/critters.ts`) ticks those within 22 tiles of the player, 40
+  at most, after the NPCs. It uses its own random numbers (`Game.ambientRng`), so the game's
+  rolls are the same with or without critters.
+- **Behaviours:** perching is a squirrel's dash up the nearest tree (`hide`); songbirds and
+  pigeons fly off and land elsewhere. A critter on the player's tile steps aside.
+- **Examine:** in the long-press menu, so a tap on a critter's tile still walks there.
+- **Drawing:** a smooth step; fliers rise off their shadow and settle again; hoverers bob;
+  swimmers sit in the water with no shadow. Rabbits hop and fleeing deer bound.
+- **Fish that jump** are a renderer effect: now and then a fish leaps from open water in view and
+  drops back in a ring of ripples. They are never in the game state.
+- **Not built:** the sheepdog trotting after you, and cats stretching. The dogs and cats stay the
+  creature NPCs they were.
+
 ### 4.2 Things that move
 
 - **Smoke** curls from the chimneys of lived-in houses and from the forge. It drifts with the wind
   that already sways the grass.
 - **Washing** on lines flaps, and the windmill's sails keep turning.
 - **Petals and leaves** drift from blossom trees and willows now and then.
+
+*As built:* the windmill turns its sails (8 frames a quarter turn) and washing flaps in uneven
+gusts (`ANIMATED` and `animatedScenery` in `sprites.ts`). Each one keeps its own phase. Cherry trees
+drop petals and willows drop leaves (`DRIFTERS`, `drawDrift` in `renderer.ts`). Smoke was already
+there.
 
 ### 4.3 Townsfolk with something to do
 
@@ -277,6 +311,34 @@ Critters are a new, light kind of creature: no combat, no drops, never saved, sp
 - **Routes.** NPCs can follow a route of points (the carter, a fisher going down to the weir). The
   route is data in `data/maps`, and the NPC goes back to it if pushed off.
 - **Quest NPCs** stay where their quests expect them, unless a quest says otherwise.
+
+*As built:*
+- **Routes:** `m.walker(npc, stops)` (`builder.ts`) spawns an NPC with a routine. Each stop is a
+  place, a wait in ticks and what's carried on the way there (`crate`, `sack`), drawn in their
+  arms.
+- **Following a route:** `followRoute` (`game.ts`) finds the way once a leg. A walker steps round
+  whoever is in the way with a short search, finds the way again if pushed off it, and mills about
+  a stop while waiting. Talking to them stops them, as before.
+- **Who walks:**
+  - Brindlewick's six villagers: market, well, the Goose, the cottages and lanes.
+  - Two of Gullwind's dockhands carry crates up and down the quay.
+  - New: Bess's **miller's lad** carries flour from the mill to the baker's stall.
+  - New: **Carter Hamm** works the River Road between the bridge and Brindlewick's west gate.
+  - New: **Old Wenlock** walks down from the farm to fish the weir.
+- **Speech bubbles:** `NpcDef.chatter`, set in `CHATTER` (`data/npcs.ts`). One bubble at a time,
+  within 7 tiles of the player. Bubbles stay out of the chat log.
+
+### 4.4 The minimap is a clean chart
+
+Added at the player's request. The minimap shows where things are, not the painted ground:
+- **Ground:** flat colours per tile for water (with a lighter rim by the shore), grass, sand,
+  roads (with darker edges), stone, fences, hedges and walls.
+- **Trees:** round canopy dots, with pines darker.
+- **Buildings:** crisp outlined rectangles in their roof colour, with a ridge line and a door
+  notch.
+- **Left out:** small scenery and the ground painting's detail.
+
+It's drawn by `minimapChart` (`renderer.ts`). The full-screen world map keeps the painted image.
 
 ## 5. Fixes and conveniences in this session
 
@@ -335,7 +397,7 @@ S11 is split into three sittings. Each is playable and committed before the next
 1. **S11a: Gullwind moved and the River Road** (§2). **Built 2026-12-14.** This goes first: it's the riskiest (map layout,
    save migration, quest places), and the rest builds on the new ground.
 2. **S11b: Plants by habitat** (§3). **Built 2026-12-14.**
-3. **S11c: Critters and town life** (§4).
+3. **S11c: Critters and town life** (§4). **Built 2026-12-14**, with the minimap chart (§4.4).
 
 The fixes in §5 were built first, on their own.
 

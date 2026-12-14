@@ -51,7 +51,7 @@ src/
   data/      content as data: items, npcs, objects, quests, dialogues, recipes, magic,
              quests-town / dialogues-town (the S10 town tier quests), slaying (contracts),
              trees (quest trees and story chapters), lore (lore-journal texts),
-             unlocks (skill guides), shops, maps/ (builder, index = every map by id,
+             unlocks (skill guides), shops, critters (the small animals), maps/ (builder, index = every map by id,
              saltmarrow, cellar, mainland = the 344×240 mainland (Gullwind Port, the River Road,
              the outskirts, the regions to come), brindlewick = the hub, built into the mainland map,
              layout = mainland size and the towns' offset, sewers = the first dungeon,
@@ -62,7 +62,8 @@ src/
              items with what's worn), debug (console commands), bossSim (fight simulator),
              slaying (contract kills and the board), guide (the skill guides' list of
              recipes and sources, and each item's "Used in"),
-             trees (tier states and needs, canStartQuest, waking stage)
+             trees (tier states and needs, canStartQuest, waking stage),
+             critters (critters' behaviours and ticking)
   render/    procedural art and the canvas renderer:
              px.ts (pixel canvas helper), palette, tiles (ground painter, chunk by chunk),
              ground (chunk cache and map image), buildings, characters, sprites (scenery,
@@ -82,7 +83,8 @@ tests/       core.test.ts (math, pathfinding, UI text helpers), data.test.ts (cr
              boss framework, home teleport), boss.test.ts (fight simulator checks), ground.test.ts
              (chunks match a whole-map paint pixel for pixel), trees.test.ts (tree web, labels,
              lamps, lore journal), quests-s10.test.ts (the town tier quests, placements, the
-             Lamp Roads fuse), guide.test.ts (skill guide lists, "Used in")
+             Lamp Roads fuse), guide.test.ts (skill guide lists, "Used in"), townlife.test.ts
+             (S11c critters, routines and chatter)
 docs/        design docs 00–12 (09 is sound, 10 the S11 world update, 11 the world-building rules,
              12 the art and animation rules)
 devlog/      developer log per phase, audit reports, audit-ledger.json
@@ -216,6 +218,23 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
     gold ring, and the label says what the shop buys, so players can find the right merchant.
   - Interiors are furnished for their use (back bar, pews, candles, fireplace, shelves, racks), and
     inns and the chapel have people in them (`patron*`, `worshipper*`; `face` sets which way they look).
+- **Critters and town life** (docs/10 §4).
+  - **Critters** (`data/critters.ts`) are small animals by habitat, placed by `placeCritters`
+    (`mainland.ts`) or `m.critter`.
+    - They are not NPCs: no combat, never saved, and they never block the way.
+    - `tickCritters` (`game/critters.ts`) ticks at most 40, within 22 tiles of the player, with
+      `Game.ambientRng`. Keep the game's own `rng` out of anything ambient.
+    - Their examine line is in the long-press menu, so a tap still walks.
+  - **Routines.** `m.walker(npc, stops)` gives an NPC a routine: stops with waits and a load to
+    carry (`crate`, `sack`). `followRoute` (`game.ts`) walks it.
+    - Keep quest and shop NPCs on plain spawns.
+    - `tests/townlife.test.ts` checks every leg can be walked.
+  - **Chatter.** `CHATTER` (`data/npcs.ts`) gives NPCs lines said in a bubble now and then, one at
+    a time, near the player.
+  - **Moving scenery.** `ANIMATED` (`sprites.ts`) covers the windmill and washing. `DRIFTERS`
+    (`renderer.ts`) drop petals and leaves. Fish jumps are drawn by the renderer only.
+- **The minimap is a clean chart** (`minimapChart`, `renderer.ts`): flat tile colours, tree dots
+  and crisp building shapes, with no small scenery. The world map keeps the painted image.
 - **NPC outfits.** `Look.outfit` adds an apron, robe, vest, stole, belt, collar and hat. They are
   drawn on the map sprite and in the portrait, and hidden under armour. Townsfolk are dressed for
   their work in one table, `DRESS` in `data/npcs.ts`.
@@ -262,7 +281,7 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
     the background: `paintGroundChunk` (`tiles.ts`) is a generator, and each frame spends about 3 ms
     on it, three times that while a chunk near the view is missing.
   - Chunks are kept in an LRU cache capped at 40 MB, but chunks near the view are never dropped.
-  - Each chunk is also copied into a small map image used by the minimap and world map
+  - Each chunk is also copied into a small map image used by the world map
     (up to 1280 px on a side). The world map zooms (buttons, pinch, wheel) and pans by dragging.
   - Zoomed in, any point of the world map can be dragged to the middle of the screen.
   - Under the map image the renderer draws one flat colour per tile (`mapBase`), so unpainted
@@ -382,8 +401,9 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
 - Capture with headless Edge:
   `msedge --headless=new --disable-gpu --hide-scrollbars --window-size=844,390 --force-device-scale-factor=2 --virtual-time-budget=3000 --screenshot=<file> "<url>"`
 - 844×390 is the phone landscape size. Use 1280×720 for desktop.
-- **Limit: headless Edge does not advance game ticks**, so walking never happens. Use `act`, `xp`,
-  `face`, `wear` or `?sprites=1` to set up the state you want to see.
+- **Limit: headless Edge runs only a few ticks** in its virtual-time budget. Walkers and critters
+  may have moved a little, but don't count on walking. Use `act`, `xp`, `face`, `wear` or
+  `?sprites=1` to set up the state you want to see.
 - Stop the preview server when you're done.
 
 ## Working rules

@@ -114,6 +114,8 @@ one group sprite or one long piece, never single pieces side by side.
 | Choosing a pose | `bossPose` (`render/renderer.ts`) |
 | Impacts and shake | `drawImpact` and `quake` (`renderer.ts`) |
 | Overhead cues | `headroom` (`renderer.ts`) |
+| Critters | `draw*` functions and `CREATURES` (`sprites.ts`); `drawCritter` (`renderer.ts`): lift, bob, shadow, poses `fly`, `swim`, `graze`, `sit`, `hop`, `bound` |
+| Carried loads | `carried` (`sprites.ts`), drawn in `drawNpc` (in front, or behind when walking away) |
 | Previews | `?sprites=creatures` (`&kinds=…`, `&poses=…`); console `boss <attack>`, `boss land <attack>`, `boss call`, `boss daze` |
 
 ---
@@ -132,6 +134,11 @@ one group sprite or one long piece, never single pieces side by side.
   - [ ] a strike pose
   - [ ] an impact
 - [ ] The boss draws `melee`, `call` and `dazed`.
+- [ ] For a critter:
+  - [ ] It has a pose for each thing it does (a flier's `fly`, a swimmer's `swim`, a grazer's
+        `graze`), and two frames to move in.
+  - [ ] A flier or hoverer reads off the ground: its shadow stays down while it rises.
+  - [ ] Every pose is checked on `?sprites=creatures`, beside a person.
 - [ ] Screenshots:
   - the pose sheet (`?sprites=creatures&kinds=<id>&poses=…`)
   - each wind-up (`boss <attack>`) and landing (`boss land <attack>`) in the fight's room

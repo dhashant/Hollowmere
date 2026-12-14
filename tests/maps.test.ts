@@ -37,6 +37,21 @@ describe('map data', () => {
     }
     expect(OBJECTS.trapdoor && OBJECTS.ladder_up).toBeTruthy();
   });
+
+  it('garden plants never grow over a wall, fence or hedge', () => {
+    // A tall plant just south of one grows up through it; any plant just north of one hides its rails.
+    const tall = new Set(['hollyhock', 'climbing_rose']);
+    const garden = new Set([...tall, 'rose_bush', 'lavender', 'herb_pots', 'beehive', 'planter']);
+    const boundary = (map: { tiles: string[] | string; width: number; height: number }, x: number, y: number) =>
+      y >= 0 && y < map.height && 'xhw'.includes(map.tiles[y * map.width + x]);
+    for (const [id, build] of Object.entries(MAP_BUILDERS)) {
+      const map = build();
+      for (const o of map.objects) {
+        if (tall.has(o.id)) expect(boundary(map, o.x, o.y - 1), `${id}: ${o.id} at (${o.x}, ${o.y}) under a boundary`).toBe(false);
+        if (garden.has(o.id)) expect(boundary(map, o.x, o.y + 1), `${id}: ${o.id} at (${o.x}, ${o.y}) over a boundary`).toBe(false);
+      }
+    }
+  });
 });
 
 describe('moving between maps (S3)', () => {

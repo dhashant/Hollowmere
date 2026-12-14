@@ -1,4 +1,5 @@
 import type { BossAttack, Look, NpcDef } from '../data/npcs';
+import type { RouteStop } from '../data/maps/builder';
 import type { ObjectDef, ResourceDef } from '../data/objects';
 import type { EquipSlot } from '../data/items';
 import type { MeleeStyle } from './combat';
@@ -60,6 +61,18 @@ export class Npc extends Mob {
   heldUntil = 0;
   /** Spawned by a quest (QuestDef.npcs): removed again when the quest no longer wants it. */
   questNpc = false;
+  /** A routine (docs/10 §4.3): the stops, the one it's headed for, and when it moves on from there. */
+  route: RouteStop[] | null = null;
+  leg = 0;
+  waitUntil = 0;
+  /** The way to the next stop, worked out when it sets off (and again if it's pushed off it). */
+  walk: Pt[] = [];
+  /** Set off along `walk` toward the stop (so an empty `walk` means it got as near as it can). */
+  onWay = false;
+  /** What it carries on this leg, drawn in its arms. */
+  carry: RouteStop['carry'] = undefined;
+  /** No chatter before this tick. */
+  chatAt = 0;
   readonly uid: number;
   private static nextUid = 1;
 

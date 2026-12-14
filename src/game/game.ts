@@ -2,7 +2,7 @@ import { AUTOSAVE_TICKS, GRAVESTONE_TICKS, HOME_TP_COOLDOWN } from '../core/cons
 import { mulberry32, type Rng } from '../core/rng';
 import { DIALOGUES } from '../data/dialogues';
 import { bundleId, EQUIP_SLOTS, ITEMS, item, type EquipSlot } from '../data/items';
-import type { MapData, MapLink } from '../data/maps/builder';
+import type { MapData, MapLink, RouteStop } from '../data/maps/builder';
 import { LORE, LORE_SET } from '../data/lore';
 import { MAP_BUILDERS } from '../data/maps';
 import { SHORTCUT_FLAG } from '../data/maps/sewers';
@@ -22,6 +22,7 @@ import { slayKill } from './slaying';
 import { canStartQuest } from './trees';
 import { RESTOCK_TICKS, UNIQUE_RATE, chargePrice, payTotal, restock, sellable, shopBuys } from './shop';
 import { World } from './world';
+import { type Critter, makeCritters, tickCritters } from './critters';
 
 export type MessageKind = 'game' | 'quest' | 'level' | 'warn' | 'npc';
 export interface GameMessage { text: string; kind: MessageKind; tick: number }
@@ -37,7 +38,7 @@ export const SELL_CONFIRM_COINS = 500;
 const MAX_XP_DROPS = 50;
 
 /** One map's live state. Only the current map ticks; the others catch up from their timestamps on return. */
-export interface Area { map: MapData; world: World; npcs: Npc[]; groundItems: GroundItem[] }
+export interface Area { map: MapData; world: World; npcs: Npc[]; groundItems: GroundItem[]; critters: Critter[] }
 
 /** How long a market stall refuses to trade after catching you stealing (2 minutes). */
 export const STALL_BAN_TICKS = 200;
@@ -90,10 +91,13 @@ export class Game {
   uiVersion = 0;
   onSave: (() => void) | null = null;
   rng: Rng;
+  /** Critters and townsfolk's chatter draw from their own numbers, so the game's stay as seeded. */
+  ambientRng: Rng;
   private groundUid = 1;
 
   constructor(map: MapData, seed = Date.now()) {
     this.rng = mulberry32(seed);
+    this.ambientRng = mulberry32(seed ^ 0x5eed);
     this.homeMap = map.id;
     this.area = this.makeArea(map);
     this.areas.set(map.id, this.area);
@@ -112,6 +116,8 @@ export class Game {
   get map(): MapData { return this.area.map; }
   get world(): World { return this.area.world; }
   get npcs(): Npc[] { return this.area.npcs; }
+  /** The map's critters (docs/10 §4.1): scenery that moves, never saved. */
+  get critters(): Critter[] { return this.area.critters; }
   get groundItems(): GroundItem[] { return this.area.groundItems; }
   set groundItems(v: GroundItem[]) { this.area.groundItems = v; }
 
@@ -121,9 +127,11 @@ export class Game {
     for (const s of map.spawns) {
       const def = NPCS[s.npc];
       if (!def) throw new Error(`Unknown npc ${s.npc}`);
-      npcs.push(new Npc(def, world.walkable(s.x, s.y) ? s : world.nearestFree(s.x, s.y)));
+      const n = new Npc(def, world.walkable(s.x, s.y) ? s : world.nearestFree(s.x, s.y));
+      if (s.route) n.route = s.route;
+      npcs.push(n);
     }
-    return { map, world, npcs, groundItems: [] };
+    return { map, world, npcs, groundItems: [], critters: makeCritters(map) };
   }
 
   /** A map's state, built on first visit. Null for an unknown id. */
@@ -1023,6 +1031,10 @@ export class Game {
   }
 
   examineObject(o: WorldObject) { this.message(o.def.examine); }
+  examineCritter(c: Critter) {
+    this.message(c.def.examine);
+  }
+
   examineNpc(n: Npc) {
     const lvl = n.def.combat ? ` (level ${n.def.combat.level})` : '';
     this.message(`${n.def.examine}${lvl}`);
@@ -1105,6 +1117,8 @@ export class Game {
       if (step) this.startTravel(step.to, step.tx, step.ty, step.text);
     }
     for (const n of this.npcs) this.processNpc(n);
+    tickCritters(this.critters, this.world, p, this.tickCount, this.ambientRng);
+    this.chatter();
     this.processTimers();
     for (const q of this.activeQuests()) q.onTick?.(this);
     this.projectiles = this.projectiles.filter((pr) => pr.tick >= this.tickCount - 1);
@@ -1963,6 +1977,68 @@ export class Game {
     if (best) n.stepTo(best.x, best.y);
   }
 
+  /**
+   * A townsperson's routine (docs/10 §4.3): walk to the next stop, stay a while milling about it,
+   * then set off for the one after. The way is worked out once a leg, and again if they're pushed
+   * off it. Uses the ambient random numbers, so the game's own are untouched.
+   */
+  private followRoute(n: Npc, route: RouteStop[]) {
+    const stop = route[n.leg];
+    if (n.waitUntil) {
+      if (this.tickCount >= n.waitUntil) {
+        n.leg = (n.leg + 1) % route.length;
+        n.waitUntil = 0;
+        n.walk = [];
+        n.carry = route[n.leg].carry;
+      } else if (this.ambientRng() < 0.06) { // milling about: a step to a free tile beside the stop
+        const g = neighbours4(n)[Math.floor(this.ambientRng() * 4)];
+        if (chebyshev(g, stop) <= 1 && this.world.walkable(g.x, g.y) && !this.occupied(g.x, g.y, n)) n.stepTo(g.x, g.y);
+      }
+      return;
+    }
+    const arrive = () => { n.waitUntil = this.tickCount + stop.wait; n.carry = undefined; n.walk = []; n.onWay = false; }; // and put it down
+    if (n.x === stop.x && n.y === stop.y) { arrive(); return; }
+    const next = n.walk[0];
+    if (!next) {
+      // A way runs out short of its stop only when the stop is taken or out of reach: stay here this round.
+      if (n.onWay) { n.onWay = false; arrive(); return; }
+      n.walk = findPath(this.world.walkable, n, [stop], { maxNodes: 12000, closestFallback: true }) ?? [];
+      n.onWay = true;
+      return;
+    }
+    if (chebyshev(next, n) !== 1) { n.walk = []; n.onWay = false; return; } // pushed off the way: find it again next tick
+    if (this.occupied(next.x, next.y, n)) {
+      // Someone's in the way. At the stop itself, this will do; otherwise now and then look for a
+      // short way round them (a small search, so a crowd never costs much).
+      if (next.x === stop.x && next.y === stop.y) { arrive(); return; }
+      if (this.ambientRng() < 0.35) {
+        const free = (x: number, y: number) => this.world.walkable(x, y) && !this.occupied(x, y, n);
+        const round = findPath(free, n, [n.walk[Math.min(4, n.walk.length - 1)]], { maxNodes: 300 });
+        if (round) n.walk = [...round, ...n.walk.slice(Math.min(4, n.walk.length - 1) + 1)];
+      }
+      return;
+    }
+    n.walk.shift();
+    n.stepTo(next.x, next.y);
+  }
+
+  /**
+   * Now and then a townsperson near the player says one of their lines in a bubble (docs/10 §4.3).
+   * One bubble at a time, so the street never becomes a wall of text.
+   */
+  private chatter() {
+    const p = this.player, t = this.tickCount;
+    if (this.npcs.some((n) => n.say && t < n.say.until)) return;
+    for (const n of this.npcs) {
+      const lines = n.def.chatter;
+      if (!lines || n.dead || n.talkingUntil > t || t < n.chatAt || chebyshev(n, p) > 7) continue;
+      if (this.ambientRng() >= 0.02) continue;
+      n.say = { text: lines[Math.floor(this.ambientRng() * lines.length)], until: t + 5 };
+      n.chatAt = t + 60 + Math.floor(this.ambientRng() * 80);
+      return;
+    }
+  }
+
   private processNpc(n: Npc) {
     // curHp can reach 0 a tick before death: an arrow or spell has reserved the killing blow but not landed yet.
     if (n.dead || n.curHp <= 0) return;
@@ -2008,6 +2084,7 @@ export class Game {
       }
       return;
     }
+    if (n.route) { this.followRoute(n, n.route); return; }
     // Idle: drift back toward spawn if far, otherwise wander.
     const wander = n.def.wander ?? 0;
     if (chebyshev(n, n.spawn) > wander + 1) { this.npcStep(n, n.spawn); return; }

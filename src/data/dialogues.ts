@@ -1056,6 +1056,30 @@ export const DIALOGUES: Record<string, DialogueDef> = {
     },
   },
 
+  millhand: {
+    start: (g) => g.rngPick(['a', 'b']),
+    nodes: {
+      a: { speaker: 'npc', text: 'Flour for the baker, flour for the Goose, flour for anyone who asks nicely. Bess grinds it, I carry it.' },
+      b: { speaker: 'npc', text: "The sails never stop. Bess says the day they do, she'll know the wind has found somewhere better to be." },
+    },
+  },
+
+  carter: {
+    start: (g) => g.rngPick(['a', 'b']),
+    nodes: {
+      a: { speaker: 'npc', text: 'Gullwind to Brindlewick and back, every day the road is dry. Fish one way, flour the other.' },
+      b: { speaker: 'npc', text: 'Mind the farm track at the crossroads. The hens think it belongs to them.' },
+    },
+  },
+
+  angler: {
+    start: (g) => g.rngPick(['a', 'b']),
+    nodes: {
+      a: { speaker: 'npc', text: 'The weir is where the fish queue up. Very polite of them.' },
+      b: { speaker: 'npc', text: "Trout under the sill, eels by the trap. Don't tell anyone I told you." },
+    },
+  },
+
   watchman: {
     start: (g) => (g.player.flags.home_mainland ? g.rngPick(['a', 'b', 'c', 'd']) : 'new'),
     nodes: {

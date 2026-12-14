@@ -1,7 +1,10 @@
 import type { Bonuses } from '../game/combat';
 
 /** Animal sprites drawn by render/sprites.ts. */
-export type CreatureKind = 'rat' | 'chicken' | 'goat' | 'gull' | 'cow' | 'rat_king' | 'frog' | 'dummy' | 'dog' | 'cat' | 'cat_black' | 'horse' | 'horse_grey';
+export type CreatureKind = 'rat' | 'chicken' | 'goat' | 'gull' | 'cow' | 'rat_king' | 'frog' | 'dummy' | 'dog' | 'cat' | 'cat_black' | 'horse' | 'horse_grey'
+  // critters (docs/10 §4.1)
+  | 'rabbit' | 'butterfly' | 'bee' | 'sheep' | 'pig' | 'deer' | 'squirrel' | 'robin' | 'pigeon' | 'duck' | 'duckling' | 'heron' | 'dragonfly'
+  | 'crab' | 'oystercatcher' | 'seal';
 
 /**
  * A boss's special attack (docs/08 system 6). Every special is telegraphed: the boss winds up for
@@ -108,6 +111,8 @@ export interface NpcDef {
   /** Hops away from the player when they come within this many tiles (a frog that won't be caught). */
   flee?: number;
   dialogue?: string;
+  /** Short lines said now and then in a bubble when the player is near (docs/10 §4.3; set in `CHATTER`). */
+  chatter?: string[];
   /** Shop id from data/shops: gives the NPC a Trade option. */
   shop?: string;
   thieving?: { level: number; xp: number; loot: DropTable; stunTicks: number; damage: number };
@@ -361,6 +366,13 @@ const defs: NpcDef[] = [
     { skin: SKIN.deep, hair: '#2a2420', hairStyle: 'bun', eyes: '#3a2a1e', shirt: '#8a5a8a', legs: '#5a4a3e', boots: '#3a2a1e' }, { wander: 5 }),
   person('townsfolk4', 'Villager', 'Old, slow, and in no hurry at all.', 'townsfolk',
     { skin: SKIN.fair, hair: '#e0dcd0', hairStyle: 'short', eyes: '#3a4a5a', shirt: '#7a6a5a', legs: '#4a3e34', boots: '#3a2a1e', beard: true }, { wander: 3 }),
+  // ─── S11c town life: people with somewhere to be (their routines are in data/maps) ───
+  person('millhand', "Miller's lad", "Bess's helper, white with flour from the eyebrows down.", 'millhand',
+    { skin: SKIN.olive, hair: '#6a4a2a', hairStyle: 'spiky', eyes: '#3a2a1e', shirt: '#c8b898', legs: '#5a4a3e', boots: '#4a3424' }, { wander: 0 }),
+  person('carter', 'Carter Hamm', 'Drives the River Road between the port and the town. The horse knows the way better than he does.', 'carter',
+    { skin: SKIN.tan, hair: '#3a2a20', hairStyle: 'short', eyes: '#3a2a1e', shirt: '#6a5a3a', legs: '#4a3e34', boots: '#2e2420', beard: true }, { wander: 0 }),
+  person('angler', 'Old Wenlock', 'An angler with more patience than fish.', 'angler',
+    { skin: SKIN.fair, hair: '#d8d4c8', hairStyle: 'short', eyes: '#3a4a5a', shirt: '#4a6a5a', legs: '#4a4a52', boots: '#3a2a1e' }, { wander: 0 }),
   person('gate_guard', 'Militia guard', 'Leaning on a spear, trying to look fierce.', 'gate_guard',
     { skin: SKIN.tan, hair: '#5a3a22', hairStyle: 'short', eyes: '#3a2a1e', shirt: '#7a3a2e', legs: '#3a3a44', boots: '#2e2420' }, { wander: 0 }),
   person('watchman', 'Town watch', 'Keeps an eye on who comes through the gate, and a kinder one on who goes out.', 'watchman',
@@ -457,6 +469,9 @@ const DRESS: Record<string, Partial<Look>> = {
   wil: { outfit: { robe: true, hat: { style: 'pointed', color: '#6a5a9a' } } },
   // Brindlewick
   aldous: { shirt: LANTERN_ROBE, outfit: { robe: true, stole: LANTERN, hat: { style: 'skullcap', color: '#2e3660' }, belt: '#c8a040' } },
+  millhand: { outfit: { apron: '#f4f0e4', hat: { style: 'cap', color: '#e8e0c8' } } },
+  carter: { outfit: { hat: { style: 'wide', color: '#6a5034' }, vest: '#4a3a2a' } },
+  angler: { outfit: { hat: { style: 'wide', color: '#5a6a3a' }, vest: '#6a7a4a' } },
   bess: { skin: SKIN.rose, outfit: { apron: '#f4f0e4', hat: { style: 'scarf', color: '#e8e0c8' } } },
   pell: { skin: SKIN.brown, outfit: { apron: '#f0e8d4', vest: '#7a2e2a', collar: '#e8c060' } },
   odo: { outfit: { hat: { style: 'wide', color: '#c8a868', band: '#5a3e2a' }, vest: '#6a5a3a' } },
@@ -490,9 +505,28 @@ const DRESS: Record<string, Partial<Look>> = {
   hale: { outfit: { hat: { style: 'cap', color: '#5a6a3a' } } },
   bryn: { outfit: { vest: '#4a5a3a' } },
 };
+/** What people say in passing (docs/10 §4.3): a few short lines each, in a bubble. */
+const CHATTER: Record<string, string[]> = {
+  townsfolk: ['Lovely morning for it.', 'Have you tried the stew at the Goose?', 'Now where did I leave that basket...'],
+  townsfolk2: ['Careful, eggs!', 'One, two, three... still all whole.', 'Fresh eggs, mind your elbows.'],
+  townsfolk3: ['~ hm hm hmm ~', 'Off to the well.', 'Fine day, fine day.'],
+  townsfolk4: ['In my day the bridge was rope.', 'No hurry. No hurry at all.', 'Ooh, my knees.'],
+  dockhand: ['Mind your toes!', 'Heave!', 'Coming through!'],
+  dockhand2: ['This lot is for the ferry.', 'Who stacked these?', 'Heave... ho.'],
+  gullwinder: ['Mind the nets.', 'Smells like rain.', 'Herring are running.'],
+  baker_keeper: ['Fresh bread!', 'Buns, warm buns!'],
+  spice_keeper: ['Pepper! Saffron! Ah... ah-choo!'],
+  silk_keeper: ['Finest cloth this side of the sea!'],
+  gems_keeper: ['Polished this morning!'],
+  millhand: ['Flour for the baker!', 'Mind the sack!', 'Heavy one today.'],
+  carter: ['Fish for the market!', 'Good dry road today.', 'Hup, hup.'],
+  angler: ['Something is biting.', 'Shh. The fish.'],
+};
+
 for (const d of defs) {
   const dress = DRESS[d.id];
   if (dress && d.look) d.look = { ...d.look, ...dress };
+  if (CHATTER[d.id]) d.chatter = CHATTER[d.id];
 }
 
 export const NPCS: Record<string, NpcDef> = Object.fromEntries(defs.map((d) => [d.id, d]));

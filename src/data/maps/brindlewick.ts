@@ -103,6 +103,7 @@ export function buildBrindlewick(m: MapBuilder, riverY: (x: number) => number) {
   road(66, 70, 87, 70); // a lane along the doors of the militia post and the cottages, from the south road
   m.obj(69, 75, 'windmill');
   m.spawn(67, 75, 'bess');
+  m.walker('millhand', [[70, 77, 90], [59, 53, 30, 'sack']]); // flour from the mill to the baker's stall
   m.fence(73, 71, 15, Math.max(5, riverY(80) - 72), [{ x: 73, y: 73 }]); // the wheat field
   for (let y = 72; y < riverY(80) - 2; y++) for (let x = 74 + (y % 2); x < 87; x += 2) m.obj(x, y, 'wheat');
   for (const [x, y] of [[84, 72], [86, 72], [85, 73]] as const) m.obj(x, y, 'blighted_wheat'); // The Lantern's Call
@@ -135,8 +136,14 @@ export function buildBrindlewick(m: MapBuilder, riverY: (x: number) => number) {
   m.unobj(76, 76); m.obj(76, 76, 'bowed_wheat'); // Harvest Give
 
   // ── townsfolk ──
-  m.spawn(62, 60, 'townsfolk'); m.spawn(67, 63, 'townsfolk2'); m.spawn(55, 62, 'townsfolk3'); m.spawn(75, 62, 'townsfolk4');
-  m.spawn(66, 58, 'townsfolk'); m.spawn(48, 60, 'townsfolk2');
+  // Villagers with a routine (docs/10 §4.3), about twelve minutes round: out on the street, the
+  // well or the market, a stew at the Goose, home to the cottages and lanes.
+  m.walker('townsfolk', [[62, 60, 240], [63, 54, 90], [51, 46, 240], [79, 70, 240]]);
+  m.walker('townsfolk2', [[67, 63, 200], [60, 55, 100], [63, 54, 60], [86, 70, 300]]);
+  m.walker('townsfolk3', [[55, 62, 240], [52, 45, 240], [66, 57, 120], [48, 72, 240]]);
+  m.walker('townsfolk4', [[75, 62, 300], [63, 53, 300], [78, 55, 200]]);
+  m.walker('townsfolk', [[66, 58, 200], [52, 47, 300], [66, 66, 200]]);
+  m.walker('townsfolk2', [[48, 60, 200], [45, 72, 200], [61, 55, 120]]);
 
   // ── landmarks ──
   m.landmark(45, 52, 'bank', 'Bank');

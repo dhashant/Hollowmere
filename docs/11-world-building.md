@@ -112,6 +112,15 @@ it feeling like one place.
   - Townsfolk are dressed for their work (`DRESS`), with varied skin, hair and colours.
 - **Findable.** Every shop has a map icon for its trade, and its label says what it buys. Every
   service (bank, range, altar) has a landmark.
+- **The minimap is a clean chart** ([10 §4.4](10-living-mainland.md#44-the-minimap-is-a-clean-chart)):
+  - flat ground colours
+  - trees as dots
+  - buildings as crisp shapes
+  - no small scenery or ground detail
+  Anything new that should be found on it (a building, a road, a body of water) must read there.
+- **Alive.** Every habitat has its critters (docs/10 §4.1). Every town has people walking
+  somewhere (`m.walker`), with a line or two to say (`CHATTER`). Something in it moves: smoke,
+  washing, sails or falling petals.
 
 ### 1.4 Scale
 
@@ -138,6 +147,10 @@ it feeling like one place.
 | Shop icons | `LandmarkKind` (`builder.ts`), `mapIcon` (`icons.ts`) |
 | Worn ground, ruts, puddles | `m.wearArea` (`MapData.wear`), `worn` and `ruts` (`render/tiles.ts`) |
 | Street life | `m.prop` (never on roads, doors or spawns), `m.spawnNear`; `brindlewickLife` and `gullwindLife` (`mainland.ts`) |
+| Critters by habitat | `CRITTERS` (`data/critters.ts`), `placeCritters` (`mainland.ts`), `tickCritters` (`game/critters.ts`) |
+| Routines and chatter | `m.walker` (`builder.ts`), `followRoute` and `chatter` (`game.ts`), `CHATTER` (`data/npcs.ts`) |
+| Moving scenery | `ANIMATED` (`sprites.ts`), `DRIFTERS` and `drawFishJumps` (`renderer.ts`) |
+| Minimap chart | `minimapChart` (`renderer.ts`) |
 
 ---
 
@@ -167,4 +180,6 @@ it feeling like one place.
       shelves): they are one group sprite or a long piece.
 - [ ] Every new ground effect matches the grass's crisp pixel quality (no soft blends).
 - [ ] Shops and services have trade icons and say what they buy.
-- [ ] Screenshots: on the ground and on the world map.
+- [ ] Each habitat has its critters, and the town has walkers with routines and lines to say.
+- [ ] Buildings, roads and water read clearly on the minimap.
+- [ ] Screenshots: on the ground, on the minimap and on the world map.

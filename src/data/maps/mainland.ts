@@ -1,6 +1,7 @@
 import { hash2 } from '../../core/rng';
 import { BRINDLEWICK_AREA, BRINDLEWICK_RESPAWN, buildBrindlewick } from './brindlewick';
 import { MapBuilder, type MapData, type TileCode } from './builder';
+import { OBJECTS } from '../objects';
 import { EAST_OX as E, MAINLAND_H as H, MAINLAND_W as W, NORTH_GATE, TOWN_OY, port } from './layout';
 
 /** The old mainland's width: the land east of Gull Water is laid out in its coordinates, shifted E columns east. */
@@ -314,7 +315,7 @@ function brindlewickLife(m: MapBuilder) {
     [66, 54, 'town_bench'], [57, 53, 'town_bench'],
     // Street lamps along the lanes.
     [49, 60, 'street_lamp'], [62, 60, 'street_lamp'], [74, 61, 'street_lamp'], [61, 64, 'street_lamp'],
-    [54, 72, 'street_lamp'], [82, 72, 'street_lamp'], [42, 60, 'street_lamp'],
+    [54, 72, 'street_lamp'], [72, 71, 'street_lamp'], [42, 60, 'street_lamp'],
     // Flowers at the shop fronts and the chapel.
     [45, 56, 'planter'], [58, 49, 'planter'], [71, 49, 'planter'], [75, 53, 'cherry_tree'], [84, 52, 'cherry_tree'], [77, 54, 'rose_bush'], [81, 54, 'lavender'],
     // The cottages: hollyhocks against the walls, roses, lavender, firewood.
@@ -326,9 +327,18 @@ function brindlewickLife(m: MapBuilder) {
     // The windmill: a hay cart, straw, sacks.
     [65, 77, 'cart_hay'], [67, 78, 'straw'], [71, 76, 'sacks'], [64, 74, 'straw'],
   ]);
+  // Pigeons in the market square; pigs in the pen by Odo's.
+  for (const [x, y] of [[62, 56], [64, 57], [67, 55], [65, 58], [60, 57]] as const) m.critter(x, y, 'pigeon');
+  for (const [x, y] of [[46, 97], [48, 98]] as const) m.critter(x, y, 'pig');
+  // The duck pond in the south meadow, with reeds at its rim, lilies, a bench, and its ducks.
+  m.blob(80, 86, 3.4, 2.1, '~', 0.2, 131, ['.', ',']);
+  for (const [x, y] of [[77, 87], [83, 85]] as const) if (m.get(x, y) !== '~' && !m.hasObj(x, y)) m.obj(x, y, 'reeds');
+  for (const [x, y] of [[79, 85], [82, 87]] as const) if (m.get(x, y) === '~') m.obj(x, y, 'lilies');
+  m.prop(80, 89, 'bench');
+  m.critter(80, 86, 'duck'); m.critter(81, 86, 'duckling'); m.critter(81, 87, 'duckling'); m.critter(78, 86, 'duck');
   // Odo's farmhouse gets a picket-fenced cottage garden.
   m.fence(46, 88, 7, 5, [{ x: 52, y: 90 }], 'picket');
-  place(m, [[48, 89, 'rose_bush'], [50, 89, 'hollyhock'], [48, 91, 'lavender'], [50, 91, 'rose_bush'], [52, 95, 'firewood'], [62, 96, 'straw'], [56, 97, 'cart_hay']]);
+  place(m, [[49, 89, 'rose_bush'], [51, 89, 'rose_bush'], [47, 90, 'hollyhock'], [50, 90, 'lavender'], [52, 95, 'firewood'], [62, 96, 'straw'], [56, 97, 'cart_hay']]);
   for (const [x, y, id] of [[53, 51, 'horse'], [55, 51, 'horse_grey'], [62, 56, 'dog'], [75, 70, 'dog'], [50, 50, 'cat'], [86, 62, 'cat_black']] as const) m.spawnNear(x, y, id);
 }
 
@@ -347,6 +357,11 @@ function gullwindLife(m: MapBuilder) {
     [10, 71, 'herb_pots'], [17, 67, 'climbing_rose'], [28, 78, 'veg_bed'], [29, 80, 'veg_bed'],
   ]);
   for (const [x, y, id] of [[25, 60, 'horse_grey'], [20, 48, 'dog'], [25, 78, 'cat'], [14, 71, 'cat_black']] as const) m.spawnNear(x, y, id);
+  for (const [x, y] of [[13, 76], [18, 75], [16, 77]] as const) m.critter(x, y, 'pigeon');
+  // Seals loll on the sand under the headland, each a few rows apart.
+  for (const y0 of [38, 45, 52]) {
+    for (let x = 1; x < 14; x++) if (m.get(x, y0) === ':' && !m.hasObj(x, y0)) { m.critter(x, y0, 'seal'); break; }
+  }
 }
 
 /** A rectangle (mainland coordinates) the scenery scatter leaves alone: a farmyard, the weir. */
@@ -490,7 +505,8 @@ function buildRiverland(m: MapBuilder, soft: TileCode[]): Quiet[] {
   // The bee garden, west of the house: hives in a row among the flowers the bees work, fenced in.
   m.fence(49, 44, 6, 10, [{ x: 54, y: 49 }], 'picket');
   for (const y of [46, 48, 50]) m.obj(51, y, 'beehive');
-  place(m, [[53, 46, 'lavender'], [53, 47, 'lavender'], [53, 51, 'lavender'], [50, 52, 'hollyhock'], [53, 52, 'rose_bush'], [52, 52, 'lavender']]);
+  // A row is kept clear inside the south fence, so nothing grows over the rails.
+  place(m, [[53, 46, 'lavender'], [53, 47, 'lavender'], [53, 50, 'lavender'], [50, 51, 'hollyhock'], [53, 51, 'rose_bush'], [52, 51, 'lavender']]);
   m.obj(63, 53, 'washing_line');
   // The kitchen garden south-west of the house: vegetable beds in rows, paths between.
   for (const y of [55, 57, 59]) for (const x of [46, 49, 52]) if (!m.hasObj(x, y) && !m.hasObj(x + 1, y)) m.wide(x, y, 'veg_bed');
@@ -499,6 +515,9 @@ function buildRiverland(m: MapBuilder, soft: TileCode[]): Quiet[] {
   m.fence(70, 54, 16, 8, [{ x: 70, y: 57 }, { x: 70, y: 58 }], 'hedge');
   for (const [x, y] of [[74, 56], [79, 58], [82, 56]] as const) m.obj(x, y, 'hay_bale');
   m.obj(77, 56, 'scarecrow');
+  for (const [x, y] of [[75, 58], [77, 59], [79, 57], [81, 59], [80, 55], [76, 55]] as const) m.critter(x, y, 'sheep'); // the flock, kept off the gate
+  for (const [x, y] of [[61, 58], [65, 58], [63, 59]] as const) m.critter(x, y, 'hen');
+  for (const y of [47, 49, 51]) m.critter(52, y, 'bee');
   // Hedgerows along the road's north side, with gaps.
   let run: [number, number][] = [];
   for (let x = 47; x <= 69; x++) {
@@ -521,6 +540,9 @@ function buildRiverland(m: MapBuilder, soft: TileCode[]): Quiet[] {
   m.obj(wx - 3, lowerRiver(wx - 3)[1], 'river_spot');
   m.unobj(wx - 5, lowerRiver(wx - 5)[0] - 2); m.obj(wx - 5, lowerRiver(wx - 5)[0] - 2, 'willow');
   m.obj(wx + 3, lowerRiver(wx + 3)[0] - 2, 'bench');
+  // Old Wenlock walks down from the farm to fish the weir; the carter works the River Road.
+  m.walker('angler', [[wx + 2, lowerRiver(wx + 2)[0] - 1, 500], [62, 57, 200]]);
+  m.walker('carter', [[eastWest(62) + 2, 62, 80, 'sack'], [E + 35, 62, 80, 'crate']]);
 
   // ── Harrow Edge, the escarpment the old lamp road runs along, and the Knoll south of the river ──
   cliffLine(m, HARROW, soft);
@@ -634,7 +656,10 @@ function buildGullwind(m: MapBuilder, soft: TileCode[]) {
   m.spawn(12, 49, 'gull', 3, 2, 5);
 
   // Townsfolk.
-  m.spawn(qx, 58, 'dockhand'); m.spawn(qx, 70, 'dockhand2'); m.spawn(14, 74, 'dockhand'); m.spawn(24, 74, 'dockhand2');
+  // two carry crates up and down the quay; two work the warehouses
+  m.walker('dockhand', [[qx, 58, 30], [qx, 70, 20, 'crate']]);
+  m.walker('dockhand2', [[qx, 69, 25], [qx, 59, 20, 'crate']]);
+  m.spawn(14, 74, 'dockhand'); m.spawn(24, 74, 'dockhand2');
   m.spawn(9, 52, 'poppy');
 
   // S10 town quests: Corra's candle bench and the harbour's signal posts (Wick and Wax), Ness in
@@ -796,6 +821,7 @@ function decorate(m: MapBuilder, quiet: Quiet[]) {
   const nearSalt = reach(m, salt, 2);
   const byWater = reach(m, (t) => t === '~', 2), byRoad = reach(m, (t) => t === '=', 3);
   const standing = new Set(m.spawns.map((s) => s.y * W + s.x)); // where NPCs start: kept clear
+  const hab = new Uint8Array(W * H); // each tile's habitat, for the critters (HAB)
   const built = (t: TileCode) => t === '=' || t === 'x' || t === '#' || t === '_' || t === 'D' || t === 'c' || t === 'w' || t === 'h';
   const still = (x: number, y: number) => quiet.some((r) => x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h);
   for (let y = 2; y < H - 2; y++) for (let x = 2; x < W - 2; x++) {
@@ -812,11 +838,13 @@ function decorate(m: MapBuilder, quiet: Quiet[]) {
     };
     // by the sea: marram, thrift, sea lavender, shells and driftwood on the sand and the salt marsh
     if (nearSalt[y * W + x]) {
+      hab[y * W + x] = HAB.shore;
       patch('shore');
       continue;
     }
     // fresh water: reeds and bulrushes at the edge, yellow flags among them, alders a step back
     if (near(x, y, 1, (c) => c === '~')) {
+      hab[y * W + x] = HAB.bank;
       if (h < f.reeds && !crowded(x, y)) m.obj(x, y, 'reeds');
       else patch('bank');
       continue;
@@ -827,18 +855,21 @@ function decorate(m: MapBuilder, quiet: Quiet[]) {
     // woods: where the grove noise is high, trees grow thickly; a second noise picks the grove's kind
     const grove = fbm(x, y, 92, 11);
     const thick = grove > f.woods ? Math.min(1, (grove - f.woods) * 4) : 0;
+    if (thick > 0) hab[y * W + x] = HAB.edge; // in the woods: the same critters as at their edge
     if (thick > 0 && h < f.clump * thick + 0.02) {
       blocking(pick(f.trees, (noise(x, y, 93, 9) + h2 * 0.35) % 1));
       continue;
     }
     // the edges of woods: toadstools, hazel, hawthorn and elder, ferns and bluebells in the shade
     if (grove > f.woods - 0.1) {
+      hab[y * W + x] = HAB.edge;
       if (h < f.shrooms * 3) { if (!besidePatch(x, y)) m.obj(x, y, 'mushrooms'); continue; }
       if (h < f.shrub * 2.5 + 0.02) { blocking(pick(EDGE_BUSHES, h2)); continue; }
       if (patch('edge')) continue;
     }
     // open ground: wildflowers in drifts across the meadows, the tougher ones by the roads
     const wayside = byRoad[y * W + x] === 1;
+    hab[y * W + x] = wayside ? HAB.wayside : HAB.meadow;
     if (wayside ? patch('wayside') : h3 < f.plants.meadow && patch('meadow', f.meadow ?? PLANTS.meadow, f.plants.meadow * (fbm(x, y, 96, 8) > 0.52 ? 1 : 0.2))) continue;
     const b0 = f.boulder, b1 = b0 + f.shrub * 0.4, b2 = b1 + f.bushes, b3 = b2 + f.grass * (noise(x, y, 94, 6) > 0.5 ? 1.6 : 0.4);
     if (h < b0) blocking('boulder');
@@ -855,6 +886,7 @@ function decorate(m: MapBuilder, quiet: Quiet[]) {
     if (!near(x, y, 2, (c) => c !== '~') || noise(x, y, 99, 5) < 0.55 || hash2(x, y, 99) > 0.45) continue;
     m.obj(x, y, 'lilies');
   }
+  placeCritters(m, hab, water);
   // Copperhill's ore: a few clusters of copper and tin among the boulders.
   for (const [cx, cy, seed] of [[E + 214, 46, 1], [E + 248, 84, 2], [E + 238, 30, 3]] as const) {
     for (let i = 0; i < 6; i++) {
@@ -893,6 +925,51 @@ function riverRows(x: number): [number, number] {
   }
   const ox = x - E, top = riverY(ox) + TOWN_OY;
   return ox >= 34 && ox <= 246 ? [top, top + (ox > 150 ? 3 : 2)] : [-1, -2];
+}
+
+/** Habitats as `decorate` records them per tile, for the critters. */
+const HAB = { shore: 1, bank: 2, edge: 3, meadow: 4, wayside: 5 } as const;
+/** Small flowers butterflies and bees visit. */
+const BLOOMS = new Set(['poppies', 'daisies', 'buttercups', 'cornflowers', 'clover', 'thistles', 'willowherb', 'bluebells', 'thrift', 'sea_lavender', 'irises']);
+
+/**
+ * Critters by habitat (docs/10 §4.1), on tiles they can stand on: crabs and oystercatchers on the
+ * shore; herons and frogs on the banks; deer, squirrels and robins at wood edges; rabbits in the
+ * meadows; butterflies and bees over the flowers; ducks (with ducklings) and dragonflies on still
+ * water. The farm's animals, pigeons, seals and the duck pond's ducks are placed with the towns.
+ */
+function placeCritters(m: MapBuilder, hab: Uint8Array, water: Uint8Array) {
+  const free = (x: number, y: number) => {
+    const id = m.objAt(x, y);
+    return !id || !OBJECTS[id]?.blocks;
+  };
+  // a tile of room round each critter, so no two start on top of each other
+  const taken = new Uint8Array(W * H);
+  const put = (x: number, y: number, id: string) => {
+    m.critter(x, y, id);
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) taken[(y + j) * W + x + i] = 1;
+  };
+  for (let y = 2; y < H - 2; y++) for (let x = 2; x < W - 2; x++) {
+    const k = y * W + x, r = hash2(x, y, 120), id = m.objAt(x, y);
+    if (taken[k]) continue;
+    if (water[k] === STILL) {
+      if (regionAt(x, y) === 'town' || id) continue;
+      if (r < 0.006) {
+        put(x, y, 'duck');
+        const n = Math.floor(hash2(x, y, 121) * 4); // up to three ducklings
+        const trail = [[1, 0], [1, 1], [0, 1], [-1, 1]].filter(([dx, dy]) => water[(y + dy) * W + x + dx] === STILL && !m.objAt(x + dx, y + dy));
+        for (let i = 0; i < Math.min(n, trail.length); i++) put(x + trail[i][0], y + trail[i][1], 'duckling');
+      } else if (r < 0.014) put(x, y, 'dragonfly');
+      continue;
+    }
+    const h = hab[k];
+    if (!h || !free(x, y)) continue;
+    if (id && BLOOMS.has(id) && hash2(x, y, 122) < 0.035) { put(x, y, hash2(x, y, 123) < 0.75 ? 'butterfly' : 'bee'); continue; }
+    if (h === HAB.shore) { if (r < 0.02) put(x, y, 'crab'); else if (r < 0.03) put(x, y, 'oystercatcher'); }
+    else if (h === HAB.bank) { if (r < 0.004) put(x, y, 'heron'); else if (r < 0.01) put(x, y, 'frog'); }
+    else if (h === HAB.edge) { if (r < 0.0025) put(x, y, 'deer'); else if (r < 0.009) put(x, y, 'robin'); else if (r < 0.016) put(x, y, 'squirrel'); }
+    else if (h === HAB.meadow) { if (r < 0.002) put(x, y, 'rabbit'); }
+  }
 }
 
 const SEA = 1, STILL = 2;

@@ -2,21 +2,27 @@ import { TICK_MS, TILE } from '../core/constants';
 import { hash2 } from '../core/rng';
 import { item } from '../data/items';
 import { type Npc, Player, type Mob, type WorldObject } from '../game/entities';
+import type { Critter } from '../game/critters';
 import { FOG_CELL, type Game } from '../game/game';
 import type { Building, MapData } from '../data/maps/builder';
-import { buildingArt, doorLeaf, type BuildingArt } from './buildings';
+import { buildingArt, doorLeaf, roofTones, type BuildingArt } from './buildings';
 import { charSprite, type Gear } from './characters';
 import { armourLook, iconCanvas, weaponLook } from './icons';
 import { C } from './palette';
 import { kOf, lh, lw } from './px';
 import { canvasSurface, GroundLayer, type GroundStats } from './ground';
-import { creature, creatureSize, creatureTop, door, sceneryAt, shieldOverlay, weaponOverlay } from './sprites';
+import { animatedScenery, carried, creature, creatureSize, creatureTop, door, isAnimated, sceneryAt, shieldOverlay, weaponOverlay } from './sprites';
 
 interface Drawable { y: number; x: number; draw: () => void }
 
 /** Worn gear drawn on the player's sprite and portrait. */
 /** Fog pixels per fog cell on the world map (more = softer edges). */
 const FOG_RES = 4;
+
+/** Trees that shed now and then (docs/10 §4.2): petal or leaf colours, light then dark. */
+const DRIFTERS: Record<string, [string, string]> = { cherry_tree: ['#fbd4e2', '#e89ab4'], willow: ['#b8d46a', '#7ea444'] };
+/** How often a fish jumps somewhere in view: one chance per window. */
+const FISH_MS = 1400;
 
 export function playerGear(game: Game): Gear {
   const eq = game.player.equipment;
@@ -87,6 +93,7 @@ export class Renderer {
     }
     this.mapArt = null;
     this.mapFlat = null;
+    this.chartArt = null;
   }
 
   /**
@@ -115,7 +122,7 @@ export class Renderer {
   }
 
   /** Interpolated world-pixel position of a mob's tile origin. */
-  private mobPos(m: Mob, t: number) {
+  private mobPos(m: { x: number; y: number; px: number; py: number }, t: number) {
     return { x: (m.px + (m.x - m.px) * t) * TILE, y: (m.py + (m.y - m.py) * t) * TILE };
   }
 
@@ -188,6 +195,8 @@ export class Renderer {
       for (let y = ty0; y <= ty1; y++) for (let x = tx0; x <= tx1; x++) { const o = world.objects.get(y * world.width + x); if (o) inSight.push(o); }
     }
 
+    this.drawFishJumps(now, viewW, viewH);
+
     // Flat furnishings (rugs), then ground items: under everything else
     for (const o of inSight) {
       if (!o.def.flat || !inView(o.x, o.y, 4)) continue;
@@ -216,14 +225,16 @@ export class Renderer {
         list.push({ x: o.x, y: o.y - 0.5, draw: () => this.drawFishingSpot(wx, wy, now) });
         continue;
       }
-      const img = sceneryAt(o.def.sprite, o.x, o.y);
+      const img = isAnimated(o.def.sprite) ? animatedScenery(o.def.sprite, o.x, o.y, now) : sceneryAt(o.def.sprite, o.x, o.y);
       if (!img) continue;
       const big = lh(img) > 18;
+      const drift = DRIFTERS[o.def.sprite];
       const lit = focus?.obj === o;
       list.push({ x: o.x, y: o.y, draw: () => {
         if (big) this.shadow(wx, wy, lw(img) * 0.8, 2);
         if (lit) this.blitGlow(img, wx, wy, 0, focus.color, glow);
         this.blitOnTile(img, wx, wy);
+        if (drift) this.drawDrift(drift, wx, wy, lw(img), lh(img), o.x, o.y, now);
       } });
     }
     const near = (x: number, y: number) =>
@@ -250,6 +261,11 @@ export class Renderer {
       const pos = this.mobPos(n, t);
       const lit = focus?.npc === n ? focus.color : null;
       list.push({ x: pos.x / TILE, y: pos.y / TILE + 0.01, draw: () => this.drawNpc(n, pos.x, pos.y, t, lit, glow) });
+    }
+    for (const c of game.critters) {
+      if (c.hidden || !inView(c.x, c.y)) continue;
+      const pos = this.mobPos(c, t);
+      list.push({ x: pos.x / TILE, y: pos.y / TILE + 0.005, draw: () => this.drawCritter(c, pos.x, pos.y, t, now) });
     }
     list.push({ x: pp.x / TILE, y: pp.y / TILE + 0.02, draw: () => this.drawPlayer(pp.x, pp.y, t, now) });
     this.lastFrame = now;
@@ -389,8 +405,102 @@ export class Renderer {
     this.shadow(wx, wy);
     if (!n.def.look) return;
     const img = charSprite(n.def.look, n.facing, f);
+    // a load held at the chest: in front of the body, or behind it when walking away
+    const load = n.carry ? carried(n.carry) : null;
+    const side = n.facing === 'left' ? -2 : n.facing === 'right' ? 2 : 0;
+    const drawLoad = () => load && this.blit(load, wx + TILE / 2 - lw(load) / 2 + side, wy + 4 - (f ? 1 : 0));
+    if (n.facing === 'up') drawLoad();
     if (lit) this.blitGlow(img, wx + l.dx, wy + l.dy, f ? 2 : 1, lit, glow);
     this.blitOnTile(img, wx + l.dx, wy + l.dy, f ? 2 : 1);
+    if (n.facing !== 'up') drawLoad();
+  }
+
+  /**
+   * A critter (docs/10 §4.1): steps smoothly like any mob; fliers rise off their shadow as they
+   * take off and settle as they land; hoverers bob; swimmers sit in the water with no shadow.
+   */
+  private drawCritter(c: Critter, wx: number, wy: number, t: number, now: number) {
+    const d = c.def;
+    const moving = c.x !== c.px || c.y !== c.py;
+    const tick = this.game.tickCount;
+    let lift: number;
+    if (d.hover) lift = 6 + Math.sin(now / 240 + c.home.x * 1.7 + c.home.y) * 1.5;
+    else lift = (c.airPrev + (c.air - c.airPrev) * t) * 12;
+    let pose = c.pose;
+    if (moving && pose === 'idle') {
+      if (d.sprite === 'deer' && c.busyUntil > tick) pose = 'bound';
+      else if (d.sprite === 'rabbit') pose = 'hop';
+    }
+    // wings always beat in the air; walkers step only while moving; a seal shows its bark
+    let frame: 0 | 1 = 0;
+    if (d.hover || lift > 0.5) frame = Math.floor(now / 110 + c.home.x) % 2 ? 1 : 0;
+    else if (c.callUntil > tick) frame = 1;
+    else if (moving && t > 0.12 && t < 0.88) frame = 1;
+    const [w] = creatureSize(d.sprite);
+    if (pose !== 'swim') this.shadow(wx, wy, Math.max(4, w * 0.45) * (lift > 0.5 ? 0.7 : 1), lift > 0.5 ? 1.2 : 1.6);
+    const img = creature(d.sprite, c.facing, frame, pose);
+    this.blitOnTile(img, wx, wy, lift);
+  }
+
+  /** A few petals or leaves falling from a tree now and then, drifting east with the wind. */
+  private drawDrift(colors: [string, string], wx: number, wy: number, w: number, h: number, tx: number, ty: number, now: number) {
+    const { ctx } = this;
+    const left = wx + TILE / 2 - w / 2, top = wy + TILE - h;
+    for (let i = 0; i < 3; i++) {
+      const seed = hash2(tx * 3 + i, ty, 91);
+      const ph = (now / 5600 + seed) % 1;
+      if (ph > 0.55) continue; // resting between falls
+      const k = ph / 0.55;
+      const x0 = left + w * (0.2 + 0.6 * hash2(tx, ty * 3 + i, 92)), y0 = top + h * (0.2 + 0.3 * seed);
+      const x = x0 + k * 9 + Math.sin(k * 9 + i) * 2.2, y = y0 + k * (wy + TILE - 2 - y0);
+      ctx.globalAlpha = Math.min(1, (1 - k) * 4);
+      ctx.fillStyle = Math.sin(k * 14 + i) > 0 ? colors[0] : colors[1]; // turning over as it falls
+      ctx.fillRect(this.sx(x), this.sy(y), 1.5 * this.scale, 1 * this.scale);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /** Now and then a fish leaps from open water in view and drops back in a ring of ripples. */
+  private drawFishJumps(now: number, viewW: number, viewH: number) {
+    const { ctx } = this;
+    const world = this.game.world;
+    if (this.game.map.dark) return;
+    const tw = Math.ceil(viewW / TILE), th = Math.ceil(viewH / TILE);
+    const win = Math.floor(now / FISH_MS), ph = (now % FISH_MS) / FISH_MS;
+    for (let i = 0; i < 2; i++) {
+      if (hash2(win, i, 95) > 0.5) continue;
+      const x = Math.floor(this.camX / TILE) + Math.floor(hash2(win, i, 96) * tw);
+      const y = Math.floor(this.camY / TILE) + Math.floor(hash2(win, i, 97) * th);
+      // open water only: water all round, so it never jumps out of a bank
+      let open = true;
+      for (let j = -1; j <= 1 && open; j++) for (let k = -1; k <= 1; k++) if (world.tile(x + k, y + j) !== '~') { open = false; break; }
+      if (!open) continue;
+      const cx = x * TILE + TILE / 2, cy = y * TILE + TILE / 2, dir = hash2(win, i, 98) < 0.5 ? -1 : 1;
+      ctx.strokeStyle = '#eaf6ff';
+      ctx.lineWidth = Math.max(1, this.scale * 0.6);
+      for (const [start, x0] of [[0, -4], [0.32, 4]] as const) { // rings where it leaves and where it lands
+        const r = (ph - start) / 0.6;
+        if (r <= 0 || r >= 1) continue;
+        ctx.globalAlpha = 0.7 * (1 - r);
+        ctx.beginPath();
+        ctx.ellipse(this.sx(cx + x0 * dir), this.sy(cy), (1.5 + r * 5) * this.scale, (0.7 + r * 2.2) * this.scale, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      if (ph < 0.34) { // the leap: a silver arc
+        const k = ph / 0.34, fx = cx + (-4 + 8 * k) * dir, fy = cy - Math.sin(k * Math.PI) * 7;
+        ctx.globalAlpha = 1;
+        ctx.save();
+        ctx.translate(this.sx(fx), this.sy(fy));
+        ctx.rotate((k - 0.5) * 1.6 * dir);
+        ctx.fillStyle = '#c8d8e0';
+        ctx.fillRect(-2 * this.scale, -0.6 * this.scale, 4 * this.scale, 1.3 * this.scale);
+        ctx.fillStyle = '#6a8494';
+        ctx.fillRect(-2 * this.scale, -0.6 * this.scale, 4 * this.scale, 0.5 * this.scale);
+        ctx.fillRect((dir > 0 ? -3 : 2) * this.scale, -1 * this.scale, 1 * this.scale, 2 * this.scale); // tail
+        ctx.restore();
+      }
+    }
+    ctx.globalAlpha = 1;
   }
 
   /** A one-colour copy of a sprite, cached per sprite and colour, for the focus outline. */
@@ -930,6 +1040,65 @@ export class Renderer {
 
   private mapArt: HTMLCanvasElement | null = null;
   private mapFlat: HTMLCanvasElement | null = null;
+  private chartArt: HTMLCanvasElement | null = null;
+  /** Pixels per tile in the minimap's chart. */
+  static readonly CHART_K = 4;
+
+  /**
+   * The minimap's chart: a clean, flat picture of the map at `CHART_K` px a tile, so it reads at a
+   * glance. It shows land, water, sand, roads, walls, fences and hedges, with trees as plain canopy
+   * dots and none of the small scenery. Buildings are drawn over it each frame (`drawMinimap`).
+   */
+  private minimapChart(): HTMLCanvasElement {
+    if (this.chartArt) return this.chartArt;
+    const w = this.game.world, P = Renderer.CHART_K, W = w.width * P, H = w.height * P;
+    const hex = (h: string) => [1, 3, 5].map((i) => Number.parseInt(h.slice(i, i + 2), 16));
+    const col: Record<string, number[]> = {
+      '~': hex('#4f97c8'), '.': hex('#7ab656'), ',': hex('#80ba5a'), ':': hex('#ecdcae'), '=': hex('#d8b886'), s: hex('#b4b2a4'),
+      '#': hex('#b8a888'), _: hex('#c89660'), x: hex('#8a6440'), D: hex('#c89660'), c: hex('#7a786c'), w: hex('#9a988c'), h: hex('#3e7034'),
+    };
+    const shallow = hex('#8ccbd8'), roadEdge = hex('#b8966a'), canopy = hex('#3f7a3a'), canopyLit = hex('#5a9446'), pine = hex('#2e6044');
+    const c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    const ctx = c.getContext('2d')!;
+    const img = ctx.createImageData(W, H), d = img.data;
+    const put = (px: number, py: number, v: number[]) => {
+      if (px < 0 || py < 0 || px >= W || py >= H) return;
+      const i = (py * W + px) * 4;
+      d[i] = v[0]; d[i + 1] = v[1]; d[i + 2] = v[2]; d[i + 3] = 255;
+    };
+    for (let y = 0; y < w.height; y++) for (let x = 0; x < w.width; x++) {
+      const t = w.tile(x, y);
+      let v = col[t] ?? col['.'];
+      // water by the shore is lighter, and a road's edge darker, so both keep a clear outline
+      const land = (i: number, j: number) => w.tile(x + i, y + j) !== '~';
+      for (let j = 0; j < P; j++) for (let i = 0; i < P; i++) {
+        let u = v;
+        if (t === '~' && ((i === 0 && land(-1, 0)) || (i === P - 1 && land(1, 0)) || (j === 0 && land(0, -1)) || (j === P - 1 && land(0, 1)))) u = shallow;
+        if (t === '=') {
+          const off = (a: number, b: number) => w.tile(x + a, y + b) !== '=' && w.tile(x + a, y + b) !== '_';
+          if ((i === 0 && off(-1, 0)) || (i === P - 1 && off(1, 0)) || (j === 0 && off(0, -1)) || (j === P - 1 && off(0, 1))) u = roadEdge;
+        }
+        put(x * P + i, y * P + j, u);
+      }
+      v = col['.'];
+    }
+    // trees as round canopy dots, lit on the upper left
+    const trees = new Set(['tree', 'oak', 'pine', 'birch', 'apple_tree', 'cherry_tree', 'willow', 'alder', 'hawthorn']);
+    for (const o of w.objects.values()) {
+      if (!trees.has(o.def.sprite)) continue;
+      const cx = o.x * P + P / 2, cy = o.y * P + P / 2 - 1, r = o.def.sprite === 'oak' || o.def.sprite === 'willow' ? 3.2 : 2.6;
+      const base = o.def.sprite === 'pine' ? pine : canopy;
+      for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) {
+        const dd = Math.hypot(i + 0.5, j + 0.5);
+        if (dd > r) continue;
+        put(Math.floor(cx + i), Math.floor(cy + j), i + j < -2 && dd > r * 0.35 ? canopyLit : base);
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    this.chartArt = c;
+    return c;
+  }
 
   /**
    * One flat colour per tile, drawn under the map image so the parts the ground painter hasn't
@@ -1200,11 +1369,23 @@ export class Renderer {
     const cx = p.px + (p.x - p.px) * t + 0.5, cy = p.py + (p.y - p.py) * t + 0.5;
     ctx.fillStyle = this.game.map.backdrop ?? C.waterDeep;
     ctx.fillRect(0, 0, size, size);
-    ctx.imageSmoothingEnabled = true;
-    for (const art of [this.mapBase(), this.ground.mapImage, this.mapOverlay()]) {
-      ctx.drawImage(art, (-cx + span / 2) * k, (-cy + span / 2) * k, this.game.world.width * k, this.game.world.height * k);
-    }
+    // The chart: flat land, water, roads and trees, without the small scenery (docs/11 §1.4).
     ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(this.minimapChart(), (-cx + span / 2) * k, (-cy + span / 2) * k, this.game.world.width * k, this.game.world.height * k);
+    // Buildings as crisp roof-coloured footprints, outlined, with the door marked.
+    const sx = (x: number) => (x - cx + span / 2) * k, sy = (y: number) => (y - cy + span / 2) * k;
+    const line = Math.max(1, Math.round(size / 160));
+    for (const { b } of this.buildings) {
+      if (sx(b.x + b.w) < 0 || sy(b.y + b.h) < 0 || sx(b.x) > size || sy(b.y) > size) continue;
+      const [roof, dark, lit] = roofTones(b.style);
+      const x0 = Math.round(sx(b.x)), y0 = Math.round(sy(b.y)), x1 = Math.round(sx(b.x + b.w)), y1 = Math.round(sy(b.y + b.h));
+      ctx.fillStyle = '#2e2218'; ctx.fillRect(x0 - line, y0 - line, x1 - x0 + 2 * line, y1 - y0 + 2 * line);
+      ctx.fillStyle = roof; ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+      ctx.fillStyle = lit; ctx.fillRect(x0, y0, x1 - x0, Math.max(1, Math.round((y1 - y0) * 0.3))); // the lit slope
+      ctx.fillStyle = dark; ctx.fillRect(x0, Math.round((y0 + y1) / 2), x1 - x0, line); // the ridge
+      const dx = Math.round(sx(b.door.x)), dy = Math.round(sy(b.door.y + 1));
+      ctx.fillStyle = '#5a3a22'; ctx.fillRect(dx + Math.round(k * 0.2), dy - line * 2, Math.max(2, Math.round(k * 0.6)), line * 2);
+    }
     const dot = (x: number, y: number, col: string, r = 1.6) => {
       ctx.fillStyle = col;
       ctx.beginPath();

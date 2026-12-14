@@ -61,6 +61,9 @@ export type BoundaryKind = 'stone' | 'fence' | 'hedge' | 'picket';
  */
 export interface Boundary { kind: BoundaryKind; pts: number[]; box: [number, number, number, number] }
 
+/** A stop on a townsperson's routine: where, how many ticks they stay, and what they carry there. */
+export interface RouteStop { x: number; y: number; wait: number; carry?: 'crate' | 'sack' }
+
 export interface MapData {
   id: string;
   name: string;
@@ -68,7 +71,9 @@ export interface MapData {
   height: number;
   tiles: TileCode[];
   objects: { x: number; y: number; id: string }[];
-  spawns: { x: number; y: number; npc: string }[];
+  spawns: { x: number; y: number; npc: string; route?: RouteStop[] }[];
+  /** Critters by habitat (`data/critters.ts`): never saved, ticked only near the player. */
+  critters?: { x: number; y: number; id: string }[];
   buildings: Building[];
   landmarks: Landmark[];
   playerStart: { x: number; y: number };
@@ -102,7 +107,8 @@ export interface MapData {
 export class MapBuilder {
   tiles: TileCode[];
   objects = new Map<number, string>();
-  spawns: { x: number; y: number; npc: string }[] = [];
+  spawns: { x: number; y: number; npc: string; route?: RouteStop[] }[] = [];
+  critters: { x: number; y: number; id: string }[] = [];
   buildings: Building[] = [];
   landmarks: Landmark[] = [];
   links: MapLink[] = [];
@@ -446,6 +452,9 @@ export class MapBuilder {
     }
   }
 
+  /** A critter at (x, y) (`data/critters.ts`). */
+  critter(x: number, y: number, id: string) { this.critters.push({ x: x + this.ox, y: y + this.oy, id }); }
+
   spawn(x: number, y: number, npc: string, count = 1, spread = 0, seed = 0) {
     const rng = mulberry32(seed + x * 31 + y);
     for (let i = 0; i < count; i++) {
@@ -455,12 +464,22 @@ export class MapBuilder {
     }
   }
 
+  /**
+   * A townsperson with a routine (docs/10 §4.3): spawned at the first stop, then walks from stop to
+   * stop, waiting `wait` ticks at each, round and round. `carry` is what they carry on the way to
+   * that stop (a crate, a sack of flour).
+   */
+  walker(npc: string, stops: [number, number, number, RouteStop['carry']?][]) {
+    const route = stops.map(([x, y, wait, carry]) => ({ x: x + this.ox, y: y + this.oy, wait, carry }));
+    this.spawns.push({ x: route[0].x, y: route[0].y, npc, route });
+  }
+
   build(id: string, name: string, playerStart: { x: number; y: number }, respawn: { x: number; y: number },
     extra: { backdrop?: string; dark?: boolean; homeArea?: MapData['homeArea']; fog?: boolean } = {}): MapData {
     return {
       id, name, width: this.width, height: this.height, tiles: this.tiles,
       objects: [...this.objects].map(([k, oid]) => ({ x: k % this.width, y: Math.floor(k / this.width), id: oid })),
-      spawns: this.spawns, buildings: this.buildings, landmarks: this.landmarks, playerStart, respawn, links: this.links, ...extra,
+      spawns: this.spawns, critters: this.critters, buildings: this.buildings, landmarks: this.landmarks, playerStart, respawn, links: this.links, ...extra,
       ...(this.heights ? { heights: this.heights } : {}),
       ...(this.boundaries.length ? { boundaries: this.boundaries } : {}),
       ...(this.wear ? { wear: this.wear } : {}),

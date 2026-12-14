@@ -2174,3 +2174,141 @@ playtest ("commence S9").
   - tests/plants.test.ts (new), tests/maps.test.ts
   - docs/10-living-mainland.md, docs/11-world-building.md, CLAUDE.md
 - **Audit:** [audit-s11b.md](audit-s11b.md)
+
+### S11c: critters and town life, and a clean minimap
+
+- **Asked:** start S11c (docs/10 §4). Also: the minimap doesn't need the foliage detail. Show
+  buildings and other places sharply instead.
+- **The minimap** is now a clean chart (`minimapChart` in `renderer.ts`, docs/10 §4.4):
+  - flat tile colours: water with a lighter rim by the shore, grass, sand, roads with darker
+    edges, stone, fences, hedges and walls
+  - trees as round canopy dots
+  - buildings drawn each frame as crisp outlined rectangles in their roof colour, with a ridge and
+    a door notch
+  - no small scenery
+  The full-screen world map keeps the painted image.
+- **Critters** (docs/10 §4.1):
+  - 18 kinds in `data/critters.ts`, each drawn in `sprites.ts` (`?sprites=creatures`):
+    - rabbit, butterfly, bee, sheep, pig, deer, squirrel, robin
+    - duck, duckling, heron, dragonfly, crab, oystercatcher, seal, pigeon
+    - the hen and frog reuse their sprites
+  - **Placement:** `placeCritters` puts them by habitat with a tile of room round each (about 380
+    on the mainland). Ducklings trail their mother on the water.
+  - **Placed by hand:** the farm's flock, hens and hive bees; the pigs in their pen; pigeons in the
+    market and on the quay; seals on Gullwind's rocks. There's a new **duck pond** with a bench,
+    west of Brindlewick's wheat field.
+  - **Behaviour:** `tickCritters` (`game/critters.ts`) ticks at most 40 within 22 tiles, on
+    `Game.ambientRng`:
+    - they wander and graze
+    - rabbits and deer flee
+    - birds and pigeons fly off and land elsewhere
+    - squirrels dash up a tree
+    - ducklings follow their mother
+    - seals bark
+    - one on your tile steps aside
+  - **Drawing:** a smooth step, fliers lifting off their shadow, hoverers bobbing, swimmers with no
+    shadow. Rabbits hop and fleeing deer bound.
+  - **Examine:** from the long-press menu.
+- **Things that move** (docs/10 §4.2):
+  - the windmill's sails turn
+  - washing flaps in uneven gusts
+  - cherry trees drop petals and willows drop leaves
+  - fish jump from open water in view, with rings of ripples
+- **Townsfolk** (docs/10 §4.3):
+  - `m.walker(npc, stops)` gives an NPC a routine of stops, waits and loads. `followRoute` walks
+    it: it finds the way once a leg, steps round whoever is in the way, and mills about at each
+    stop.
+  - Who walks:
+    - Brindlewick's six villagers go between the street, the well and market, the Goose and home
+    - two dockhands carry crates along Gullwind's quay
+    - new: Bess's miller's lad carries flour sacks to the baker's stall
+    - new: Carter Hamm works the River Road
+    - new: Old Wenlock walks down from the farm to fish the weir
+  - Loads are drawn in their arms (`carried`).
+  - `CHATTER` gives people a few lines, said in a bubble near the player, one at a time.
+- **Fixes while building:**
+  - Routines first cost 6 ms a tick: a walker that couldn't reach its stop searched again every
+    tick. Now a way that runs out short of the stop counts as arriving, and a blocked walker tries
+    a 300-node detour. Routines now cost about 0.1 ms a tick.
+  - The miller's lad and the bridge watchman started on the same tile. The lad's mill stop moved
+    to the flour sacks.
+  - Three route stops were on a plant patch, a fence and a table. The new test found them; they
+    moved to free tiles.
+  - Ducklings started stacked on their mother and never moved apart. Now they start on the tiles
+    behind her, and step aside if they share a tile.
+  - Critters started on top of one another (a crab under an oystercatcher). Each now keeps a tile
+    of room.
+  - Every flock faced the same way. They now face mixed directions.
+- **Benchmark** (`?bench=1`, 844 × 390 at 2×):
+
+  | Start | Average | p95 | Stalls |
+  |---|---|---|---|
+  | River Road | 10.8–10.9 ms | 13.9–14.1 ms | 0 |
+  | Brindlewick | 10.7–10.8 ms | 14.1–14.2 ms | 0 |
+  | Test field | 8.8–8.9 ms | 11.6–11.8 ms | 0 |
+
+  Before S11c, the River Road averaged 10.9–11.0 ms (p95 13.9–14.4 ms).
+- **Tests:** new `tests/townlife.test.ts` (8 tests):
+  - critters spawn in their habitat, and every kind turns up
+  - they don't block the way
+  - the budget and range are kept
+  - ducklings keep up
+  - the game's random numbers are untouched
+  - every route leg can be walked
+  - the miller's lad goes round with his sack
+  - chatter comes one bubble at a time, from each speaker's own lines
+- **Checks:** `npm run check` passes (256 tests).
+- **Screenshots:** the duck pond, the farm's flock, a lake with ducks, a wood edge with a
+  squirrel, the shore with a crab and an oystercatcher, the windmill, the washing line, a jumping
+  fish, a chatter bubble, and loads carried on the quay and at the mill. The minimap was checked in
+  Brindlewick and at the farm.
+- **Docs:** docs/10 §4 (built, with what changed), §4.4 (new), §6; docs/11 (the clean chart, a
+  town that's alive, the table, the checklist); docs/12 (the table, a critter checklist);
+  CLAUDE.md.
+- **Files:**
+  - src/data/critters.ts (new), src/game/critters.ts (new)
+  - src/data/npcs.ts, src/data/dialogues.ts
+  - src/data/maps/builder.ts, src/data/maps/mainland.ts, src/data/maps/brindlewick.ts
+  - src/game/game.ts, src/game/entities.ts, src/ui/input.ts
+  - src/render/renderer.ts, src/render/sprites.ts
+  - tests/townlife.test.ts (new)
+  - docs/10-living-mainland.md, docs/11-world-building.md, docs/12-art-and-animation.md, CLAUDE.md
+- **Audit:** [audit-s11c.md](audit-s11c.md)
+
+### A street lamp out of the wheat field
+
+- **Asked:** check a plant overlapping a gate near the mill.
+- **Checked** with close-ups: the wheat field's gate, the churchyard gate and the plants beside
+  the militia post. Nothing grows over any of them.
+- **Found instead:** a street lamp stood inside the wheat field (town 82, 72), among the crops.
+  It moved to the lane at the field's north-west corner (town 72, 71).
+- **Files:** src/data/maps/mainland.ts
+- **Audit:** [audit-s11c.md](audit-s11c.md), finding 8
+
+### A hollyhock clear of the picket fence
+
+- **Asked:** a plant overlapped a white fence.
+- **Found:** in the cottage garden south of Brindlewick's river, a hollyhock stood on the row just
+  inside the north picket fence (town 50, 89). The tall flowers grew up through the rails.
+- **Fixed:** the hollyhock and the rose bush below it swapped places, so the hollyhock stands in
+  the middle of the garden.
+- **Test:** `maps.test.ts` now checks every map: no hollyhock or climbing rose stands just south of
+  a wall, fence or hedge tile. It fails on the old placement.
+- **Files:** src/data/maps/mainland.ts, tests/maps.test.ts
+- **Audit:** [audit-s11c.md](audit-s11c.md), finding 9
+
+### Garden plants kept off the fences
+
+- **Asked:** the plant meant was the round one at the bottom of the bee garden's fence.
+- **Found:** the bee garden's bottom row (a hollyhock, lavender and the round rose bush) stood on the
+  row just inside the south picket fence, so their pictures covered its rails. Odo's cottage
+  garden had the same problem along its south fence.
+- **Fixed:**
+  - The bee garden's bottom row moved up one, leaving a clear strip inside the fence.
+  - The cottage garden was spread out: roses at the back, the hollyhock by the west fence and
+    lavender in front, so nothing hides behind anything else.
+- **Test:** the `maps.test.ts` check from the last entry now covers both sides, on every map.
+  - A hollyhock or climbing rose never stands just south of a wall, fence or hedge.
+  - No garden plant, hive or planter stands just north of one.
+- **Files:** src/data/maps/mainland.ts, tests/maps.test.ts
+- **Audit:** [audit-s11c.md](audit-s11c.md), finding 10
