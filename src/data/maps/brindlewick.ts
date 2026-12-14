@@ -92,11 +92,11 @@ export function buildBrindlewick(m: MapBuilder, riverY: (x: number) => number) {
   m.obj(46, 67, 'potted_plant'); m.obj(43, 67, 'cupboard');
   m.spawn(44, 68, 'wynne');
   for (const [x, y] of [[42, 72], [45, 73], [49, 68]] as const) m.obj(x, y, 'herb_bush');
-  road(44, 71, 44, 64);
   m.house(50, 66, 6, 5, 52, 'terracotta', true, { kind: 'shop', sign: 'pot' }); // Yara's pottery
   m.obj(51, 67, 'barrel'); m.obj(54, 67, 'table');
   m.spawn(53, 68, 'yara');
-  road(52, 71, 52, 64);
+  // Their doors face south, so a lane runs along their fronts and up between them to the road.
+  road(44, 71, 52, 71); road(48, 71, 48, 64);
   m.fence(56, 66, 8, 9, [{ x: 63, y: 70 }]); // the graveyard
   for (const [x, y] of [[58, 68], [60, 68], [58, 71], [60, 71], [62, 68], [58, 73], [61, 73]] as const) m.obj(x, y, 'tombstone');
   m.spawn(62, 71, 'moss');
@@ -111,7 +111,7 @@ export function buildBrindlewick(m: MapBuilder, riverY: (x: number) => number) {
   m.obj(79, 66, 'bed'); m.obj(81, 66, 'table');
   m.house(85, 65, 5, 5, 87, 'moss', true);
   m.obj(86, 66, 'bed_blue'); m.obj(88, 66, 'potted_plant');
-  for (const x of [80, 87]) road(x, 64, x, 64);
+  road(66, 70, 87, 70); // a lane along the doors of the militia post and the cottages, from the south road
   m.obj(69, 75, 'windmill');
   m.spawn(67, 75, 'bess');
   m.fence(73, 71, 15, Math.max(5, riverY(80) - 72), [{ x: 73, y: 73 }]); // the wheat field
@@ -138,7 +138,7 @@ export function buildBrindlewick(m: MapBuilder, riverY: (x: number) => number) {
   // ── S10 town quests ──
   // Weeds and Wonders: three herbs Wynne's riddles describe, and three look-alikes.
   for (const [x, y, id] of [[63, 55, 'sweet_cicely_patch'], [48, 79, 'hemlock_patch'], [57, 67, 'feverfew_patch'],
-    [68, 77, 'chamomile_patch'], [70, 78, 'comfrey_patch'], [83, 70, 'foxglove_patch']] as const) m.obj(x, y, id);
+    [68, 77, 'chamomile_patch'], [70, 78, 'comfrey_patch'], [91, 68, 'foxglove_patch']] as const) m.obj(x, y, id);
   m.spawn(63, 57, 'tam'); m.spawn(75, 53, 'mabb'); m.spawn(72, 52, 'jory'); // Cord's Warning
   m.spawn(67, 67, 'drill_rig'); // Militia Drill
   m.obj(60, 37, 'fallen_log'); // Bandages: where the woodcutters were hurt

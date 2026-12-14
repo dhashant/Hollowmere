@@ -4,6 +4,10 @@ import type { Game } from '../game/game';
  * Direct movement controls: a see-through on-screen joystick + action button for touch screens,
  * and WASD / arrow keys + E for keyboards. Both feed Game.setHeldDirection, which walks the
  * player one tile per tick (two when running) for as long as a direction is held.
+ *
+ * The stick is read from where the thumb first landed, not from the ring's centre, so landing
+ * off-centre never sets off a step. Past the rim that origin is dragged along behind the thumb,
+ * so turning back is a short move, never a long slide back across the ring.
  */
 
 const DEAD_ZONE = 0.28;
@@ -57,6 +61,8 @@ export class Controls {
   readonly knob = document.createElement('div');
   readonly act = document.createElement('div');
   private stickPointer: number | null = null;
+  /** Where the stick reads from (client pixels): the touch-down point, dragged along past the rim. */
+  private origin = { x: 0, y: 0 };
   private current: HeldDir | null = null;
   private keys = new Set<string>();
   private lastActLabel = '';
@@ -72,18 +78,28 @@ export class Controls {
       e.preventDefault();
       this.stickPointer = e.pointerId;
       this.stick.setPointerCapture(e.pointerId);
+      this.origin = { x: e.clientX, y: e.clientY };
       this.moveStick(e);
     });
     this.stick.addEventListener('pointermove', (e) => { if (e.pointerId === this.stickPointer) this.moveStick(e); });
-    const release = (e: PointerEvent) => {
+    const release = (e: PointerEvent, flick = true) => {
       if (e.pointerId !== this.stickPointer) return;
       this.stickPointer = null;
       this.knob.style.transform = '';
       this.stick.classList.remove('active');
-      this.setDir(null);
+      this.setDir(null, flick);
     };
-    this.stick.addEventListener('pointerup', release);
-    this.stick.addEventListener('pointercancel', release);
+    this.stick.addEventListener('pointerup', (e) => release(e));
+    this.stick.addEventListener('pointercancel', (e) => release(e, false));
+    // The stick hides during dialogue, which drops the capture without a pointerup: let go then too,
+    // or the player would walk on with nobody holding the stick.
+    this.stick.addEventListener('lostpointercapture', (e) => release(e, false));
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) return;
+      this.keys.clear();
+      if (this.stickPointer !== null) release({ pointerId: this.stickPointer } as PointerEvent, false);
+      else this.setDir(null, false);
+    });
 
     this.act.addEventListener('pointerdown', (e) => { e.preventDefault(); this.act.classList.add('down'); this.doAction(); });
     const up = () => this.act.classList.remove('down');
@@ -92,26 +108,30 @@ export class Controls {
 
     window.addEventListener('keydown', (e) => this.onKey(e, true));
     window.addEventListener('keyup', (e) => this.onKey(e, false));
-    window.addEventListener('blur', () => { this.keys.clear(); this.setDir(null); });
+    window.addEventListener('blur', () => { this.keys.clear(); this.setDir(null, false); });
   }
 
   private moveStick(e: PointerEvent) {
-    const r = this.stick.getBoundingClientRect();
-    const radius = r.width / 2;
-    let vx = (e.clientX - (r.left + radius)) / radius;
-    let vy = (e.clientY - (r.top + radius)) / radius;
+    const radius = this.stick.getBoundingClientRect().width / 2;
+    // A full push is a little short of the ring's radius, so a thumb needn't stretch to the rim.
+    const reach = radius * 0.7;
+    let vx = (e.clientX - this.origin.x) / reach;
+    let vy = (e.clientY - this.origin.y) / reach;
     const len = Math.hypot(vx, vy);
-    if (len > 1) { vx /= len; vy /= len; }
+    if (len > 1) {
+      vx /= len; vy /= len;
+      this.origin = { x: e.clientX - vx * reach, y: e.clientY - vy * reach };
+    }
     const max = radius * 0.55;
     this.knob.style.transform = `translate(${vx * max}px, ${vy * max}px)`;
     this.stick.classList.add('active');
     this.setDir(toDir(vx, vy, this.current));
   }
 
-  private setDir(d: HeldDir | null) {
+  private setDir(d: HeldDir | null, flick = true) {
     if (sameDir(d, this.current)) return;
     this.current = d;
-    this.game.setHeldDirection(d);
+    this.game.setHeldDirection(d, flick);
   }
 
   private onKey(e: KeyboardEvent, down: boolean) {

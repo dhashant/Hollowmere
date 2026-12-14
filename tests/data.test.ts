@@ -117,7 +117,7 @@ describe('quests', () => {
   it('have a journal entry for the final stage and markers that point at real NPCs', () => {
     for (const q of Object.values(QUESTS)) {
       expect(q.journal[q.completeStage], `${q.id} journal for stage ${q.completeStage}`).toBeTruthy();
-      for (const [stage, m] of Object.entries(q.markers ?? {})) {
+      for (const [stage, ms] of Object.entries(q.markers ?? {})) for (const m of [ms].flat()) {
         if (m.npc) expect(m.npc in NPCS, `${q.id} marker ${stage} → ${m.npc}`).toBe(true);
         else expect(m.x !== undefined && m.y !== undefined, `${q.id} marker ${stage} needs an npc or x/y`).toBe(true);
       }

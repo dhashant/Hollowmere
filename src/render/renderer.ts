@@ -1,7 +1,6 @@
 import { TICK_MS, TILE } from '../core/constants';
 import { hash2 } from '../core/rng';
 import { item } from '../data/items';
-import { QUESTS } from '../data/quests';
 import { type Npc, Player, type Mob, type WorldObject } from '../game/entities';
 import { FOG_CELL, type Game } from '../game/game';
 import type { Building, MapData } from '../data/maps/builder';
@@ -59,6 +58,10 @@ export class Renderer {
   static readonly REMEMBERED_MAPS = 3;
   /** Milliseconds per frame for painting ground ahead of time. */
   static readonly GROUND_WORK_MS = 3;
+  /** Milliseconds per frame for filling the map image while the world map is open. */
+  static readonly MAP_WORK_MS = 12;
+  /** When the world map was last drawn (it's open while this is recent). */
+  private worldMapAt = -Infinity;
 
   constructor(public canvas: HTMLCanvasElement, public game: Game) {
     this.ctx = canvas.getContext('2d', { alpha: false })!;
@@ -83,6 +86,7 @@ export class Renderer {
       this.doors.push({ x, y, orient: w.tile(x - 1, y) === '#' || w.tile(x + 1, y) === '#' ? 'h' : 'v' });
     }
     this.mapArt = null;
+    this.mapFlat = null;
   }
 
   /**
@@ -255,8 +259,10 @@ export class Renderer {
 
     this.drawMarker(now);
 
-    // Paint ground ahead of the player (and for the map image) in this frame's spare time.
-    this.ground.work(gx0, gy0, gx1, gy1, Renderer.GROUND_WORK_MS);
+    // Paint ground ahead of the player (and for the map image) in this frame's spare time. While
+    // the world map is open the game view is hidden, so the map image gets a bigger share.
+    const map = now - this.worldMapAt < 500 ? { x: this.wm.cx, y: this.wm.cy, ms: Renderer.MAP_WORK_MS } : undefined;
+    this.ground.work(gx0, gy0, gx1, gy1, Renderer.GROUND_WORK_MS, map);
   }
 
   /** Ground cache figures, for the benchmark and the console. */
@@ -782,6 +788,32 @@ export class Renderer {
   // ───────────────────────────── maps ─────────────────────────────
 
   private mapArt: HTMLCanvasElement | null = null;
+  private mapFlat: HTMLCanvasElement | null = null;
+
+  /**
+   * One flat colour per tile, drawn under the map image so the parts the ground painter hasn't
+   * reached yet show their land and water at once instead of the bare backdrop.
+   */
+  private mapBase(): HTMLCanvasElement {
+    if (this.mapFlat) return this.mapFlat;
+    const w = this.game.world;
+    const col: Record<string, string> = {
+      '~': C.water[1], '.': C.grass[0], ',': C.grass[0], ':': C.sand[0], '=': C.path[0], s: C.stone[0],
+      '#': C.wallDark, _: C.plank[1], x: C.grass[0], D: C.plank[1],
+    };
+    const rgb = Object.fromEntries(Object.entries(col).map(([k, h]) => [k, [1, 3, 5].map((i) => Number.parseInt(h.slice(i, i + 2), 16))]));
+    const c = document.createElement('canvas');
+    c.width = w.width; c.height = w.height;
+    const ctx = c.getContext('2d')!;
+    const img = ctx.createImageData(w.width, w.height);
+    for (let y = 0; y < w.height; y++) for (let x = 0; x < w.width; x++) {
+      const v = rgb[w.tile(x, y)] ?? rgb['.'], i = (y * w.width + x) * 4;
+      img.data[i] = v[0]; img.data[i + 1] = v[1]; img.data[i + 2] = v[2]; img.data[i + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+    this.mapFlat = c;
+    return c;
+  }
 
   /**
    * Scenery and houses (from outside) painted small and transparent, at the ground map image's
@@ -813,34 +845,6 @@ export class Renderer {
     for (const i of items.sort((p, q) => p.y - q.y)) i.draw();
     this.mapArt = c;
     return c;
-  }
-
-  /** Where to go next for each unfinished quest (or where it starts), for map markers. */
-  questMarkers(): { x: number; y: number; label: string }[] {
-    const out: { x: number; y: number; label: string }[] = [];
-    for (const q of Object.values(QUESTS)) {
-      const st = this.game.questStage(q.id);
-      if (st >= q.completeStage) continue;
-      // Visit and talk tasks mark every place or person still to go to, instead of the stage's marker.
-      const places = this.game.placesLeft(q.id), people = this.game.talksLeft(q.id);
-      if (places.length || people.length) {
-        for (const pl of places) if ((pl.map ?? this.game.homeMap) === this.game.map.id) out.push({ x: pl.x, y: pl.y, label: pl.label });
-        for (const id of people) {
-          const n = this.game.npcs.find((n) => n.def.id === id && !n.dead);
-          if (n) out.push({ x: n.x, y: n.y, label: `Talk to ${n.def.name}` });
-        }
-        continue;
-      }
-      if (!q.markers) continue;
-      const key = Object.keys(q.markers).map(Number).filter((k) => k <= st).sort((a, b) => b - a)[0];
-      const m = key === undefined ? undefined : q.markers[key];
-      if (!m || (m.map ?? this.game.homeMap) !== this.game.map.id) continue;
-      let { x, y } = m;
-      if (m.npc) { const n = this.game.npcs.find((n) => n.def.id === m.npc && !n.dead); if (n) { x = n.x; y = n.y; } }
-      if (x !== undefined && y !== undefined) out.push({ x, y, label: m.label });
-    }
-    // Two quests can send you to the same person for the same reason (a talk task and a quest start): show one marker.
-    return out.filter((m, i) => out.findIndex((o) => o.x === m.x && o.y === m.y && o.label === m.label) === i);
   }
 
   private worldMapView = { s: 1, ox: 0, oy: 0, dpr: 1, W: 0, H: 0, fit: 1 };
@@ -938,6 +942,8 @@ export class Renderer {
     ctx.fillRect(0, 0, W, H);
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
+    this.worldMapAt = now;
+    ctx.drawImage(this.mapBase(), ox, oy, ww * s, wh * s);
     ctx.drawImage(this.ground.mapImage, ox, oy, ww * s, wh * s);
     ctx.drawImage(this.mapOverlay(), ox, oy, ww * s, wh * s);
     if (!this.game.charted()) ctx.drawImage(this.fogImage(), ox, oy, ww * s, wh * s);
@@ -989,14 +995,21 @@ export class Renderer {
     };
     const badgeRect = (x: number, y: number): Rect => ({ x0: x - bs / 2, y0: y - bs / 2, x1: x + bs / 2, y1: y + bs / 2 });
     const landmarks = (this.game.map.landmarks ?? []).filter((l) => this.game.seen(l.x, l.y)).map((l) => ({ l, pos: at(l.x, l.y) }));
-    const quests = this.questMarkers().map((q) => ({ q, pos: at(q.x, q.y) }));
+    const quests = this.game.questMarkers().map((q) => ({ q, pos: at(q.x, q.y) }));
     ctx.imageSmoothingEnabled = true;
     for (const { l, pos: [x, y] } of landmarks) {
       ctx.drawImage(iconCanvas(`map:${l.kind}`), Math.round(x - bs / 2), Math.round(y - bs / 2), bs, bs);
       taken.push(badgeRect(x, y));
     }
     const ph = (now / 900) % 1;
-    for (const { pos: [x, y] } of quests) {
+    for (const { q, pos: [x, y] } of quests) {
+      if (q.start) {
+        // a quest you could start: a smaller, quieter badge, labelled only where there's room
+        const ss = Math.round(bs * 0.75);
+        ctx.drawImage(iconCanvas('map:quest_new'), Math.round(x - ss / 2), Math.round(y - ss / 2), ss, ss);
+        taken.push(badgeRect(x, y));
+        continue;
+      }
       ctx.strokeStyle = `rgba(242, 200, 74, ${1 - ph})`;
       ctx.lineWidth = 2 * dpr;
       ctx.beginPath();
@@ -1018,7 +1031,8 @@ export class Renderer {
     taken.push(badgeRect(px, py));
     // Labels by priority: you, then quest steps, then places (a place label that can't fit is left off).
     label('You', px, py, 6 * dpr, '#ffffff', true);
-    for (const { q, pos: [x, y] } of quests) label(q.label, x, y, bs / 2, '#ffe48a', true);
+    for (const { q, pos: [x, y] } of quests) if (!q.start) label(q.label, x, y, bs / 2, '#ffe48a', true);
+    for (const { q, pos: [x, y] } of quests) if (q.start) label(q.label, x, y, bs * 0.375, '#f4e6c4', false);
     for (const { l, pos: [x, y] } of landmarks) label(l.label, x, y, bs / 2, '#fff8e6', false);
   }
 
@@ -1045,7 +1059,7 @@ export class Renderer {
     ctx.fillStyle = this.game.map.backdrop ?? C.waterDeep;
     ctx.fillRect(0, 0, size, size);
     ctx.imageSmoothingEnabled = true;
-    for (const art of [this.ground.mapImage, this.mapOverlay()]) {
+    for (const art of [this.mapBase(), this.ground.mapImage, this.mapOverlay()]) {
       ctx.drawImage(art, (-cx + span / 2) * k, (-cy + span / 2) * k, this.game.world.width * k, this.game.world.height * k);
     }
     ctx.imageSmoothingEnabled = false;
@@ -1068,7 +1082,8 @@ export class Renderer {
       ctx.imageSmoothingEnabled = false;
     };
     for (const l of this.game.map.landmarks ?? []) if (this.game.seen(l.x, l.y)) badge(l.x, l.y, `map:${l.kind}`);
-    for (const q of this.questMarkers()) badge(q.x, q.y, 'map:quest');
+    // tracked quests only: quests you could start are on the world map
+    for (const q of this.game.questMarkers()) if (!q.start) badge(q.x, q.y, 'map:quest');
     ctx.fillStyle = '#fff';
     ctx.fillRect(size / 2 - 2, size / 2 - 2, 4, 4);
     const dest = p.destination;

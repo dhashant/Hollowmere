@@ -124,6 +124,19 @@ describe('ground chunk cache', () => {
     expect(g.mapImage.draws).toHaveLength(g.cols * g.rows);
   }, 60_000);
 
+  it('with the world map open, fills the map image out from the map\'s centre first', () => {
+    const g = new GroundLayer(world, fakeSurface);
+    g.draw(8, 8, 24, 24, 0, () => {});
+    // a generous slice, so the chunks near the view are done and the map image is next
+    for (let i = 0; i < 20 && g.stats().mapped < 9; i++) g.work(8, 8, 24, 24, 50);
+    const far = { x: (g.cols - 0.5) * SPAN, y: (g.rows - 0.5) * SPAN, ms: 50 };
+    // the chunk under way is finished first; the next one is the far corner, not one near the view
+    const corner = () => g.pending === g.cols * g.rows - 1
+      || !!g.mapImage.draws?.some((d) => d.x === (g.cols - 1) * SPAN * g.mapK && d.y === (g.rows - 1) * SPAN * g.mapK);
+    for (let i = 0; i < 6 && !corner(); i++) g.work(8, 8, 24, 24, 0.01, far);
+    expect(corner()).toBe(true);
+  }, 60_000);
+
   it('drops a map-image job as soon as a chunk near the view is missing', () => {
     const g = new GroundLayer(world, fakeSurface);
     // a small view in the top-left chunk: nothing else is near, so the painter starts on the map image

@@ -78,7 +78,7 @@ describe('S10: the town tier quests are linked and placed', () => {
     const objects: [string, Pt][] = [
       ['candle_bench', at(19, 68)], ['signal_rocks', SIGNAL_AT.rocks], ['signal_quay', SIGNAL_AT.quay], ['signal_pier', SIGNAL_AT.pier],
       ['scorched_slate', at(30, 50)], ['sweet_cicely_patch', at(63, 55)], ['hemlock_patch', at(48, 79)], ['feverfew_patch', at(57, 67)],
-      ['chamomile_patch', at(68, 77)], ['comfrey_patch', at(70, 78)], ['foxglove_patch', at(83, 70)], ['fallen_log', PATIENT_LOG],
+      ['chamomile_patch', at(68, 77)], ['comfrey_patch', at(70, 78)], ['foxglove_patch', at(91, 68)], ['fallen_log', PATIENT_LOG],
       ['contract_board', at(52, 44)], ['bowed_wheat', BOWED_WHEAT], ...OLD_LAMPS.map(([x, y]): [string, Pt] => ['old_lamp', at(x, y)]),
     ];
     for (const [id, p] of objects) {
@@ -449,5 +449,56 @@ describe('What Grisk Ate', () => {
     const k = new Game(buildSaltmarrow(), 1);
     apply(k, bad);
     expect(k.player.slayTask).toBeNull();
+  });
+});
+
+describe('map markers and doors', () => {
+  it('marks only tracked quests, and quests you could start now', () => {
+    const g = onMainland();
+    g.setQuestStage('wick_and_wax', 10);
+    const corraBench = (m: { label: string }) => m.label.startsWith('Make a red');
+    expect(g.questMarkers().some(corraBench)).toBe(true);
+    g.toggleTrack('wick_and_wax');
+    expect(g.questMarkers().some(corraBench)).toBe(false);
+    // Hesper's Candle needs Wick and Wax first: no start marker for it until then
+    expect(g.questMarkers().some((m) => m.quest === 'hespers_candle')).toBe(false);
+    expect(g.questMarkers().filter((m) => m.start).length).toBeGreaterThan(0);
+  });
+
+  it('hides each part of a stage once it is done', () => {
+    const g = onMainland();
+    g.setQuestStage('wick_and_wax', 20);
+    const posts = () => g.questMarkers().filter((m) => m.label.endsWith('post'));
+    expect(posts()).toHaveLength(3);
+    g.setQuestVar('wick_and_wax', 'post_quay', 2);
+    expect(posts().map((m) => m.label)).toEqual(['Light the rocks post', 'Light the pier post']);
+  });
+
+  it('every Brindlewick door opens onto a path', () => {
+    const g = onMainland();
+    for (const [x, y] of [[44, 71], [52, 71], [72, 70], [80, 70], [87, 70]] as const) expect(g.world.tile(at(x, y).x, at(x, y).y)).toBe('=');
+  });
+});
+
+describe('held direction', () => {
+  it('a flick let go before the tick still takes one step; a held one stops on release', () => {
+    const g = onMainland();
+    const p = g.player, x0 = p.x;
+    g.setHeldDirection({ dx: 1, dy: 0 });
+    g.setHeldDirection(null);
+    g.tick();
+    expect(p.x).toBe(x0 + 1);
+    g.tick();
+    expect(p.x).toBe(x0 + 1);
+    g.setHeldDirection({ dx: -1, dy: 0 });
+    g.tick();
+    g.setHeldDirection(null);
+    g.tick();
+    expect(p.x).toBe(x0);
+    // dropped rather than let go (the app went to the background): no step
+    g.setHeldDirection({ dx: 1, dy: 0 });
+    g.setHeldDirection(null, false);
+    g.tick();
+    expect(p.x).toBe(x0);
   });
 });

@@ -1015,3 +1015,40 @@ playtest ("commence S9").
     - S13 builds the first three stables (Gullwind, Brindlewick, Copperhill)
     - S17 adds Fenwick's stable
 - Files: docs/01-world-and-map.md, docs/08-mainland-phase1.md, devlog/phase-1/devlog.md
+
+### 16:00 · Map fill on phones, quest markers, doors facing roads, a steadier joystick
+
+- **Asked:** the world map on a phone showed bare blue squares with trees on them; quest "!"
+  showed for untracked quests and stayed after their part was done; roads reached the backs of
+  houses whose doors face the other way; the joystick sometimes moved against the thumb.
+- **Changed:**
+  - **World map:**
+    - a flat colour per tile is drawn under the map image, so parts the painter hasn't reached
+      show their land and water instead of the backdrop
+    - while the map is open, map chunks get 12 ms a frame and fill out from the map's centre
+    - the painter always makes one pass per call (it also fixes a timing-flaky ground test)
+  - **Quest markers** (now `g.questMarkers()`):
+    - tracked quests only on both maps
+    - quests you could start now get a smaller cream badge on the world map, labelled only where
+      there's room
+    - a stage can list several markers with `done(g)`: *Wick and Wax*'s three posts and
+      *Spellbound*'s slate hide as each is done
+  - **Doors:** Wynne's and Yara's paths ran up to their back walls, and the militia post and both
+    cottages had none to their doors. A lane now runs along their fronts (one up between Wynne's
+    and Yara's to the road, one from the south road along the militia post and cottages). The
+    foxglove patch moved off the new lane.
+  - **Joystick:**
+    - the stick reads from where the thumb landed, so an off-centre touch no longer sets off a
+      step; past the rim the origin follows the thumb, so turning back is a short move
+    - a flick let go before the next tick still takes its step (not when the stick was dropped,
+      such as the app going to the background)
+    - the stick lets go when it loses the pointer (it hides during dialogue, which used to leave
+      the player walking) and when the app goes to the background
+    - a slightly wider catch area round the ring
+- Tests: 213, all passing (new: markers, doors, flick step, map fill from the map's centre).
+- Files: src/render/ground.ts, src/render/renderer.ts, src/render/icons.ts, src/game/game.ts,
+  src/game/dialogue.ts, src/game/entities.ts, src/data/quests-town.ts,
+  src/data/maps/brindlewick.ts, src/ui/controls.ts, src/ui/style.css, tests/data.test.ts,
+  tests/ground.test.ts, tests/quests-s10.test.ts, CLAUDE.md, docs/05-quests.md,
+  devlog/README.md
+- Audit: [audit-s10b.md](audit-s10b.md).

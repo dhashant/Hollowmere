@@ -135,6 +135,10 @@ export class Player extends Mob {
   /** Direction held on the joystick / keyboard, or null. */
   /** Joystick / keys direction. `slideY`: when the diagonal is blocked, slide along y first. */
   heldDir: { dx: number; dy: number; slideY?: boolean } | null = null;
+  /** A direction pressed and let go between two ticks: still worth one step on the next tick. */
+  tapDir: { dx: number; dy: number; slideY?: boolean } | null = null;
+  /** Whether the held direction has moved (or turned) the player yet. */
+  heldUsed = false;
   quests: Record<string, number> = {};
   /** Quests pinned to the on-screen tracker, in the order they were pinned. */
   trackedQuests: string[] = [];

@@ -143,7 +143,9 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
   - The ferry is dialogue, not a link: Old Tamsin's options call `startTravel` (`sail` in
     `dialogues.ts`, with `FERRY_LANDING` and `FERRY_FARE`).
   - Quest markers name their map (`markers[stage].map`, Saltmarrow when left out); a marker shows
-    only on its own map.
+    only on its own map. `g.questMarkers()` gives them: tracked quests only, plus a quieter badge
+    (world map only) where a quest you could start now begins. A stage with several parts lists
+    one marker each, with `done(g)` to hide a part once it's finished.
   - Maps with `fog` (the mainland) fog the world map where the player hasn't been
     (`player.explored`, 8-tile cells, saved as hex) until `flags.charted_<map>` is set.
   - **Mainland layout.** Gullwind and Brindlewick are written in their own coordinates and placed
@@ -180,10 +182,16 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
   - Chunks are kept in an LRU cache capped at 40 MB, but chunks near the view are never dropped.
   - Each chunk is also copied into a small map image used by the minimap and world map
     (up to 1280 px on a side). The world map zooms (buttons, pinch, wheel) and pans by dragging.
+  - Under the map image the renderer draws one flat colour per tile (`mapBase`), so unpainted
+    parts show land and water. While the world map is open, the map image gets 12 ms a frame
+    (`MAP_WORK_MS`) and fills out from the map's centre.
   - A chunk's terrain field reaches 3 tiles past its edges, so chunks match a whole-map paint exactly
     (`tests/ground.test.ts`). Keep every ground effect a function of world pixel coordinates, and
     keep any distance or neighbour lookup within that margin.
   - Loops in the painter must `yield` once per band of rows, outside any `continue`.
+- **Joystick** (`ui/controls.ts`). The stick reads from where the thumb landed, and that origin
+  is dragged along past the rim. A direction pressed and let go between ticks still takes one
+  step (`player.tapDir`). Losing the pointer capture (the stick hides in dialogue) lets go.
 - **Panels stay lean.** Tab panels show controls, icons and numbers, not explanations. Hints go in
   `title` tooltips.
 - **Equipment.** `equip.twoHanded` items (bows) cannot be worn with a shield. `equip()` swaps the

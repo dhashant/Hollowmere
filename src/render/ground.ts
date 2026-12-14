@@ -11,7 +11,7 @@ import { CHUNK, type GroundChunk, paintGroundChunk, paintGroundChunkNow } from '
  * - Painted chunks live in a least-recently-used cache capped at a byte budget. A chunk without
  *   water keeps one canvas; one with water keeps two animation frames.
  * - Each chunk is also copied, small, into the map image used by the minimap and the world map.
- *   Parts not painted yet are transparent, so the backdrop shows until they arrive.
+ *   Parts not painted yet are transparent: the renderer draws a flat colour per tile under it.
  */
 
 interface Entry<I> { frames: I[]; bytes: number; used: number }
@@ -222,27 +222,29 @@ export class GroundLayer<I extends { width: number; height: number } = HTMLCanva
   /**
    * Paints ahead in this frame's spare time: first chunks near the view (with `ms` milliseconds),
    * then any chunk the map image still lacks (with a third of that, as it's never urgent). The
-   * view decides both which chunks are near and where the map image fills out from. Returns
-   * true while there's more to do.
+   * view decides both which chunks are near and where the map image fills out from. While the
+   * world map is open, `map` gives the world pixel at its centre and a bigger budget: the map
+   * image then fills out from there. Returns true while there's more to do.
    */
-  work(x0: number, y0: number, x1: number, y1: number, ms: number): boolean {
+  work(x0: number, y0: number, x1: number, y1: number, ms: number, map?: { x: number; y: number; ms: number }): boolean {
     const start = performance.now();
     try {
-      return this.paintAhead(x0, y0, x1, y1, ms);
+      return this.paintAhead(x0, y0, x1, y1, ms, map);
     } finally {
       this.maxWorkMs = Math.max(this.maxWorkMs, performance.now() - start);
     }
   }
 
-  private paintAhead(x0: number, y0: number, x1: number, y1: number, ms: number): boolean {
+  private paintAhead(x0: number, y0: number, x1: number, y1: number, ms: number, map?: { x: number; y: number; ms: number }): boolean {
     // A map-image chunk gives way as soon as a chunk near the view is missing (it restarts later).
     if (this.job && !this.kept(this.job.key) && this.nearMissing(x0, y0, x1, y1) >= 0) this.job = null;
-    const next = this.job ? this.job.key : this.nextJob(x0, y0, x1, y1);
+    const next = this.job ? this.job.key : this.nextJob(x0, y0, x1, y1, map);
     if (next < 0) return false;
-    const end = performance.now() + (this.kept(next) ? ms * URGENT : ms / 3);
-    while (performance.now() < end) {
+    const end = performance.now() + (this.kept(next) ? ms * URGENT : map ? map.ms : ms / 3);
+    // Always at least one pass, so even a frame with no time to spare starts (or nudges) a chunk.
+    do {
       if (!this.job) {
-        const k = this.nextJob(x0, y0, x1, y1);
+        const k = this.nextJob(x0, y0, x1, y1, map);
         if (k < 0) return false;
         this.job = { key: k, gen: paintGroundChunk(this.world, (k % this.cols) * CHUNK, Math.floor(k / this.cols) * CHUNK) };
       }
@@ -256,13 +258,13 @@ export class GroundLayer<I extends { width: number; height: number } = HTMLCanva
         this.store(k, r.value);
         this.evict();
       }
-    }
+    } while (performance.now() < end);
     return true;
   }
 
-  /** The chunk nearest the view's centre that `skip` doesn't rule out, or -1. */
-  private nearest(x0: number, y0: number, x1: number, y1: number, skip: (k: number) => boolean): number {
-    const pcx = (x0 + x1) / 2 / (CHUNK * TILE), pcy = (y0 + y1) / 2 / (CHUNK * TILE);
+  /** The chunk nearest the world pixel (x, y) that `skip` doesn't rule out, or -1. */
+  private nearest(x: number, y: number, skip: (k: number) => boolean): number {
+    const pcx = x / (CHUNK * TILE), pcy = y / (CHUNK * TILE);
     let best = -1, bestD = Infinity;
     for (let cy = 0; cy < this.rows; cy++) for (let cx = 0; cx < this.cols; cx++) {
       const k = this.key(cx, cy);
@@ -275,13 +277,17 @@ export class GroundLayer<I extends { width: number; height: number } = HTMLCanva
 
   /** The nearest chunk near the view that isn't painted, or -1. */
   private nearMissing(x0: number, y0: number, x1: number, y1: number): number {
-    return this.nearest(x0, y0, x1, y1, (k) => !this.kept(k) || this.cache.has(k));
+    return this.nearest((x0 + x1) / 2, (y0 + y1) / 2, (k) => !this.kept(k) || this.cache.has(k));
   }
 
-  /** The next chunk to paint ahead: the nearest missing one near the view, else the nearest the map image lacks. */
-  private nextJob(x0: number, y0: number, x1: number, y1: number): number {
+  /**
+   * The next chunk to paint ahead: the nearest missing one near the view, else the one the map
+   * image lacks nearest the view (or the open world map's centre).
+   */
+  private nextJob(x0: number, y0: number, x1: number, y1: number, map?: { x: number; y: number }): number {
     const near = this.nearMissing(x0, y0, x1, y1);
-    return near >= 0 ? near : this.nearest(x0, y0, x1, y1, (k) => this.mapped.has(k));
+    if (near >= 0) return near;
+    return this.nearest(map ? map.x : (x0 + x1) / 2, map ? map.y : (y0 + y1) / 2, (k) => this.mapped.has(k));
   }
 
   stats(): GroundStats {

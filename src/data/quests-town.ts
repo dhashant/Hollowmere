@@ -205,7 +205,10 @@ export const TOWN_QUESTS: Record<string, QuestDef> = {
     markers: {
       0: { npc: 'corra', map: 'mainland', label: 'Talk to Corra' },
       10: { ...town(19, 68), map: 'mainland', label: 'Make a red, a white and a green candle' },
-      20: { ...town(5, 67), map: 'mainland', label: 'Light the signal posts' },
+      20: (['rocks', 'quay', 'pier'] as const).map((post) => ({
+        ...SIGNAL_AT[post], map: 'mainland', label: `Light the ${post} post`,
+        done: (g: Game) => v(g, 'wick_and_wax', `post_${post}`) > 0,
+      })),
       30: { npc: 'corra', map: 'mainland', label: 'Tell Corra' },
     },
     npcs: [{ npc: 'kip', map: 'mainland', ...town(6, 70), when: (g) => g.questStage('wick_and_wax') >= 30 }],
@@ -292,7 +295,10 @@ export const TOWN_QUESTS: Record<string, QuestDef> = {
       0: { npc: 'tobiah', map: 'mainland', label: 'Talk to Tobiah' },
       10: { ...FROG_SPAWN, map: 'mainland', label: 'Catch the frog' },
       20: { npc: 'tobiah', map: 'mainland', label: 'Bring Wil to Tobiah' },
-      30: { npc: 'tobiah', map: 'mainland', label: 'Tell Tobiah the strokes' },
+      30: [
+        { ...town(30, 50), map: 'mainland', label: "Read Wil's slate", done: (g: Game) => v(g, 'spellbound', 'slate') > 0 },
+        { npc: 'tobiah', map: 'mainland', label: 'Tell Tobiah the strokes' },
+      ],
     },
     npcs: [
       { npc: 'frog', map: 'mainland', ...FROG_SPAWN, when: (g) => g.questStage('spellbound') === 10 },

@@ -19,6 +19,7 @@ import { add, count, emptyInventory, freeSlots, hasRoomFor, remove, type Stack }
 import { canStep, chebyshev, findPath, isCardinalAdjacent, neighbours4, neighbours8, type Pt } from './pathfinding';
 import { SKILLS, SKILL_NAMES, combatLevel, levelForXp, xpForLevel, type Skill } from './skills';
 import { slayKill } from './slaying';
+import { canStartQuest } from './trees';
 import { RESTOCK_TICKS, UNIQUE_RATE, chargePrice, payTotal, restock, sellable, shopBuys } from './shop';
 import { World } from './world';
 
@@ -415,6 +416,40 @@ export class Game {
     if (t.next < QUESTS[id].completeStage) this.setQuestStage(id, t.next);
     if (t.done) this.message(t.done, 'quest');
     return true;
+  }
+
+  /**
+   * Map markers: where to go next in each tracked quest, and where each quest you could start now
+   * begins (`start`, drawn as a lighter badge). Untracked quests and finished parts show nothing.
+   */
+  questMarkers(): { quest: string; x: number; y: number; label: string; start?: boolean }[] {
+    const out: { quest: string; x: number; y: number; label: string; start?: boolean }[] = [];
+    for (const q of Object.values(QUESTS)) {
+      const st = this.questStage(q.id);
+      if (st >= q.completeStage) continue;
+      if (st > 0 ? !this.isTracked(q.id) : !canStartQuest(this, q.id)) continue;
+      // Visit and talk tasks mark every place or person still to go to, instead of the stage's marker.
+      const places = this.placesLeft(q.id), people = this.talksLeft(q.id);
+      if (places.length || people.length) {
+        for (const pl of places) if ((pl.map ?? this.homeMap) === this.map.id) out.push({ quest: q.id, x: pl.x, y: pl.y, label: pl.label });
+        for (const id of people) {
+          const n = this.npcs.find((n) => n.def.id === id && !n.dead);
+          if (n) out.push({ quest: q.id, x: n.x, y: n.y, label: `Talk to ${n.def.name}` });
+        }
+        continue;
+      }
+      if (!q.markers) continue;
+      const key = Object.keys(q.markers).map(Number).filter((k) => k <= st).sort((a, b) => b - a)[0];
+      const ms = key === undefined ? [] : [q.markers[key]].flat();
+      for (const m of ms) {
+        if ((m.map ?? this.homeMap) !== this.map.id || m.done?.(this)) continue;
+        let { x, y } = m;
+        if (m.npc) { const n = this.npcs.find((n) => n.def.id === m.npc && !n.dead); if (n) { x = n.x; y = n.y; } }
+        if (x !== undefined && y !== undefined) out.push({ quest: q.id, x, y, label: m.label, start: st === 0 });
+      }
+    }
+    // Two quests can send you to the same person for the same reason (a talk task and a quest start): show one marker.
+    return out.filter((m, i) => out.findIndex((o) => o.x === m.x && o.y === m.y && o.label === m.label) === i);
   }
 
   // ─── exploration (the world map's fog) ───
@@ -1120,18 +1155,24 @@ export class Game {
     return moved > 0;
   }
 
-  /** Joystick / keyboard: start, change or release a held direction. */
-  setHeldDirection(dir: { dx: number; dy: number; slideY?: boolean } | null) {
+  /**
+   * Joystick / keyboard: start, change or release a held direction. A quick flick (pressed and let
+   * go before the next tick) still takes its one step, unless `flick` is false (the stick was
+   * dropped, not let go: the app went to the background, or the stick hid).
+   */
+  setHeldDirection(dir: { dx: number; dy: number; slideY?: boolean } | null, flick = true) {
     const p = this.player;
     if (dir && !p.heldDir) this.cancelActions();
+    p.tapDir = flick && !dir && p.heldDir && !p.heldUsed ? p.heldDir : null;
+    if (dir && (!p.heldDir || dir.dx !== p.heldDir.dx || dir.dy !== p.heldDir.dy)) p.heldUsed = false;
     p.heldDir = dir;
     if (dir) p.destination = null;
   }
 
   /** Step toward the held direction, sliding along walls when a diagonal is blocked. */
-  private moveHeld() {
+  private moveHeld(d: { dx: number; dy: number; slideY?: boolean }) {
     const p = this.player;
-    const d = p.heldDir!;
+    p.heldUsed = true;
     const steps = p.running && p.runEnergy > 0 ? 2 : 1;
     let moved = 0;
     for (let i = 0; i < steps; i++) {
@@ -1153,7 +1194,12 @@ export class Game {
     if (!runningNow) p.runEnergy = Math.min(100, p.runEnergy + (this.questStage('lamp_roads') >= 100 ? 0.525 : 0.35));
     if (this.tickCount < p.stunnedUntil) return;
 
-    if (p.heldDir) { this.moveHeld(); return; }
+    if (p.heldDir) { this.moveHeld(p.heldDir); return; }
+    if (p.tapDir) {
+      const d = p.tapDir;
+      p.tapDir = null;
+      if (!p.action && !p.path.length) { this.moveHeld(d); return; }
+    }
 
     const a = p.action;
     if (a) {

@@ -938,7 +938,7 @@ function mapIcon(kind: string): HiCanvas {
   };
   const ring: Record<string, string> = {
     bank: '#5aa0cc', shop: '#5aa0cc', cooking: '#5aa0cc', shrine: '#5aa0cc', lighthouse: '#5aa0cc',
-    combat: '#c8503a', quest: '#c8962a', wreck: '#8a6440',
+    combat: '#c8503a', quest: '#c8962a', quest_new: '#c8962a', wreck: '#8a6440',
   };
   const p = new Px(22, 22, K);
   const r = ring[kind] ?? '#6c9a4a';
@@ -947,6 +947,10 @@ function mapIcon(kind: string): HiCanvas {
   if (kind === 'quest') {
     p.rect(9.5, 4, 3, 9, '#f2c84a'); p.rect(9.5, 4, 1, 9, '#ffe48a');
     p.ellipse(11, 16, 1.7, 1.7, '#f2c84a');
+  } else if (kind === 'quest_new') {
+    // a quest you could start: the same "!" in amber on cream, quieter than a tracked quest's
+    p.rect(9.5, 4, 3, 9, '#c8862a'); p.rect(9.5, 4, 1, 9, '#e8a84a');
+    p.ellipse(11, 16, 1.7, 1.7, '#c8862a');
   } else if (kind === 'lighthouse') {
     for (let y = 7; y < 18; y++) p.rect(9, y, 4, 1, Math.floor((y - 7) / 3) % 2 ? '#c4503c' : '#f6f1e6');
     p.rect(9, 5, 4, 2, '#ffe08a'); p.rect(8, 4, 6, 1, '#783428'); p.rect(10, 3, 2, 1, '#783428');

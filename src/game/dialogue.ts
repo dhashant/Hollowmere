@@ -32,6 +32,12 @@ export interface ActiveDialogue {
   nodeId: string;
 }
 
+/** One place a quest sends you (see `QuestDef.markers`). */
+export interface QuestMarker {
+  npc?: string; x?: number; y?: number; map?: string; label: string;
+  done?: (g: Game) => boolean;
+}
+
 export interface QuestDef {
   id: string;
   name: string;
@@ -47,11 +53,12 @@ export interface QuestDef {
   journal: Record<number, string>;
   completeStage: number;
   /**
-   * Where to go at each stage, for the world map's quest markers: an NPC (tracked as they move)
-   * or a fixed tile, on map `map` (the home map, Saltmarrow, when left out). Stage 0 is where the
-   * quest starts.
+   * Where to go at each stage, for the map's quest markers: an NPC (tracked as they move) or a fixed
+   * tile, on map `map` (the home map, Saltmarrow, when left out). Stage 0 is where the quest starts.
+   * A stage with several things to do lists one marker each; `done` hides a marker once its part is
+   * finished, before the stage moves on.
    */
-  markers?: Record<number, { npc?: string; x?: number; y?: number; map?: string; label: string }>;
+  markers?: Record<number, QuestMarker | QuestMarker[]>;
   /**
    * Quest helpers: the task to finish at a stage, worked out by the game (visits and talks) or handed
    * in through dialogue (`g.handIn`). The tracker and journal show its progress.
