@@ -73,6 +73,13 @@ function seaSpot(id: string): ObjectDef {
   };
 }
 
+/** Wick and Wax: the harbour's three signal posts, Hesper's old code, dark or lit in a colour. */
+export const SIGNAL_POSTS = [
+  { id: 'rocks', name: 'Rocks signal post', examine: 'On the point above the rocks south of the harbour.' },
+  { id: 'quay', name: 'Quay signal post', examine: 'At the north end of the quay.' },
+  { id: 'pier', name: 'Pier signal post', examine: 'At the root of the fishing pier.' },
+] as const;
+export const SIGNAL_COLOURS = ['red', 'white', 'green'] as const;
 const defs: ObjectDef[] = [
   tree('tree', 'Tree', 'logs', 1, 25, 0.25, 25),
   tree('oak', 'Oak tree', 'oak_logs', 15, 38, 0.125, 40),
@@ -147,7 +154,7 @@ const defs: ObjectDef[] = [
   // Gullwind
   { id: 'snagged_pot', name: 'Tangled rope', examine: 'Rope and weed, snagged on the last stone of the breakwater.', sprite: 'snagged_pot', blocks: true, actions: ['Pull up'] },
   { id: 'signpost', name: 'Signpost', examine: 'East: Brindlewick, over the new bridge. West: the ferry.', sprite: 'signpost', blocks: true, actions: ['Read'] },
-  { id: 'lamp_cold', name: 'Cold lamp', examine: 'The great lamp of Gullwind light. Dark for years, and nobody will say why.', sprite: 'lamp_cold', blocks: true, actions: [] },
+  { id: 'lamp_cold', name: 'Cold lamp', examine: 'The great lamp of the Gullwind light. It went out the night of the storm, and no oil will light it.', sprite: 'lamp_cold', blocks: true, actions: [] },
   // Brindlewick
   { id: 'altar', name: 'Lantern altar', examine: 'The Lantern Order\'s altar. Offer bones here, or pray to restore Devotion points.', sprite: 'altar', blocks: true, actions: ['Offer bones', 'Pray'] },
   stall('baker_stall', "Baker's stall", 'Loaves, buns and honey cakes, all smelling wonderful.', 'baker', 5, 16,
@@ -159,7 +166,7 @@ const defs: ObjectDef[] = [
   { id: 'blighted_wheat', name: 'Grey wheat', examine: 'Wheat rotted grey from the root up.', sprite: 'wheat_blight', blocks: false, actions: ['Take-sample'] },
   {
     id: 'wheat', name: 'Wheat', examine: 'Golden and ready to pick.', sprite: 'wheat', blocks: false, actions: ['Pick'],
-    resource: { skill: 'foraging', tool: 'none', yields: [{ item: 'grain', level: 1, xp: 6 }], interval: 3, successLow: 0.7, successHigh: 1,
+    resource: { skill: 'farming', tool: 'none', yields: [{ item: 'grain', level: 1, xp: 8 }], interval: 3, successLow: 0.7, successHigh: 1,
       depleteChance: 1, depletedAs: 'wheat_cut', respawnTicks: 60, verb: 'You start picking wheat.' },
   },
   { id: 'wheat_cut', name: 'Stubble', examine: 'Someone has picked this clean. It will grow back.', sprite: 'wheat_cut', blocks: false, actions: [] },
@@ -179,10 +186,52 @@ const defs: ObjectDef[] = [
   { id: 'valve', name: 'Valve wheel', examine: 'A big iron wheel. A chain runs from it to the sluice gates.', sprite: 'valve', blocks: true, actions: ['Turn'] },
   { id: 'sluice', name: 'Sluice gate', examine: 'An iron gate across the tunnel. A chain runs back to a valve somewhere.', sprite: 'sluice', blocks: true, actions: [] },
   { id: 'sluice_open', name: 'Raised sluice gate', examine: 'Wound up out of the way, dripping.', sprite: 'sluice_open', blocks: false, flat: true, actions: [] },
-  { id: 'junk_throne', name: 'Junk throne', examine: 'Spoons, buckles, a teapot and a lot of string. Fit for a king, if the king is a rat.', sprite: 'junk_throne', blocks: true, actions: [] },
+  { id: 'junk_throne', name: 'Junk throne', examine: 'Spoons, buckles, a teapot and a lot of string. Fit for a king, if the king is a rat.', sprite: 'junk_throne', blocks: true, actions: ['Search'] },
   { id: 'bone_pile', name: 'Bones', examine: 'Fish bones, chicken bones, and better not to ask.', sprite: 'bone_pile', blocks: true, actions: [] },
+  // ─── S10 town quests ───
+  // Wick and Wax: Corra's candle bench and the harbour's signal posts
+  { id: 'candle_bench', name: 'Candle bench', examine: "Corra's bench: a wax pot, wick spools and a row of moulds. Use wax and a wick here.", sprite: 'candle_bench', blocks: true, actions: ['Make-candles'] },
+  ...signalPosts(),
+  // Lamp Roads: the old lamp road along the north of the outskirts, and its broken crossing
+  { id: 'old_lamp', name: 'Old road lamp', examine: 'A lamp post from the old coast road, its glass cracked and its wick long dry.', sprite: 'old_lamp', blocks: true, actions: [] },
+  { id: 'old_lamp_lit', name: 'Old road lamp', examine: 'Burning again, for the first time in years.', sprite: 'old_lamp_lit', blocks: true, actions: [] },
+  {
+    id: 'lamp_road_stones', name: 'Old crossing stones', examine: 'Where the old road\'s bridge stood, only its footings are left. Someone nimble could hop them.', sprite: 'stepping_stones',
+    blocks: true, onWater: true, actions: ['Cross'], agility: { level: 10, xp: 30, text: 'You hop from footing to footing across Gull Water.' },
+  },
+  // Weeds and Wonders: six herb patches, three of them decoys
+  herb('sweet_cicely_patch', 'Lacy herb', 'Fern-like leaves and flat white flowers. It smells of aniseed.', 'sweet_cicely'),
+  herb('hemlock_patch', 'Lacy herb', 'Fern-like leaves and flat white flowers. The stem is blotched purple, and it smells of mice.', 'hemlock'),
+  herb('feverfew_patch', 'Daisy-flowered herb', 'Little white daisies, bitter-smelling, leaning on a gravestone.', 'feverfew'),
+  herb('chamomile_patch', 'Daisy-flowered herb', 'Little white daisies. They smell of apples.', 'chamomile'),
+  herb('comfrey_patch', 'Bell-flowered herb', 'Soft, hairy leaves and purple bells, its roots in the river mud.', 'comfrey'),
+  herb('foxglove_patch', 'Bell-flowered herb', 'Tall spires of speckled pink bells, well away from the water.', 'foxglove'),
+  // Harvest Give: the sheaf that bows, tied or not
+  { id: 'bowed_wheat', name: 'Bowed wheat', examine: 'One sheaf of wheat leans hard to the west, towards the town, though there is no wind.', sprite: 'wheat_bowed', blocks: false, actions: ['Look'] },
+  { id: 'sheaf_given', name: 'Given sheaf', examine: 'Left standing, tied with red, for the field.', sprite: 'sheaf_given', blocks: false, actions: ['Say-words'] },
+  // Spellbound, What Grisk Ate
+  { id: 'scorched_slate', name: 'Scorched slate', examine: 'A slate scorched black in the middle. Three strokes are carved round the scorch mark.', sprite: 'scorched_slate', blocks: true, actions: ['Read'] },
+  { id: 'contract_board', name: 'Contract board', examine: 'The militia\'s board of pest contracts. Most of the notices are about rats.', sprite: 'contract_board', blocks: true, actions: ['Read'] },
   { id: 'gravestone', name: 'Gravestone', examine: 'Your belongings rest here. Hurry.', sprite: 'gravestone', blocks: true, actions: ['Loot'] },
 ];
+
+/** A herb patch for Wynne's herb walk: picked like any herb bush, each with its own herb. */
+function herb(id: string, name: string, examine: string, item: string): ObjectDef {
+  return {
+    id, name, examine, sprite: 'herb_bush', blocks: true, actions: ['Forage'],
+    resource: { skill: 'foraging', tool: 'none', yields: [{ item, level: 1, xp: 10 }], interval: 3, successLow: 0.6, successHigh: 1,
+      depleteChance: 0.5, depletedAs: 'bush_empty', respawnTicks: 30, verb: 'You search the patch.' },
+  };
+}
+
+function signalPosts(): ObjectDef[] {
+  const out: ObjectDef[] = [];
+  for (const p of SIGNAL_POSTS) {
+    out.push({ id: `signal_${p.id}`, name: p.name, examine: `${p.examine} Its lantern box is empty.`, sprite: 'signal_post', blocks: true, actions: ['Look'] });
+    for (const c of SIGNAL_COLOURS) out.push({ id: `signal_${p.id}_${c}`, name: p.name, examine: `${p.examine} A ${c} candle burns in its lantern box.`, sprite: `signal_${c}`, blocks: true, actions: ['Take-candle'] });
+  }
+  return out;
+}
 
 export const OBJECTS: Record<string, ObjectDef> = Object.fromEntries(defs.map((d) => [d.id, d]));
 

@@ -13,11 +13,12 @@ import { QUESTS } from '../data/quests';
 import { RECIPE, recipesAt, recipesForPair, type Recipe } from '../data/recipes';
 import { SHOPS } from '../data/shops';
 import { ZERO_BONUSES, addBonuses, meleeXp, rollMagic, rollMelee, rollRanged, type AttackMode, type Bonuses, type Combatant } from './combat';
-import type { ActiveDialogue, DialogueNode, DialogueOption, QuestEvent, QuestPlace, QuestTask } from './dialogue';
+import type { ActiveDialogue, DialogueNode, DialogueOption, QuestDef, QuestEvent, QuestPlace, QuestTask } from './dialogue';
 import { Npc, Player, type GroundItem, type Mob, type PlayerAction, type Projectile, type WorldObject } from './entities';
 import { add, count, emptyInventory, freeSlots, hasRoomFor, remove, type Stack } from './inventory';
 import { canStep, chebyshev, findPath, isCardinalAdjacent, neighbours4, neighbours8, type Pt } from './pathfinding';
 import { SKILLS, SKILL_NAMES, combatLevel, levelForXp, xpForLevel, type Skill } from './skills';
+import { slayKill } from './slaying';
 import { RESTOCK_TICKS, UNIQUE_RATE, chargePrice, payTotal, restock, sellable, shopBuys } from './shop';
 import { World } from './world';
 
@@ -142,6 +143,7 @@ export class Game {
     let pos = a.world.walkable(x, y) ? { x, y } : a.world.nearestFree(x, y);
     if (!a.world.walkable(pos.x, pos.y)) pos = a.map.playerStart; // nowhere sensible nearby (off the map)
     this.teleport(pos.x, pos.y);
+    this.syncQuestWorld();
     this.mapSeq++;
     this.touch();
     return true;
@@ -248,6 +250,7 @@ export class Game {
     if (q && stage >= q.completeStage) p.trackedQuests = p.trackedQuests.filter((t) => t !== id);
     else if (before === 0 && stage > 0 && !p.trackedQuests.includes(id)) p.trackedQuests.push(id);
     this.touch();
+    this.syncQuestWorld();
   }
 
   isTracked(id: string) { return this.player.trackedQuests.includes(id); }
@@ -280,6 +283,47 @@ export class Game {
     this.player.questVars[id] ??= {};
     this.player.questVars[id][key] = v;
   }
+
+  /** Ask every quest's hook in turn; true as soon as one handles it. */
+  private questHook(fn: (q: QuestDef) => boolean | undefined): boolean {
+    for (const q of Object.values(QUESTS)) if (fn(q)) return true;
+    return false;
+  }
+
+  /** An item's own action from the bag menu (`ItemDef.use`: Hum, Read...). */
+  useItem(slot: number) {
+    const s = this.player.inventory[slot];
+    if (!s) return;
+    if (!this.questHook((q) => q.onItem?.(this, s.id, slot))) this.message('Nothing interesting happens.');
+  }
+
+  /**
+   * Bring the current map in line with the quests: add the quest NPCs that should be here, take
+   * away the ones that shouldn't, and let each quest mark the world (lit posts, a tied sheaf).
+   */
+  syncQuestWorld() {
+    const id = this.map.id;
+    for (const q of Object.values(QUESTS)) {
+      for (const qn of q.npcs ?? []) {
+        if (qn.map !== id) continue;
+        const here = this.npcs.find((n) => n.questNpc && n.def.id === qn.npc);
+        const want = qn.when(this);
+        if (want && !here) {
+          const n = new Npc(NPCS[qn.npc], this.world.walkable(qn.x, qn.y) ? { x: qn.x, y: qn.y } : this.world.nearestFree(qn.x, qn.y));
+          n.questNpc = true;
+          this.npcs.push(n);
+        } else if (!want && here) {
+          this.area.npcs = this.npcs.filter((n) => n !== here);
+          if (this.dialogue?.npc === here) this.endDialogue();
+          if (this.player.combatTarget === here) this.player.combatTarget = null;
+        }
+      }
+      q.onArea?.(this);
+    }
+  }
+
+  /** The object of a kind on a tile of the current map, if any. */
+  objAt(x: number, y: number): WorldObject | undefined { return this.world.objectAt(x, y) ?? undefined; }
 
   // ─── quest helpers: visit, talk and bring tasks (docs/08 system 8) ───
 
@@ -593,7 +637,8 @@ export class Game {
     p.curHp = Math.min(p.maxHp, p.curHp + heals);
     p.eatCooldownUntil = this.tickCount + 3;
     p.attackCooldown = Math.max(p.attackCooldown, 3);
-    this.message(`You eat the ${item(s.id).name.toLowerCase()}.${p.curHp > before ? ` It heals ${p.curHp - before} hitpoints.` : ''}`);
+    const verb = item(s.id).food!.verb ? 'apply' : 'eat';
+    this.message(`You ${verb} the ${item(s.id).name.toLowerCase()}.${p.curHp > before ? ` It heals ${p.curHp - before} hitpoints.` : ''}`);
     this.touch();
   }
 
@@ -731,6 +776,7 @@ export class Game {
 
   openShop(id: string) {
     if (!SHOPS[id]) return;
+    if (id === 'glyphs' && this.questStage('spellbound') < 100) { this.message('Tobiah: "Glyphs? Not while my apprentice is a frog."'); return; }
     if ((this.stallBans[id] ?? 0) > this.tickCount) {
       if (this.dialogue) this.endDialogue();
       this.message(`${SHOPS[id].name}: "Not to you, thief! Come back when I've forgotten your face."`, 'warn');
@@ -848,6 +894,7 @@ export class Game {
 
   /** Using an item on a shopkeeper sells all of it in the bag, unless it's worth a lot (then the shop opens to confirm). */
   private useItemOnNpc(itemId: string, n: Npc) {
+    if (this.questHook((q) => q.onUseItem?.(this, itemId, { npc: n }))) return;
     const shopId = n.def.shop;
     if (!shopId) { this.message('Nothing interesting happens.'); return; }
     this.openShop(shopId);
@@ -1001,6 +1048,7 @@ export class Game {
     }
     for (const n of this.npcs) this.processNpc(n);
     this.processTimers();
+    for (const q of this.activeQuests()) q.onTick?.(this);
     this.projectiles = this.projectiles.filter((pr) => pr.tick >= this.tickCount - 1);
 
     if (this.tickCount % AUTOSAVE_TICKS === 0) this.onSave?.();
@@ -1101,7 +1149,8 @@ export class Game {
   private processPlayer() {
     const p = this.player;
     const runningNow = p.running && (p.path.length > 1 || !!p.heldDir);
-    if (!runningNow) p.runEnergy = Math.min(100, p.runEnergy + 0.35);
+    // Lamp Roads: Ness's lamplighter breathing, run energy comes back half as fast again.
+    if (!runningNow) p.runEnergy = Math.min(100, p.runEnergy + (this.questStage('lamp_roads') >= 100 ? 0.525 : 0.35));
     if (this.tickCount < p.stunnedUntil) return;
 
     if (p.heldDir) { this.moveHeld(); return; }
@@ -1201,9 +1250,11 @@ export class Game {
       this.addXp('thieving', st.xp);
       this.message(`You swipe something from the ${o.def.name.toLowerCase()}.`);
     } else {
-      this.stallBans[st.shop] = this.tickCount + STALL_BAN_TICKS;
+      // After Cord's Warning, Cord puts in a word for his informant: bans last half as long.
+      this.stallBans[st.shop] = this.tickCount + (this.questStage('cords_warning') >= 100 ? STALL_BAN_TICKS / 2 : STALL_BAN_TICKS);
       p.stunnedUntil = this.tickCount + 3;
       this.message(`${SHOPS[st.shop]?.name ?? o.def.name}: "Thief! Away from my stall!" They won't trade with you for a while.`, 'warn');
+      this.emit({ type: 'caught', shop: st.shop });
     }
     this.touch();
   }
@@ -1220,6 +1271,7 @@ export class Game {
       for (const d of this.rollDrops(t.loot)) this.giveItem(d.id, d.qty);
       this.addXp('thieving', t.xp);
       this.message(`You pick the ${n.def.name.toLowerCase()}'s pocket.`);
+      this.emit({ type: 'steal', npc: n.def.id, ok: true });
     } else {
       this.message(`${n.def.name}: "Hey! Hands off!" You've been stunned.`, 'warn');
       n.face(p);
@@ -1228,6 +1280,7 @@ export class Game {
       this.hit(p, Math.min(p.curHp - 1, t.damage));
       p.lastCombatTick = this.tickCount;
       this.touch();
+      this.emit({ type: 'steal', npc: n.def.id, ok: false });
     }
   }
 
@@ -1236,8 +1289,12 @@ export class Game {
     const ag = o.def.agility!;
     if (p.levels.agility < ag.level) { this.message(`You need Agility level ${ag.level} to cross here.`, 'warn'); return; }
     // Land on the far side: mirror the player's position through the obstacle.
-    const tx = o.x + (o.x - p.x), ty = o.y + (o.y - p.y);
-    if (!this.world.walkable(tx, ty)) { this.message('You need to approach it straight on.', 'warn'); return; }
+    // From a diagonal, land straight across along either axis if the mirrored tile is no good.
+    const dx = o.x - p.x, dy = o.y - p.y;
+    const land = [{ x: o.x + dx, y: o.y + dy }, { x: o.x + dx, y: o.y }, { x: o.x, y: o.y + dy }]
+      .find((t) => (t.x !== o.x || t.y !== o.y) && this.world.walkable(t.x, t.y));
+    if (!land) { this.message('You need to approach it straight on.', 'warn'); return; }
+    const tx = land.x, ty = land.y;
     p.stepTo(tx, ty); // px/py still hold the start tile, so the hop animates across
     this.addXp('agility', ag.xp);
     this.message(ag.text ?? 'You hop nimbly across the stones.');
@@ -1255,6 +1312,7 @@ export class Game {
       this.startTravel(link.to, link.tx, link.ty, link.text);
       return;
     }
+    if (this.questHook((q) => q.onObject?.(this, o, option))) return;
     if (o.def.stall) {
       if (option === 'Steal-from') this.stealFromStall(o);
       else this.openShop(o.def.stall.shop);
@@ -1326,6 +1384,7 @@ export class Game {
       case 'furnace':
       case 'anvil':
       case 'tanning_rack':
+      case 'candle_bench':
         this.openStation(o);
         return;
       case 'wreck':
@@ -1352,12 +1411,13 @@ export class Game {
   }
 
   private useItemOnObject(itemId: string, o: WorldObject) {
+    if (this.questHook((q) => q.onUseItem?.(this, itemId, { obj: o }))) return;
     // The mill is Bess's until Flour Power gets it turning (a hammer on it fixes the brake).
     if (o.def.id === 'windmill' && this.questStage('flour_power') < 30) { this.objectOption(o, 'Grind'); return; }
     if (o.def.id === 'range' && COOKING.some((c) => c.raw === itemId)) { this.startCook(o, itemId); return; }
     if ((o.def.id === 'shrine' || o.def.id === 'altar') && itemId === 'bones') { this.player.activity = { type: 'offer', timer: 0, at: o.def.id }; return; }
     const station = o.def.id as Recipe['station'];
-    const rs = recipesAt(station).filter((r) => itemId in r.inputs || r.tool === itemId);
+    const rs = this.known(recipesAt(station)).filter((r) => itemId in r.inputs || r.tool === itemId);
     if (rs.length) { this.offerRecipes(o.def.name, rs, o); return; }
     this.message('Nothing interesting happens.');
   }
@@ -1385,11 +1445,20 @@ export class Game {
     return n === Infinity ? 0 : n;
   }
 
+  /**
+   * The recipes the player knows: a quest's recipes once it's done, and recipes that need a quest
+   * tool (Hesper's mould) only while they have it.
+   */
+  private known(rs: Recipe[]): Recipe[] {
+    return rs.filter((r) => (!r.quest || this.questStage(r.quest) >= (QUESTS[r.quest]?.completeStage ?? 100))
+      && (!r.tool || ITEMS[r.tool]?.tradeable !== false || this.owned(r.tool) > 0));
+  }
+
   private openStation(o: WorldObject) {
-    const rs = recipesAt(o.def.id as Recipe['station']);
+    const rs = this.known(recipesAt(o.def.id as Recipe['station']));
     if (o.def.id === 'anvil' && count(this.player.inventory, 'hammer') === 0) { this.message('You need a hammer to work the metal. Brann the Smith can lend you one.', 'warn'); return; }
     if (!rs.some((r) => this.canMake(r) > 0)) {
-      const need = { furnace: 'You need copper ore and tin ore to smelt a bronze bar.', anvil: 'You need some bronze bars to smith.', tanning_rack: 'You have no hides to tan.', windmill: 'You need grain to grind. Pick some in the wheat field.' }[o.def.id];
+      const need = { furnace: 'You need copper ore and tin ore to smelt a bronze bar.', anvil: 'You need some bronze bars to smith.', tanning_rack: 'You have no hides to tan.', windmill: 'You need grain to grind. Pick some in the wheat field.', candle_bench: 'You need wax and a wick. Corra sells both.' }[o.def.id];
       this.message(need ?? 'You have nothing to make here.', 'warn');
       return;
     }
@@ -1401,7 +1470,8 @@ export class Game {
     const inv = this.player.inventory;
     const ia = inv[a]?.id, ib = inv[b]?.id;
     if (!ia || !ib) return;
-    const rs = recipesForPair(ia, ib);
+    if (this.questHook((q) => q.onUseItem?.(this, ia, { item: ib }) || q.onUseItem?.(this, ib, { item: ia }))) return;
+    const rs = this.known(recipesForPair(ia, ib));
     if (!rs.length) { this.message('Nothing interesting happens.'); return; }
     this.offerRecipes('What would you like to make?', rs);
   }
@@ -1510,6 +1580,7 @@ export class Game {
           add(p.inventory, y.item, 1);
           this.addXp(r.skill, y.xp);
           this.message(`You get some ${item(y.item).name.toLowerCase()}.`);
+          this.emit({ type: 'gather', item: y.item });
           if (this.rng() < r.depleteChance && r.depletedAs) {
             o.def = OBJECTS[r.depletedAs];
             o.restoreAt = this.tickCount + r.respawnTicks;
@@ -1730,13 +1801,14 @@ export class Game {
     const c = n.def.combat!;
     n.dead = true; // before resetBoss, which heals only a living boss
     if (n.def.boss) { this.message(`${n.def.name}: "${n.def.boss.defeat}"`, 'npc'); this.resetBoss(n); }
-    if (n.summoned) this.area.npcs = this.npcs.filter((m) => m !== n);
+    if (n.summoned || n.questNpc) this.area.npcs = this.npcs.filter((m) => m !== n);
     n.target = null;
     n.respawnAt = this.tickCount + c.respawnTicks;
     if (this.player.combatTarget === n) this.player.combatTarget = null;
     this.pendingHits = this.pendingHits.filter((h) => h.npc !== n);
     for (const d of this.rollDrops(c.drops)) this.dropGround(n.x, n.y, d.id, d.qty);
     this.emit({ type: 'kill', npc: n.def.id, mode });
+    slayKill(this, n);
   }
 
   rollDrops(t: DropTable): Stack[] {
@@ -1808,6 +1880,16 @@ export class Game {
       return;
     }
 
+    if (n.heldUntil > this.tickCount) return; // bound by a glyph
+    // A creature that won't be caught: hop to the free tile furthest from the player, most ticks.
+    if (n.def.flee && chebyshev(n, p) <= n.def.flee) {
+      if (this.rng() < 0.7) {
+        const far = neighbours4(n).filter((q) => this.world.walkable(q.x, q.y) && !this.occupied(q.x, q.y, n) && chebyshev(q, n.spawn) <= (n.def.wander ?? 0))
+          .sort((a, b) => chebyshev(b, p) - chebyshev(a, p))[0];
+        if (far && chebyshev(far, p) > chebyshev(n, p)) n.stepTo(far.x, far.y);
+      }
+      return;
+    }
     // Idle: drift back toward spawn if far, otherwise wander.
     const wander = n.def.wander ?? 0;
     if (chebyshev(n, n.spawn) > wander + 1) { this.npcStep(n, n.spawn); return; }

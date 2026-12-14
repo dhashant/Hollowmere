@@ -938,3 +938,80 @@ playtest ("commence S9").
   src/render/icons.ts, src/ui/style.css, src/ui/ui.ts, tests/gullwind.test.ts, CLAUDE.md,
   docs/05-quests.md, docs/08-mainland-phase1.md, docs/lore/04-quests.md, devlog/README.md
 - Audit: [audit-s9.md](audit-s9.md).
+
+### 14:30 · S10: the ten town tier quests, quest hooks, Slaying contracts
+
+- **Asked:** "commence S10": build the town tier quests in the existing areas.
+- **Quests** (`src/data/quests-town.ts`, dialogue in `src/data/dialogues-town.ts`), all Novice,
+  each linked as its tier:
+  - Tier 1: *Wick and Wax* (Corra), *Weeds and Wonders* (Wynne), *Spellbound* (Tobiah),
+    *Cord's Warning* (Cord, or by getting caught at a stall), *Militia Drill* (Cord),
+    *Bandages* (Wynne).
+  - Tier 2: *Harvest Give* (Bess), *Lamp Roads* (Fen), *Hesper's Candle* (Aldous),
+    *What Grisk Ate* (Pell, then Tobiah).
+  - Every tree now has a startable tier 1. Designs and answers are in lore/04 (spoilers).
+- **Quest hooks** on `QuestDef`: `onObject`, `onUseItem`, `onItem` (an item's own bag action:
+  `ItemDef.use`, *Hum*), `onTick`, `npcs` (spawned and removed with the quest by
+  `syncQuestWorld`) and `onArea` (world marks). New events: `caught`, `steal`, `gather`.
+  `extendDialogues` adds quest lines to NPCs who already talk.
+- **Content:**
+  - candles, wax and wicks, and Corra's candle bench; three signal posts
+  - Hesper's mould and candle
+  - six herb patches and their herbs
+  - stone and ember glyphs, and Tobiah's glyph shop (after *Spellbound*)
+  - linen, bandages and comfrey bandages (recipes taught by *Bandages*, `Recipe.quest`)
+  - the militia jerkin, red ribbon (silk stall), golden grain
+  - the sealed parcel, the humming chip, glass slivers
+  - NPCs: Ness, Kip, Wil, the frog, Tam, Mabb, Jory, the Straw Sergeant, three woodcutters,
+    a glittering rat
+  - the old lamp road north of the outskirts, its seven lamps and the crossing stones over Gull
+    Water (Agility 10)
+  - lore: Hesper's letter 2 and two rhymes
+  - new icons and sprites for all of it (frog and dummy creatures, the bench, posts, lamps, the
+    bowed and tied sheaf, the slate, the board)
+- **Slaying contracts** (`src/data/slaying.ts`, `src/game/slaying.ts`): the board in the Gilded
+  Goose after *What Grisk Ate*; kills on contract give Slaying XP, the board pays; saved as
+  `slayTask`. Stall bans last half as long after *Cord's Warning*; run energy comes back 1.5×
+  as fast after *Lamp Roads*.
+- **Fixes and tuning along the way:**
+  - Wheat trains Farming (it trained Foraging), so *Harvest Give*'s Farming 10 can be reached;
+    *Flour Power* gives Farming XP.
+  - The cold lamp's examine text now matches the lore (it went out the night of the storm).
+  - *Lamp Roads*: walking diagonally made the bridge detour almost free, so a plain fuse couldn't
+    tell the roads apart. Each old road lamp now adds 3 ticks as it lights. The pathfinder test
+    proves the old road makes it and the main road (or only the east lamps) doesn't. A banked
+    parcel keeps burning.
+  - Agility hops land straight across when approached from a diagonal.
+  - Items with `food.verb` say *Apply* (bandages).
+  - Skill guides: Farming, Slaying and Magic say where to train now.
+- **Docs:** CLAUDE.md (hooks, slaying, files), docs/05 §4, docs/08 S10 (built), lore/04 (S10 as
+  built, *Spellbound*'s row).
+- **Not done:** the tutorial quests' small surprises (deferred again).
+- Tests: 208, all passing (new: `tests/quests-s10.test.ts`).
+- Files: src/data/quests-town.ts (new), src/data/dialogues-town.ts (new), src/data/slaying.ts
+  (new), src/game/slaying.ts (new), tests/quests-s10.test.ts (new), src/data/dialogues.ts,
+  src/data/items.ts, src/data/lore.ts, src/data/maps/brindlewick.ts, src/data/maps/mainland.ts,
+  src/data/npcs.ts, src/data/objects.ts, src/data/quests.ts, src/data/recipes.ts,
+  src/data/shops.ts, src/data/trees.ts, src/data/unlocks.ts, src/game/dialogue.ts,
+  src/game/entities.ts, src/game/game.ts, src/game/save.ts, src/game/skills.ts,
+  src/render/icons.ts, src/render/sprites.ts, src/ui/ui.ts, tests/data.test.ts, CLAUDE.md,
+  docs/05-quests.md, docs/08-mainland-phase1.md, docs/lore/04-quests.md, devlog/README.md
+- Audit: [audit-s10.md](audit-s10.md).
+
+### 15:00 · Plan: hired post-horses, and the travel rule
+
+- **Asked:** add coin-hired horses to the travel plan, keeping an older-age look with magic woven
+  through it.
+- **Changed (docs only):**
+  - **docs/01 §4:**
+    - a Post-horses row in the travel table
+    - the travel rule: mundane travel costs coin and goes town to town; magic travel is earned
+      and goes to fixed old places
+    - a new §4.1 with the design: coaching-inn stables, only stables you've reached on foot,
+      about 15 coins plus 1 per 4 tiles of road, a fade like the ferry, no mount on the map, no
+      riding past gates or into dungeons, and never with *Lamp Roads*' parcel
+  - **docs/08:**
+    - travel system 7 mentions post-horses
+    - S13 builds the first three stables (Gullwind, Brindlewick, Copperhill)
+    - S17 adds Fenwick's stable
+- Files: docs/01-world-and-map.md, docs/08-mainland-phase1.md, devlog/phase-1/devlog.md

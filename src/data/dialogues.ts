@@ -3,6 +3,7 @@ import type { Game } from '../game/game';
 import { count } from '../game/inventory';
 import { canStartQuest } from '../game/trees';
 import { town } from './maps/layout';
+import { extendDialogues } from './dialogues-town';
 import { SHORTCUT_FLAG } from './maps/sewers';
 
 /** Owned anywhere (bag, bank or worn): teachers only replace what the player has really lost. */
@@ -563,9 +564,7 @@ export const DIALOGUES: Record<string, DialogueDef> = {
           { text: 'Goodbye.', next: null },
         ],
       },
-      wiz: { speaker: 'npc', text: (g) => (g.player.levels.magic >= 10
-        ? "A hedge wizard, thank you. No towers of ivory, just this crooked one. You've a spark about you. When I've found my notes, I may have work for you."
-        : "A hedge wizard, thank you. Come back when your magic has a bit more spark. Magic 10, say. I may have work for you then.") },
+      wiz: { speaker: 'npc', text: "A hedge wizard, thank you. No towers of ivory, just this crooked one. Glyphs, mostly: wind, water, stone and fire, carved small.", next: 'a' },
     },
   },
 
@@ -723,7 +722,7 @@ export const DIALOGUES: Record<string, DialogueDef> = {
       pie: {
         speaker: 'npc', text: "Ooh, golden. Mmf. Oh, half of it's gone already, sorry. Pies take two bites, you see. The bakery is saved!",
         action: (g) => {
-          if (g.handIn('flour_power')) g.completeQuest('flour_power', () => { g.addXp('cooking', 350); g.addXp('foraging', 150); g.giveItem('flour', 5); });
+          if (g.handIn('flour_power')) g.completeQuest('flour_power', () => { g.addXp('cooking', 350); g.addXp('farming', 150); g.giveItem('flour', 5); });
         },
       },
       after: { speaker: 'npc', text: "The sails haven't stopped since. Grind your grain whenever you like, love, and save me a slice." },
@@ -1008,3 +1007,5 @@ export const DIALOGUES: Record<string, DialogueDef> = {
     },
   },
 };
+
+extendDialogues(DIALOGUES);

@@ -196,6 +196,7 @@ The drowned city under Hollowmere. The final raid.
 |---|---|---|
 | Walking/running | Start | Run energy drains and recovers with the Agility level |
 | Ferry: Saltmarrow ↔ Gullwind | Tutorial | Free |
+| Post-horses (coaching inns) | Reach the inn's stable once | Coins per ride, town to town; see [4.1](#41-post-horses) |
 | Charter ships (Gullwind hub) | Quests | To the Archipelago and the Highmoor docks |
 | Waystone glyphs | Glyph tree T4 | Teleports to the hubs |
 | Singing stones | Late main story | Fast travel between stones once they sing |
@@ -208,6 +209,30 @@ The drowned city under Hollowmere. The final raid.
 | Caravan (Brindlewick ↔ Qal'Sera) | Light Fingers T4 | |
 | Glider lines (between the peaks) | Courier's Road T6 | |
 | Task teleports | Shard Hunt T5 | To the current Slaying task's area |
+
+**The travel rule.** Travel keeps to an older age, with magic woven through it. *Mundane* travel
+(post-horses, ferries, ships, caravans, the minecart) costs coin and goes from town to town.
+*Magic* travel (the home spell, waystones, singing stones) is earned through quests and skills,
+and goes to fixed old places. Nothing teleports you anywhere you like for free.
+
+### 4.1 Post-horses
+
+- **Stables at the coaching inns,** each kept by a stablemaster: the Salt & Lantern (Gullwind),
+  the Gilded Goose (Brindlewick), then one in each hub as it is built (Copperhill, Fenwick and on).
+- **Hire a horse** from the stablemaster. The list shows every stable you've reached on foot
+  (talking to its stablemaster marks it). You can't ride to a stable you've never walked to.
+- **Coin, not quests:** a ride costs about 15 coins plus 1 coin for every 4 tiles of road
+  between the stables (Gullwind to Brindlewick is about 25). Prices show before you pay.
+- **The ride is a fade,** like the ferry: a line of text ("You ride the post road east...") and
+  you arrive at the far stable, where the horse is left. There is no mount on the map, so no
+  riding sprites are needed.
+- **Limits:**
+  - not while in combat
+  - never past a barred gate, or into a dungeon or the wilds; stables are in towns only
+  - a courier's charge doesn't go by horse: *Lamp Roads*' sealed parcel must be run ("Ness can
+    tell a horse-carried seal")
+- **Why hired, not owned:** it keeps walking, run energy and Agility worth something. A personal
+  horse that only speeds you up on roads can come later as a reward.
 
 ## 5. Density checklist (apply to every 64×64 chunk)
 

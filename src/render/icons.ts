@@ -49,6 +49,24 @@ function grip(p: Px, x0: number, y0: number, x1: number, y1: number) {
 
 function rivet(p: Px, x: number, y: number, c: string) { p.dot(x, y, shade(c, 0.6)); p.dot(x + 0.5, y + 0.5, shade(c, -0.35)); }
 
+/** The flowers that tell one herb from another (Weeds and Wonders); plain marrowleaf has none. */
+function herbFlowers(p: Px, a: string) {
+  const umbel = (x: number, y: number, c: string) => { for (let t = 0; t < Math.PI * 2; t += 0.7) p.dot(x + Math.cos(t) * 1.4, y + Math.sin(t) * 0.8, c); p.dot(x, y, c); };
+  const daisy = (x: number, y: number, eye: string) => { p.ellipse(x, y, 1.5, 1.5, '#fcf8ee'); p.ellipse(x, y, 0.7, 0.7, eye); };
+  const bells = (x: number, y0: number, c: string, n: number) => { for (let i = 0; i < n; i++) p.ellipse(x + (i % 2 ? 0.8 : -0.8), y0 + i * 1.7, 0.9, 1.1, i % 2 ? shade(c, -0.15) : c); };
+  switch (a) {
+    case 'cicely': umbel(5, 3.5, '#fcf8ee'); umbel(10.5, 2.8, '#fcf8ee'); umbel(8, 1.6, '#ffffff'); break;
+    case 'hemlock':
+      umbel(5, 3.5, '#f0ece0'); umbel(10.5, 2.8, '#f0ece0');
+      for (const y of [7, 10, 13]) p.dot(8.2, y, '#7a2a5a');
+      break;
+    case 'feverfew': daisy(5, 4, '#e8c030'); daisy(10.5, 3.4, '#e8c030'); daisy(8, 1.8, '#e8c030'); break;
+    case 'chamomile': daisy(4.6, 4.4, '#f0d040'); daisy(11, 4, '#f0d040'); p.ellipse(8, 1.8, 1, 1, '#f0d040'); break;
+    case 'comfrey': bells(11, 2, '#9a5ac8', 3); bells(4.5, 3, '#8a4ab8', 2); break;
+    case 'foxglove': bells(8, 0.6, '#e07ab0', 5); for (const y of [1.6, 5]) p.dot(8, y, '#7a2a5a'); break;
+  }
+}
+
 function draw(key: string): HiCanvas {
   const [kind, a, b] = key.split(':');
   if (kind === 'skill') return skillIcon(a);
@@ -190,14 +208,18 @@ function draw(key: string): HiCanvas {
       p.ellipse(8, 8, 5, 1.6, '#ffe8b0'); p.ellipse(8, 6.5, 1.2, 1, '#d8402e'); p.dot(7.7, 6.2, '#ffffff');
       for (const x of [4, 7, 10]) p.line(x, 9, x + 0.5, 11, '#d89a2e', 0.6); // honey drips
       break;
-    case 'grain':
+    case 'grain': {
+      const gold = a === 'gold';
+      if (gold) p.ellipse(8, 7, 7, 7, '#ffe8a040');
       for (let i = 0; i < 5; i++) {
         const x = 5 + i * 1.6;
-        p.line(8, 15, x, 4, '#c8a050', 0.5);
-        p.ellipse(x, 4.5, 0.9, 2.2, (_x, _y, nx) => (nx < 0 ? '#f6d878' : '#d8a840'));
+        p.line(8, 15, x, 4, gold ? '#e8b848' : '#c8a050', 0.5);
+        p.ellipse(x, 4.5, 0.9, 2.2, (_x, _y, nx) => (nx < 0 ? (gold ? '#fff0a0' : '#f6d878') : gold ? '#f0b830' : '#d8a840'));
       }
-      p.rect(6.5, 10, 3, 1.2, '#8a5a2e');
+      p.rect(6.5, 10, 3, 1.2, gold ? '#c8402c' : '#8a5a2e');
+      if (gold) for (const [x, y] of [[3, 3], [13, 5], [12, 1.5]] as const) p.dot(x, y, '#fffbe0');
       break;
+    }
     case 'flour': // a little tied sack, dusted white
       p.ellipse(8, 10.5, 5.2, 4.6, (_x, _y, nx, ny) => (nx + ny < -0.6 ? '#fbf6ea' : nx > 0.5 || ny > 0.6 ? '#cfc3a8' : '#ece4d0'));
       p.rect(6.4, 4.5, 3.2, 2.5, '#e6dcc6'); p.ellipse(8, 4.2, 2.4, 1.1, '#f4eee0');
@@ -332,6 +354,7 @@ function draw(key: string): HiCanvas {
         p.ellipse(x, y, rx, ry, (_x, _y, nx, ny) => (Math.abs(nx * 0.3 + ny) < 0.12 ? '#c8f098' : nx + ny < -0.3 ? '#8ad868' : nx + ny > 0.6 ? '#3e9a44' : '#5cbc52'));
       };
       leaf(4.5, 8.5, 3, 1.6); leaf(11.5, 7.5, 3, 1.6); leaf(8, 3.8, 1.8, 2.8); leaf(5.5, 12, 2.4, 1.3); leaf(10.5, 11.5, 2.4, 1.3);
+      herbFlowers(p, a);
       break;
     }
     case 'berries': {
@@ -540,7 +563,7 @@ function draw(key: string): HiCanvas {
       p.line(9.8, 5.5, 10.6, 3, '#6a4c30', 0.6); p.line(13.8, 5.6, 12.6, 4.6, '#6a4c30', 0.6); // claw holding the orb
       break;
     case 'glyph': {
-      const ink = a === 'tide' ? '#4aa0f0' : '#7ae0c8';
+      const ink = a === 'tide' ? '#4aa0f0' : a === 'stone' ? '#c89a5a' : a === 'ember' ? '#f07a3a' : '#7ae0c8';
       p.ellipse(8, 8.5, 6, 6, (_x, _y, nx, ny, fx, fy) => {
         if ((Math.floor(fx * 2) * 7 + Math.floor(fy * 2) * 3) % 11 === 0) return '#9a988e';
         return nx + ny < -0.5 ? '#c4c0b2' : nx + ny > 0.6 ? '#7a786e' : '#a8a498';
@@ -549,6 +572,11 @@ function draw(key: string): HiCanvas {
       if (a === 'tide') {
         for (let x = 4; x <= 12; x += 0.25) p.dot(x, 7.5 + Math.sin(x * 1.3) * 1.2, ink);
         for (let x = 5; x <= 11; x += 0.25) p.dot(x, 10.5 + Math.sin(x * 1.3 + 1) * 0.8, ink);
+      } else if (a === 'stone') { // a crack splitting into two
+        p.line(8, 3.5, 7.4, 8, ink, 0.7); p.line(7.4, 8, 4.8, 12, ink, 0.6); p.line(7.4, 8, 10.6, 12.5, ink, 0.6); p.line(9.3, 10.5, 11.5, 9.5, ink, 0.5);
+      } else if (a === 'ember') { // a curl of flame
+        for (let t = 0; t <= 1; t += 0.02) { const r = 4 * (1 - t), ang = t * Math.PI * 3; p.dot(8 + Math.cos(ang) * r, 9 + Math.sin(ang) * r * 0.9, ink); }
+        p.ellipse(8, 9, 0.9, 0.9, '#ffd080');
       } else {
         p.line(4, 6, 10.5, 6, ink, 0.6); p.line(5, 8.8, 12, 8.8, ink, 0.6); p.line(4, 11.5, 9.5, 11.5, ink, 0.6);
         p.ellipse(11.5, 5.5, 0.9, 0.9, ink); p.ellipse(12.5, 11, 0.8, 0.8, ink);
@@ -556,6 +584,92 @@ function draw(key: string): HiCanvas {
       p.dot(5, 4.5, glow); p.dot(11, 13, glow);
       break;
     }
+    case 'wax': { // a cake of wax: pale tallow or golden beeswax with a honeycomb stamp
+      const c = a === 'bees' ? '#e8b040' : '#ece2c4';
+      p.rect(3, 6, 10, 7, c); p.rect(3, 6, 10, 1.4, shade(c, 0.35)); p.rect(11.5, 6, 1.5, 7, shade(c, -0.2)); p.rect(3, 12, 10, 1, shade(c, -0.3));
+      if (a === 'bees') for (const [x, y] of [[6, 9], [8, 10], [10, 9], [8, 8]] as const) p.ellipse(x, y, 0.9, 0.8, shade(c, -0.18));
+      else { p.line(5, 9, 9, 9, shade(c, -0.12), 0.5); p.dot(10, 10.5, shade(c, -0.15)); }
+      break;
+    }
+    case 'wick': { // a coil of wick, white or brine-grey with salt crystals
+      const c = a === 'salted' ? '#b8c4c8' : '#f0ead8';
+      for (let t = 0; t <= 1; t += 0.008) { const r = 1 + t * 4.6, ang = t * Math.PI * 6; p.dot(8 + Math.cos(ang) * r, 8.5 + Math.sin(ang) * r * 0.8, t > 0.5 ? c : shade(c, -0.15)); }
+      p.line(12.5, 8.5, 15, 4, c, 0.6);
+      if (a === 'salted') for (const [x, y] of [[5, 6], [10.5, 11], [7, 12], [11, 6]] as const) p.dot(x, y, '#ffffff');
+      break;
+    }
+    case 'candle': {
+      const cols: Record<string, string> = { red: '#c8463a', white: '#f2ecdc', green: '#5aa87a', sputter: '#a89a7a', lumpy: '#b89a7a', hesper: '#f2ecdc', gold: '#f2ecdc' };
+      const c = cols[a] ?? '#f2ecdc';
+      const flame: Record<string, string> = { red: '#ff7040', white: '#fff4c8', green: '#7af0b0', sputter: '#c8a060', gold: '#ffd040' };
+      if (a === 'gold') p.ellipse(8, 3.5, 4.5, 4.5, '#ffd04050');
+      if (a === 'lumpy') p.ellipse(8, 10.5, 3.6, 4, (_x, _y, nx, ny) => (Math.sin(nx * 7 + ny * 4) > 0.4 ? shade(c, -0.15) : c));
+      else {
+        p.rect(5.5, 5.5, 5, 9, c); p.rect(5.5, 5.5, 1.4, 9, shade(c, 0.3)); p.rect(9.4, 5.5, 1.1, 9, shade(c, -0.2));
+        p.ellipse(8, 5.6, 2.5, 0.8, shade(c, 0.2));
+        if (a === 'hesper' || a === 'gold') { p.rect(5.5, 8, 5, 1.2, '#c8463a'); p.rect(7.2, 9.6, 1.6, 4.9, '#5aa87a'); }
+        p.line(9.5, 6, 9.8, 8.5, shade(c, 0.15), 0.6); // a drip
+      }
+      p.rect(4, 14, 8, 1.2, '#8a6a48');
+      p.line(8, 5.5, 8, 4, '#3a2a20', 0.4);
+      if (flame[a]) { p.ellipse(8, 2.7, 1, 1.6, flame[a]); p.dot(8, 3.2, '#ffffff'); }
+      if (a === 'sputter') for (const [x, y] of [[5.5, 2], [10.5, 1.5], [10, 3.5]] as const) p.dot(x, y, '#e8c080');
+      break;
+    }
+    case 'mould': // a dented tin candle mould
+      p.rect(5, 3, 6, 11, '#a8acb4'); p.rect(5, 3, 1.5, 11, '#d0d4dc'); p.rect(9.8, 3, 1.2, 11, '#7a7e86');
+      p.ellipse(8, 3, 3, 1, '#5a5e66'); p.rect(4, 13.5, 8, 1.2, '#8a8e96');
+      p.line(6.8, 9, 8, 7.4, '#5a5e66', 0.5); p.line(8, 7.4, 9.2, 9, '#5a5e66', 0.5); p.line(7.3, 8.3, 8.7, 8.3, '#5a5e66', 0.4);
+      p.dot(9.5, 11, '#8a8e96');
+      break;
+    case 'frog': // Wil, a frog in a tiny scarf
+      p.ellipse(8, 10.5, 5.5, 4, (_x, _y, nx, ny) => (nx + ny < -0.5 ? '#9ad868' : ny > 0.5 ? '#4a8a3a' : '#6ab84a'));
+      p.ellipse(8, 12, 3.4, 2, '#d8e8a0');
+      for (const x of [5, 11]) { p.ellipse(x, 6.5, 1.8, 1.8, '#6ab84a'); p.ellipse(x, 6.4, 1.1, 1.1, '#fcf8ee'); p.ellipse(x + 0.2, 6.5, 0.6, 0.7, '#2a2420'); }
+      p.line(6, 10, 10, 10, '#3a6a2a', 0.5);
+      p.rect(4.5, 12.6, 7, 1.3, '#c8463a'); p.rect(9.5, 13, 1.3, 2.5, '#c8463a');
+      break;
+    case 'pouch':
+      p.ellipse(8, 10.5, 4.8, 4.2, (_x, _y, nx, ny) => (nx + ny < -0.5 ? '#b08a62' : ny > 0.5 ? '#6a4a30' : '#8e6a48'));
+      p.rect(6, 5, 4, 2.4, '#7a5838'); p.line(5.5, 6.8, 10.5, 6.8, '#c8a060', 0.7);
+      p.line(5, 10, 7, 13, '#6a4a30', 0.4); p.dot(10, 9, '#a88a62');
+      break;
+    case 'token': // a disc of green glass stamped with a hand
+      p.ellipse(8, 8.5, 5.5, 5.5, (_x, _y, nx, ny) => (nx + ny < -0.6 ? '#b8f0c8' : nx + ny > 0.6 ? '#2a7a4a' : '#4ab870'));
+      p.ellipse(8, 9.5, 1.8, 1.6, '#2a7a4a');
+      for (const x of [6.4, 7.4, 8.6, 9.6]) p.line(x, 8.4, x + (x - 8) * 0.15, 5.6, '#2a7a4a', 0.5);
+      p.dot(5.5, 5.5, '#ffffff');
+      break;
+    case 'linen': // a folded length of linen
+      for (const [y, c] of [[4, '#f4eedc'], [7.5, '#ece4cc'], [11, '#e2d8bc']] as const) { p.rect(3, y, 10, 3, c); p.rect(3, y, 10, 0.6, '#fffaf0'); }
+      p.line(3, 14, 13, 14, '#b8ac90', 0.5);
+      break;
+    case 'bandage': { // a rolled bandage; comfrey ones have a green leaf tucked in
+      p.ellipse(7, 9, 4.6, 4.6, (_x, _y, nx, ny) => (nx + ny < -0.5 ? '#ffffff' : nx + ny > 0.6 ? '#d8d0bc' : '#f0eadc'));
+      for (let t = 0; t <= 1; t += 0.02) { const r = 0.6 + t * 3.4, ang = t * Math.PI * 5; p.dot(7 + Math.cos(ang) * r, 9 + Math.sin(ang) * r, '#d0c8b0'); }
+      p.tri(10, 11, 15, 13, 11, 14, '#f0eadc');
+      if (a === 'comfrey') p.ellipse(11.5, 5, 2.6, 1.3, (_x, _y, nx) => (Math.abs(nx) < 0.15 ? '#c8f098' : '#5cbc52'));
+      break;
+    }
+    case 'ribbon': // a red ribbon tied in a bow
+      p.tri(8, 7, 2.5, 4, 2.5, 10, '#d84a3a'); p.tri(8, 7, 13.5, 4, 13.5, 10, '#c03a2e');
+      p.line(7.5, 8, 5, 14, '#d84a3a', 1.1); p.line(8.5, 8, 11, 14, '#c03a2e', 1.1);
+      p.ellipse(8, 7, 1.3, 1.3, '#a83026'); p.dot(4, 5.5, '#f88a7a');
+      break;
+    case 'parcel': // an oilcloth parcel, tied, with a burning candle-stub seal
+      p.rect(2.5, 6, 11, 8, '#8a7a5a'); p.rect(2.5, 6, 11, 1.2, '#a8987a'); p.rect(12.4, 6, 1.1, 8, '#6a5a40');
+      p.rect(7.4, 6, 1.2, 8, '#c8a060'); p.rect(2.5, 9.4, 11, 1.2, '#c8a060');
+      p.rect(7, 3.5, 2, 2.6, '#f2ecdc'); p.ellipse(8, 2.4, 0.8, 1.2, '#ffb040'); p.ellipse(8, 9.9, 1.4, 1.2, '#c8402c');
+      break;
+    case 'chip': // the humming chip: a shard of pale glass with rings of sound around it
+      for (const r of [5.5, 6.8]) for (let t = -0.9; t <= 0.9; t += 0.05) { p.dot(8 + Math.cos(t) * r, 8.5 + Math.sin(t) * r, '#bfe6ff'); p.dot(8 - Math.cos(t) * r, 8.5 + Math.sin(t) * r, '#bfe6ff'); }
+      p.tri(6, 13, 10.5, 12, 8.5, 3.5, (_x, _y) => (_x < 8 ? '#e8f8ff' : '#9ad0e8'));
+      p.dot(7.5, 7, '#ffffff');
+      break;
+    case 'sliver': // a thin sliver of the same glass
+      p.tri(5, 14, 7.5, 13.5, 11, 2.5, (_x) => (_x < 7.8 ? '#e8f8ff' : '#9ad0e8'));
+      p.dot(8.5, 7, '#ffffff'); p.dot(12, 5, '#bfe6ff'); p.dot(3.5, 10, '#bfe6ff');
+      break;
     case 'hide':
     case 'leather': {
       const cow = a === 'cow';

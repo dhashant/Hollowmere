@@ -5,6 +5,7 @@ import { LORE } from '../data/lore';
 import { BLESSING, SPELL } from '../data/magic';
 import { OBJECTS } from '../data/objects';
 import { SHOPS } from '../data/shops';
+import { SLAY_TASK } from '../data/slaying';
 import type { Game } from './game';
 import { emptyInventory, type Stack } from './inventory';
 import { MAINLAND_H, MAINLAND_LAYOUT, MAINLAND_W, TOWN_OY } from '../data/maps/layout';
@@ -33,6 +34,8 @@ export interface SaveData {
     flags: Record<string, boolean>;
     /** Lore journal pieces found (added in Phase 1, S9). */
     lore?: string[];
+    /** The Slaying contract (added in Phase 1, S10). */
+    slayTask?: { task: string; left: number; total: number } | null;
     appearance: Record<string, unknown>;
     ammoQty?: number;
     spell?: string | null;
@@ -106,7 +109,7 @@ export function serialize(g: Game): SaveData {
       quests: { ...p.quests }, trackedQuests: [...p.trackedQuests], questVars: structuredClone(p.questVars), flags: { ...p.flags }, lore: [...p.lore], explored: packExplored(p.explored),
       appearance: { ...p.appearance },
       ammoQty: p.ammoQty, spell: p.spell, devPoints: p.devPoints, blessings: [...p.blessings],
-      junk: [...p.junk], favBlessings: [...p.favBlessings], homeTpAt: p.homeTpAt,
+      junk: [...p.junk], favBlessings: [...p.favBlessings], homeTpAt: p.homeTpAt, slayTask: p.slayTask ? { ...p.slayTask } : null,
     },
     shops: structuredClone(g.shopStock),
     gravestone: gs ? { x: gs.obj.x, y: gs.obj.y, items: gs.obj.items ?? [], ticksLeft: (gs.obj.expiresAt ?? 0) - g.tickCount, map: gs.area.map.id } : undefined,
@@ -182,6 +185,9 @@ export function apply(g: Game, raw: SaveData) {
   p.flags = { ...sp.flags };
   p.lore = Array.isArray(sp.lore) ? sp.lore.filter((id, i, a) => typeof id === 'string' && Object.hasOwn(LORE, id) && a.indexOf(id) === i) : [];
   p.explored = unpackExplored(sp.explored);
+  const st = sp.slayTask;
+  p.slayTask = st && typeof st.task === 'string' && Object.hasOwn(SLAY_TASK, st.task)
+    ? { task: st.task, total: num(st.total, 1, 1, 999), left: Math.min(num(st.total, 1, 1, 999), num(st.left, 0, 0, 999)) } : null;
   p.homeTpAt = num(sp.homeTpAt, 0, 0, g.tickCount + HOME_TP_COOLDOWN);
   // Only a look the player chose is restored (there is no character creator yet), so older saves
   // pick up art-style changes to the default look.

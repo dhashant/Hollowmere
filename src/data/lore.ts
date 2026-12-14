@@ -33,6 +33,18 @@ const pieces: LorePiece[] = [
     id: 'hesper_1', set: 'hesper', n: 1, title: 'To my sister, in Brindlewick',
     text: '<p>Ada, the dark is very long this year, and the boats come home by guesswork. I have set a candle in every window of the harbour row: red where the rocks are, white where the quay is clear, green where a boat is still out. The men have learned to read them. Old Tobin calls it my signal code.</p><p>I call it keeping a light for them. Some of the women want to help. We are going to need a great deal more wax.</p><p class="sig">Hesper</p>',
   },
+  {
+    id: 'hesper_2', set: 'hesper', n: 2, title: 'To Ada, before the long night',
+    text: '<p>Ada, the women and I have made a new candle for the big light on the point, to burn the whole of the long night. I make it the way Mother taught us to make the Give candle: three of white, one of red, green at the heart, and lit from a given flame, never a struck one.</p><p>Old Tobin laughed and asked what difference it makes. I told him I didn\'t know, and that I wasn\'t going to be the one who found out. Kiss the little ones for me. H.</p>',
+  },
+  {
+    id: 'rhymes_1', set: 'rhymes', n: 1, title: 'The Give rhyme (Brindlewick)',
+    text: '<p><i>Find the sheaf that bows to town,<br>tie it red and leave it down.<br>Say: "Sleep, sheaf, and keep the seed;<br>what we leave is what we need."<br>Then the field will know your name<br>and come next Give, give back the same.</i></p><p>Miller Bess says her granny sang it, and her granny\'s granny, and nobody ever asked why.</p>',
+  },
+  {
+    id: 'rhymes_2', set: 'rhymes', n: 2, title: 'A skipping rhyme (Gullwind)',
+    text: '<p><i>Glass in the gutter, glass in the drain,<br>hum it a little and it hums again.<br>One for the rat and two for the crow,<br>three for the thing that is down below.<br>Skip, skip, don\'t look down!</i></p><p>The slivers hum it, note for note. Poppy has sung it on the quay since she was four. She says everyone knows it. Nobody knows who made it up.</p>',
+  },
 ];
 
 export const LORE: Record<string, LorePiece> = Object.fromEntries(pieces.map((p) => [p.id, p]));

@@ -131,7 +131,33 @@ function drawCow(p: Px, f: 0 | 1) {
   p.dot(13.4, 6.2, '#1e1612'); p.dot(13.4, 5.8, '#ffffff');
 }
 
-const CREATURES = { rat: drawRat, chicken: drawChicken, goat: drawGoat, gull: drawGull, cow: drawCow, rat_king: drawRatKing };
+/** Frog (Wil, Tobiah's apprentice, read a glyph backwards): squat and green, with big gold eyes. */
+function drawFrog(p: Px, f: 0 | 1) {
+  const G = '#6aae4a', GL = '#9ad070', GD = '#3e7a32', belly = '#e8e0a0';
+  const lift = f ? -1.2 : 0;
+  p.ellipse(4.5, 14 + lift * 0.3, 2.6, 1.2, GD); p.ellipse(11.8, 14.2, 1.6, 0.9, GD); // back and front feet
+  p.ellipse(8, 11.6 + lift, 5.4, 3.6, (_x, _y, nx, ny, fx, fy) => (ny > 0.5 ? belly : nx + ny < -0.6 ? GL : (Math.floor(fx * 1.5) * 5 + Math.floor(fy * 1.5) * 3) % 7 === 0 ? GD : G));
+  for (const x of [9.6, 12.4]) {
+    p.ellipse(x, 8.2 + lift, 1.7, 1.7, (_x, _y, nx, ny) => (nx + ny < -0.4 ? GL : G));
+    p.ellipse(x + 0.3, 8.3 + lift, 1, 1, '#f0c040'); p.ellipse(x + 0.4, 8.4 + lift, 0.5, 0.7, '#1e1612'); p.dot(x, 7.9 + lift, '#ffffff');
+  }
+  p.line(11, 12.4 + lift, 14, 12 + lift, '#2e5a24', 0.5); // a wide, unimpressed mouth
+}
+
+/** The Straw Sergeant: a stuffed sack on a post, with a padded swinging arm and a rope to work it. */
+function drawDummy(p: Px, f: 0 | 1) {
+  const straw = '#e0c070', strawD = '#b8963e', sack = '#c8b088';
+  p.rect(7.2, 9, 1.6, 7, C.trunkDark); p.ellipse(8, 15.6, 3.6, 0.8, '#6a5a3a'); // post and base
+  p.ellipse(8, 8, 3.6, 4.4, (_x, _y, nx, ny, fx, fy) => (Math.sin(fx * 2.2 + fy * 0.7) > 0.6 ? strawD : nx + ny < -0.5 ? '#f0e0b0' : sack));
+  p.ellipse(8, 3, 2.4, 2.3, (_x, _y, nx, ny) => (nx + ny < -0.4 ? '#f4dc90' : straw)); // head
+  for (const x of [6, 7.4, 9, 10.2]) p.line(x, 1.2, x + (x - 8) * 0.4, -0.2, strawD, 0.4); // straw hair
+  p.dot(7.2, 3, '#4a3a2a'); p.dot(8.8, 3, '#4a3a2a'); p.line(7.2, 4.2, 8.8, 4.2, '#8a5a3a', 0.4); // stitched face
+  const ay = f ? 4 : 7; // the arm: level, or raised to swing
+  p.line(9, 7, 15, ay, C.trunk, 0.9); p.ellipse(15, ay, 1.4, 1.2, '#a8483c'); // padded end
+  p.line(5, 6, 1.2, 9.5, '#c8b088', 0.5); // the rope
+}
+
+const CREATURES = { rat: drawRat, chicken: drawChicken, goat: drawGoat, gull: drawGull, cow: drawCow, rat_king: drawRatKing, frog: drawFrog, dummy: drawDummy };
 /** Creatures bigger than a tile. */
 const CREATURE_SIZE: Partial<Record<CreatureKind, [number, number]>> = { rat_king: [24, 20] };
 
@@ -992,7 +1018,101 @@ function bonePileSprite(): HTMLCanvasElement {
   return p.done();
 }
 
+/** Corra's candle bench: a worktable with a wax pot on a little burner, moulds and hanging wicks. */
+function candleBenchSprite(): HTMLCanvasElement {
+  const p = new Px(16, 18, K);
+  p.rect(1, 8, 14, 3, C.plank[0]); p.rect(1, 8, 14, 1, C.plank[2]); // top
+  for (const x of [2, 13]) p.rect(x, 11, 1.4, 6, C.plank[1]);
+  p.ellipse(5, 6.6, 2.6, 1.8, (_x, _y, nx) => (nx < -0.3 ? '#8a8a92' : '#5a5a62')); p.ellipse(5, 5.6, 2, 0.7, '#f0e0b0'); // wax pot
+  p.dot(4.4, 8.6, '#ff9a30'); p.dot(5.4, 8.6, '#ffd060');
+  for (const [x, c] of [[9.5, '#d8483a'], [11.2, '#f4f0e4'], [12.9, '#5ac870']] as const) { p.rect(x - 0.5, 4, 1, 4, c); p.dot(x, 3.4, '#4a3a2a'); } // candles
+  for (const x of [3, 7, 11]) p.line(x, 0, x, 2.6, '#e8dcc0', 0.4); // wicks on a line
+  p.line(1, 0.4, 15, 0.4, '#8a6a4a', 0.4);
+  p.light(0.14, 0.16);
+  p.softOutline(0.55);
+  return p.done();
+}
+
+/** A harbour signal post: a short wooden post with a glass lantern box, dark or lit in a colour. */
+function signalPostSprite(glow: string | null): HTMLCanvasElement {
+  const p = new Px(16, 22, K);
+  p.rect(7, 8, 2, 13, C.trunk); p.rect(8.2, 8, 0.8, 13, C.trunkDark); p.ellipse(8, 21, 3, 0.9, '#6a5a3a');
+  p.rect(4.5, 2.5, 7, 6, '#4a4038'); p.tri(4, 2.5, 12, 2.5, 8, 0, '#5a4a3a');
+  if (glow) {
+    p.ellipse(8, 5.5, 2.6, 2.6, (_x, _y, nx, ny) => (nx * nx + ny * ny < 0.25 ? '#fff8e0' : glow));
+    p.light(0.1, 0.1);
+    p.softOutline(0.45);
+    const c = p.done();
+    return c;
+  }
+  p.rect(5.5, 3.5, 5, 4, '#6e7a84'); p.line(5.5, 3.5, 10.5, 7.5, '#8a96a0', 0.4);
+  p.light(0.14, 0.16);
+  p.softOutline(0.55);
+  return p.done();
+}
+
+/** An old lamp-road lamp: a tall iron post with a cage lantern, cold and rusty, or relit. */
+function oldLampSprite(lit: boolean): HTMLCanvasElement {
+  const p = new Px(16, 28, K);
+  p.rect(7.3, 7, 1.4, 20, '#4a4a52'); p.rect(6, 26, 4, 1.5, '#3a3a42');
+  p.line(8, 7, 11.5, 4.5, '#4a4a52', 0.6);
+  p.rect(9.5, 4.5, 4, 5, lit ? '#ffcf60' : '#5e6670'); p.rect(9.3, 4.2, 4.4, 0.8, '#3a3a42'); p.rect(9.3, 9.2, 4.4, 0.8, '#3a3a42');
+  if (lit) { p.ellipse(11.5, 7, 1.2, 1.6, '#fff8d8'); }
+  else { p.dot(10.5, 6, '#8a5a3a'); p.dot(12, 8, '#8a5a3a'); } // rust
+  p.light(0.12, 0.16);
+  p.softOutline(0.5);
+  return p.done();
+}
+
+/** Harvest Give: a sheaf that leans hard to the west, towards the town; or the same tied with red. */
+function bowedWheatSprite(tied: boolean): HTMLCanvasElement {
+  const p = new Px(16, 18, K);
+  for (let i = 0; i < 7; i++) {
+    const x = 4 + i * 1.6, top = 4 + (i % 3);
+    const lean = -3.2 - (i % 2) * 0.6;
+    p.line(x, 17, x + lean, top, '#e0bc58', 0.6);
+    p.ellipse(x + lean, top, 0.9, 2, (_x, _y, nx) => (nx < 0 ? '#ffe088' : '#e0b048'));
+  }
+  if (tied) { p.rect(5.4, 11, 6, 1.3, '#d8302a'); p.tri(11, 11, 13.5, 13.5, 12.2, 10.2, '#e84a3a'); }
+  p.softOutline(0.45);
+  return p.done();
+}
+
+/** A slate scorched black in the middle, carved with three strokes. */
+function scorchedSlateSprite(): HTMLCanvasElement {
+  const p = new Px(16, 12, K);
+  p.ellipse(8, 7.5, 6.5, 3.6, (_x, _y, nx, ny) => (nx + ny < -0.5 ? '#9aa0a8' : '#6e747c'));
+  p.ellipse(8, 7.4, 2.2, 1.8, '#2a2624');
+  for (let x = 2.8; x <= 5.4; x += 0.2) p.dot(x, 7.4 + Math.sin(x * 2.4) * 0.8, '#7ae0c8'); // a wave
+  for (let t = 0; t <= 1; t += 0.05) p.dot(11 + Math.cos(t * 5) * t * 1.6, 7.4 + Math.sin(t * 5) * t * 1.6, '#7ae0c8'); // a curl
+  p.softOutline(0.5);
+  return p.done();
+}
+
+/** Pell's contract board: a cork board on two legs, pinned with notes and a drawing of a rat. */
+function contractBoardSprite(): HTMLCanvasElement {
+  const p = new Px(16, 20, K);
+  for (const x of [3, 12]) p.rect(x, 8, 1.4, 11, C.trunkDark);
+  p.rect(1.5, 2, 13, 10, C.plank[1]); p.rect(2.5, 3, 11, 8, '#c8a070');
+  for (const [x, y, w, hh] of [[3.5, 4, 4, 3], [8.5, 3.6, 4, 4], [5, 7.6, 4.5, 2.6]] as const) { p.rect(x, y, w, hh, '#f4ecd8'); p.dot(x + w / 2, y + 0.3, '#c8402e'); }
+  p.ellipse(10.5, 5.6, 1.2, 0.8, '#8a7a6e'); p.line(9.3, 5.8, 8.8, 6.6, '#8a7a6e', 0.3); // the rat drawing
+  p.light(0.14, 0.16);
+  p.softOutline(0.55);
+  return p.done();
+}
+
 const SCENERY: Record<string, () => HTMLCanvasElement> = {
+  candle_bench: candleBenchSprite,
+  signal_post: () => signalPostSprite(null),
+  signal_red: () => signalPostSprite('#ff6a4a'),
+  signal_white: () => signalPostSprite('#fff2c8'),
+  signal_green: () => signalPostSprite('#6ae87a'),
+  old_lamp: () => oldLampSprite(false),
+  old_lamp_lit: () => oldLampSprite(true),
+  wheat_bowed: () => bowedWheatSprite(false),
+  sheaf_given: () => bowedWheatSprite(true),
+  scorched_slate: scorchedSlateSprite,
+  contract_board: contractBoardSprite,
   baker_stall: () => stallSprite('#c8743e', ['#d8a058', '#e8c070', '#c88a48', '#f0d090']),
   silk_stall: () => stallSprite('#8a4aa0', ['#c84a8a', '#4a7ac8', '#e8c848', '#4aa88a']),
   spice_stall: () => stallSprite('#c8402e', ['#d8502e', '#e8a030', '#8a5a2e', '#c8c040']),

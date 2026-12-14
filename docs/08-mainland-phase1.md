@@ -354,7 +354,8 @@ The mainland needs these before content work starts. They are listed in build or
 6. **Bosses.** A small framework for phases, telegraphed attacks (a tile flashes, then is hit) and
    mid-fight dialogue lines.
 7. **Respawn and travel.** Respawn point in Brindlewick, a home teleport spell (20-minute cooldown)
-   and charter routes as later stubs.
+   and charter routes as later stubs. **Post-horses** for coin between coaching-inn stables
+   ([01 §4.1](01-world-and-map.md#41-post-horses)), from S13.
 8. **Quest helpers.** Item-and-count steps ("bring 5 X"), "talk to N people", and visit-a-place
    triggers (needed for *The Unfinished Map*).
 9. **Ambience.** Region names shown when you enter a region, and a music system with one
@@ -718,6 +719,19 @@ work starts.
 - Tier 2: *Harvest Give*, *Lamp Roads*, *Hesper's Candle*, *What Grisk Ate* (Slaying tasks begin).
 - **Done when:** every skill tree has a startable quest, and each new quest's fights pass the
   simulator at its label.
+- **Built 2026-12-14.**
+  - All ten quests, in Gullwind and Brindlewick, each with its own puzzle and signature moment
+    (designs in [lore/04](lore/04-quests.md), spoilers). None has a boss fight, so none needs
+    the simulator.
+  - **Quest hooks** for objects, items, ticks, quest NPCs and world marks (docs/05 §4).
+  - **New content:** candles and Corra's candle bench, three harbour signal posts, six herb
+    patches, the old lamp road north of the outskirts with its crossing stones (Agility 10),
+    Tobiah's glyph shop (stone and ember glyphs), bandages, a militia jerkin, red ribbon, linen.
+  - **Slaying contracts** start at the board in the Gilded Goose after *What Grisk Ate*.
+  - **Farming:** picking wheat now trains Farming (it trained Foraging), so *Harvest Give* can be
+    reached; *Flour Power* gives Farming XP instead of Foraging.
+  - **Agility hops** land straight across when you come at the stones from a diagonal.
+  - The tutorial quests' small surprises are still to do.
 
 ### S11 · Smarter monsters (system 5) + Mossgrove map
 - Ranged and magic attackers, wander areas, packs.
@@ -742,7 +756,12 @@ work starts.
   Smithing bands from [03 · 3](03-combat-and-gear.md#3-gear-tiers) (iron 12–23, steel 23–34, cobalt 34–45).
 - Ore merchant. Kobolds and rock beetles. Bandits on the east road.
 - *The Copper Seam* (The Deep T2).
-- **Done when:** you can smith steel gear, and selling bars beats selling ore.
+- **Post-horses** ([01 §4.1](01-world-and-map.md#41-post-horses)): stablemasters at the Salt &
+  Lantern, the Gilded Goose and Copperhill's inn; a ride list of stables you've reached, priced by
+  road distance; the ride is a `startTravel` fade. Copperhill is the first trip long enough to be
+  worth paying for.
+- **Done when:** you can smith steel gear, selling bars beats selling ore, and you can ride between
+  the three stables (but never with *Lamp Roads*' parcel).
 
 ### S14 · Old Quarry Depths, the first branch and main chapter 4 → **M5**
 - The quarry dungeon with its collapse puzzle and the sealed Deepforge gate.
@@ -779,6 +798,7 @@ work starts.
 - Bog toads, bog lurkers, the drowned dead. Eel traps and bog iron.
 - The stilt-house trader. *Toil and Trouble* (Root & Remedy T3), with both branches; *Fever in
   Fenwick* (Winter Healers T3).
+- A stable at the stilt village joins the post-horse list.
 - **Done when:** the bog is dangerous but readable, and antipoison can be bought or made.
 
 ### S18 · The Mire and the Bogmother → **M8**

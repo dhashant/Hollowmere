@@ -1,7 +1,7 @@
 import type { Bonuses } from '../game/combat';
 
 /** Animal sprites drawn by render/sprites.ts. */
-export type CreatureKind = 'rat' | 'chicken' | 'goat' | 'gull' | 'cow' | 'rat_king';
+export type CreatureKind = 'rat' | 'chicken' | 'goat' | 'gull' | 'cow' | 'rat_king' | 'frog' | 'dummy';
 
 /**
  * A boss's special attack (docs/08 system 6). Every special is telegraphed: the boss winds up for
@@ -78,6 +78,8 @@ export interface NpcDef {
   sprite: 'humanoid' | CreatureKind;
   look?: Look;
   wander?: number; // tiles from spawn
+  /** Hops away from the player when they come within this many tiles (a frog that won't be caught). */
+  flee?: number;
   dialogue?: string;
   /** Shop id from data/shops: gives the NPC a Trade option. */
   shop?: string;
@@ -205,7 +207,7 @@ const defs: NpcDef[] = [
     look: { skin: SKIN.tan, hair: '#8a8a84', hairStyle: 'short', eyes: '#3a4a5a', shirt: '#e8e4d8', legs: '#2e3a5a', boots: '#3a2a1e', beard: true },
   },
   {
-    id: 'tobiah', name: 'Tobiah', examine: 'A hedge wizard. His hat has more patches than hat.', sprite: 'humanoid', wander: 1, dialogue: 'tobiah',
+    id: 'tobiah', name: 'Tobiah', examine: 'A hedge wizard. His hat has more patches than hat.', sprite: 'humanoid', wander: 1, dialogue: 'tobiah', shop: 'glyphs',
     look: { skin: SKIN.fair, hair: '#c8c0b0', hairStyle: 'long', eyes: '#5a4aa0', shirt: '#5a4a8a', legs: '#3e3460', boots: '#3a2a1e', beard: true },
   },
   {
@@ -322,6 +324,42 @@ const defs: NpcDef[] = [
     { skin: SKIN.fair, hair: '#e0dcd0', hairStyle: 'short', eyes: '#3a4a5a', shirt: '#7a6a5a', legs: '#4a3e34', boots: '#3a2a1e', beard: true }, { wander: 3 }),
   person('gate_guard', 'Militia guard', 'Leaning on a spear, trying to look fierce.', 'gate_guard',
     { skin: SKIN.tan, hair: '#5a3a22', hairStyle: 'short', eyes: '#3a2a1e', shirt: '#7a3a2e', legs: '#3a3a44', boots: '#2e2420' }, { wander: 0 }),
+  // ─── S10 town quests ───
+  person('ness', 'Ness the Lamplighter', 'Lit every lamp on the coast road once. Now she keeps the dark lighthouse company.', 'ness',
+    { skin: SKIN.fair, hair: '#e8e4dc', hairStyle: 'bun', eyes: '#3a4a5a', shirt: '#4a5a3a', legs: '#3a3a44', boots: '#3a2a1e' }, { wander: 0 }),
+  person('kip', 'Kip', 'A young fisher, salt-crusted and very glad to be ashore.', 'kip',
+    { skin: SKIN.tan, hair: '#c87a3a', hairStyle: 'spiky', eyes: '#3a4a2a', shirt: '#d8c060', legs: '#3e4a62', boots: '#3a2a1e' }),
+  person('wil', 'Wil', "Tobiah's apprentice. Still checks his hands now and then, to make sure they're hands.", 'wil',
+    { skin: SKIN.fair, hair: '#3a2a20', hairStyle: 'short', eyes: '#4a7a4a', shirt: '#6a5a9a', legs: '#3e3460', boots: '#3a2a1e' }),
+  {
+    // Spellbound: Wil, as a frog. Hops away from anyone who comes near.
+    id: 'frog', name: 'Worried frog', examine: "A frog in a tiny scarf. It looks at you as if it knows you.", sprite: 'frog', wander: 4, flee: 3, dialogue: 'frog',
+  },
+  {
+    id: 'tam', name: 'Tam', examine: 'A small, grubby child, humming off-key.', sprite: 'humanoid', wander: 2, dialogue: 'tam',
+    look: { skin: SKIN.fair, hair: '#8a5a2e', hairStyle: 'spiky', eyes: '#3a4a2a', shirt: '#7a8a4a', legs: '#5a4a3e', boots: '#4a3424' },
+    thieving: { level: 1, xp: 8, stunTicks: 4, damage: 1, loot: { main: [{ weight: 3, drop: { item: 'coins', min: 1, max: 4 } }, { weight: 1, drop: { item: 'redberries' } }] } },
+  },
+  person('mabb', 'Mabb', 'Sings while she sweeps. She sings in the chapel choir too, loudly.', 'mabb',
+    { skin: SKIN.deep, hair: '#2a2420', hairStyle: 'bun', eyes: '#3a2a1e', shirt: '#c8a8d8', legs: '#5a4a5a', boots: '#3a2a1e' }, { wander: 2 }),
+  person('jory', 'Jory', 'Gangly and very, very tall. Ducks under every doorway.', 'jory',
+    { skin: SKIN.tan, hair: '#c8a060', hairStyle: 'long', eyes: '#3a4a5a', shirt: '#5a7a8a', legs: '#4a4a52', boots: '#3a2a1e' }, { wander: 2 }),
+  {
+    // Militia Drill: a straw dummy on a swinging rig.
+    id: 'drill_rig', name: 'Straw Sergeant', examine: 'A straw dummy on a creaking wooden rig. It swings back.', sprite: 'dummy', dialogue: 'drill_rig',
+  },
+  person('rook', 'Rook', 'A woodcutter, sitting very still and holding his shin.', 'patient',
+    { skin: SKIN.tan, hair: '#4a3020', hairStyle: 'short', eyes: '#3a2a1e', shirt: '#7a5a3a', legs: '#4a3e34', boots: '#3a2a1e', beard: true }, { wander: 0 }),
+  person('hale', 'Hale', 'A woodcutter, pale as milk, clutching his arm.', 'patient',
+    { skin: SKIN.fair, hair: '#a86a3a', hairStyle: 'spiky', eyes: '#3a4a2a', shirt: '#5a7a4a', legs: '#4a3e34', boots: '#3a2a1e' }, { wander: 0 }),
+  person('bryn', 'Bryn', 'A woodcutter, flat on his back by the log, grey-lipped.', 'patient',
+    { skin: SKIN.deep, hair: '#1e1a18', hairStyle: 'short', eyes: '#3a2a1e', shirt: '#8a4a3a', legs: '#4a3e34', boots: '#3a2a1e' }, { wander: 0 }),
+  {
+    // What Grisk Ate: a rat that ate a sliver of the strange glass, and grew bold on it.
+    id: 'shard_rat', name: 'Glittering rat', examine: 'A farm rat with something glinting in its fur. It is far too bold.', sprite: 'rat', wander: 3,
+    combat: { level: 12, hp: 18, atk: 9, str: 8, def: 6, bonuses: { atk: 4, str: 4, def: 4 }, speed: 4, aggressive: true, aggroRange: 4, respawnTicks: 999999,
+      drops: { always: [{ item: 'bones' }] } },
+  },
 ];
 
 /** A talking townsperson (no combat). Wanders 1 tile unless told otherwise. */

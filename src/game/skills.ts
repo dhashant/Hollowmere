@@ -22,7 +22,7 @@ export const SKILL_HOWTO: Record<Skill, string> = {
   defence: 'Fight in the <b>Defensive</b> style (Combat tab). Higher Defence lets you wear better armour and get hit less.',
   vitality: 'Grows a little with every hit you land, whatever the style. Your Vitality level is your maximum hitpoints.',
   ranged: 'Wield a <b>bow</b> and wear <b>arrows</b> in the ammo slot, then attack from up to 7 tiles away. Ash the Bowyer teaches the basics.',
-  magic: 'Choose a spell in the <b>Magic tab</b> and attack: each cast uses glyphs. Sister Maren at the shrine teaches the basics and gives glyphs.',
+  magic: 'Choose a spell in the <b>Magic tab</b> and attack: each cast uses glyphs. Sister Maren at the shrine teaches the basics and gives glyphs; Tobiah in Gullwind sells them once you have helped him.',
   devotion: '<b>Offer bones</b> at a shrine (tap it, or use bones on it). Blessings in the <b>Devotion tab</b> use Devotion points; <b>Pray</b> at a shrine to restore them.',
   mining: 'Tap a rock with a <b>pickaxe</b> in your pack. Copper and tin are in the quarry south of the village; Brann the Smith teaches the basics.',
   fishing: 'Tap a fishing spot with a <b>small net</b> in your pack. The east dock has shrimp, and sardines from level 5.',
@@ -37,8 +37,8 @@ export const SKILL_HOWTO: Record<Skill, string> = {
   inscription: 'Glyph carving arrives in Phase 2. Until then, Sister Maren gives out glyphs.',
   agility: 'Take shortcuts like the <b>stepping stones</b> across the creek. Courses arrive on the mainland.',
   thieving: '<b>Pickpocket</b> islanders (long-press them). Getting caught stuns and hurts you a little.',
-  slaying: 'Slaying contracts arrive in Phase 2.',
-  farming: 'Farming patches arrive in Phase 2.',
+  slaying: 'Take a contract from the board in the Gilded Goose (after <i>What Grisk Ate</i>). Kills on contract give Slaying XP, and the board pays when it is done.',
+  farming: 'Pick wheat in Miller Bess\'s field beside the Brindlewick windmill. Farming patches arrive in Phase 2.',
 };
 
 /**

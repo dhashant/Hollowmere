@@ -1,6 +1,7 @@
 import type { QuestDef } from '../game/dialogue';
 import type { Game } from '../game/game';
 import { NORTH_GATE, TOWN_OY } from './maps/layout';
+import { TOWN_QUESTS } from './quests-town';
 
 /** Move a quest on, with a chat message telling the player what's next. */
 function advance(g: Game, id: string, stage: number, msg: string) {
@@ -285,7 +286,7 @@ export const QUESTS: Record<string, QuestDef> = {
     completeStage: 100,
     start: 'Talk to Miller Bess by the windmill, south of the Brindlewick market.',
     requirements: ['Cooking 5'],
-    rewards: ['1 Renown', '350 Cooking XP', '150 Foraging XP', '5 flour', 'Use of the windmill: grind grain into flour', 'Meat pies: 2 bites each'],
+    rewards: ['1 Renown', '350 Cooking XP', '150 Farming XP', '5 flour', 'Use of the windmill: grind grain into flour', 'Meat pies: 2 bites each'],
     journal: {
       0: 'Miller Bess grinds flour for the whole village. Her windmill is making an awful noise.',
       10: "The windmill's brake has rusted shut and the sails are jammed. Bess thinks a few good knocks with a <b>hammer</b> will free it. I should climb up and use the <b>windmill</b>.",
@@ -416,4 +417,5 @@ export const QUESTS: Record<string, QuestDef> = {
       if (s >= 10 && s <= 30 && ev.npc === 'grisk') advance(g, 'rats_in_cellar', 40, 'The Rat-King falls! Tell Innkeeper Pell.');
     },
   },
+  ...TOWN_QUESTS,
 };

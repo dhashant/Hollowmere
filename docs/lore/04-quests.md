@@ -211,7 +211,7 @@ Hosts: Tobiah (Gullwind); the Listening; an archivist in Highmoor.
 
 | Tier | Quest | Needs | Story | Rewards |
 |---|---|---|---|---|
-| T1 | *Spellbound* | Magic 1 | Tobiah's first glyph (planned for S17) | M glyph shop |
+| T1 | *Spellbound* | Magic 1 | Tobiah's apprentice Wil turned himself into a frog: corner him and hold him with a stone glyph, then read his scorched slate and Tobiah's primer to undo it in the right order of strokes (built S10) | M glyph shop |
 | T2 | *Scratch and Catch* | 10 / 5 | Why glyphs work better near old stones | M echo bonus near stones; L |
 | T3 | *The Unreadable Stones* | 25 / 25 | Read a singing stone's carvings | M inscribing glyphs; L rhymes |
 | T4 | *Tobiah's Suspicion* | 40 / 40; Ch6 | Glyphs are getting stronger: measure it across the realm | M Stirring glyphs; Q waystone glyphs (teleports to the hubs) |
@@ -458,6 +458,21 @@ runs from the wall clock (see the architecture notes in CLAUDE.md).
 | *A Hen's Tale* | A side quest (with the golden-egg legend as a later follow-up) | — |
 | *The Unfinished Map* | Courier's Road T1 | Fen's old maps show a valley where the mere is |
 | *Rats in the Cellar* | Shard Hunt T1 | Grisk's crown has a chip of strange glass in it (its examine text) |
+
+### S10 town tier quests, as built (2026-12-14)
+
+| Quest | Puzzle | Signature moment |
+|---|---|---|
+| *Wick and Wax* | Wax × wick decides the flame: tallow/plain red, beeswax/plain white, beeswax/salted green (tallow/salted sputters). Hesper's letter 1: red where the rocks are, white where the quay is clear, green where a boat is still out. Nell: only Kip's boat is out, and he ties up at the fishing pier | Fog; Kip's boat follows the green light home; the dark lighthouse glows for one heartbeat. Kip stays on the quay |
+| *Weeds and Wonders* | Three riddles (cicely by the well, feverfew leaning on a gravestone, comfrey by the river), each with a look-alike (hemlock, chamomile, foxglove). Wynne reacts to each decoy and takes it away | Wynne's "you've a nose on you" |
+| *Spellbound* | The frog flees within 4 tiles; a stone glyph close up holds him. Slate: curl, wave, crack, "curl first?". Primer: wave before crack, crack before curl, never curl first. Answer wave, crack, curl. A wrong order makes Wil a newt, and Tobiah resets him | Wil pops back, scarf and all |
+| *Cord's Warning* | Starts when caught at a stall (or by asking). Clues: noon, a child's hand, towards the well, off-key humming. Mabb sings in the choir at noon; Jory has hands like shovels; Tam fits. Pickpocket Tam for the pouch | A green glass token stamped with a hand (the Glass Hand, later). Stocks or errands, if you were caught |
+| *Militia Drill* | Beat puzzle: creak = swing now, sag = open now, clack = swing next beat (with no second warning). Three strikes in a row; a hit or striking closed straw resets | The rig sags and stays sagged. Militia jerkin |
+| *Bandages* | Hale (spurting, cold) first, Rook (slow ooze) second, Bryn (no blood, can't breathe lying flat) sat up, never bandaged. A wrong choice resets the scene | Wynne's verdict, and the bandage recipe |
+| *Harvest Give* | Bess's rhyme (rhymes 1): find the sheaf that bows west, tie it with red ribbon, talk Odo round ("Your father would have left it"), say the words at the sheaf | The whole field bows west. Golden grain; wheat sometimes gives extra after |
+| *Lamp Roads* | A parcel sealed with a burning stub (26 ticks). The old road's lamps each add 3 ticks as they light; the crossing stones over Gull Water need Agility 10. The main road (and lighting only the east lamps, then doubling back) can't make it | The old road lights up behind you. Ness's lamplighter breathing: run energy back 1.5× as fast |
+| *Hesper's Candle* | Hesper's letter 2: three of white, one of red, green at the heart, lit from a given flame. In the mould: 3 beeswax, 1 tallow, a salted wick (the other fillings come out lumpy). A tinderbox won't hold it; the altar flame does | It burns gold. Aldous knows that colour only from the old paintings of the Gullwind lamp |
+| *What Grisk Ate* | Tobiah prises the chip from the crown, or it's found in Grisk's throne. Hum (bag action) to dowse: faint, louder, warm, almost singing; "under your feet" on the mainland while a sewer sliver is left. Sewer sliver at the sewers' west end; the farm sliver wakes a glittering rat | The slivers hum Poppy's skipping rhyme (rhymes 2). The contract board opens |
 
 ---
 

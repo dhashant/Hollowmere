@@ -1,6 +1,6 @@
 import type { Game } from './game';
 import type { AttackMode } from './combat';
-import type { Npc } from './entities';
+import type { Npc, WorldObject } from './entities';
 import type { Label } from '../data/trees';
 
 export interface DialogueOption {
@@ -59,14 +59,36 @@ export interface QuestDef {
   tasks?: Record<number, QuestTask>;
   /** Reacts to things the player does (kills, crafting, offerings...) to advance stages. */
   onEvent?: (g: Game, ev: QuestEvent) => void;
+  /**
+   * Hooks for quest objects and items (called for every quest, started or not; return true when
+   * handled): using an object, using an item on an object, NPC or other item, and an item's own
+   * action (`ItemDef.use`, such as Hum).
+   */
+  onObject?: (g: Game, o: WorldObject, option: string) => boolean;
+  onUseItem?: (g: Game, itemId: string, on: { obj?: WorldObject; npc?: Npc; item?: string }) => boolean;
+  onItem?: (g: Game, itemId: string, slot: number) => boolean;
+  /** Called every tick while the quest is in progress (fuses, timers). */
+  onTick?: (g: Game) => void;
+  /** NPCs that come and go with the quest: present on their map only while `when` holds. */
+  npcs?: QuestNpc[];
+  /** Marks on the world (lit posts, a tied sheaf): applied on entering a map and on every stage change. */
+  onArea?: (g: Game) => void;
 }
+
+export interface QuestNpc { npc: string; map: string; x: number; y: number; when: (g: Game) => boolean }
 
 export type QuestEvent =
   | { type: 'kill'; npc: string; mode: AttackMode }
   | { type: 'make'; item: string; qty: number }
   | { type: 'offer'; at: string }
   | { type: 'bless'; id: string }
-  | { type: 'deposit'; item: string };
+  | { type: 'deposit'; item: string }
+  /** Caught stealing from a stall (`shop` is the stall's shop). */
+  | { type: 'caught'; shop: string }
+  /** A pickpocket attempt on `npc`. */
+  | { type: 'steal'; npc: string; ok: boolean }
+  /** Something gathered (picked, mined, caught). */
+  | { type: 'gather'; item: string };
 
 /** A place to walk to: within `r` tiles (default 3) of (x, y) on map `map` (the home map if left out). */
 export interface QuestPlace { id: string; x: number; y: number; map?: string; r?: number; label: string }

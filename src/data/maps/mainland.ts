@@ -151,6 +151,7 @@ export function buildMainland(): MapData {
   m.shifted(0, TOWN_OY, () => {
     buildGullwind(m, SOFT);
     buildBrindlewick(m, riverY);
+    buildOldRoad(m, SOFT);
   });
 
   // ── roads beyond the towns, winding, with bridges where they cross water ──
@@ -195,6 +196,34 @@ export function buildMainland(): MapData {
   m.landmark(224, 192, 'forage', 'Fenwick Bog');
 
   return m.build('mainland', 'The Mainland', town(5, 62), BRINDLEWICK_RESPAWN, { homeArea: BRINDLEWICK_AREA, fog: true });
+}
+
+/** Where the old coast road's lamps stand (Lamp Roads), in the towns' coordinates. */
+export const OLD_LAMPS: [number, number][] = [[60, 39], [54, 38], [48, 37], [42, 36], [30, 36], [22, 36], [14, 37]];
+/** The old road's broken crossing over Gull Water: the footings stand on (35, 37). */
+export const OLD_CROSSING = { x: 35, y: 37 };
+
+/**
+ * The old coast road (Lamp Roads), in the towns' coordinates: from Brindlewick's north road west
+ * along the top of the outskirts, over Gull Water by the old bridge's footings (Agility 10), and
+ * along the cliff top to the lighthouse door. Its lamps stand dark until the quest lights them.
+ */
+function buildOldRoad(m: MapBuilder, soft: TileCode[]) {
+  const seg = (x0: number, y0: number, x1: number, y1: number) => {
+    m.line(x0, y0, x1, y1, '=', 1, soft);
+    const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+    for (let i = 0; i <= n; i++) { // clear any tree the cliff-top scatter put in the way
+      const x = Math.round(x0 + ((x1 - x0) * i) / n), y = Math.round(y0 + ((y1 - y0) * i) / n);
+      m.unobj(x, y);
+    }
+  };
+  m.set(OLD_CROSSING.x - 1, OLD_CROSSING.y, '.');
+  seg(63, 40, 36, 37);
+  seg(34, 37, 12, 38);
+  seg(12, 38, 8, 44);
+  seg(8, 44, 6, 45);
+  m.obj(OLD_CROSSING.x, OLD_CROSSING.y, 'lamp_road_stones');
+  for (const [x, y] of OLD_LAMPS) { m.unobj(x, y); m.obj(x, y, 'old_lamp'); }
 }
 
 /** Gullwind Port, in the towns' coordinates. */
@@ -289,6 +318,13 @@ function buildGullwind(m: MapBuilder, soft: TileCode[]) {
   // Townsfolk.
   m.spawn(qx, 58, 'dockhand'); m.spawn(qx, 70, 'dockhand2'); m.spawn(14, 74, 'dockhand'); m.spawn(24, 74, 'dockhand2');
   m.spawn(9, 52, 'poppy');
+
+  // S10 town quests: Corra's candle bench and the harbour's signal posts (Wick and Wax), Ness in
+  // the dark lighthouse (Lamp Roads), Wil's scorched slate behind the tower (Spellbound).
+  m.obj(19, 68, 'candle_bench');
+  m.obj(6, 78, 'signal_rocks'); m.obj(5, 60, 'signal_quay'); m.obj(5, 67, 'signal_pier');
+  m.spawn(6, 42, 'ness');
+  m.obj(30, 50, 'scorched_slate');
   m.spawn(17, 62, 'gullwinder'); m.spawn(22, 88, 'gullwinder');
 
   // The bridge over Gull Water, mended by Brindlewick's crews (S6), and the west road to Brindlewick.

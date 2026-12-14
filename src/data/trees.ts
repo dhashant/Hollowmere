@@ -90,7 +90,7 @@ export const TREES: TreeDef[] = [
     ["The Tide's Table", pair('fishing', 'cooking', 99, 99)],
   ]),
   tree('glass', 'Hide & Glass', ['hunting', 'crafting'], [
-    ['Wick and Wax', [lv('crafting', 1)]],
+    ['Wick and Wax', [lv('crafting', 1)], 'wick_and_wax'],
     ['Tracks in the Moss', pair('hunting', 'crafting', 10, 8)],
     ['Clear as Glass', pair('hunting', 'crafting', 25, 25)],
     ['The Glass Hunt', [...pair('hunting', 'crafting', 40, 40), tr('fingers', 3)]],
@@ -100,7 +100,7 @@ export const TREES: TreeDef[] = [
     ['Many Hands', pair('hunting', 'crafting', 99, 99)],
   ]),
   tree('root', 'Root & Remedy', ['foraging', 'alchemy'], [
-    ['Weeds and Wonders', [lv('foraging', 1)]],
+    ['Weeds and Wonders', [lv('foraging', 1)], 'weeds_and_wonders'],
     ["Take What's Given", pair('foraging', 'alchemy', 10, 5)],
     ['Toil and Trouble', pair('foraging', 'alchemy', 25, 22)],
     ["The Hag's Kettle", [...pair('foraging', 'alchemy', 40, 40), tr('glyph', 3)]],
@@ -120,7 +120,7 @@ export const TREES: TreeDef[] = [
     ['Heartwood', pair('woodcutting', 'fletching', 99, 99)],
   ]),
   tree('glyph', 'The Glyph Tree', ['magic', 'inscription'], [
-    ['Spellbound', [lv('magic', 1)]],
+    ['Spellbound', [lv('magic', 1)], 'spellbound'],
     ['Scratch and Catch', pair('magic', 'inscription', 10, 5)],
     ['The Unreadable Stones', pair('magic', 'inscription', 25, 25)],
     ["Tobiah's Suspicion", [...pair('magic', 'inscription', 40, 40), ch(6)]],
@@ -131,7 +131,7 @@ export const TREES: TreeDef[] = [
   ]),
   tree('field', 'The Field', ['farming'], [
     ['Flour Power', [lv('farming', 1)], 'flour_power'],
-    ['Harvest Give', [lv('farming', 10)]],
+    ['Harvest Give', [lv('farming', 10)], 'harvest_give'],
     ['Seeds Through the Dark', [lv('farming', 25)]],
     ['The Windmill on Windless Nights', [lv('farming', 40), tr('courier', 3)]],
     ["Odo's Orchard", [lv('farming', 55), tr('root', 4)]],
@@ -141,7 +141,7 @@ export const TREES: TreeDef[] = [
   ]),
   tree('courier', "The Courier's Road", ['agility'], [
     ['The Unfinished Map', [], 'unfinished_map'],
-    ['Lamp Roads', [lv('agility', 10)]],
+    ['Lamp Roads', [lv('agility', 10)], 'lamp_roads'],
     ['Dark-Winter Runners', [lv('agility', 25)]],
     ['Over the Mere', [lv('agility', 40), tr('tide', 3)]],
     ['Highmoor Rooftops', [lv('agility', 55), ch(7)]],
@@ -150,7 +150,7 @@ export const TREES: TreeDef[] = [
     ['Every Road', [lv('agility', 99)]],
   ]),
   tree('fingers', 'Light Fingers', ['thieving'], [
-    ["Cord's Warning", [lv('thieving', 1)]],
+    ["Cord's Warning", [lv('thieving', 1)], 'cords_warning'],
     ['Cargo of Secrets', [lv('thieving', 10)]],
     ['The Cache', [lv('thieving', 25)]],
     ['Desert Rules', [lv('thieving', 40), tr('courier', 3)]],
@@ -161,7 +161,7 @@ export const TREES: TreeDef[] = [
   ]),
   tree('vigil', 'The Vigil', ['devotion'], [
     ["The Lantern's Light", [lv('devotion', 1)], 'lanterns_light'],
-    ["Hesper's Candle", [lv('devotion', 10), tr('glass', 1)]],
+    ["Hesper's Candle", [lv('devotion', 10), tr('glass', 1)], 'hespers_candle'],
     ['Five Faiths', [lv('devotion', 25)]],
     ['The Snuff', [lv('devotion', 40), ch(6)]],
     ['Prayer Is a Give', [lv('devotion', 55), tr('root', 5)]],
@@ -170,7 +170,7 @@ export const TREES: TreeDef[] = [
     ['The Long Vigil', [lv('devotion', 99)]],
   ]),
   tree('war', 'The Glass War Schools', MELEE, [
-    ['Militia Drill', [{ anyOf: MELEE, level: 5 }]],
+    ['Militia Drill', [{ anyOf: MELEE, level: 5 }], 'militia_drill'],
     ['The Old Forms', [lv('attack', 15)]],
     ['The Hill Fort', [lv('strength', 25)]],
     ['Shield Wall', [lv('defence', 40), tr('deep', 3)]],
@@ -180,7 +180,7 @@ export const TREES: TreeDef[] = [
     ['Masters of Three', [{ anyOf: MELEE, level: 99 }]],
   ]),
   tree('healers', 'The Winter Healers', ['vitality'], [
-    ['Bandages', [lv('vitality', 1)]],
+    ['Bandages', [lv('vitality', 1)], 'bandages'],
     ['Dark-Winter Remedies', [lv('vitality', 10)]],
     ['Fever in Fenwick', [lv('vitality', 25), tr('root', 2)]],
     ['The Cold Ward', [lv('vitality', 40)]],
@@ -202,7 +202,7 @@ export const TREES: TreeDef[] = [
   tree('shard', 'The Shard Hunt', ['slaying'], [
     ['Rats in the Cellar', [], 'rats_in_cellar'],
     // Slaying can't be trained before its tasks begin (in this tier), so the gate is combat.
-    ['What Grisk Ate', [{ combat: 15 }]],
+    ['What Grisk Ate', [{ combat: 15 }], 'what_grisk_ate'],
     ['The Bold Beasts', [lv('slaying', 25)]],
     ['Free or Fell', [lv('slaying', 40), tr('root', 3)]],
     ["The Hunter's Mark", [lv('slaying', 55)]],

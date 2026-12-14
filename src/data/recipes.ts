@@ -19,11 +19,13 @@ export interface Recipe {
   /** Needed in the inventory but not used up. */
   tool?: string;
   /** Object this is made at; none means use one item on another. */
-  station?: 'furnace' | 'anvil' | 'tanning_rack' | 'windmill';
+  station?: 'furnace' | 'anvil' | 'tanning_rack' | 'windmill' | 'candle_bench';
   /** Make up to this many at once (arrows: 15 per action). */
   batch?: number;
   /** Ticks per make. */
   ticks: number;
+  /** Learned by finishing this quest (Bandages teaches bandage-making). */
+  quest?: string;
   verb: string;
 }
 
@@ -73,7 +75,31 @@ export const RECIPES: Recipe[] = [
     tool: 'needle', ticks: 3, verb: 'You stitch a leather cowl.' },
   { id: 'leather_body', label: 'Leather body', skill: 'crafting', level: 14, xp: 25, inputs: { leather: 2 }, output: 'leather_body', qty: 1,
     tool: 'needle', ticks: 4, verb: 'You stitch a leather body.' },
+  // Candles at Corra's bench (Wick and Wax): the wax and the wick decide the colour of the flame.
+  ...candle('red_candle', 'Tallow, plain wick', 'tallow', 'wick', 'You dip a plain wick in tallow, again and again.'),
+  ...candle('white_candle', 'Beeswax, plain wick', 'beeswax', 'wick', 'You dip a plain wick in beeswax, again and again.'),
+  ...candle('green_candle', 'Beeswax, salted wick', 'beeswax', 'salted_wick', 'You dip a salted wick in beeswax, again and again.'),
+  ...candle('sputter_candle', 'Tallow, salted wick', 'tallow', 'salted_wick', 'You dip a salted wick in tallow. It spits at you.'),
+  // Hesper's mould (Hesper's Candle): only one filling makes her candle.
+  ...mould('hesper_candle', '3 beeswax, 1 tallow, salted wick', { beeswax: 3, tallow: 1, salted_wick: 1 }),
+  ...mould('lumpy_candle', '3 tallow, 1 beeswax, salted wick', { tallow: 3, beeswax: 1, salted_wick: 1 }, 'lumpy_a'),
+  ...mould('lumpy_candle', '3 beeswax, 1 tallow, plain wick', { beeswax: 3, tallow: 1, wick: 1 }, 'lumpy_b'),
+  ...mould('lumpy_candle', '4 beeswax, salted wick', { beeswax: 4, salted_wick: 1 }, 'lumpy_c'),
+  // Bandages (taught by Bandages)
+  { id: 'bandage', label: 'Bandages (2)', skill: 'crafting', level: 1, xp: 4, inputs: { linen: 1 }, output: 'bandage', qty: 2,
+    tool: 'knife', ticks: 2, verb: 'You cut the linen into strips and roll them.', quest: 'bandages' },
+  { id: 'comfrey_bandage', label: 'Comfrey bandage', skill: 'crafting', level: 5, xp: 10, inputs: { bandage: 1, comfrey: 1 }, output: 'comfrey_bandage', qty: 1,
+    ticks: 2, verb: 'You pack comfrey leaf into the bandage.', quest: 'bandages' },
 ];
+
+function candle(output: string, label: string, wax: string, wick: string, verb: string): Recipe[] {
+  return [{ id: output, label, skill: 'crafting', level: 1, xp: 8, inputs: { [wax]: 1, [wick]: 1 }, output, qty: 1, station: 'candle_bench', ticks: 3, verb }];
+}
+
+function mould(output: string, label: string, inputs: Record<string, number>, id = output): Recipe[] {
+  return [{ id, label: `Mould: ${label}`, skill: 'crafting', level: 1, xp: 12, inputs, output, qty: 1, tool: 'hesper_mould', station: 'candle_bench', ticks: 4,
+    verb: 'You layer the wax into Hesper\'s mould and let it set.' }];
+}
 
 export const RECIPE: Record<string, Recipe> = Object.fromEntries(RECIPES.map((r) => [r.id, r]));
 

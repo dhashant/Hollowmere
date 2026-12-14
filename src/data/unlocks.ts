@@ -217,13 +217,14 @@ export const SKILL_UNLOCKS: Record<Skill, Unlock[]> = {
     { level: 70, text: "Desert heists in Qal'Sera" },
   ],
   slaying: [
-    { level: 1, text: 'Easy contracts from Slaying masters' },
+    { level: 1, text: 'Contracts from the board in the Gilded Goose', icon: 'skill:slaying', here: true },
     { level: 25, text: 'Cave crawlers' },
     { level: 40, text: 'Gargoyles' },
     { level: 55, text: 'Wraiths (only Slayers can harm them)' },
     { level: 75, text: 'Slaying bosses' },
   ],
   farming: [
+    { level: 1, text: 'Wheat in Bess\'s field', icon: 'grain', here: true },
     { level: 1, text: 'Allotments: potatoes, onions' },
     { level: 9, text: 'Herb patches' },
     { level: 15, text: 'Tree patches' },

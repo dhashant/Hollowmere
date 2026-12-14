@@ -42,13 +42,15 @@ export interface ItemDef {
     look?: Partial<ArmourLook>;
   };
   /** `becomes`: what's left after a bite (a pie eaten in two halves). */
-  food?: { heals: number; becomes?: string };
+  food?: { heals: number; becomes?: string; /** The menu verb instead of Eat (Apply a bandage). */ verb?: string };
   tool?: { kind: ToolKind; power: number };
   /** The specialist trade that buys it, besides its bank category (fishmongers, chandlers). */
   trade?: ItemTrade;
   offerXp?: number; // Devotion xp when offered at a shrine
   /** XP lamps: rub to gain XP in a skill of your choice: `perLevel` × its level, at least `min`. */
   lamp?: { min: number; perLevel: number };
+  /** An action of its own in the bag menu (Hum, Read), handled by a quest's `onItem`. */
+  use?: string;
 }
 
 const defs: ItemDef[] = [
@@ -159,6 +161,47 @@ const defs: ItemDef[] = [
   { id: 'sapphire', name: 'Uncut sapphire', examine: 'A rough blue stone. A jeweller could cut it.', icon: 'gem:sapphire', value: 50, trade: 'gems' },
   { id: 'emerald', name: 'Uncut emerald', examine: 'A rough green stone. A jeweller could cut it.', icon: 'gem:emerald', value: 100, trade: 'gems' },
   { id: 'leather', name: 'Leather', examine: 'Tanned hide, ready to stitch with a needle.', icon: 'leather', value: 6, trade: 'craft' },
+  // ─── S10 town quests ───
+  // Wick and Wax, Hesper's Candle: wax and wicks from Corra, candles from her bench
+  { id: 'tallow', name: 'Tallow', examine: 'A block of rendered fat. Burns smoky and red.', icon: 'wax:tallow', value: 2, stackable: true, trade: 'craft' },
+  { id: 'beeswax', name: 'Beeswax', examine: 'A cake of golden beeswax. Burns clean and bright.', icon: 'wax:bees', value: 4, stackable: true, trade: 'craft' },
+  { id: 'wick', name: 'Wick', examine: 'A twist of plain cotton wick.', icon: 'wick:plain', value: 1, stackable: true, trade: 'craft' },
+  { id: 'salted_wick', name: 'Salted wick', examine: 'A wick soaked in brine and dried. Corra says it changes the flame.', icon: 'wick:salted', value: 2, stackable: true, trade: 'craft' },
+  { id: 'red_candle', name: 'Red candle', examine: 'Tallow on a plain wick. It burns a low, smoky red.', icon: 'candle:red', value: 3, trade: 'craft' },
+  { id: 'white_candle', name: 'White candle', examine: 'Beeswax on a plain wick. A steady white flame.', icon: 'candle:white', value: 5, trade: 'craft' },
+  { id: 'green_candle', name: 'Green candle', examine: 'Beeswax on a salted wick. The flame is the green of deep water.', icon: 'candle:green', value: 6, trade: 'craft' },
+  { id: 'sputter_candle', name: 'Sputtering candle', examine: 'Tallow on a salted wick. It hisses, spits and smells of a wet dog.', icon: 'candle:sputter', value: 4 },
+  { id: 'lumpy_candle', name: 'Lumpy candle', examine: 'It came out of the mould the wrong shape and the wrong colour. It still burns, sort of.', icon: 'candle:lumpy', value: 1 },
+  { id: 'hesper_mould', name: "Hesper's mould", examine: 'A tin candle mould, old and dented, with an H scratched on the base.', icon: 'mould', value: 0, tradeable: false },
+  { id: 'hesper_candle', name: "Hesper's candle", examine: 'Three white, one red, green at the heart. It has never been lit.', icon: 'candle:hesper', value: 0, tradeable: false },
+  { id: 'hesper_candle_lit', name: "Hesper's candle (lit)", examine: 'Lit from the altar flame. It burns gold, and it does not flicker.', icon: 'candle:gold', value: 0, tradeable: false },
+  // Weeds and Wonders: Wynne's herb walk
+  { id: 'sweet_cicely', name: 'Sweet cicely', examine: 'Lacy leaves that smell of aniseed. Sweet enough to chew.', icon: 'herb:cicely', value: 6 },
+  { id: 'hemlock', name: 'Hemlock', examine: 'Lacy like cicely, but the stem is blotched purple and it smells of mice. Do not chew.', icon: 'herb:hemlock', value: 1 },
+  { id: 'feverfew', name: 'Feverfew', examine: 'Little daisies and a bitter smell. Good for headaches, Wynne says.', icon: 'herb:feverfew', value: 6 },
+  { id: 'chamomile', name: 'Chamomile', examine: 'Little daisies that smell of apples. Sweet, not bitter.', icon: 'herb:chamomile', value: 5 },
+  { id: 'comfrey', name: 'Comfrey', examine: 'Soft, hairy leaves and purple bells. Knitbone, the old folk call it.', icon: 'herb:comfrey', value: 7 },
+  { id: 'foxglove', name: 'Foxglove', examine: 'Tall spires of speckled bells. Pretty, and poison.', icon: 'herb:foxglove', value: 1 },
+  // Spellbound: Tobiah's glyphs
+  { id: 'stone_glyph', name: 'Stone glyph', examine: 'A chip of slate carved with the sign of stone. Spells use it up.', icon: 'glyph:stone', value: 4, stackable: true },
+  { id: 'ember_glyph', name: 'Ember glyph', examine: 'A chip of slate carved with the sign of fire. Spells use it up.', icon: 'glyph:ember', value: 5, stackable: true },
+  { id: 'frog_wil', name: 'Wil (a frog)', examine: 'A frog with a very worried expression. It is wearing a tiny apprentice\'s scarf.', icon: 'frog', value: 0, tradeable: false },
+  // Cord's Warning
+  { id: 'tams_pouch', name: "Tam's pouch", examine: 'A grubby little pouch, heavier than it looks.', icon: 'pouch', value: 0, tradeable: false },
+  { id: 'glass_token', name: 'Glass token', examine: 'A smooth disc of green glass, stamped with a hand. Cord will want to see this.', icon: 'token', value: 0, tradeable: false },
+  // Bandages
+  { id: 'linen', name: 'Linen', examine: 'A length of clean linen. Cut it with a knife to make bandages.', icon: 'linen', value: 2, trade: 'craft' },
+  { id: 'bandage', name: 'Bandage', examine: 'A clean linen bandage. Apply it to stop bleeding and heal a little.', icon: 'bandage', value: 3, food: { heals: 3, verb: 'Apply' } },
+  { id: 'comfrey_bandage', name: 'Comfrey bandage', examine: 'A bandage packed with comfrey leaf. Heals more than a plain one.', icon: 'bandage:comfrey', value: 12, food: { heals: 6, verb: 'Apply' } },
+  // Militia Drill, Harvest Give
+  { id: 'militia_jerkin', name: 'Militia jerkin', examine: 'Brindlewick red over boiled leather. Cord had it let out at the shoulders for you.', icon: 'body:leather', value: 0, tradeable: false,
+    equip: { slot: 'body', bonuses: { def: 8, atk: 1, str: 1, rng: 2 }, look: { color: '#8a3a2e', trim: '#d8b048', style: 'leather' } } },
+  { id: 'red_ribbon', name: 'Red ribbon', examine: 'A length of red silk ribbon.', icon: 'ribbon', value: 4, trade: 'silk' },
+  { id: 'golden_grain', name: 'Golden grain', examine: 'A sheaf that shines like late sun. Bess says it is the field saying thank you.', icon: 'grain:gold', value: 0, tradeable: false },
+  // Lamp Roads, What Grisk Ate
+  { id: 'sealed_parcel', name: 'Sealed parcel', examine: 'Wrapped in oilcloth and sealed with a candle stub, burning. Hurry.', icon: 'parcel', value: 0, tradeable: false },
+  { id: 'humming_chip', name: 'Humming chip', examine: "The glass chip from Grisk's crown. Hum to it, and it hums back.", icon: 'chip', value: 0, tradeable: false, use: 'Hum' },
+  { id: 'glass_sliver', name: 'Glass sliver', examine: 'A sliver of the same strange glass. It hums a little tune when it is near its kin.', icon: 'sliver', value: 0, tradeable: false },
   ...armourSet('iron', 'Iron', 10, 1.6, 3, 'Sturdy iron'),
   ...armourSet('steel', 'Steel', 20, 2.3, 8, 'Polished steel'),
   ...armourSet('cobalt', 'Cobalt', 30, 3.1, 20, 'Deep-blue cobalt, crested'),
@@ -197,7 +240,7 @@ export function itemCategory(d: ItemDef): ItemCategory {
   if (d.equip?.slot === 'ammo' || d.id.includes('arrow') || d.id.endsWith('_glyph')) return 'ammo';
   if (d.equip) return 'gear';
   if (d.food || d.id.startsWith('raw_') || d.id === 'burnt_food') return 'food';
-  if (/_ore$|logs$|_bar$|hide$|^leather$|^marrowleaf$|^feather$|^bones$|^silk$|^spice$|^grain$|^sapphire$|^emerald$|^flour$/.test(d.id)) return 'materials';
+  if (/_ore$|logs$|_bar$|hide$|^leather$|^marrowleaf$|^sweet_cicely$|^hemlock$|^feverfew$|^chamomile$|^comfrey$|^foxglove$|^tallow$|^beeswax$|wick$|^linen$|^red_ribbon$|^feather$|^bones$|^silk$|^spice$|^grain$|^sapphire$|^emerald$|^flour$/.test(d.id)) return 'materials';
   return 'misc';
 }
 

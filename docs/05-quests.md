@@ -212,3 +212,15 @@ Some older side quests became skill-tree tiers:
     level of that skill, with a minimum.
   - The **waking stage** follows the chapters that wake it.
   - Level-1 needs are left out of the journal.
+- **Built in S10** (the ten town tier quests, `src/data/quests-town.ts` and `dialogues-town.ts`):
+  - **Quest hooks** (`QuestDef`): `onObject`, `onUseItem` (on an object, NPC or item) and
+    `onItem` (an item's own bag action, such as *Hum*) let a quest own its objects and items;
+    `onTick` runs while it's in progress (a fuse); `npcs` come and go with the quest; `onArea`
+    marks the world (a lit post, a tied sheaf) on entering a map and on every stage change.
+  - **New events:** caught at a stall, a pickpocket attempt, something gathered.
+  - **Quest-taught recipes** (`Recipe.quest`), and recipes that need a quest tool show only while
+    you have it.
+  - **Slaying contracts** (`data/slaying.ts`, `game/slaying.ts`): the board in the Gilded Goose,
+    once *What Grisk Ate* is done. Kills on contract give Slaying XP; a finished contract pays at
+    the board. Never the same creatures twice running. Saved as `slayTask`.
+  - Every tree now has a startable first tier.

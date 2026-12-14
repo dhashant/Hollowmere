@@ -56,6 +56,10 @@ export class Npc extends Mob {
   summoned = false;
   /** A boss's fight state while it is engaged (null when idle). */
   boss: BossState | null = null;
+  /** Held still (a binding glyph) until this tick. */
+  heldUntil = 0;
+  /** Spawned by a quest (QuestDef.npcs): removed again when the quest no longer wants it. */
+  questNpc = false;
   readonly uid: number;
   private static nextUid = 1;
 
@@ -146,6 +150,8 @@ export class Player extends Mob {
   favBlessings: string[] = [];
   /** The tick from which Lantern's Return (the home teleport) can be cast again. */
   homeTpAt = 0;
+  /** The current Slaying contract (data/slaying.ts): which creatures, and how many are left. */
+  slayTask: { task: string; left: number; total: number } | null = null;
   appearance: Look = { skin: '#f8d6b8', hair: '#4a3426', hairStyle: 'spiky', eyes: '#3a2a1e', shirt: '#c8503a', legs: '#4a5a78', boots: '#5a3a24' };
 
   get hp() { return this.curHp; }

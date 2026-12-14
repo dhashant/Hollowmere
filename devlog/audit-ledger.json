@@ -51,6 +51,10 @@
     {
       "report": "devlog/phase-1/audit-s9.md",
       "date": "2026-12-13"
+    },
+    {
+      "report": "devlog/phase-1/audit-s10.md",
+      "date": "2026-12-14"
     }
   ],
   "files": {
@@ -99,20 +103,25 @@
       "depth": "full",
       "audit": "devlog/phase-0.5/audit.md"
     },
-    "src/data/dialogues.ts": {
-      "hash": "f53bd899d251fdc5",
+    "src/data/dialogues-town.ts": {
+      "hash": "22ecc822fd9f9be1",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s9.md"
+      "audit": "devlog/phase-1/audit-s10.md"
+    },
+    "src/data/dialogues.ts": {
+      "hash": "2d5ae97fe748f8a3",
+      "depth": "full",
+      "audit": "devlog/phase-1/audit-s10.md"
     },
     "src/data/items.ts": {
-      "hash": "a2185f0c23b8aaae",
+      "hash": "2ddd31a21c88a1f4",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s9.md"
+      "audit": "devlog/phase-1/audit-s10.md"
     },
     "src/data/lore.ts": {
-      "hash": "d490e561748b3da4",
+      "hash": "7daf65e7973f90d4",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s9.md"
+      "audit": "devlog/phase-1/audit-s10.md"
     },
     "src/data/magic.ts": {
       "hash": "125413adfa8c3334",
@@ -120,9 +129,9 @@
       "audit": "devlog/phase-1/audit-s2.md"
     },
     "src/data/maps/brindlewick.ts": {
-      "hash": "efd5b69277209a42",
+      "hash": "3e6a345919c5da24",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s8c.md"
+      "audit": "devlog/phase-1/audit-s10.md"
     },
     "src/data/maps/builder.ts": {
       "hash": "716e8cafbf63a6aa",
@@ -145,9 +154,9 @@
       "audit": "devlog/phase-1/audit-s8c.md"
     },
     "src/data/maps/mainland.ts": {
-      "hash": "274a3da84c421321",
+      "hash": "a4c52c5de967e080",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s8c.md"
+      "audit": "devlog/phase-1/audit-s10.md"
     },
     "src/data/maps/saltmarrow.ts": {
       "hash": "188531ce5311ab2c",
@@ -165,39 +174,49 @@
       "audit": "devlog/phase-1/audit-s8c.md"
     },
     "src/data/npcs.ts": {
-      "hash": "39ed9fd730e46be9",
+      "hash": "c329b1514b55319d",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s8.md"
+      "audit": "devlog/phase-1/audit-s10.md"
     },
     "src/data/objects.ts": {
-      "hash": "5a5a179397b1e70b",
+      "hash": "9393cbce1881bab5",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s8c.md"
+      "audit": "devlog/phase-1/audit-s10.md"
+    },
+    "src/data/quests-town.ts": {
+      "hash": "e358c513451fad83",
+      "depth": "full",
+      "audit": "devlog/phase-1/audit-s10.md"
     },
     "src/data/quests.ts": {
-      "hash": "3ee4ed1a14e7c031",
+      "hash": "f4fc3451672660d3",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s8d.md"
+      "audit": "devlog/phase-1/audit-s10.md"
     },
     "src/data/recipes.ts": {
-      "hash": "8e6d5adf73a34079",
+      "hash": "158784f9ef969f7b",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s7.md"
+      "audit": "devlog/phase-1/audit-s10.md"
     },
     "src/data/shops.ts": {
-      "hash": "bab14e0c57312870",
+      "hash": "4a961a72631fa84d",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s6.md"
+      "audit": "devlog/phase-1/audit-s10.md"
+    },
+    "src/data/slaying.ts": {
+      "hash": "55f628d4f29ca269",
+      "depth": "full",
+      "audit": "devlog/phase-1/audit-s10.md"
     },
     "src/data/trees.ts": {
-      "hash": "35e072a02d5397c3",
+      "hash": "c3d83f2a445712ab",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s9.md"
+      "audit": "devlog/phase-1/audit-s10.md"
     },
     "src/data/unlocks.ts": {
-      "hash": "10679adde03fdc25",
+      "hash": "69b36d3508ff0b0f",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s8d.md"
+      "audit": "devlog/phase-1/audit-s10.md"
     },
     "src/game/bossSim.ts": {
       "hash": "f7cb013ac2f4a4ed",
@@ -215,19 +234,19 @@
       "audit": "devlog/phase-1/audit-s9.md"
     },
     "src/game/dialogue.ts": {
-      "hash": "7b4e386b59380cf2",
+      "hash": "b89819d32f7185c9",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s9.md"
+      "audit": "devlog/phase-1/audit-s10.md"
     },
     "src/game/entities.ts": {
-      "hash": "de2fc53b66d28f86",
+      "hash": "9454504f6951b9a6",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s9.md"
+      "audit": "devlog/phase-1/audit-s10.md"
     },
     "src/game/game.ts": {
-      "hash": "95ce92564d99772a",
+      "hash": "eeac44bfbfda9972",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s9.md"
+      "audit": "devlog/phase-1/audit-s10.md"
     },
     "src/game/gear.ts": {
       "hash": "69b0baaac24b192c",
@@ -245,9 +264,9 @@
       "audit": "devlog/phase-0.5/audit.md"
     },
     "src/game/save.ts": {
-      "hash": "2d66caea60f623a0",
+      "hash": "42f79349c6a696dd",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s9.md"
+      "audit": "devlog/phase-1/audit-s10.md"
     },
     "src/game/shop.ts": {
       "hash": "be4d73807e154539",
@@ -255,9 +274,14 @@
       "audit": "devlog/phase-1/audit-s5.md"
     },
     "src/game/skills.ts": {
-      "hash": "ec2efe33dbb33b72",
+      "hash": "a1cb7ead9d24d3ca",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s8b.md"
+      "audit": "devlog/phase-1/audit-s10.md"
+    },
+    "src/game/slaying.ts": {
+      "hash": "44ee102b2b1672f4",
+      "depth": "full",
+      "audit": "devlog/phase-1/audit-s10.md"
     },
     "src/game/trees.ts": {
       "hash": "e4bbbc6ad8621dcc",
@@ -295,9 +319,9 @@
       "audit": "devlog/phase-1/audit-s8c.md"
     },
     "src/render/icons.ts": {
-      "hash": "4a2b48e4fa251c2b",
+      "hash": "fd4ef07f20cf74b0",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s9.md"
+      "audit": "devlog/phase-1/audit-s10.md"
     },
     "src/render/palette.ts": {
       "hash": "f9e04eb2232bc124",
@@ -315,9 +339,9 @@
       "audit": "devlog/phase-1/audit-s8c.md"
     },
     "src/render/sprites.ts": {
-      "hash": "02f25a28607e2e32",
+      "hash": "55832905de34bd7c",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s8c.md"
+      "audit": "devlog/phase-1/audit-s10.md"
     },
     "src/render/tiles.ts": {
       "hash": "5f9afe9bf0360bf3",
@@ -345,9 +369,9 @@
       "audit": "devlog/phase-1/audit-s9.md"
     },
     "src/ui/ui.ts": {
-      "hash": "831fa50cae30c041",
+      "hash": "9b1eaf9eba1b5804",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s9.md"
+      "audit": "devlog/phase-1/audit-s10.md"
     },
     "tests/boss.test.ts": {
       "hash": "62d121569959ba95",
@@ -365,9 +389,9 @@
       "audit": "devlog/phase-1/audit-s8b.md"
     },
     "tests/data.test.ts": {
-      "hash": "681a7c4bdc8d5ce0",
+      "hash": "1fc60a956a510728",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s7.md"
+      "audit": "devlog/phase-1/audit-s10.md"
     },
     "tests/game.test.ts": {
       "hash": "97aba0bb5058c7a0",
@@ -393,6 +417,11 @@
       "hash": "e469a58aff108644",
       "depth": "full",
       "audit": "devlog/phase-1/audit-s3.md"
+    },
+    "tests/quests-s10.test.ts": {
+      "hash": "fce0ea1fca9c18e5",
+      "depth": "full",
+      "audit": "devlog/phase-1/audit-s10.md"
     },
     "tests/quests-s7.test.ts": {
       "hash": "1938a86deefcf612",

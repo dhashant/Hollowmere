@@ -649,7 +649,8 @@ export class UI {
     }
     const opts: MenuOption[] = [];
     if (d.lamp) opts.push({ label: `Rub ${name}`, run: () => this.openLampPicker(i) });
-    if (d.food) opts.push({ label: `Eat ${name}`, run: () => g.eat(i) });
+    if (d.use) opts.push({ label: `${d.use} ${name}`, run: () => g.useItem(i) });
+    if (d.food) opts.push({ label: `${d.food.verb ?? 'Eat'} ${name}`, run: () => g.eat(i) });
     if (d.equip) opts.push({ label: `${d.equip.slot === 'weapon' || d.equip.slot === 'shield' ? 'Wield' : 'Wear'} ${name}`, run: () => g.equip(i) });
     opts.push({ label: `Use ${name}`, run: () => this.selectSlot(i) });
     opts.push({ label: `Drop ${name}`, run: () => { this.clearSelection(); g.drop(i); } });

@@ -49,6 +49,7 @@ Before reporting a change as done, run `npm run check`. It must pass with no err
 src/
   core/      constants (TILE = 16, tick = 0.6 s, SAVE_KEY), seeded RNG
   data/      content as data: items, npcs, objects, quests, dialogues, recipes, magic,
+             quests-town / dialogues-town (the S10 town tier quests), slaying (contracts),
              trees (quest trees and story chapters), lore (lore-journal texts),
              unlocks (skill guides), shops, maps/ (builder, index = every map by id,
              saltmarrow, cellar, mainland = the 288×240 mainland (Gullwind Port, the outskirts,
@@ -59,6 +60,7 @@ src/
              game.ts (tick loop and every action), entities, combat, skills (XP curve),
              inventory, pathfinding, dialogue, world, save, shop (pricing), gear (comparing
              items with what's worn), debug (console commands), bossSim (fight simulator),
+             slaying (contract kills and the board),
              trees (tier states and needs, canStartQuest, waking stage)
   render/    procedural art and the canvas renderer:
              px.ts (pixel canvas helper), palette, tiles (ground painter, chunk by chunk),
@@ -75,7 +77,8 @@ tests/       core.test.ts (math, pathfinding, UI text helpers), data.test.ts (cr
              Brindlewick quests, world-map fog), sewers.test.ts (the Sewers, Rats in the Cellar,
              boss framework, home teleport), boss.test.ts (fight simulator checks), ground.test.ts
              (chunks match a whole-map paint pixel for pixel), trees.test.ts (tree web, labels,
-             lamps, lore journal)
+             lamps, lore journal), quests-s10.test.ts (the town tier quests, placements, the
+             Lamp Roads fuse)
 docs/        design docs 00–08
 devlog/      developer log per phase, audit reports, audit-ledger.json
 public/      manifest, service worker (sw.js), app icons
@@ -101,6 +104,21 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
   - `tests/trees.test.ts` proves the web has no cycles, every tier can be reached, and labels never
     drop.
   - The full stories are spoilers (`docs/lore/`). Don't repeat them in chat.
+- **Quest hooks** (`QuestDef`, for quests that own objects and items; see `data/quests-town.ts`):
+  - `onObject`, `onUseItem` (on an object, NPC or item) and `onItem` (an item's own bag action,
+    `ItemDef.use`, such as *Hum*) are asked for every quest; return true when handled.
+  - `onTick` runs each tick while the quest is in progress (the Lamp Roads fuse).
+  - `npcs` are spawned and removed with the quest (`syncQuestWorld`, on entering a map and on
+    every stage change). A quest NPC that dies is removed, not respawned.
+  - `onArea` marks the world to match the quest (lit posts, a tied sheaf): swap an object with
+    `o.def = OBJECTS[id]`. Never store those marks; work them out from stages and quest vars.
+  - Events also cover `caught` (at a stall), `steal` (pickpocket) and `gather`.
+  - New dialogue for an NPC that already talks goes in `dialogues-town.ts` (`extendDialogues`):
+    a `start` that gets the base node, extra nodes, and options added to existing nodes.
+  - A recipe with `quest` is known once that quest is done; one needing a non-tradeable tool
+    (Hesper's mould) shows only while you have the tool.
+- **Slaying contracts.** The board in the Gilded Goose (after *What Grisk Ate*) gives a contract
+  (`player.slayTask`, saved); `slayKill` counts kills on it; `readBoard` pays out.
 - **Lore journal and XP lamps.** `g.addLore(id)` adds a `data/lore.ts` piece (saved as
   `player.lore`). Items with `lamp` are rubbed from the bag; the player picks a skill.
 - **Game → UI queues.** The game appends messages (`messageSeq` counts them) and XP drops

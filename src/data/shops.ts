@@ -57,6 +57,10 @@ export const SHOPS: Record<string, ShopDef> = {
       { item: 'hammer', qty: 3 },
       { item: 'leather', qty: 10 },
       { item: 'feather', qty: 200 },
+      { item: 'tallow', qty: 40 },
+      { item: 'beeswax', qty: 40 },
+      { item: 'wick', qty: 40 },
+      { item: 'salted_wick', qty: 20 },
     ],
   },
   tavern: {
@@ -81,6 +85,7 @@ export const SHOPS: Record<string, ShopDef> = {
       { item: 'tinderbox', qty: 5 },
       { item: 'bucket', qty: 5 },
       { item: 'jug', qty: 5 },
+      { item: 'linen', qty: 20 },
       { item: 'bread', qty: 10 },
     ],
   },
@@ -101,8 +106,13 @@ export const SHOPS: Record<string, ShopDef> = {
       { item: 'steel_platelegs', qty: 1 },
     ],
   },
+  // Tobiah's glyphs, opened from his dialogue once Spellbound is done.
+  glyphs: {
+    id: 'glyphs', name: "Tobiah's Glyphs", owner: 'tobiah', buys: [], buyRate: 0, sellRate: 1.3,
+    stock: [{ item: 'gale_glyph', qty: 500 }, { item: 'tide_glyph', qty: 300 }, { item: 'stone_glyph', qty: 300 }, { item: 'ember_glyph', qty: 200 }],
+  },
   baker: stallShop('baker', "Baker's stall", 'bakery', [{ item: 'bread', qty: 10 }, { item: 'cake', qty: 5 }]),
-  silk: stallShop('silk', 'Silk stall', 'silk', [{ item: 'silk', qty: 8 }]),
+  silk: stallShop('silk', 'Silk stall', 'silk', [{ item: 'silk', qty: 8 }, { item: 'red_ribbon', qty: 10 }]),
   spice: stallShop('spice', 'Spice stall', 'spice', [{ item: 'spice', qty: 10 }]),
   gems: stallShop('gems', 'Gem stall', 'gems', [{ item: 'sapphire', qty: 3 }, { item: 'emerald', qty: 1 }]),
 };

@@ -135,6 +135,16 @@ export function buildBrindlewick(m: MapBuilder, riverY: (x: number) => number) {
   // River fishing either side of the bridge: trout with bait, salmon (and trout) with a fly rod.
   for (const x of [57, 61, 69, 74]) m.obj(x, riverY(x), 'river_spot');
 
+  // ── S10 town quests ──
+  // Weeds and Wonders: three herbs Wynne's riddles describe, and three look-alikes.
+  for (const [x, y, id] of [[63, 55, 'sweet_cicely_patch'], [48, 79, 'hemlock_patch'], [57, 67, 'feverfew_patch'],
+    [68, 77, 'chamomile_patch'], [70, 78, 'comfrey_patch'], [83, 70, 'foxglove_patch']] as const) m.obj(x, y, id);
+  m.spawn(63, 57, 'tam'); m.spawn(75, 53, 'mabb'); m.spawn(72, 52, 'jory'); // Cord's Warning
+  m.spawn(67, 67, 'drill_rig'); // Militia Drill
+  m.obj(60, 37, 'fallen_log'); // Bandages: where the woodcutters were hurt
+  m.obj(52, 44, 'contract_board'); // in the Gilded Goose
+  m.unobj(76, 76); m.obj(76, 76, 'bowed_wheat'); // Harvest Give
+
   // ── townsfolk ──
   m.spawn(62, 60, 'townsfolk'); m.spawn(67, 63, 'townsfolk2'); m.spawn(55, 62, 'townsfolk3'); m.spawn(75, 62, 'townsfolk4');
   m.spawn(66, 58, 'townsfolk'); m.spawn(48, 60, 'townsfolk2');
