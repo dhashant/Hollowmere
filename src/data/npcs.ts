@@ -1,4 +1,4 @@
-import type { Bonuses } from '../game/combat';
+import type { Affinity, Bonuses, DamageType } from '../game/combat';
 
 /** Animal sprites drawn by render/sprites.ts. */
 export type CreatureKind = 'rat' | 'chicken' | 'goat' | 'gull' | 'cow' | 'rat_king' | 'frog' | 'dummy' | 'dog' | 'cat' | 'cat_black' | 'horse' | 'horse_grey'
@@ -124,6 +124,14 @@ export interface NpcDef {
     atk: number; str: number; def: number;
     bonuses: Bonuses;
     speed: number; // ticks between attacks
+    /** The type of hit it deals (default blunt). Its armour per type goes in `bonuses.defT`. */
+    type?: DamageType;
+    /** Hits of this type or element meet its lowest defence (docs/03 §1.2, docs/04). */
+    weakness?: Affinity;
+    /** Hits of this type or element do half damage. */
+    resist?: Affinity;
+    /** A clue to the weakness, said after the examine line. */
+    hint?: string;
     aggressive?: boolean;
     aggroRange?: number;
     respawnTicks: number;
@@ -141,23 +149,23 @@ const dockPockets = { level: 5, xp: 14, stunTicks: 5, damage: 2, loot: { main: [
 const defs: NpcDef[] = [
   {
     id: 'chicken', name: 'Chicken', examine: 'Yep, definitely a chicken.', sprite: 'chicken', wander: 3,
-    combat: { level: 1, hp: 3, atk: 1, str: 1, def: 1, bonuses: { atk: -40, str: -40, def: -40 }, speed: 5, respawnTicks: 25,
+    combat: { level: 1, hp: 3, atk: 1, str: 1, def: 1, bonuses: { atk: -40, str: -40, def: -40 }, speed: 5, type: 'point', weakness: 'edge', hint: 'All fluff. A blade goes through feathers easily.', respawnTicks: 25,
       drops: { always: [{ item: 'bones' }, { item: 'raw_chicken' }], main: [{ weight: 1, drop: { item: 'feather', min: 3, max: 10 } }, { weight: 1, drop: null }] } },
   },
   {
     id: 'giant_rat', name: 'Giant rat', examine: 'Overgrown and overconfident.', sprite: 'rat', wander: 4,
-    combat: { level: 3, hp: 5, atk: 2, str: 3, def: 2, bonuses: { atk: 0, str: 0, def: 0 }, speed: 4, respawnTicks: 30,
+    combat: { level: 3, hp: 5, atk: 2, str: 3, def: 2, bonuses: { atk: 0, str: 0, def: 0 }, speed: 4, type: 'point', hint: 'Soft all over: any weapon will do.', respawnTicks: 30,
       drops: { always: [{ item: 'bones' }], main: [{ weight: 6, drop: null }, { weight: 3, drop: { item: 'coins', min: 1, max: 8 } }, { weight: 1, drop: { item: 'rat_tail' } }] } },
   },
   {
     id: 'goat', name: 'Cliff goat', examine: 'Stubborn, sure-footed, and wearing a perfectly good hide.', sprite: 'goat', wander: 3,
-    combat: { level: 2, hp: 5, atk: 1, str: 2, def: 1, bonuses: { atk: 0, str: 0, def: 0 }, speed: 5, respawnTicks: 25,
+    combat: { level: 2, hp: 5, atk: 1, str: 2, def: 1, bonuses: { atk: 0, str: 0, def: 0, defT: { edge: 3 } }, speed: 5, type: 'blunt', weakness: 'point', hint: 'Thick, matted hair turns an edge, but a point finds the gaps.', respawnTicks: 25,
       drops: { always: [{ item: 'bones' }, { item: 'goat_hide' }] } },
   },
   {
     id: 'goblin', name: 'Goblin', examine: 'An ugly green creature.', sprite: 'humanoid', wander: 4,
     look: { skin: SKIN.goblin, hair: '#3a2a20', hairStyle: 'none', eyes: '#d84a2a', shirt: '#7a5a38', legs: '#5a4630', boots: '#3a2a1a', monster: true },
-    combat: { level: 5, hp: 7, atk: 4, str: 5, def: 3, bonuses: { atk: 2, str: 2, def: 2 }, speed: 4, aggressive: true, aggroRange: 3, respawnTicks: 40,
+    combat: { level: 5, hp: 7, atk: 4, str: 5, def: 3, bonuses: { atk: 2, str: 2, def: 2, defT: { point: 8, edge: 6, ranged: 2 } }, speed: 4, type: 'edge', weakness: 'blunt', hint: 'A dented pot for a helmet, over a thick skull. Something heavy would ring both.', aggressive: true, aggroRange: 3, respawnTicks: 40,
       drops: {
         always: [{ item: 'bones' }],
         main: [
@@ -222,12 +230,12 @@ const defs: NpcDef[] = [
   // ─── Gullwind Port ───
   {
     id: 'dock_rat', name: 'Dock rat', examine: 'Fat on fish heads and bold with it.', sprite: 'rat', wander: 4,
-    combat: { level: 2, hp: 4, atk: 2, str: 2, def: 1, bonuses: { atk: 0, str: 0, def: 0 }, speed: 4, respawnTicks: 25,
+    combat: { level: 2, hp: 4, atk: 2, str: 2, def: 1, bonuses: { atk: 0, str: 0, def: 0 }, speed: 4, type: 'point', hint: 'Soft all over: any weapon will do.', respawnTicks: 25,
       drops: { always: [{ item: 'bones' }], main: [{ weight: 5, drop: null }, { weight: 3, drop: { item: 'coins', min: 1, max: 6 } }, { weight: 2, drop: { item: 'rat_tail' } }, { weight: 1, drop: { item: 'raw_sardine' } }] } },
   },
   {
     id: 'gull', name: 'Seagull', examine: 'It is looking at your lunch.', sprite: 'gull', wander: 5,
-    combat: { level: 3, hp: 5, atk: 3, str: 2, def: 2, bonuses: { atk: 2, str: 0, def: 0 }, speed: 4, respawnTicks: 25,
+    combat: { level: 3, hp: 5, atk: 3, str: 2, def: 2, bonuses: { atk: 2, str: 0, def: 0 }, speed: 4, type: 'point', weakness: 'ranged', hint: 'Hard to catch, but easy to hit from a distance.', respawnTicks: 25,
       drops: { always: [{ item: 'bones' }], main: [{ weight: 1, drop: { item: 'feather', min: 4, max: 12 } }, { weight: 1, drop: null }] } },
   },
   {
@@ -280,23 +288,23 @@ const defs: NpcDef[] = [
   // ─── Brindlewick ───
   {
     id: 'cow', name: 'Cow', examine: 'Chewing thoughtfully. Mostly grass, occasionally you.', sprite: 'cow', wander: 4,
-    combat: { level: 2, hp: 8, atk: 1, str: 2, def: 1, bonuses: { atk: -10, str: 0, def: 0 }, speed: 6, respawnTicks: 30,
+    combat: { level: 2, hp: 8, atk: 1, str: 2, def: 1, bonuses: { atk: -10, str: 0, def: 0, defT: { edge: 3 } }, speed: 6, type: 'blunt', weakness: 'point', hint: 'A tough hide over a lot of cow. A point goes in where an edge slides off.', respawnTicks: 30,
       drops: { always: [{ item: 'bones' }, { item: 'cowhide' }, { item: 'raw_beef' }] } },
   },
   {
     id: 'farm_rat', name: 'Farm rat', examine: 'Fat on stolen grain.', sprite: 'rat', wander: 4,
-    combat: { level: 2, hp: 4, atk: 2, str: 2, def: 1, bonuses: { atk: 0, str: 0, def: 0 }, speed: 4, respawnTicks: 25,
+    combat: { level: 2, hp: 4, atk: 2, str: 2, def: 1, bonuses: { atk: 0, str: 0, def: 0 }, speed: 4, type: 'point', hint: 'Soft all over: any weapon will do.', respawnTicks: 25,
       drops: { always: [{ item: 'bones' }], main: [{ weight: 5, drop: null }, { weight: 3, drop: { item: 'coins', min: 1, max: 6 } }, { weight: 2, drop: { item: 'rat_tail' } }, { weight: 1, drop: { item: 'grain' } }] } },
   },
   // ─── the Brindlewick Sewers (Rats in the Cellar) ───
   {
     id: 'sewer_rat', name: 'Sewer rat', examine: 'Wet, bold and bigger than a cat.', sprite: 'rat', wander: 3,
-    combat: { level: 6, hp: 7, atk: 5, str: 4, def: 3, bonuses: { atk: 0, str: 0, def: 0 }, speed: 4, aggressive: true, aggroRange: 3, respawnTicks: 30,
+    combat: { level: 6, hp: 7, atk: 5, str: 4, def: 3, bonuses: { atk: 0, str: 0, def: 0 }, speed: 4, type: 'point', hint: 'Soft all over: any weapon will do.', aggressive: true, aggroRange: 3, respawnTicks: 30,
       drops: { always: [{ item: 'bones' }], main: [{ weight: 5, drop: null }, { weight: 4, drop: { item: 'coins', min: 2, max: 12 } }, { weight: 2, drop: { item: 'rat_tail' } }] } },
   },
   {
     id: 'grisk', name: 'Rat-King Grisk', examine: 'A rat the size of a pony, wearing a crown made from a drain cover.', sprite: 'rat_king', wander: 2,
-    combat: { level: 18, hp: 50, atk: 12, str: 10, def: 8, bonuses: { atk: 10, str: 5, def: 5 }, speed: 4, aggressive: true, aggroRange: 5, respawnTicks: 100,
+    combat: { level: 18, hp: 50, atk: 12, str: 10, def: 8, bonuses: { atk: 10, str: 5, def: 5 }, speed: 4, type: 'point', weakness: 'blunt', hint: 'His crown is a bent drain cover over a hard old skull. A good knock would ring both.', aggressive: true, aggroRange: 5, respawnTicks: 100,
       drops: {
         always: [{ item: 'bones' }, { item: 'coins', min: 30, max: 80 }],
         main: [{ weight: 4, drop: { item: 'rat_tail', min: 2, max: 4 } }, { weight: 3, drop: { item: 'herring', min: 2, max: 3 } }, { weight: 2, drop: { item: 'iron_helm' } }, { weight: 1, drop: { item: 'iron_platelegs' } }],
@@ -423,7 +431,7 @@ const defs: NpcDef[] = [
   {
     // What Grisk Ate: a rat that ate a sliver of the strange glass, and grew bold on it.
     id: 'shard_rat', name: 'Glittering rat', examine: 'A farm rat with something glinting in its fur. It is far too bold.', sprite: 'rat', wander: 3,
-    combat: { level: 12, hp: 18, atk: 9, str: 8, def: 6, bonuses: { atk: 4, str: 4, def: 4 }, speed: 4, aggressive: true, aggroRange: 4, respawnTicks: 999999,
+    combat: { level: 12, hp: 18, atk: 9, str: 8, def: 6, bonuses: { atk: 4, str: 4, def: 4, defT: { edge: 6, point: 3 } }, speed: 4, type: 'point', weakness: 'blunt', resist: 'edge', hint: 'Glass glints all through its fur. A blade only scrapes it, but glass breaks.', aggressive: true, aggroRange: 4, respawnTicks: 999999,
       drops: { always: [{ item: 'bones' }] } },
   },
 ];

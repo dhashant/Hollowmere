@@ -242,7 +242,7 @@ first story choice with real consequences (*The Company Way*).
   | Gem rocks | 35 | |
   | Cobalt (in the Quarry Depths) | 40 | Cobalt: 1 cobalt + 4 coal |
 
-- **Monsters:** kobolds (11), rock beetles (15, high defence, "use crush"), bandits (18) on the road.
+- **Monsters:** kobolds (11), rock beetles (15, high defence, "use something blunt"), bandits (18) on the road.
 - **NPCs:** Foreman Duggan of the Delving Company and Granna Tump of the Burrowen (*The Company
   Way*), Thane Brumli (Phase 2 hook), a kobold envoy called
   Snik, an ore merchant (buys ore and bars), and miners ×5.
@@ -326,7 +326,7 @@ Each quest's difficulty follows the ladder in [05](05-quests.md#the-difficulty-l
 
 | Area | New content |
 |---|---|
-| Melee gear | Iron (10), steel (20) and cobalt (30) daggers, swords, scimitars, maces, spears and warhammers (the weapon families, 03 §1.3). The armour sets already exist; they need smithing recipes and drops |
+| Melee gear | Iron (10), steel (20) and cobalt (30) daggers, swords, falchions, flails, bills, warhammers and poleaxes (the weapon families, 03 §1.3). The armour sets already exist; they need smithing recipes and drops |
 | Ranged | Oak shortbow (Fletching 20 / Ranged 20), willow shortbow (35/30); iron and steel arrows; studded leather (Crafting 30) |
 | Magic | Stone Bolt (9), Ember Bolt (13), Bind (20); stone and ember glyphs; apprentice robes (Magic 10) |
 | Boss uniques | Skarg's Cleaver or Nikk's Shiv; Old Gnarl's bow (path variants); the Reed charm; Bogmother's veil (magic defence) |
@@ -357,8 +357,8 @@ The mainland needs these before content work starts. They are listed in build or
    already exists). Add rods and bait as fishing methods per spot.
 5. **Smarter monsters.**
    - Ranged and magic attackers, poison, magic-only immunity.
-   - **Attack types and weaknesses** ([03 §1.2](03-combat-and-gear.md#12-attack-types-and-weaknesses-planned-for-s11)):
-     stab, slash and crush per weapon and style, defence per type, monster weaknesses (with spell
+   - **Attack types and weaknesses** ([03 §1.2](03-combat-and-gear.md#12-attack-types-and-weaknesses-built-in-s12a)):
+     point, edge and blunt per weapon and style, defence per type, monster weaknesses (with spell
      elements), the style triangle, and a bestiary that fills in as you fight.
    - A "wander area" instead of only a spawn radius.
    - Packs that come together (goblin alarm gongs).
@@ -806,16 +806,25 @@ three, each one playable and committed before the next.
   - phone frame times are no worse
 
 ### S12 · Smarter monsters (system 5) + Mossgrove map
+
+Split into three sittings:
+- **S12a (built):** attack types, defence per type, weaknesses and elements, the triangle in
+  armour, the weapon families, drawn from the British Isles' own arms (bronze and iron falchion, flail
+  and bill, an ash and an iron-shod quarterstaff, a shepherd's sling and stones, a rowan rod), Stone and Ember Bolt, examine hints, styles per weapon in the Combat tab, and the
+  simulator's loadouts naming a style. See [03 §1.2–1.3](03-combat-and-gear.md#12-attack-types-and-weaknesses-built-in-s12a).
+- **S12b:** ranged and magic attackers, wander areas, packs, the bestiary, boss types, honest boss
+  setups.
+- **S12c:** the Mossgrove map, its monsters, and the woodcutters' camp.
 - Ranged and magic attackers, wander areas, packs.
 - **Attack types and weaknesses** (03 §1.2):
-  - stab, slash and crush on every weapon, and the Combat tab's styles per weapon
+  - point, edge and blunt on every weapon, and the Combat tab's styles per weapon
   - defence per type on armour and monsters
   - weaknesses and elements for every monster built so far
   - the style triangle
   - examine hints and the bestiary
   - the boss simulator updated
-- **Weapon families** (draft, [03 §1.3](03-combat-and-gear.md#13-weapon-families-rough-draft-asked-for-2026-12-14)):
-  bronze and iron mace, scimitar and spear, a sling and a wand; spear reach; the Combat tab's
+- **Weapon families** (built in S12a, [03 §1.3](03-combat-and-gear.md#13-weapon-families-asked-for-2026-12-14-first-pieces-built-in-s12a)):
+  bronze and iron falchion, flail and bill, quarterstaves, a sling and a rowan rod; bill reach; the Combat tab's
   styles per family
 - **Boss types** ([04 §3.0](04-mobs-dungeons-bosses-raids.md#30-boss-types-decided-2026-12-14)):
   - damage check, technical, gear check, skill check and endurance, each with its own simulator
@@ -830,7 +839,7 @@ three, each one playable and committed before the next.
 - Woodcutters' camp shop and the log-to-plank service.
 - **Done when:**
   - fighting through Mossgrove at combat 5–15 feels fair, and monsters keep to their areas
-  - a mace clearly beats a sword on goblins, and a sword beats a mace on spiders
+  - a flail clearly beats a sword on goblins, and a sword beats a flail on spiders
   - a player under the recommended setup is told so before the boss room, not after dying
   - every boss still passes the simulator
 

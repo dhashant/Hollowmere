@@ -114,7 +114,7 @@ export type Activity =
   | { type: 'make'; recipe: string; obj?: WorldObject; timer: number };
 
 /** An arrow or spell in flight; it lands (and the hit splat appears) one tick after it was fired. */
-export interface Projectile { fx: number; fy: number; tx: number; ty: number; kind: 'arrow' | 'spell'; color: string; tick: number }
+export interface Projectile { fx: number; fy: number; tx: number; ty: number; kind: 'arrow' | 'stone' | 'spell'; color: string; tick: number }
 
 export class Player extends Mob {
   name = 'Adventurer';

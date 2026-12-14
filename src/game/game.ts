@@ -12,7 +12,8 @@ import { COOKING, type CookDef, OBJECTS, type ResourceDef } from '../data/object
 import { QUESTS } from '../data/quests';
 import { RECIPE, recipesAt, recipesForPair, type Recipe } from '../data/recipes';
 import { SHOPS } from '../data/shops';
-import { ZERO_BONUSES, addBonuses, meleeXp, rollMagic, rollMelee, rollRanged, type AttackMode, type Bonuses, type Combatant } from './combat';
+import { ZERO_BONUSES, addBonuses, meleeXp, rollMagic, rollMelee, rollRanged, type AttackMode, type Bonuses, type Combatant, type DamageType, type Shot } from './combat';
+import { AMMO_FOR, BILL_REACH, FLAIL_PIERCE, ROD_POWER, ROD_SPEED, STAFF_PARRY, familyOfIcon, hitType, type WeaponFamily } from '../data/weapons';
 import type { ActiveDialogue, DialogueNode, DialogueOption, QuestDef, QuestEvent, QuestPlace, QuestTask } from './dialogue';
 import { Npc, Player, type GroundItem, type Mob, type PlayerAction, type Projectile, type WorldObject } from './entities';
 import { add, count, emptyInventory, freeSlots, hasRoomFor, remove, type Stack } from './inventory';
@@ -508,21 +509,36 @@ export class Game {
     return b;
   }
 
+  /** The worn weapon's family (docs/03 §1.3): how it fights. No weapon is a fist. */
+  get weaponFamily(): WeaponFamily {
+    const w = this.player.equipment.weapon;
+    return familyOfIcon(w ? item(w).icon : undefined);
+  }
+
   get attackSpeed(): number {
-    if (this.player.spell) return 5;
+    if (this.player.spell) return this.weaponFamily === 'wand' ? ROD_SPEED : 5;
     const w = this.player.equipment.weapon;
     return (w && item(w).equip?.speed) || 4;
   }
 
-  /** Tiles away the player can attack from: bows and spells reach, melee needs to be adjacent. */
+  /** Tiles away the player can attack from: bows and spells reach, a bill two tiles in a line, other melee one. */
   get attackRange(): number {
     if (this.player.spell) return 8;
+    if (this.weaponFamily === 'bill') return BILL_REACH;
     const w = this.player.equipment.weapon;
     return (w && item(w).equip?.range) || 1;
   }
 
   get attackMode(): AttackMode {
-    return this.player.spell ? 'magic' : this.attackRange > 1 ? 'ranged' : 'melee';
+    if (this.player.spell) return 'magic';
+    const f = this.weaponFamily;
+    return f === 'bow' || f === 'sling' ? 'ranged' : 'melee';
+  }
+
+  /** The type of hit the player deals now: the weapon's style for melee, ranged or magic otherwise. */
+  get hitType(): DamageType {
+    const mode = this.attackMode;
+    return mode === 'melee' ? hitType(this.weaponFamily, this.player.style) : mode;
   }
 
   equip(slotIndex: number) {
@@ -1038,6 +1054,7 @@ export class Game {
   examineNpc(n: Npc) {
     const lvl = n.def.combat ? ` (level ${n.def.combat.level})` : '';
     this.message(`${n.def.examine}${lvl}`);
+    if (n.def.combat?.hint) this.message(n.def.combat.hint);
   }
 
   // ───────────────────────────── dialogue ─────────────────────────────
@@ -1793,12 +1810,15 @@ export class Game {
       strLevel: this.blessed(p.levels.strength, 'str'),
       defLevel: this.blessed(p.levels.defence, 'def'),
       bonuses: this.bonuses, style: p.style,
+      type: this.attackMode === 'melee' ? this.hitType : 'blunt',
+      pierce: this.weaponFamily === 'flail' ? FLAIL_PIERCE : 0,
     };
   }
 
-  private npcCombatant(n: Npc): Combatant {
+  /** A creature's side of a fight: its type of hit, and what it's weak to or resists. */
+  npcCombatant(n: Npc): Combatant {
     const c = n.def.combat!;
-    return { atkLevel: c.atk, strLevel: c.str, defLevel: c.def, bonuses: c.bonuses };
+    return { atkLevel: c.atk, strLevel: c.str, defLevel: c.def, bonuses: c.bonuses, type: c.type, weakness: c.weakness, resist: c.resist };
   }
 
   startCombat(n: Npc) {
@@ -1821,7 +1841,15 @@ export class Game {
 
   inAttackRange(n: Npc): boolean {
     const r = this.attackRange;
-    if (r <= 1) return isCardinalAdjacent(this.player, n);
+    if (r <= 1 || this.attackMode === 'melee') {
+      if (isCardinalAdjacent(this.player, n)) return true;
+      // A bill reaches two tiles in a straight line, over a tile nothing stands on.
+      if (r < 2) return false;
+      const p = this.player, dx = n.x - p.x, dy = n.y - p.y;
+      if (!((dx === 0 && Math.abs(dy) === 2) || (dy === 0 && Math.abs(dx) === 2))) return false;
+      const mx = p.x + Math.sign(dx), my = p.y + Math.sign(dy);
+      return this.world.walkable(mx, my) && !this.npcs.some((o) => !o.dead && o !== n && o.x === mx && o.y === my);
+    }
     const d = chebyshev(this.player, n);
     return d >= 1 && d <= r && this.lineOfSight(this.player, n);
   }
@@ -1862,15 +1890,22 @@ export class Game {
   private shootAt(n: Npc): boolean {
     const p = this.player;
     const ammo = p.equipment.ammo;
-    if (!ammo || p.ammoQty <= 0 || !item(ammo).equip?.bonuses.rngStr) {
-      this.message('You have no arrows in your ammo slot. Equip some arrows to use your bow.', 'warn');
+    const sling = this.weaponFamily === 'sling';
+    const what = sling ? 'sling stones' : 'arrows';
+    const fits = AMMO_FOR[this.weaponFamily];
+    if (!ammo || p.ammoQty <= 0 || !item(ammo).equip?.bonuses.rngStr || (fits && !fits(ammo))) {
+      this.message(ammo && fits && !fits(ammo)
+        ? `Your ${sling ? 'sling' : 'bow'} can't fire ${item(ammo).name.toLowerCase()}. Equip ${what} instead.`
+        : `You have no ${what} in your ammo slot. Equip some to use your ${sling ? 'sling' : 'bow'}.`, 'warn');
       p.combatTarget = null;
       return false;
     }
     p.ammoQty--;
-    if (p.ammoQty <= 0) { delete p.equipment.ammo; this.message('That was your last arrow!', 'warn'); }
-    const dmg = Math.min(n.curHp, rollRanged(p.levels.ranged, this.bonuses, this.npcCombatant(n), this.rng));
-    this.launch(n, dmg, 'ranged', 'arrow', '#c8a878');
+    if (p.ammoQty <= 0) { delete p.equipment.ammo; this.message(`That was your last ${sling ? 'stone' : 'arrow'}!`, 'warn'); }
+    // A sling stone is a ranged hit that also counts as blunt for weaknesses.
+    const shot: Shot = sling ? { type: 'ranged', also: 'blunt' } : { type: 'ranged' };
+    const dmg = Math.min(n.curHp, rollRanged(p.levels.ranged, this.bonuses, this.npcCombatant(n), this.rng, shot));
+    this.launch(n, dmg, 'ranged', sling ? 'stone' : 'arrow', sling ? '#a8a49a' : '#c8a878');
     if (this.rng() < 0.5) this.dropGround(n.x, n.y, ammo, 1);
     this.addXp('ranged', dmg * 4);
     this.addXp('vitality', Math.round(dmg * 1.33 * 10) / 10);
@@ -1890,7 +1925,7 @@ export class Game {
       }
     }
     for (const [g, q] of Object.entries(sp.glyphs)) remove(p.inventory, g, q);
-    const roll = rollMagic(p.levels.magic, this.bonuses, sp.maxHit, this.npcCombatant(n), this.rng);
+    const roll = rollMagic(p.levels.magic, this.bonuses, sp.maxHit, this.npcCombatant(n), this.rng, sp.element, this.weaponFamily === 'wand' ? ROD_POWER : 1);
     const dmg = Math.min(n.curHp, Math.max(0, roll));
     this.launch(n, dmg, 'magic', 'spell', sp.color);
     this.addXp('magic', sp.xp + dmg * 2);
@@ -2061,7 +2096,9 @@ export class Game {
       n.attackCooldown = c.speed;
       n.lastAttackTick = this.tickCount;
       p.lastCombatTick = n.lastCombatTick = this.tickCount;
-      const dmg = Math.min(p.curHp, rollMelee(this.npcCombatant(n), this.playerCombatant(), this.rng));
+      let dmg = Math.min(p.curHp, rollMelee(this.npcCombatant(n), this.playerCombatant(), this.rng));
+      // A quarterstaff turns aside one melee hit in five: it lands at half.
+      if (dmg > 0 && this.weaponFamily === 'quarterstaff' && this.rng() < STAFF_PARRY) dmg = Math.floor(dmg / 2);
       this.hit(p, dmg);
       this.touch();
       if (!p.combatTarget && !p.action && !p.path.length && p.autoRetaliate) p.combatTarget = n;

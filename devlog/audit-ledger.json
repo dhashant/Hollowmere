@@ -187,6 +187,14 @@
     {
       "report": "devlog/phase-1/audit-s11c.md",
       "date": "2026-12-14"
+    },
+    {
+      "report": "devlog/phase-1/audit-s12a.md",
+      "date": "2026-12-14"
+    },
+    {
+      "report": "devlog/phase-1/audit-s12a-arms.md",
+      "date": "2026-12-14"
     }
   ],
   "files": {
@@ -251,9 +259,9 @@
       "audit": "devlog/phase-1/audit-s11c.md"
     },
     "src/data/items.ts": {
-      "hash": "a59d962d4a907b5e",
+      "hash": "708e3b3bbd8a0f86",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s11a.md"
+      "audit": "devlog/phase-1/audit-s12a-arms.md"
     },
     "src/data/lore.ts": {
       "hash": "7daf65e7973f90d4",
@@ -261,9 +269,9 @@
       "audit": "devlog/phase-1/audit-s10.md"
     },
     "src/data/magic.ts": {
-      "hash": "125413adfa8c3334",
+      "hash": "6656856c6223f627",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s2.md"
+      "audit": "devlog/phase-1/audit-s12a.md"
     },
     "src/data/maps/brindlewick.ts": {
       "hash": "cb66aaf81bc8af8b",
@@ -311,9 +319,9 @@
       "audit": "devlog/phase-1/audit-s8c.md"
     },
     "src/data/npcs.ts": {
-      "hash": "70115c6ef7efd08a",
+      "hash": "649f811c313747ee",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s11c.md"
+      "audit": "devlog/phase-1/audit-s12a-arms.md"
     },
     "src/data/objects.ts": {
       "hash": "7e0f965c29459b4a",
@@ -331,14 +339,14 @@
       "audit": "devlog/phase-1/audit-s11a.md"
     },
     "src/data/recipes.ts": {
-      "hash": "158784f9ef969f7b",
+      "hash": "c72564080d70aa4a",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s10.md"
+      "audit": "devlog/phase-1/audit-s12a-arms.md"
     },
     "src/data/shops.ts": {
-      "hash": "0a6153e06083a01d",
+      "hash": "f1e3a0ca599c3d50",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s11a.md"
+      "audit": "devlog/phase-1/audit-s12a-arms.md"
     },
     "src/data/slaying.ts": {
       "hash": "55f628d4f29ca269",
@@ -351,19 +359,24 @@
       "audit": "devlog/phase-1/audit-s10.md"
     },
     "src/data/unlocks.ts": {
-      "hash": "1a077c0d4a0bdfb7",
+      "hash": "6515649b1d2106bb",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s10g.md"
+      "audit": "devlog/phase-1/audit-s12a-arms.md"
+    },
+    "src/data/weapons.ts": {
+      "hash": "7ffe1ee0d5e550ab",
+      "depth": "full",
+      "audit": "devlog/phase-1/audit-s12a-arms.md"
     },
     "src/game/bossSim.ts": {
-      "hash": "00dd9d70666aeea8",
+      "hash": "78a65b2685b85f86",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s11-town-life.md"
+      "audit": "devlog/phase-1/audit-s12a-arms.md"
     },
     "src/game/combat.ts": {
-      "hash": "9c4aa41bde5e709a",
+      "hash": "cab76450c898b41d",
       "depth": "full",
-      "audit": "devlog/phase-0.5/audit.md"
+      "audit": "devlog/phase-1/audit-s12a-arms.md"
     },
     "src/game/critters.ts": {
       "hash": "758b1d6b22ccadf3",
@@ -381,19 +394,19 @@
       "audit": "devlog/phase-1/audit-s10b.md"
     },
     "src/game/entities.ts": {
-      "hash": "0ede3448e148e54e",
+      "hash": "ae401afe9c8aaf38",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s11c.md"
+      "audit": "devlog/phase-1/audit-s12a.md"
     },
     "src/game/game.ts": {
-      "hash": "177487f61650ce71",
+      "hash": "156115b791a4dfdf",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s11c.md"
+      "audit": "devlog/phase-1/audit-s12a-arms.md"
     },
     "src/game/gear.ts": {
-      "hash": "69b0baaac24b192c",
+      "hash": "78f5abff4ed395b8",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s3.md"
+      "audit": "devlog/phase-1/audit-s12a-arms.md"
     },
     "src/game/guide.ts": {
       "hash": "c27ab5ddd6e961d0",
@@ -466,9 +479,9 @@
       "audit": "devlog/phase-1/audit-s10b.md"
     },
     "src/render/icons.ts": {
-      "hash": "725641153b26f3e4",
+      "hash": "9f1804fd7feb6c1c",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s11-polish.md"
+      "audit": "devlog/phase-1/audit-s12a-arms.md"
     },
     "src/render/palette.ts": {
       "hash": "f9e04eb2232bc124",
@@ -481,14 +494,14 @@
       "audit": "devlog/phase-0.5/audit.md"
     },
     "src/render/renderer.ts": {
-      "hash": "50c4c3d9e175d1a6",
+      "hash": "4d215d075c998776",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s11c.md"
+      "audit": "devlog/phase-1/audit-s12a.md"
     },
     "src/render/sprites.ts": {
-      "hash": "08e70a9c4025b160",
+      "hash": "41292e24b2054171",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s11c.md"
+      "audit": "devlog/phase-1/audit-s12a-arms.md"
     },
     "src/render/tiles.ts": {
       "hash": "e95cb8f10a14c1cf",
@@ -511,9 +524,9 @@
       "audit": "devlog/phase-1/audit-s11c.md"
     },
     "src/ui/style.css": {
-      "hash": "903090410e1b8f3f",
+      "hash": "cc93b34f1e389055",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s11-town-life.md"
+      "audit": "devlog/phase-1/audit-s12a-arms.md"
     },
     "src/ui/theme.ts": {
       "hash": "9ba0084ee372e5b8",
@@ -521,9 +534,9 @@
       "audit": "devlog/phase-1/audit-s10i.md"
     },
     "src/ui/ui.ts": {
-      "hash": "58b95c71c8856ab0",
+      "hash": "bd4b691cafe326b7",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s11-town-life.md"
+      "audit": "devlog/phase-1/audit-s12a-arms.md"
     },
     "tests/boss.test.ts": {
       "hash": "7a005e6ebd5d9040",
@@ -534,6 +547,11 @@
       "hash": "c2a7bb35983da8f6",
       "depth": "full",
       "audit": "devlog/phase-1/audit-s11a.md"
+    },
+    "tests/combat-types.test.ts": {
+      "hash": "73fd433d07b2427a",
+      "depth": "full",
+      "audit": "devlog/phase-1/audit-s12a-arms.md"
     },
     "tests/conveniences.test.ts": {
       "hash": "b3033057050e9910",
@@ -551,9 +569,9 @@
       "audit": "devlog/phase-1/audit-s10c.md"
     },
     "tests/game.test.ts": {
-      "hash": "97aba0bb5058c7a0",
+      "hash": "75395ea5341d075e",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s8b.md"
+      "audit": "devlog/phase-1/audit-s12a-arms.md"
     },
     "tests/gear.test.ts": {
       "hash": "c32403ad3cff506c",

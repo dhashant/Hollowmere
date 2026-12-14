@@ -1,3 +1,5 @@
+import type { Element } from '../game/combat';
+
 /** Combat spells. Each cast uses up glyphs (carved by Inscription later; given out on Saltmarrow). */
 export interface SpellDef {
   id: string;
@@ -8,11 +10,15 @@ export interface SpellDef {
   xp: number;
   glyphs: Record<string, number>;
   color: string;
+  /** Its element: a monster weak to it takes about 25% more, one that resists it half (docs/03 §1.2). */
+  element: Element;
 }
 
 export const SPELLS: SpellDef[] = [
-  { id: 'gale_bolt', name: 'Gale Bolt', level: 1, maxHit: 2, xp: 5.5, glyphs: { gale_glyph: 1 }, color: '#d8f0ff' },
-  { id: 'tide_bolt', name: 'Tide Bolt', level: 5, maxHit: 4, xp: 7.5, glyphs: { gale_glyph: 1, tide_glyph: 1 }, color: '#5ab0f0' },
+  { id: 'gale_bolt', name: 'Gale Bolt', level: 1, maxHit: 2, xp: 5.5, glyphs: { gale_glyph: 1 }, color: '#d8f0ff', element: 'gale' },
+  { id: 'tide_bolt', name: 'Tide Bolt', level: 5, maxHit: 4, xp: 7.5, glyphs: { gale_glyph: 1, tide_glyph: 1 }, color: '#5ab0f0', element: 'tide' },
+  { id: 'stone_bolt', name: 'Stone Bolt', level: 9, maxHit: 6, xp: 9.5, glyphs: { gale_glyph: 1, stone_glyph: 1 }, color: '#b8a888', element: 'stone' },
+  { id: 'ember_bolt', name: 'Ember Bolt', level: 13, maxHit: 8, xp: 11.5, glyphs: { gale_glyph: 2, ember_glyph: 1 }, color: '#f08a3a', element: 'ember' },
 ];
 export const SPELL: Record<string, SpellDef> = Object.fromEntries(SPELLS.map((s) => [s.id, s]));
 

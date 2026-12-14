@@ -29,7 +29,7 @@ cues ([03 §1](03-combat-and-gear.md#1-combat-system)). No sound effects were pl
 | Interface | Tab and button taps, opening a panel or the map, a menu choice, an error buzz (bag full, can't reach), coins (buying, selling) |
 | Gathering | Axe chops, pickaxe ticks, the splash of a cast and a catch, rustling herbs, a pick's spark on a gem |
 | Making | Furnace roar, anvil rings, the rasp of a knife on wood, a needle's stitch, the windmill's creak, a candle's hiss |
-| Combat | Swing, hit and miss per damage type (stab, slash, crush), bow twang, arrow thud, one spell sound per element, block, the player taking damage, a creature's death |
+| Combat | Swing, hit and miss per damage type (point, edge, blunt), bow twang, arrow thud, one spell sound per element, block, the player taking damage, a creature's death |
 | Bosses | A distinct wind-up for every telegraphed attack (heard 1–2 ticks before it lands), a phase sting, a victory chord |
 | Rewards | XP drop (very quiet), level up (a short rising phrase), quest complete (a longer phrase), a rare drop (a bright bell) |
 | World | Footsteps by ground (grass, sand, stone, wood, water), doors, the ferry's bell, gulls by the sea, the Gullwind light, the chapel bell, rain later |

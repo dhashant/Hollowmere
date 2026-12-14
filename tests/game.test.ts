@@ -222,7 +222,7 @@ describe('gameplay loop', () => {
     g.giveItem('knife'); g.giveItem('logs', 2); g.giveItem('feather', 15); g.giveItem('bronze_arrowtips', 15);
     const slot = (id: string) => g.player.inventory.findIndex((s) => s?.id === id);
     g.useItemOnItem(slot('knife'), slot('logs'));
-    expect(g.choice?.recipes.map((r) => r.id)).toEqual(['arrow_shaft', 'shortbow']);
+    expect(g.choice?.recipes.map((r) => r.id)).toEqual(['arrow_shaft', 'shortbow', 'rowan_rod', 'ash_quarterstaff']);
     g.startMake('arrow_shaft');
     run(g, 5, () => count(g.player.inventory, 'arrow_shaft') > 0);
     g.player.activity = null;

@@ -6,6 +6,8 @@ import { CHAPTERS, LADDER, TREE, TREES } from '../data/trees';
 import { runCommand } from '../game/debug';
 import { SELL_CONFIRM_COINS, type Game } from '../game/game';
 import { changeSign, compareGear } from '../game/gear';
+import { DAMAGE_TYPES, defenceFor } from '../game/combat';
+import { FAMILY_NAMES, FAMILY_NOTE, TYPE_NAMES, stylesOf } from '../data/weapons';
 import { guideEntries, usedIn } from '../game/guide';
 import { COOKING } from '../data/objects';
 import { count } from '../game/inventory';
@@ -576,7 +578,7 @@ export class UI {
   // ─── comparing gear ───
 
   /** Short stat names for the comparison chips. */
-  private static readonly SHORT: Record<string, string> = { atk: 'Atk', str: 'Str', def: 'Def', rng: 'Rng', rngStr: 'Arw', mag: 'Mag', speed: 'Spd', range: 'Reach' };
+  private static readonly SHORT: Record<string, string> = { atk: 'Atk', str: 'Str', def: 'Def', rng: 'Rng', rngStr: 'Arw', mag: 'Mag', speed: 'Spd', range: 'Reach', def_point: 'vs Point', def_edge: 'vs Edge', def_blunt: 'vs Blunt', def_ranged: 'vs Rng', def_magic: 'vs Mag' };
 
   private gearChanges(id: string) {
     const p = this.game.player;
@@ -586,7 +588,7 @@ export class UI {
     const vs = worn ? 'worn' : c.replaces.length ? c.replaces.map((r) => item(r).name).join(' + ') : 'empty slot';
     const delta = (s: (typeof c.changes)[number]) => {
       const d = s.to - s.from;
-      const n = s.key === 'speed' ? `${fmt(Math.round(Math.abs(d) * 6) / 10)}s` : String(Math.abs(d));
+      const n = s.key === 'speed' ? `${(Math.abs(d) * 0.6).toFixed(1)}s` : String(Math.abs(d));
       return `${d > 0 ? '+' : d < 0 ? '−' : ''}${n}`;
     };
     return { c, worn, vs, delta };
@@ -757,8 +759,14 @@ export class UI {
     const b = g.bonuses;
     const sign = (n: number) => `${n >= 0 ? '+' : ''}${n}`;
     const stat = (label: string, v: string) => `<span>${label}</span><b>${v}</b>`;
+    // Defence by type in the tooltip; the cell shows plain Defence, starred when it varies by type.
+    const statDef = () => {
+      const per = DAMAGE_TYPES.map((t) => `${TYPE_NAMES[t]} ${sign(defenceFor(b, t))}`).join(' · ');
+      const varies = DAMAGE_TYPES.some((t) => defenceFor(b, t) !== b.def);
+      return `<span title="${per}">Defence</span><b title="${per}">${sign(b.def)}${varies ? '<sup>*</sup>' : ''}</b>`;
+    };
     root.append(h('div', 'jsec stats', '<h4>Bonuses</h4><div class="statgrid">' +
-      stat('Attack', sign(b.atk)) + stat('Strength', sign(b.str)) + stat('Defence', sign(b.def)) +
+      stat('Attack', sign(b.atk)) + stat('Strength', sign(b.str)) + statDef() +
       stat('Ranged', sign(b.rng ?? 0)) + stat('Arrows', sign(b.rngStr ?? 0)) + stat('Magic', sign(b.mag ?? 0)) +
       stat('Speed', `${(g.attackSpeed * 0.6).toFixed(1)}s`) + stat('Range', String(g.attackRange)) + '</div>'));
   }
@@ -848,17 +856,22 @@ export class UI {
     const g = this.game;
     const p = g.player;
     const w = p.equipment.weapon ? item(p.equipment.weapon).name : 'Unarmed';
-    const label = g.attackMode === 'magic' && p.spell ? SPELL[p.spell].name
-      : g.attackMode === 'ranged' ? `${w} <span class="small">· ${fmt(p.ammoQty)} arrows</span>` : w;
+    const fam = g.weaponFamily;
+    const ammo = fam === 'sling' ? 'stones' : 'arrows';
+    const label = g.attackMode === 'magic' && p.spell ? `${SPELL[p.spell].name} <span class="small">· ${TYPE_NAMES[SPELL[p.spell].element]}</span>`
+      : g.attackMode === 'ranged' ? `${w} <span class="small">· ${fmt(p.ammoQty)} ${ammo}</span>`
+      : FAMILY_NAMES[fam].length > 8 ? TYPE_NAMES[g.hitType] // a long name (quarterstaff) won't fit beside Retaliate; the weapon shows in the grid
+      : `${TYPE_NAMES[g.hitType]} <span class="small">· ${FAMILY_NAMES[fam]}</span>`;
     const style = h('div', 'jsec style', `<h4><span>${label}</span></h4>`);
-    style.title = { melee: 'Your style picks which skill your hits train', ranged: 'Shooting trains Ranged', magic: 'Casting trains Magic (change it in the Magic tab)' }[g.attackMode];
-    if (g.attackMode === 'melee') {
-      const styles: [typeof p.style, string, string][] = [['accurate', 'Accurate', 'Trains Attack'], ['aggressive', 'Aggressive', 'Trains Strength'], ['defensive', 'Defensive', 'Trains Defence']];
+    style.title = `${FAMILY_NOTE[fam]} ${{ melee: 'Your style picks the hit and the skill it trains.', ranged: 'Shooting trains Ranged.', magic: 'Casting trains Magic (change it in the Magic tab).' }[g.attackMode]}`;
+    const styles = g.attackMode === 'melee' ? stylesOf(fam) : null;
+    if (styles) {
+      const trains = { accurate: 'Attack', aggressive: 'Strength', defensive: 'Defence' };
       const row = h('div', 'pills c3');
-      for (const [id, name, hint] of styles) {
-        const b = h('button', p.style === id ? 'on' : '', name);
-        b.title = hint;
-        b.addEventListener('click', () => { p.style = id; g.touch(); });
+      for (const s of styles) {
+        const b = h('button', p.style === s.style ? 'on' : '', s.name);
+        b.title = `${TYPE_NAMES[s.type]} · trains ${trains[s.style]}`;
+        b.addEventListener('click', () => { p.style = s.style; g.touch(); });
         row.append(b);
       }
       style.append(row);

@@ -442,6 +442,72 @@ function draw(key: string): HiCanvas {
       grip(p, 4, 12, 2.2, 13.8);
       p.ellipse(1.6, 14.4, 1.3, 1.3, (_x, _y, nx, ny) => (nx + ny < 0 ? '#e8c060' : '#a87a28'));
       break;
+    case 'flail': { // a threshing flail: a handstaff, a short chain, and a studded swingle hanging from it
+      handle(p, 2, 14.5, 7.5, 6, 1.5);
+      p.ellipse(7.6, 5.6, 0.9, 0.9, shade(metal, -0.2)); // the cap the chain hangs from
+      for (const [x, y] of [[8.6, 4.6], [9.6, 3.9], [10.6, 3.6]] as const) p.ellipse(x, y, 0.6, 0.6, (_x, _y, nx) => (nx < 0 ? '#c8ccd4' : '#7a7c84')); // chain links
+      // the swingle: a short club of wood, banded and studded with metal, swinging out to the right
+      p.line(11.2, 3.8, 14.6, 8.6, '#7a5030', 2.6);
+      p.line(11, 3.4, 14.4, 8.2, '#a87850', 0.8);
+      for (const t of [0.15, 0.85]) p.line(11.2 + 3.4 * t - 1.1, 3.8 + 4.8 * t + 0.8, 11.2 + 3.4 * t + 1.1, 3.8 + 4.8 * t - 0.8, metal, 0.8); // bands
+      for (const [x, y] of [[12.2, 5.6], [13.4, 7.2], [11.6, 6.6], [14.2, 5.8]] as const) { p.dot(x, y, shade(metal, 0.6)); p.dot(x + 0.5, y + 0.5, shade(metal, -0.3)); } // studs
+      if (trim) p.line(3, 13.2, 4, 11.8, trim, 0.8);
+      break;
+    }
+    case 'falchion': { // a short, broad single-edged blade that swells toward a clipped point
+      // back edge straight, cutting edge bellying out: a lit back and a darker belly
+      p.tri(5.5, 10.5, 13.5, 2.5, 7, 12, shade(metal, 0.38));
+      p.tri(7, 12, 13.5, 2.5, 15, 4.8, shade(metal, -0.1));
+      p.tri(7, 12, 15, 4.8, 13.6, 7.6, shade(metal, -0.2)); // the swell near the tip
+      p.line(13.5, 2.5, 15, 4.8, shade(metal, 0.6), 0.6); // the clipped point
+      p.line(6.4, 10.6, 12.6, 4.2, shade(metal, 0.75), 0.5); // glint along the back
+      p.line(3.4, 9, 7.6, 13.2, trim ?? '#8a6a3a', 1.3); // crossguard
+      p.dot(3.4, 9, shade(trim ?? '#8a6a3a', 0.5));
+      grip(p, 4.6, 12.2, 2.6, 14);
+      p.ellipse(2, 14.6, 1.2, 1.2, (_x, _y, nx, ny) => (nx + ny < 0 ? '#e8c060' : '#a87a28'));
+      break;
+    }
+    case 'bill': // the hedger's billhook on a long haft: a forward hook, a top spike and a back spur
+      handle(p, 1, 15, 9, 7, 1.3, '#b08a5a');
+      p.dot(1.2, 14.8, shade('#b08a5a', -0.35));
+      p.tri(8.4, 8.6, 10.8, 3.4, 12.4, 6.8, shade(metal, 0.3)); // the blade
+      p.tri(8.4, 8.6, 12.4, 6.8, 10.6, 9.4, shade(metal, -0.12));
+      p.ellipse(12.6, 8, 1.9, 1.9, (_x, _y, nx, ny) => (nx < -0.2 && ny < 0.3 ? null : ny < -0.3 ? null : shade(metal, -0.05))); // the hook curling forward
+      p.tri(10.6, 3.6, 12, 3.2, 14.8, 0.6, shade(metal, 0.5)); // top spike
+      p.tri(8.6, 7, 9.6, 6.2, 7.2, 4.8, shade(metal, 0.1)); // back spur
+      p.line(8, 8.6, 9.6, 10, trim ?? '#c8503a', 0.8); // binding
+      break;
+    case 'quarterstaff': { // six foot of ash, corner to corner, with caps (iron-shod: bands too)
+      handle(p, 1.2, 14.8, 14.8, 1.2, 1.5, '#b08a5a');
+      const cap = a === 'iron' ? metal : shade('#b08a5a', -0.35);
+      p.ellipse(1.4, 14.6, 1.2, 1.2, cap); p.ellipse(14.6, 1.4, 1.2, 1.2, cap);
+      if (a === 'iron') for (const t of [0.12, 0.88]) p.line(1.2 + 13.6 * t - 1, 14.8 - 13.6 * t - 1, 1.2 + 13.6 * t + 1, 14.8 - 13.6 * t + 1, metal, 0.8);
+      for (const t of [0.44, 0.56]) p.line(1.2 + 13.6 * t - 0.9, 14.8 - 13.6 * t - 0.9, 1.2 + 13.6 * t + 0.9, 14.8 - 13.6 * t + 0.9, '#6a4428', 0.6); // a worn grip
+      break;
+    }
+    case 'sling': // a leather pouch with a stone in it, on two cords that end in a loop
+      for (let t = 0; t <= 1; t += 0.02) {
+        p.dot(2 + 5 * t, 3 + 6 * t + Math.sin(t * Math.PI) * 1.4, '#d8c49a');
+        p.dot(3.5 + 4.5 * t, 2 + 7.5 * t - Math.sin(t * Math.PI) * 1.2, '#c8b088');
+      }
+      p.ellipse(2.6, 2.4, 1.3, 1.3, (_x, _y, nx, ny) => (Math.hypot(nx, ny) < 0.5 ? null : '#d8c49a')); // finger loop
+      p.ellipse(10.5, 10.5, 4.2, 3, (_x, _y, nx, ny) => (nx + ny < -0.5 ? '#b0784a' : ny > 0.4 ? '#6a4428' : '#8a5a34'));
+      p.ellipse(10.8, 9.6, 2, 1.7, (_x, _y, nx, ny) => (nx + ny < -0.4 ? '#d8d4c8' : '#9a968c')); // the stone in the pouch
+      for (const x of [7.5, 13.5]) p.dot(x, 10.5, '#e8d8b0'); // stitching
+      break;
+    case 'stones': // a little heap of smooth river stones
+      for (const [x, y, rx, ry, c] of [[5, 11.5, 2.8, 2.2, '#a8a49a'], [10.5, 12, 3, 2.3, '#9a968e'], [7.8, 8.4, 2.6, 2.1, '#b8b4aa'], [12, 7.8, 2.2, 1.8, '#8e8a82'], [4, 7, 2, 1.7, '#c0bab0']] as const) {
+        p.ellipse(x, y, rx, ry, (_x, _y, nx, ny) => (nx + ny < -0.6 ? shade(c, 0.4) : nx + ny > 0.6 ? shade(c, -0.3) : c));
+      }
+      break;
+    case 'wand': // a rowan rod: red-brown bark, pale where it was whittled, a bead of red berries bound at the tip
+      p.line(2.5, 14, 11.5, 5, '#7a3a2a', 1.4);
+      p.line(2.3, 13.6, 11.3, 4.6, '#a85a40', 0.5);
+      for (const t of [0.15, 0.24]) p.line(2.5 + 9 * t - 0.8, 14 - 9 * t - 0.8, 2.5 + 9 * t + 0.8, 14 - 9 * t + 0.8, '#e8d8b0', 0.5); // whittled rings
+      p.line(10.6, 6, 12, 6.6, '#d8c49a', 0.5); // the thread that binds the berries
+      for (const [x, y] of [[12.4, 3.6], [13.8, 4.4], [12.8, 5.2], [14, 2.8], [11.6, 2.6]] as const) p.ellipse(x, y, 1, 1, (_x, _y, nx, ny) => (nx + ny < -0.5 ? '#ff8a6a' : '#d8342a'));
+      p.line(13, 2, 14.6, 0.8, '#5a8a3a', 0.6); p.ellipse(15, 1, 0.8, 0.5, '#6a9a44'); // a leaf
+      break;
     case 'shield':
       if (a === 'wood') {
         p.ellipse(8, 8, 6.6, 7, (_x, _y, nx, ny, fx) => {
@@ -768,6 +834,15 @@ function draw(key: string): HiCanvas {
         p.rect(1, 12.4, 14, 2.8, '#3a8ad0'); p.rect(1, 12.4, 14, 0.8, '#7ac4f0'); // the sea it rises from
         for (let t = Math.PI * 1.05; t < Math.PI * 2.15; t += 0.12) p.ellipse(7.5 + Math.cos(t) * 5.6, 8 + Math.sin(t) * 5.6, 0.9, 0.9, '#f4fbff'); // foam along the crest
         p.ellipse(12.8, 8.6, 1, 1, '#f4fbff'); p.dot(11.5, 11, '#ffffff'); p.dot(3, 14, '#f4fbff');
+      } else if (a === 'stone_bolt') { // a jagged chunk of rock flying, with grit trailing behind
+        p.ellipse(9.5, 7.5, 4.6, 4, (_x, _y, nx, ny) => (Math.abs(nx * 3 + ny * 2) % 1.4 < 0.12 ? '#6a5a48' : nx + ny < -0.5 ? '#d8ccb0' : nx + ny > 0.6 ? '#7a6a54' : '#a8987a'));
+        p.tri(5, 5, 7.5, 3, 6.5, 7.5, '#a8987a'); p.tri(13, 10, 14.6, 7, 11.5, 11, '#7a6a54');
+        p.line(6.5, 5.5, 10, 7.5, '#6a5a48', 0.5); p.line(10, 7.5, 12.5, 6, '#6a5a48', 0.5);
+        for (const [x, y, r] of [[3.4, 11, 1], [1.6, 13, 0.7], [5.2, 13.4, 0.8], [2.6, 8.6, 0.6]] as const) p.ellipse(x, y, r, r, '#b8a888');
+      } else if (a === 'ember_bolt') { // a ball of flame with a flickering tail
+        p.ellipse(9.5, 8.5, 4.4, 4.4, (_x, _y, nx, ny) => (Math.hypot(nx, ny) < 0.4 ? '#fff4c0' : nx + ny < -0.2 ? '#ffc04a' : '#f0782a'));
+        p.tri(6, 6, 1.5, 3.5, 6.5, 10, '#f0782a'); p.tri(6, 9, 1, 11, 7, 12, '#e0582a'); p.tri(7, 5.5, 4, 1.5, 9, 4.5, '#ffa040');
+        p.ellipse(10.5, 7.5, 1.3, 1.3, '#ffffff');
       } else if (a === 'home') { // Lantern's Return: a little lantern glowing over a cottage roof
         p.ellipse(8, 8, 7, 7, (_x, _y, nx, ny) => (Math.hypot(nx, ny) > 0.6 ? null : '#fff2c0'));
         p.tri(2.5, 11, 13.5, 11, 8, 6.5, '#c8604a'); p.rect(4, 11, 8, 4, '#e8d8b0'); p.rect(7, 12.3, 2, 2.7, '#8a5a3a');

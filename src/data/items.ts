@@ -1,4 +1,4 @@
-import type { Bonuses } from '../game/combat';
+import type { Bonuses, DamageType } from '../game/combat';
 import type { Skill } from '../game/skills';
 
 export const EQUIP_SLOTS = ['head', 'cape', 'neck', 'ammo', 'weapon', 'body', 'shield', 'legs', 'hands', 'feet', 'ring'] as const;
@@ -38,7 +38,7 @@ export interface ItemDef {
     slot: EquipSlot; reqs?: Partial<Record<Skill, number>>; bonuses: Partial<Bonuses>; speed?: number;
     /** Bows: attack range in tiles. They fire the arrows in the ammo slot. */
     range?: number;
-    /** Needs both hands: can't be wielded with a shield (bows). */
+    /** Needs both hands: can't be wielded with a shield (bows, spears). */
     twoHanded?: boolean;
     /** Overrides the look derived from the icon's material (e.g. for boss uniques). */
     look?: Partial<ArmourLook>;
@@ -127,6 +127,29 @@ const defs: ItemDef[] = [
     equip: { slot: 'weapon', bonuses: { atk: 6, str: 5 }, speed: 4 } },
   { id: 'iron_sword', trade: 'metal', name: 'Iron sword', examine: 'A solid iron sword.', icon: 'sword:iron', value: 78,
     equip: { slot: 'weapon', reqs: { attack: 10 }, bonuses: { atk: 10, str: 9 }, speed: 4 } },
+  // Weapon families (S12a, docs/03 §1.3): the icon's kind is the family. Arms of the countryside.
+  { id: 'bronze_falchion', trade: 'metal', name: 'Bronze falchion', examine: 'A short, broad blade that swells toward a clipped point: a butcher\'s cleaver that went to war.', icon: 'falchion:bronze', value: 30,
+    equip: { slot: 'weapon', bonuses: { atk: 5, str: 8 }, speed: 4 } },
+  { id: 'iron_falchion', trade: 'metal', name: 'Iron falchion', examine: 'Heavy at the tip, sharp on one edge. It hews more than it cuts.', icon: 'falchion:iron', value: 90,
+    equip: { slot: 'weapon', reqs: { attack: 10 }, bonuses: { atk: 9, str: 12 }, speed: 4 } },
+  { id: 'bronze_flail', trade: 'metal', name: 'Bronze flail', examine: 'A threshing flail with a studded bronze swingle on a short chain. Grain or goblins, it isn\'t fussy.', icon: 'flail:bronze', value: 24,
+    equip: { slot: 'weapon', bonuses: { atk: 5, str: 6 }, speed: 4 } },
+  { id: 'iron_flail', trade: 'metal', name: 'Iron flail', examine: 'An iron-studded swingle on a chain. It comes round a raised shield.', icon: 'flail:iron', value: 72,
+    equip: { slot: 'weapon', reqs: { attack: 10 }, bonuses: { atk: 9, str: 10 }, speed: 4 } },
+  { id: 'bronze_bill', trade: 'metal', name: 'Bronze bill', examine: 'A hedger\'s billhook on a long ash haft, with a spike and a hook. Reaches two tiles; needs both hands.', icon: 'bill:bronze', value: 30,
+    equip: { slot: 'weapon', bonuses: { atk: 7, str: 8 }, speed: 5, twoHanded: true } },
+  { id: 'iron_bill', trade: 'metal', name: 'Iron bill', examine: 'The village muster\'s weapon: hook, spike and blade on six foot of ash. Reaches two tiles; needs both hands.', icon: 'bill:iron', value: 90,
+    equip: { slot: 'weapon', reqs: { attack: 10 }, bonuses: { atk: 11, str: 13 }, speed: 5, twoHanded: true } },
+  { id: 'ash_quarterstaff', name: 'Ash quarterstaff', examine: 'Six foot of seasoned ash, held in both hands. It turns a blow aside as well as it lands one.', icon: 'quarterstaff:wood', value: 16,
+    equip: { slot: 'weapon', bonuses: { atk: 5, str: 5, def: 3 }, speed: 4, twoHanded: true } },
+  { id: 'iron_shod_quarterstaff', trade: 'metal', name: 'Iron-shod quarterstaff', examine: 'Ash, capped and banded with iron at both ends. A drover\'s friend on a lonely road.', icon: 'quarterstaff:iron', value: 54,
+    equip: { slot: 'weapon', reqs: { attack: 10 }, bonuses: { atk: 9, str: 9, def: 5 }, speed: 4, twoHanded: true } },
+  { id: 'sling', name: "Shepherd's sling", examine: 'A leather cradle on two plaited cords, as shepherds use on crows. Wear sling stones in your ammo slot. Stones land blunt.', icon: 'sling:leather', value: 14,
+    equip: { slot: 'weapon', bonuses: { rng: 5 }, speed: 4, range: 5 } },
+  { id: 'sling_stones', name: 'Sling stones', examine: 'Smooth river stones, the size of a quail egg. Throw them with a sling.', icon: 'stones', value: 1, stackable: true,
+    equip: { slot: 'ammo', bonuses: { rngStr: 5 } } },
+  { id: 'rowan_rod', name: 'Rowan rod', examine: 'A rod of red-barked rowan with a bead of berries bound on. Old folk say rowan turns ill luck. Quicker spells than a staff, but weaker, and a hand left free.', icon: 'wand:rowan', value: 14,
+    equip: { slot: 'weapon', bonuses: { mag: 4 }, speed: 4 } },
   { id: 'wooden_shield', name: 'Wooden shield', examine: 'Better than nothing.', icon: 'shield:wood', value: 20,
     equip: { slot: 'shield', bonuses: { def: 4 } } },
   { id: 'bronze_helm', trade: 'metal', name: 'Bronze helm', examine: 'Protects your head.', icon: 'helm:bronze', value: 24,
@@ -239,6 +262,42 @@ function armourSet(mat: string, name: string, level: number, k: number, price: n
   ];
 }
 
+/**
+ * Defence per type (docs/03 §1.2), worked out from what armour is made of, as shares of its `def`:
+ * plate turns an edge and arrows but not a blunt blow or spells, leather turns spells, robes turn melee.
+ * Items that list their own `defT` keep it.
+ */
+export const ARMOUR_PROFILES: Record<'plate' | 'leather' | 'robe' | 'shield', Record<DamageType, number>> = {
+  plate: { point: 1, edge: 1.15, blunt: 0.75, ranged: 1.2, magic: 0.5 },
+  leather: { point: 0.9, edge: 0.85, blunt: 0.9, ranged: 0.8, magic: 1.2 },
+  robe: { point: 1.1, edge: 1.1, blunt: 1.1, ranged: 0.6, magic: 1 },
+  shield: { point: 1, edge: 1, blunt: 1, ranged: 1.1, magic: 1 },
+};
+
+/** Which profile a piece of armour takes, from its icon (`body:leather`, `shield:wood`) or its look. */
+export function armourProfile(d: ItemDef): keyof typeof ARMOUR_PROFILES | null {
+  const e = d.equip;
+  if (!e || !(e.bonuses.def ?? 0) || e.slot === 'weapon' || e.slot === 'ammo') return null;
+  const [kind, mat] = d.icon.split(':');
+  if (kind === 'shield') return 'shield';
+  if (mat === 'leather' || e.look?.style === 'leather') return 'leather';
+  if (mat === 'robe' || e.look?.style === 'robe') return 'robe';
+  if (['helm', 'body', 'legs'].includes(kind)) return 'plate';
+  return null;
+}
+
+for (const d of defs) {
+  const prof = armourProfile(d);
+  if (!prof || d.equip!.bonuses.defT) continue;
+  const def = d.equip!.bonuses.def ?? 0;
+  const defT: Partial<Record<DamageType, number>> = {};
+  for (const [t, k] of Object.entries(ARMOUR_PROFILES[prof]) as [DamageType, number][]) {
+    const v = Math.round(def * (k - 1));
+    if (v) defT[t] = v;
+  }
+  d.equip!.bonuses = { ...d.equip!.bonuses, defT };
+}
+
 export const ITEMS: Record<string, ItemDef> = Object.fromEntries(defs.map((d) => [d.id, d]));
 
 /** The id of an item's bank bundle. */
@@ -263,7 +322,7 @@ export type ItemCategory = (typeof ITEM_CATEGORIES)[number];
 export function itemCategory(d: ItemDef): ItemCategory {
   if (d.bundleOf) return itemCategory(ITEMS[d.bundleOf]);
   if (d.tool || ['hammer', 'knife', 'needle', 'thread', 'fishing_bait', 'tinderbox', 'bucket', 'jug'].includes(d.id)) return 'tools';
-  if (d.equip?.slot === 'ammo' || d.id.includes('arrow') || d.id.endsWith('_glyph')) return 'ammo';
+  if (d.equip?.slot === 'ammo' || d.id.includes('arrow') || d.id.endsWith('_glyph') || d.id === 'sling_stones') return 'ammo';
   if (d.equip) return 'gear';
   if (d.food || d.id.startsWith('raw_') || d.id === 'burnt_food') return 'food';
   if (/_ore$|logs$|_bar$|hide$|^leather$|^marrowleaf$|^sweet_cicely$|^hemlock$|^feverfew$|^chamomile$|^comfrey$|^foxglove$|^tallow$|^beeswax$|wick$|^linen$|^red_ribbon$|^feather$|^bones$|^silk$|^spice$|^grain$|^sapphire$|^emerald$|^flour$/.test(d.id)) return 'materials';

@@ -637,6 +637,15 @@ export class Renderer {
         ctx.fillStyle = '#f0ecdc';
         ctx.fillRect(-5 * s, -1 * s, 2 * s, 2 * s);
         ctx.restore();
+      } else if (pr.kind === 'stone') {
+        // a sling stone: a small grey pebble with a lit top, on a flatter arc than an arrow
+        const sy = y + Math.sin(k * Math.PI) * amp * 0.5;
+        ctx.fillStyle = '#6a665e';
+        ctx.fillRect(this.sx(x) - 1.5 * s, this.sy(sy) - 1.5 * s, 3 * s, 3 * s);
+        ctx.fillStyle = pr.color;
+        ctx.fillRect(this.sx(x) - 1.5 * s, this.sy(sy) - 1.5 * s, 2 * s, 2 * s);
+        ctx.fillStyle = '#e8e4da';
+        ctx.fillRect(this.sx(x) - 1 * s, this.sy(sy) - 1 * s, s, s);
       } else {
         ctx.fillStyle = pr.color;
         for (let i = 3; i >= 0; i--) {

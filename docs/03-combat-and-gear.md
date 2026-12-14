@@ -3,11 +3,12 @@
 ## 1. Combat system
 
 - **Tick-based** (0.6 s). Every weapon has an **attack speed** in ticks (daggers 4, swords 4,
-  scimitars 4, longswords 5, mauls 6–7, shortbows 3–4, longbows 6, crossbows 5, staves 5).
+  falchions 4, flails 4, bills 5, warhammers and poleaxes 6, shortbows 4, longbows 6, crossbows 5,
+  staves 5, rowan rods 4).
 - **Three styles in a triangle:** Melee beats Ranged, Ranged beats Magic, Magic beats Melee.
-  Monsters have weaknesses and defensive stats per style (stab/slash/crush, ranged, magic).
-  Not built yet: planned for S12 ([08 §6, system 5](08-mainland-phase1.md#6-systems-to-build-first)),
-  with the details in [§1.2](#12-attack-types-and-weaknesses-planned-for-s11).
+  Monsters have weaknesses and defensive stats per style (point, edge, blunt, ranged, magic).
+  Built in S12a ([§1.2](#12-attack-types-and-weaknesses-built-in-s12a)); monsters that shoot or
+  cast come in S12b.
 - **Accuracy roll:** `attackRoll = effLvl * (equipBonus + 64)` against
   `defRoll = effDef * (defBonus + 64)`. Hit chance comes from comparing the two rolls; damage is
   `uniform(0, maxHit)`. This is simple, transparent and easy to test.
@@ -52,70 +53,107 @@ whether you win.
   - a **careless bot** that wears the tier the fight drops and ignores the mechanics. It must lose
     most runs.
 
-### 1.2 Attack types and weaknesses (planned for S12)
+### 1.2 Attack types and weaknesses (built in S12a)
 
-Asked for 2026-12-14. Today every hit is plain: one Attack, Strength and Defence bonus, and the
-melee style only picks which skill trains.
+Asked for 2026-12-14, built in S12a (`game/combat.ts`, `data/weapons.ts`). Before it every hit was
+plain: one Attack, Strength and Defence bonus, and the melee style only picked which skill trained.
 
 - **Melee damage types.**
-  - Each melee weapon has one or two of **stab, slash and crush**: a dagger stabs, a sword stabs
-    and slashes, a mace crushes.
-  - The fighting style picks the type and the skill it trains, e.g. a sword's *Lunge* (stab,
-    Accurate), *Slash* (slash, Aggressive) and *Block* (slash, Defensive).
+  - Each melee weapon hits with one or two of **the point, the edge and blunt force**: a dagger
+    pricks with the point, a sword uses point and edge, a flail is blunt. (Named in our own words,
+    not another game's stab / slash / crush, decided 2026-12-15.)
+  - The fighting style picks the type and the skill it trains, e.g. a sword's *Thrust* (point,
+    Accurate), *Downright* (edge, Aggressive) and *Guardant* (edge, Defensive).
   - The Combat tab shows the worn weapon's own styles.
 - **Defence per type.**
-  - Armour and monsters have a defence bonus for each of stab, slash, crush, ranged and magic.
-  - Plate is strong against slash and weak against crush; leather is good against ranged.
+  - Armour and monsters have a defence bonus for each of point, edge, blunt, ranged and magic
+    (`Bonuses.defT`, added to `def` for that type).
+  - **As built (overrides the old line "leather is good against ranged"):** armour follows the
+    triangle below. Each piece's per-type defence is worked out from what it is made of
+    (`ARMOUR_PROFILES` in `data/items.ts`), as shares of its Defence:
+
+    | Armour | Point | Edge | Blunt | Ranged | Magic |
+    |---|---|---|---|---|---|
+    | Plate | 1.0 | 1.15 | 0.75 | 1.2 | 0.5 |
+    | Leather, hide | 0.9 | 0.85 | 0.9 | 0.8 | 1.2 |
+    | Robes | 1.1 | 1.1 | 1.1 | 0.6 | 1.0 |
+    | Shields | 1.0 | 1.0 | 1.0 | 1.1 | 1.0 |
+
+  - The Combat tab shows Defence with a star when it varies by type (the breakdown is in its
+    tooltip); the gear comparison shows "vs Blunt" and the like where a piece moves differently.
 - **Weaknesses.**
   - Every monster has a `weakness` (a melee type, ranged, or a spell element: gale, tide, stone
     or ember), as listed in [04](04-mobs-dungeons-bosses-raids.md).
-  - Hitting a weakness uses the monster's lowest defence. Elemental spells hit a matching weakness
-    about 25% harder.
-  - Some foes resist an element instead: no ember on fire creatures.
+  - Hitting a weakness uses the monster's lowest defence and hits about 25% harder (always at
+    least 1 more max hit), for melee, ranged and spells alike. An elemental spell finds a weakness
+    named by its element.
+  - Some foes resist a type or an element instead (`resist`): those hits do half. No ember on
+    fire creatures.
+  - A sling stone is a ranged hit that also counts as blunt for weaknesses (`Shot.also`).
+  - Four bolt spells carry the elements: Gale (1), Tide (5), Stone (9) and Ember (13).
 - **The triangle.**
   - A monster attacks in one style.
   - Armour of the style that beats it defends better: ranged armour (leather, hide) against magic
     attackers, magic robes against melee, metal armour against ranged.
   - Protection blessings already block by style.
 - **Finding out, in the game.**
-  - Examining a monster gives a hint ("Its shell looks brittle").
+  - Examining a monster gives a hint ("Its shell looks brittle"): `combat.hint`, said after the
+    examine line. Every creature that fights has one.
   - Fighting one for a while fills in its weakness in a **bestiary** page (the Slaying guide).
     No spoilers before you've met it.
 - **Balance.** The simulator ([game/bossSim.ts](../src/game/bossSim.ts)) gains damage types, and every boss still
   passes the ≥ 95% skilled-bot test with the right type, and still loses most runs with the wrong
   one and careless play.
 
-### 1.3 Weapon families (rough draft, asked for 2026-12-14)
+### 1.3 Weapon families (asked for 2026-12-14; first pieces built in S12a)
 
-**Draft.** Today each style has one line of weapons that differ only in their numbers. Families
-should differ in *how* they fight. The numbers below are a starting point for S12's balance work.
+**Our own arms, not a borrowed list** (decided 2026-12-15). The families come from the weapons of
+the British Isles' countryside and its wars, as the Biomes rule takes Britain as the base theme:
+the falchion, the bill grown out of the hedger's billhook, the threshing flail, the quarterstaff,
+the shepherd's sling, the longbow, and a rowan rod for magic (rowan is the old charm against ill
+luck). Further regions add their own arms later, in the same spirit. Style names come from old
+English fencing terms (George Silver's *downright* blow and *guardant* ward), not from other games.
 
-| Family | Style | Type | Speed | Hands | Quirk |
-|---|---|---|---|---|---|
-| Dagger | Melee | Stab | 3 | 1 | Fast and accurate, low damage |
-| Sword | Melee | Stab, slash | 4 | 1 | The all-rounder |
-| Scimitar | Melee | Slash | 4 | 1 | Higher max hit than a sword, weaker stab |
-| Mace | Melee | Crush | 5 | 1 | Ignores part of plate and shell defence |
-| Spear | Melee | Stab | 5 | 2 | Reaches two tiles: hit before they close |
-| Warhammer | Melee | Crush | 6 | 2 | Slow and heavy, can stagger (an interrupt hit) |
-| Twin blades | Melee | Slash | 3 | 2 | Two light hits a swing |
-| Shortbow | Ranged | Ranged | 4 | 2 | Quick, range 7 |
-| Longbow | Ranged | Ranged | 6 | 2 | Slow, range 10, hits harder |
-| Crossbow | Ranged | Ranged | 5 | 2 | Bolts, high accuracy, can be used with a buckler |
-| Sling | Ranged | Crush | 4 | 1 | Cheap stones, short range; for early game and crush-weak foes |
-| Staff | Magic | — | 5 | 2 | Magic bonus, a melee crush in a pinch |
-| Wand | Magic | — | 4 | 1 | Quicker, weaker casts; leaves a hand free for an off-hand book |
+A weapon's family is the kind in its icon (`bill:bronze`). Each melee family names its three
+styles and the hit each deals (`FAMILY_STYLES`, `data/weapons.ts`). The style still decides the
+skill trained: Accurate (Attack), Aggressive (Strength), Defensive (Defence).
 
-- **Every tier adds every family.** The smithing ladder gets maces, scimitars, spears and
-  warhammers; Fletching gets longbows and crossbows; Crafting gets slings and wands.
-- **First pieces in S12:** bronze and iron mace, scimitar and spear, a sling, a wand. They give
-  the attack-type checks (mace against goblins, sword against spiders) real choices.
-- **Later:** the warhammer, twin blades, longbow and crossbow come with the S14 smithing climb and
-  the ranged tiers. Boss uniques can bend a family's rules (a spear that reaches three tiles).
+| Family | Styles (Accurate · Aggressive · Defensive) | Hits | Speed | Hands | Quirk | Built |
+|---|---|---|---|---|---|---|
+| Fists | Jab · Haymaker · Guard | Blunt | 4 | – | Weak | ✓ |
+| Dagger | Prick · Rake · Close | Point, edge | 4 | 1 | Quick and close | ✓ |
+| Sword | Thrust · Downright · Guardant | Point, edge | 4 | 1 | The all-rounder | ✓ |
+| Falchion | Draw-cut · Hew · Ward | Edge | 4 | 1 | A heavy cleaver of a sword: higher max hit, lower accuracy, no point | S12a |
+| Flail | Thresh · Overhand · Wheel | Blunt | 4 | 1 | The swinging head goes round a guard: ignores 25% of positive defence | S12a |
+| Bill | Push · Hook · Brace | Point, edge | 5 | 2 | Reaches two tiles in a straight line, over a clear tile | S12a |
+| Quarterstaff | Rap · Quarter · Bar | Blunt | 4 | 2 | Some Defence of its own; one melee hit in five against you lands at half | S12a |
+| Axe (tool) | Bite · Cleave · Haft | Edge, blunt | 5 | 1 | A tool first | ✓ |
+| Pickaxe (tool) | Pick · Drive · Haft | Point, blunt | 5 | 1 | A tool first | ✓ |
+| Shortbow | – | Ranged | 4 | 2 | Quick, range 7, arrows only | ✓ |
+| Shepherd's sling | – | Ranged, lands blunt | 4 | 1 | Cheap stones, range 5; finds a blunt weakness | S12a |
+| Staff | Knock · Thump · Ward | Blunt | 5 | 1 | Aims spells | ✓ |
+| Rowan rod | Tap · Swat · Ward | Blunt | 4 | 1 | Spells a tick quicker, at 80% of the max hit | S12a |
+| Longbow | – | Ranged | 6 | 2 | The English war bow: slow, range 10, hits harder | Later |
+| Crossbow | – | Ranged | 5 | 2 | Bolts, high accuracy, can be used with a buckler | Later |
+| Warhammer | – | Blunt, point | 6 | 2 | Slow and heavy; a hit can stagger (an interrupt hit) | Later |
+| Poleaxe | – | Blunt, edge, point | 6 | 2 | The knight's foot-combat weapon: hammer, axe and spike, one per style | Later |
+
+- **As built in S12a:**
+  - Daggers and flails stay at speed 4 (a speed 5 blunt weapon lost to the sword even on
+    goblins at low levels).
+  - Slings fire only `sling_stones` and bows only arrows (`AMMO_FOR`). Gus sells the sling, the
+    stones and the ash quarterstaff.
+  - Recipes: bronze flail (Smithing 2, with a log), falchion (5), bill (6, with a log); rowan rod
+    (Fletching 3, a log bound with redberries), ash quarterstaff (Fletching 5, two logs);
+    shepherd's sling (Crafting 3). The iron pieces and the iron-shod quarterstaff are sold by Hobb
+    until iron bars arrive.
+- **Every tier adds every family.** The smithing ladder gets falchions, flails, bills, warhammers
+  and poleaxes; Fletching gets longbows, crossbows and quarterstaves; Crafting gets slings.
+- **Later:** the longbow, crossbow, warhammer and poleaxe come with the S14 smithing climb and the
+  ranged tiers. Boss uniques can bend a family's rules (a bill that reaches three tiles).
 - **Open questions:**
-  - Do twin blades use the shield slot?
   - Are crossbows a separate skill line, or Ranged only?
-  - Do off-hand books exist?
+  - Do off-hand charms or books exist, for the hand a rod leaves free?
 
 ## 2. Equipment slots (11)
 
@@ -248,7 +286,7 @@ Arrows: bronze → emberite arrowheads. Crossbow bolts are tipped with gems for 
 | 3 | 40 | Battlestaves (Crafting) | Mystic Lantern robes (Order quest) |
 | 4 | 60 | Ironwood channelling staff | Lumen-woven robes (Lumenwood) |
 | 5 | 70 | Elderwood staff | Spiritsilk (Crafting 85) |
-| Uniques | 75–90 | Boss staves / wands | Raid robes |
+| Uniques | 75–90 | Boss staves / rods | Raid robes |
 
 Spells use **glyphs**, made with Inscription: Gale, Tide, Stone, Ember (elemental); Mind, Chaos,
 Void, Soul (tier glyphs); Ley (teleport).
@@ -265,13 +303,13 @@ Example enchanted items: *Ring of Returning* (teleport), *Amulet of the Wayfarer
 
 | Item | Slot | Source | Effect |
 |---|---|---|---|
-| Skarg's Cleaver | Weapon (30 Atk) | Skarg the Warchief | Best early slash; art *Cleave* |
+| Skarg's Cleaver | Weapon (30 Atk) | Skarg the Warchief | Best early edge; art *Cleave* |
 | Gnarlwood Shortbow | Weapon (35 Rng) | Old Gnarl | Fast bow, small poison chance |
 | Bogmother's Hex-charm | Neck | The Bogmother | +magic accuracy, poison immunity |
 | Abbot's Censer | Off-hand | The Bone Abbot | +Devotion, slower drain |
 | Eel-skin Boots | Feet | Mother of Eels | +ranged, water walking (shortcuts) |
 | Ashur's Crook | Staff (60 Mag) | Sand-Tyrant Ashur | Curse: −10% enemy defence |
-| Matriarch's Fang | Weapon (65 Atk) | Frost Matriarch Ysolde | Stab weapon, freezes on art |
+| Matriarch's Fang | Weapon (65 Atk) | Frost Matriarch Ysolde | A point weapon, freezes on art |
 | Kragmaw Plate | Body (65 Def) | Kragmaw | Best tank body pre-raid |
 | Serpent Priest's Mask | Head | Iksha | Venom on all attacks |
 | **Choirglass set** (mid raid) | 3-piece | Raid I | Set bonus: +Shard power (story-linked) |

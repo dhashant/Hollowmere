@@ -2312,3 +2312,96 @@ playtest ("commence S9").
   - No garden plant, hive or planter stands just north of one.
 - **Files:** src/data/maps/mainland.ts, tests/maps.test.ts
 - **Audit:** [audit-s11c.md](audit-s11c.md), finding 10
+
+### S12a: attack types, weaknesses and weapon families
+
+- **Asked:** start S12. Split into three sittings; this is the first, the combat core the rest
+  builds on (docs/03 §1.2–1.3, docs/08 S12).
+- **Attack types** (`game/combat.ts`):
+  - Every hit has a type: stab, slash, crush, ranged or magic. Defences per type are
+    `Bonuses.defT`, summed by `addBonuses`.
+  - Weaknesses and resistances name a type or a spell element (gale, tide, stone, ember). A
+    weakness meets the target's lowest defence and hits about 25% harder (at least +1); a
+    resisted hit does half.
+  - Maces pierce 25% of a target's positive defence. Sling stones count as crush for weaknesses.
+  - `meleeDps` for balance checks.
+- **Armour and the triangle:** each piece's per-type defence is worked out from what it is made of
+  (`ARMOUR_PROFILES`, `data/items.ts`). Plate is good against slash and arrows, poor against
+  crush and spells; leather is good against spells; robes against melee. This replaces the old
+  draft's "leather is good against ranged" (noted in docs/03).
+- **Weapon families** (`data/weapons.ts`, new): the kind in a weapon's icon is its family. Each
+  melee family names its three styles and their hits (a sword's Lunge stabs, its Slash slashes).
+  `player.style` still holds the trained skill, so saves didn't change.
+- **New items:** bronze and iron mace, scimitar and spear; a sling and sling stones; a wooden wand.
+  - Spears take both hands and reach two tiles in a straight line, over a clear tile.
+  - Slings fire only stones and bows only arrows, with a clear message for the wrong ammo.
+  - Wands cast a tick quicker for 80% of the max hit.
+  - Recipes: mace (Smithing 2), scimitar (5), spear (6), wand (Fletching 3), sling (Crafting 3).
+    Hobb sells the metal pieces, Gus the sling and stones.
+- **Spells:** Stone Bolt (9) and Ember Bolt (13), already listed in the Magic guide, are built with
+  icons; every spell has an element.
+- **Creatures:** all 11 that fight got a type of hit, a weakness where it fits (goblins crush,
+  gulls ranged, the glittering rat crush and resisting slash, Grisk crush) and an examine hint.
+- **Interface:**
+  - The Combat tab heads its style row with the hit type and family ("Crush · mace") and names the
+    worn weapon's own styles (Pound, Smash, Block).
+  - Defence shows a star when it varies by type, with the breakdown in its tooltip.
+  - The gear comparison shows "vs Crush" chips where a piece defends differently, and a spear's
+    reach.
+  - Fixed while there: speed changes in the comparison showed "+0s" (rounded to whole seconds).
+- **Art:** icons for the mace, scimitar, spear, sling, stones, wand and the two new bolts;
+  held-weapon overlays for each new family in both views; a grey stone projectile. Checked in
+  close-up screenshots.
+- **Simulator:** loadouts can name a style. Grisk with a bronze mace is won as surely and sooner
+  than with a sword; the existing checks are unchanged (100% skilled with iron and bronze, 0%
+  careless).
+- **Tests:** `tests/combat-types.test.ts` (new, 16): per-type defences, armour profiles, the
+  comparison, weaknesses, elements, hints, a mace clearly beating a sword on goblins and a sword
+  beating a mace on the planned forest spider, families close on a foe with no weakness, styles
+  per family, spear reach, sling ammo and stones, wand speed, the Grisk mace run.
+- **Files:**
+  - src/game/combat.ts, src/game/game.ts, src/game/gear.ts, src/game/bossSim.ts, src/game/entities.ts
+  - src/data/weapons.ts (new), src/data/items.ts, src/data/npcs.ts, src/data/magic.ts,
+    src/data/recipes.ts, src/data/shops.ts, src/data/unlocks.ts
+  - src/render/icons.ts, src/render/sprites.ts, src/render/renderer.ts, src/ui/ui.ts
+  - tests/combat-types.test.ts (new), tests/game.test.ts
+  - docs/03-combat-and-gear.md, docs/04-mobs-dungeons-bosses-raids.md, docs/08-mainland-phase1.md, CLAUDE.md
+- **Audit:** [audit-s12a.md](audit-s12a.md)
+
+### S12a: our own arms, not a borrowed list
+
+- **Asked:** don't just copy RuneScape; add unique, period-appropriate weaponry.
+- **Types of hit** are now **point, edge and blunt** (with ranged and magic), in place of stab,
+  slash and crush, everywhere: combat, armour profiles, creatures, the Combat tab, the comparison
+  chips, docs.
+- **Weapons** drawn from the British Isles' own arms, each with a mechanic of its own:
+  - **Falchion** (bronze, iron), replacing the scimitar: a heavy cleaver of a sword. All edge,
+    higher max hit, lower accuracy.
+  - **Flail** (bronze, iron), replacing the mace: the threshing flail, its swinging head going
+    round a guard. Ignores 25% of positive defence. Made with a bar and a log.
+  - **Bill** (bronze, iron), replacing the spear: the hedger's billhook on a long haft. Both hands,
+    reaches two tiles in a straight line.
+  - **Quarterstaff** (new; ash from Fletching 5, iron-shod from Hobb): both hands, some Defence of
+    its own, and one melee hit in five against you lands at half.
+  - **Shepherd's sling** (the sling, renamed); stones land blunt.
+  - **Rowan rod**, replacing the wooden wand: a log bound with redberries (rowan, the old charm
+    against ill luck). Quicker, weaker spells.
+- **Style names** come from old English fencing terms, e.g. the sword's Thrust, Downright and
+  Guardant; the flail's Thresh, Overhand and Wheel; the bill's Push, Hook and Brace; fists Jab,
+  Haymaker and Guard. A test fails if any style takes the old borrowed names.
+- **The plan for later families** (docs/03 §1.3) swaps twin blades for the poleaxe and keeps the
+  longbow, crossbow and warhammer, all period arms.
+- **Art:** new icons for the falchion, flail, bill, quarterstaff and rowan rod; held versions of
+  each (the flail's swingle hangs from its chain). The Combat tab pills were tightened so
+  "Downright" and "Guardant" fit, on the smallest phone too.
+- **Fixed while there:** splicing the overlays had left an empty duplicate branch, so the sling
+  wasn't drawn in hand (caught by the linter).
+- **Saved** as a standing rule: CLAUDE.md, docs/03 and the project memory.
+- **Files:**
+  - src/data/weapons.ts, src/data/items.ts, src/data/npcs.ts, src/data/recipes.ts,
+    src/data/shops.ts, src/data/unlocks.ts
+  - src/game/combat.ts, src/game/game.ts, src/game/gear.ts, src/game/bossSim.ts
+  - src/render/icons.ts, src/render/sprites.ts, src/ui/ui.ts, src/ui/style.css
+  - tests/combat-types.test.ts, tests/game.test.ts
+  - docs/03, 04, 07, 08 and 09, CLAUDE.md
+- **Audit:** [audit-s12a-arms.md](audit-s12a-arms.md)

@@ -36,7 +36,7 @@ The story's question is what to do with old magic as it returns. Every time you 
    |---|---|---|---|
    | Gnarlwood Shortbow (Old Gnarl) | **Rotwood Bow**: 25% poison, −1 HP per 20 s | **Ironbark Bow**: +4 ranged strength, no special | **Greenheart Bow**: heals 1 HP per hit on Shard-touched creatures |
    | Ashur's Crook (Ashur) | **Crook of Dust**: curse stacks on enemies (−3% defence per hit) | **Tyrant's Sceptre**: +10% magic damage against armour | **Crook of Dawn**: curses on you are cleansed |
-   | Matriarch's Fang (Ysolde) | **Frostbite**: freeze lasts twice as long and shatters for burst damage | **Glacier Pick**: a stab weapon that is also a mining tool | **Thawfang**: freezing heals you |
+   | Matriarch's Fang (Ysolde) | **Frostbite**: freeze lasts twice as long and shatters for burst damage | **Glacier Pick**: a point weapon that is also a mining tool | **Thawfang**: freezing heals you |
    | Kragmaw Plate (Kragmaw) | **Gorge Plate**: 5% lifesteal, −10 max HP | **Wyrmscale Bulwark**: the best flat damage reduction | **Hearthplate**: +Devotion, regeneration |
    | Pale Cantor's Lantern | **Gloom Lantern**: +15% damage in darkness | **Cantor's Lamp**: immune to the Greying | **Lantern of the Dawn**: light radius doubled, heals over time |
    | Trident of Tides (Drowned King) | **Trident of the Maw**: drains enemy blessings | **Trident of the Deep Law**: its built-in spell never misses below 50% enemy HP | **Trident of Calm**: heals on a critical hit |

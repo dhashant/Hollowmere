@@ -1,4 +1,5 @@
 import { item } from '../data/items';
+import type { MeleeStyle } from './combat';
 import { MAP_BUILDERS } from '../data/maps';
 import type { Npc } from './entities';
 import { Game } from './game';
@@ -15,6 +16,7 @@ import { xpForLevel, type Skill } from './skills';
  *
  * Every boss must be beatable by the skilled bot in the tier below what it drops (at least 95% of
  * runs) and must beat the careless bot in the tier it drops (most runs): technique over gear.
+ * Loadouts name the weapon and style, so the type of hit (S12a) is part of the setup.
  */
 
 export type SimBot = 'skilled' | 'careless';
@@ -23,6 +25,8 @@ export interface SimLoadout {
   levels: Partial<Record<Skill, number>>;
   gear: string[];
   food: { id: string; qty: number };
+  /** The fighting style, which picks the weapon's type of hit (a sword's Thrust uses the point, its Downright the edge). */
+  style?: MeleeStyle;
 }
 
 export interface SimFight {
@@ -57,6 +61,7 @@ export function simulateFight(f: SimFight): SimResult {
   p.curHp = p.maxHp;
   p.inventory.fill(null);
   for (const id of f.loadout.gear) { g.giveItem(id); g.equip(p.inventory.findIndex((s) => s?.id === id)); }
+  if (f.loadout.style) p.style = f.loadout.style;
   for (let i = 0; i < f.loadout.food.qty; i++) g.giveItem(f.loadout.food.id);
   g.teleport(f.start.x, f.start.y);
   const boss = g.npcs.find((n) => n.def.id === f.boss)!;

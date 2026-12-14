@@ -2800,6 +2800,34 @@ export function weaponOverlay(color: string, kind: string, flip = false, forward
       } else if (kind === 'staff') {
         p.line(1, 8, 9, 2, color, 1);
         p.ellipse(10, 1.8, 1.4, 1.4, (_x, _y, nx, ny) => (nx + ny < -0.3 ? '#ffffff' : '#9ad0f0'));
+      } else if (kind === 'flail') {
+        p.line(1, 8, 6.6, 2.2, '#a87850', 0.9); // handstaff, raised
+        p.dot(7.2, 1.8, '#c8ccd4'); p.dot(7.9, 2.1, '#8a8c94'); // chain over the top
+        p.line(8.4, 2.6, 10.6, 7.6, '#6a4428', 1.6); // the swingle hanging down from it
+        for (const y of [3.8, 6.6]) p.line(8.6 + (y - 2.6) * 0.44 - 0.8, y, 8.6 + (y - 2.6) * 0.44 + 0.8, y, color, 0.6); // bands
+        p.dot(9.8, 5, shade(color, 0.5)); p.dot(10.6, 7, shade(color, 0.5));
+      } else if (kind === 'falchion') {
+        p.tri(2.6, 6.2, 10.6, 1.6, 3.4, 7.8, shade(color, 0.38));
+        p.tri(3.4, 7.8, 10.6, 1.6, 12.2, 3.4, shade(color, -0.1)); // the swell toward the clipped tip
+        p.line(1.8, 4.9, 2.8, 7.9, '#7a5a34', 0.8); // crossguard
+        p.line(1, 7.4, 2, 7, '#5a3a1e', 0.8); // grip
+      } else if (kind === 'bill') {
+        p.line(0, 8.6, 8.4, 3.6, '#c8a878', 0.8);
+        p.tri(7.6, 4.2, 10, 1.2, 11, 4.2, shade(color, 0.3));
+        p.tri(7.6, 4.2, 11, 4.2, 9.6, 5.4, shade(color, -0.1));
+        p.ellipse(11.2, 4.6, 1.2, 1.2, (_x, _y, nx, ny) => (nx < -0.2 && ny < 0.3 ? null : ny < -0.3 ? null : color)); // hook
+        p.tri(10, 1.4, 10.8, 1.2, 12.8, 0, shade(color, 0.5)); // spike
+        p.line(7.2, 4.2, 7.8, 4.8, '#c8503a', 0.7);
+      } else if (kind === 'quarterstaff') {
+        p.line(0, 8.4, 12.6, 0.6, '#b08a5a', 0.9);
+        const cap = color === C.metal.iron ? color : '#7a5a3a';
+        p.ellipse(12.4, 0.8, 0.7, 0.7, cap);
+      } else if (kind === 'wand') {
+        p.line(1, 8, 7, 4.4, '#7a3a2a', 0.7);
+        for (const [x, y] of [[7.6, 3.8], [8.4, 4.4], [8.2, 3.2]] as const) p.ellipse(x, y, 0.6, 0.6, '#d8342a');
+      } else if (kind === 'sling') {
+        for (let t = 0; t <= 1; t += 0.05) { p.dot(1.5 + 2 * t, 7 + 1.2 * t, '#d8c49a'); p.dot(1.5 + 2.6 * t, 7 + 0.6 * t, '#c8b088'); }
+        p.ellipse(4.6, 8, 1.2, 0.9, '#8a5a34');
       } else if (kind === 'axe' || kind === 'pickaxe') {
         p.line(1, 8, 8, 3.5, C.trunk, 1);
         if (kind === 'axe') p.ellipse(8.6, 2.6, 1.8, 1.8, (_x, _y, nx) => (nx < -0.3 ? null : nx > 0.5 ? shade(color, 0.5) : color));
@@ -2818,6 +2846,32 @@ export function weaponOverlay(color: string, kind: string, flip = false, forward
       } else if (kind === 'staff') {
         p.line(1.5, 10, 5.5, 2.5, color, 1);
         p.ellipse(6, 2, 1.4, 1.4, (_x, _y, nx, ny) => (nx + ny < -0.3 ? '#ffffff' : '#9ad0f0'));
+      } else if (kind === 'flail') {
+        p.line(1.5, 10, 4, 2.2, '#a87850', 0.9); // handstaff, raised
+        p.dot(4.6, 1.6, '#c8ccd4'); p.dot(5.4, 1.8, '#8a8c94'); // chain over the top
+        p.line(6, 2.4, 7.4, 7, '#6a4428', 1.6); // the swingle hanging down
+        for (const y of [3.6, 6]) p.line(6.2 + (y - 2.4) * 0.3 - 0.8, y, 6.2 + (y - 2.4) * 0.3 + 0.8, y, color, 0.6);
+        p.dot(7, 4.8, shade(color, 0.5));
+      } else if (kind === 'falchion') {
+        p.tri(2.2, 9, 5.4, 0.6, 3.6, 9, shade(color, 0.38));
+        p.tri(3.6, 9, 5.4, 0.6, 7, 2.6, shade(color, -0.1));
+        p.line(1, 9, 4.4, 9, '#7a5a34', 0.8); // crossguard
+        p.line(2.3, 9.6, 2.1, 10.2, '#5a3a1e', 0.8); // grip
+      } else if (kind === 'bill') {
+        p.line(1.6, 11, 4.8, 3.6, '#c8a878', 0.8);
+        p.tri(4.2, 4.4, 5.2, 0.6, 6.8, 3.6, shade(color, 0.3));
+        p.tri(4.2, 4.4, 6.8, 3.6, 5.8, 5.4, shade(color, -0.1));
+        p.ellipse(7, 4.6, 1.2, 1.2, (_x, _y, nx, ny) => (nx < -0.2 && ny < 0.3 ? null : ny < -0.3 ? null : color)); // hook
+        p.line(4, 4.6, 4.8, 5, '#c8503a', 0.7);
+      } else if (kind === 'quarterstaff') {
+        p.line(1.4, 11, 6.2, 0, '#b08a5a', 0.9);
+        p.ellipse(6, 0.4, 0.7, 0.7, color === C.metal.iron ? color : '#7a5a3a');
+      } else if (kind === 'wand') {
+        p.line(2, 10, 4.6, 4.6, '#7a3a2a', 0.7);
+        for (const [x, y] of [[4.8, 3.8], [5.6, 4.4], [5.4, 3.2]] as const) p.ellipse(x, y, 0.6, 0.6, '#d8342a');
+      } else if (kind === 'sling') {
+        for (let t = 0; t <= 1; t += 0.05) { p.dot(2.3 + 0.8 * t, 9.4 + 1 * t, '#d8c49a'); p.dot(2.3 + 1.6 * t, 9.4 + 0.6 * t, '#c8b088'); }
+        p.ellipse(4, 10.2, 1, 0.7, '#8a5a34');
       } else if (kind === 'axe' || kind === 'pickaxe') {
         p.line(1.5, 10, 5.5, 3, C.trunk, 1);
         if (kind === 'axe') p.ellipse(6, 2.4, 1.8, 1.8, (_x, _y, nx) => (nx < -0.3 ? null : nx > 0.5 ? shade(color, 0.5) : color));

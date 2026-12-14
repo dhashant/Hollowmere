@@ -70,48 +70,52 @@ The level is the monster's combat level. Weakness is the style that hits it best
 
 | Monster | Lvl | Where | Weakness | Notable drops |
 |---|---|---|---|---|
-| Chicken | 1 | Brindlewick farm | — | Feathers, raw chicken |
+| Chicken | 1 | Brindlewick farm | Edge | Feathers, raw chicken |
 | Giant rat | 3 | Sewers, docks | Any | Bones, rat tail (quest) |
-| Cow | 2 | Pasture | — | Cowhide, beef |
-| Goblin | 5 | Mossgrove | Crush | Coins, bronze gear |
+| Cow | 2 | Pasture | Point | Cowhide, beef |
+| Cliff goat | 2 | Saltmarrow cliffs | Point | Goat hide |
+| Seagull | 3 | Gullwind cliffs | Ranged | Feathers |
+| Glittering rat | 12 | Brindlewick farm (a quest) | Blunt (resists an edge) | — |
+| Rat-King Grisk | 18 | Brindlewick Sewers | Blunt | Iron (stand-in for Warbone) |
+| Goblin | 5 | Mossgrove | Blunt | Coins, bronze gear |
 | Goblin archer | 9 | Goblin Warren | Melee | Arrows |
-| Forest spider | 8 | Mossgrove | Slash | Spider silk (Crafting) |
-| Wolf | 12 | Mossgrove north | Stab | Wolf pelt, bones |
+| Forest spider | 8 | Mossgrove | Edge | Spider silk (Crafting) |
+| Wolf | 12 | Mossgrove north | Point | Wolf pelt, bones |
 | Thornling | 14 | Mossgrove | **Ember** magic | Seeds, nature glyph shards |
-| Kobold | 11 | Copperhill | Stab | Ore, picks |
-| Rock beetle | 16 | Old Quarry | Crush | Gems (rare) |
+| Kobold | 11 | Copperhill | Point | Ore, picks |
+| Rock beetle | 16 | Old Quarry | Blunt | Gems (rare) |
 | Bandit | 18 | Copperhill road | Any | Coins, steel gear |
 | Smuggler | 20 | Gullwind cove | Ranged | Coins, keys |
 | Goblin shaman | 22 | Goblin Warren | Melee | Glyphs |
-| Skeleton | 24 | Graveyard, catacombs | Crush | Bones, iron gear |
+| Skeleton | 24 | Graveyard, catacombs | Blunt | Bones, iron gear |
 | Bog toad | 26 | Fenwick | Ranged | Toad legs (food), poison sacs |
 | Marsh hag | 32 | Fenwick | Ranged | Herbs, hag's eye (quest) |
-| Drowned dead | 35 | Fenwick | Crush | Bones, cobalt gear |
+| Drowned dead | 35 | Fenwick | Blunt | Bones, cobalt gear |
 | Will-o'-wisp | 38 | Fenwick | **Magic only** | Wisp essence (Inscription) |
-| Gnarled treant | 40 | Gnarlroot Hollow | Ember / Slash | Oak and willow logs, seeds |
+| Gnarled treant | 40 | Gnarlroot Hollow | Ember / Edge | Oak and willow logs, seeds |
 
 ### Mid (lvl 45–100)
 
 | Monster | Lvl | Where | Weakness | Notable drops |
 |---|---|---|---|---|
 | City guard | 28 | Highmoor | — | (thieving/hostile only in quests) |
-| Ghoul | 48 | Highmoor Catacombs | Crush | Bones, Devotion relics |
+| Ghoul | 48 | Highmoor Catacombs | Blunt | Bones, Devotion relics |
 | Wraith *(Slaying 55)* | 62 | Catacombs depths | Magic | Wraith essence, rare ring |
-| Eel-man | 52 | Sunken Temple | Slash | Fish, eel-skin |
+| Eel-man | 52 | Sunken Temple | Edge | Fish, eel-skin |
 | Water spirit | 58 | Sunken Temple | Stone magic | Tide glyphs |
-| Cave troll | 60 | Deepforge Under-halls | Stab | Big bones, verdite |
-| Rock wyrmling | 70 | Under-halls | Crush | Wyrm scale |
+| Cave troll | 60 | Deepforge Under-halls | Point | Big bones, verdite |
+| Rock wyrmling | 70 | Under-halls | Blunt | Wyrm scale |
 | Scarab swarm | 50 | Sunscar | Ember magic | — |
 | Dune stalker | 64 | Sunscar | Ranged | Snakeskin, coins |
 | Mummified guard | 72 | Tomb of Ashur | Ember magic | Linen, cursed relics |
-| Snow lynx | 55 | Frostspine | Stab | Pelt (warm clothing) |
+| Snow lynx | 55 | Frostspine | Point | Pelt (warm clothing) |
 | Frost troll | 74 | Frostspine | Ember magic | Big bones, ironwood logs |
 | Ice wraith *(Slaying 65)* | 82 | Ice Caves | Ember magic | Frost core |
-| Marsh drake | 66 | Fenwick depths (mid unlock) | Stab | **Marsh drake hide** |
-| Ash drake | 84 | Cinderpeak foothills | Stab | **Ash drake hide** |
+| Marsh drake | 66 | Fenwick depths (mid unlock) | Point | **Marsh drake hide** |
+| Ash drake | 84 | Cinderpeak foothills | Point | **Ash drake hide** |
 | Jungle troll | 78 | Thornwild | Ranged | Big bones, seeds |
-| Venom serpent | 68 | Thornwild | Slash | Snakeskin, venom gland |
-| Giant mantis | 90 | Overgrown Ziggurat | Crush | Mantis blade (rare) |
+| Venom serpent | 68 | Thornwild | Edge | Snakeskin, venom gland |
+| Giant mantis | 90 | Overgrown Ziggurat | Blunt | Mantis blade (rare) |
 | Highmoor knight (rogue) | 80 | Castle quests | Magic | Orichalcum gear |
 
 ### Late (lvl 100–200)
@@ -119,15 +123,15 @@ The level is the monster's combat level. Weakness is the style that hits it best
 | Monster | Lvl | Where | Weakness | Notable drops |
 |---|---|---|---|---|
 | Ashen hound | 105 | the Greying | Ranged | Duskiron ore, grey cores |
-| Greyed soldier | 118 | the Greying / the mere's shore | Crush | Duskiron gear |
+| Greyed soldier | 118 | the Greying / the mere's shore | Blunt | Duskiron gear |
 | Pale acolyte | 125 | Grey Cathedral | Ranged | Glyphs, relics |
 | Plague abomination *(Slaying 80)* | 150 | Grey Cathedral | Magic | **Rare: Rotfang dagger** |
 | Tidebound cultist | 110 | Archipelago | Melee | Coins, Tide glyphs |
-| Abyssal crab | 120 | Abyssal Reef | Crush | Crab shell (Crafting) |
-| Storm drake | 140 | Archipelago peaks | Stab | **Storm drake hide** |
+| Abyssal crab | 120 | Abyssal Reef | Blunt | Crab shell (Crafting) |
+| Storm drake | 140 | Archipelago peaks | Point | **Storm drake hide** |
 | Deep horror *(Slaying 85)* | 160 | Abyssal Reef | Magic | **Rare: Abyssal tendril whip** |
 | Fire elemental | 130 | Cinderpeak | Tide magic | Ember glyphs, emberite |
-| Magma golem | 145 | Heart of Cinderpeak | Crush | Emberite ore |
+| Magma golem | 145 | Heart of Cinderpeak | Blunt | Emberite ore |
 | Lumen sentinel | 155 | Verdant Labyrinth | Varies (shifts) | Spiritwood, starbloom seeds |
 | Raw echo *(Slaying 92)* | 190 | Greying rifts | Song magic | **Rare: Song shard** |
 
@@ -191,7 +195,7 @@ Each boss has one **main type** and may have a second. A band's bosses use diffe
 |---|---|---|---|
 | **Damage check** | Killing fast enough | An enrage, a heal or a stream of adds that wins a long fight; the mechanics are simple | A skilled bot at the recommended setup wins ≥ 95%; with damage 20% lower it loses most runs |
 | **Technical** | Playing well | Telegraphs, interrupts, positioning, patterns that change by phase; light on stats, hard on mistakes | A skilled bot one tier below wins ≥ 95%; a careless bot with *better* gear loses most runs |
-| **Gear check** | Bringing the right thing | Needs a property, not a higher tier: a damage type (crush for bone), an element, a light, a resist charm, a shield against a breath | A skilled bot without the item loses most runs; with it (and the tier below) it wins ≥ 95% |
+| **Gear check** | Bringing the right thing | Needs a property, not a higher tier: a damage type (blunt for bone), an element, a light, a resist charm, a shield against a breath | A skilled bot without the item loses most runs; with it (and the tier below) it wins ≥ 95% |
 | **Skill check** | A non-combat skill in the fight | Agility to cross a breaking floor, Firemaking to burn what heals it, Thieving to disarm, Mining to crack its armour, Fishing or Cooking mid-fight | A skilled bot below the skill level loses most runs, or takes far longer; at the level, ≥ 95% |
 | **Endurance** | Managing supplies | A long fight with steady drain (Devotion, food, ammo) and few breaks | A skilled bot with the recommended supplies wins ≥ 95%; with half of them it loses most runs |
 
@@ -239,7 +243,7 @@ Each boss has one **main type** and may have a second. A band's bosses use diffe
 ### Mid
 
 **The Bone Abbot** (lvl 110): Highmoor Catacombs
-- Resurrects skeletons from bone piles; you destroy the piles with crush weapons. Prayer drain.
+- Resurrects skeletons from bone piles; you destroy the piles with blunt weapons. Prayer drain.
 - **Teaches:** resource pressure (Devotion points).
 
 **Mother of Eels** (lvl 125): Sunken Temple
@@ -258,7 +262,7 @@ Each boss has one **main type** and may have a second. A band's bosses use diffe
 
 **Kragmaw the Rock Wyrm** (lvl 190): Under-halls, **Shard IV**
 - Burrows, then emerges under the player (you see a tremor tile). Falling rocks. Armour plates must be
-  broken with crush hits before other damage counts.
+  broken with blunt hits before other damage counts.
 - **Teaches:** damage-type switching mid-fight.
 
 **Iksha the Serpent Priest** (lvl 200): Overgrown Ziggurat (optional boss)
@@ -323,7 +327,7 @@ Beneath Highmoor, the old royal crypt where the crown's founding knights were en
 | 1. The Antechamber | Provisioning | The raid's first supplies: fish, herbs, wood and ore for raid-only food, potions and arrows (gathering skills speed it up). Later rooms each have a small supply nook |
 | 2. Hall of Oaths | Combat | Waves of oathbound knights; kill them in order of their oath sigil |
 | 3. Mirror Vault | Puzzle | Rotate mirrors to light the seal (shifts per run) |
-| 4. The Ossuary | Combat | Bone Colossus (mini-boss), crush plates |
+| 4. The Ossuary | Combat | Bone Colossus (mini-boss), blunt plates |
 | 5. Crown Chapel | Boss | **Sir Ardent, the Last Oathkeeper**: melee/magic hybrid, sigil mechanics; at 30% he calls ghost knights |
 
 **Uniques:** Choirglass set (helm, body, legs), Oathkeeper's Blade, Sigil Shield, Devotion scroll

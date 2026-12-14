@@ -51,7 +51,8 @@ src/
   data/      content as data: items, npcs, objects, quests, dialogues, recipes, magic,
              quests-town / dialogues-town (the S10 town tier quests), slaying (contracts),
              trees (quest trees and story chapters), lore (lore-journal texts),
-             unlocks (skill guides), shops, critters (the small animals), maps/ (builder, index = every map by id,
+             unlocks (skill guides), shops, critters (the small animals),
+             weapons (weapon families, their styles and quirks), maps/ (builder, index = every map by id,
              saltmarrow, cellar, mainland = the 344×240 mainland (Gullwind Port, the River Road,
              the outskirts, the regions to come), brindlewick = the hub, built into the mainland map,
              layout = mainland size and the towns' offset, sewers = the first dungeon,
@@ -84,7 +85,8 @@ tests/       core.test.ts (math, pathfinding, UI text helpers), data.test.ts (cr
              (chunks match a whole-map paint pixel for pixel), trees.test.ts (tree web, labels,
              lamps, lore journal), quests-s10.test.ts (the town tier quests, placements, the
              Lamp Roads fuse), guide.test.ts (skill guide lists, "Used in"), townlife.test.ts
-             (S11c critters, routines and chatter)
+             (S11c critters, routines and chatter), combat-types.test.ts (S12a attack types,
+             weaknesses, weapon families)
 docs/        design docs 00–12 (09 is sound, 10 the S11 world update, 11 the world-building rules,
              12 the art and animation rules)
 devlog/      developer log per phase, audit reports, audit-ledger.json
@@ -124,6 +126,28 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
     a `start` that gets the base node, extra nodes, and options added to existing nodes.
   - A recipe with `quest` is known once that quest is done; one needing a non-tradeable tool
     (Hesper's mould) shows only while you have the tool.
+- **Attack types and weapon families** (docs/03 §1.2–1.3, `game/combat.ts`, `data/weapons.ts`).
+  - **Our own arms and words.** Weapons are drawn from the British Isles' own arms (falchion, bill,
+    threshing flail, quarterstaff, shepherd's sling, rowan rod; the longbow, warhammer and poleaxe
+    later). Style names come from old English fencing terms. Never reuse another game's weapon
+    lists or style names (Lunge, Slash, Pound, Chop, Block…); `combat-types.test.ts` checks.
+  - Every hit has a type: point, edge or blunt (melee), ranged or magic. Defences per type are
+    `Bonuses.defT`, added to `def`.
+  - Armour gets its `defT` from what it's made of (`ARMOUR_PROFILES`, `data/items.ts`): plate is
+    poor against blunt blows and magic, leather good against magic, robes good against melee. An
+    item that lists its own `defT` keeps it.
+  - A creature's `combat` has `type` (its hit), `weakness`, `resist` (a type or an element) and an
+    examine `hint`. A weakness meets the lowest defence and hits about 25% harder; a resisted hit
+    does half. Every creature that fights needs a type and a hint (tested).
+  - A weapon's family is the kind in its icon (`bill:bronze`). `FAMILY_STYLES` names each melee
+    family's three styles and their hits; `player.style` still holds accurate / aggressive /
+    defensive (the skill trained). `g.hitType` is the hit dealt now; `FAMILY_NAMES` is what the
+    Combat tab calls the family (the `wand` family is the rowan rod).
+  - Quirks: flails ignore 25% of positive defence; bills reach two tiles in a straight line
+    (`inAttackRange`) with both hands; quarterstaves take both hands and halve one melee hit in
+    five against you; slings fire `sling_stones` (blunt for weaknesses), bows only arrows; rods
+    cast at speed 4 for 80% of the max hit. Spells carry an `element`.
+  - A new weapon kind needs an icon (`icons.ts`) and an overlay (`weaponOverlay`, `sprites.ts`).
 - **Slaying contracts.** The board in the Gilded Goose (after *What Grisk Ate*) gives a contract
   (`player.slayTask`, saved); `slayKill` counts kills on it; `readBoard` pays out.
 - **Lore journal and XP lamps.** `g.addLore(id)` adds a `data/lore.ts` piece (saved as
@@ -258,6 +282,7 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
     `bossPose` picks the pose, and `drawImpact` / `quake` draw the landing.
   - Every boss must pass the fight simulator (`game/bossSim.ts`, `tests/boss.test.ts`): a skilled
     bot in the tier below its drops wins ≥ 95% of seeded runs; a careless bot loses most.
+    Loadouts name the weapon and can name a `style`, so the type of hit is part of the setup.
 - **Home teleport.** *Lantern's Return* (Magic tab, `g.homeTeleport`) goes to `respawnMap`'s
   respawn point. `player.homeTpAt` (saved) holds the 20-minute cooldown.
 - **Gathering methods.** An object's `resource` is its first action. Extra actions with their own
