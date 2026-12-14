@@ -1,3 +1,4 @@
+import { TILE } from '../../core/constants';
 import { hash2, mulberry32 } from '../../core/rng';
 
 /**
@@ -6,9 +7,9 @@ import { hash2, mulberry32 } from '../../core/rng';
  *  # wall    _ wood floor/planks   x fence   D doorway (walkable; drawn as a door that opens)
  *  c cliff: the rock face where the ground steps up to higher land (blocking; S11 elevation)
  */
-export type TileCode = '~' | '.' | ',' | ':' | '=' | 's' | '#' | '_' | 'x' | 'D' | 'c' | 'w';
+export type TileCode = '~' | '.' | ',' | ':' | '=' | 's' | '#' | '_' | 'x' | 'D' | 'c' | 'w' | 'h';
 
-export const BLOCKING_TILES = new Set<TileCode>(['~', '#', 'x', 'c', 'w']);
+export const BLOCKING_TILES = new Set<TileCode>(['~', '#', 'x', 'c', 'w', 'h']);
 
 /** Look of a building's roof and walls when seen from outside. */
 export type BuildingStyle = 'terracotta' | 'slate' | 'thatch' | 'moss' | 'lighthouse';
@@ -48,6 +49,18 @@ export interface Landmark { x: number; y: number; kind: LandmarkKind; label: str
  */
 export interface MapLink { x: number; y: number; to: string; tx: number; ty: number; kind: 'object' | 'step'; text?: string }
 
+/** What a smooth boundary is made of (`MapBuilder.boundary`). */
+export type BoundaryKind = 'stone' | 'fence' | 'hedge';
+
+/**
+ * A dry-stone wall, a post-and-rail fence or a hedgerow, drawn along its own smooth line rather
+ * than tile by tile (the tiles under it block: `w`, `x`, `h`). `pts` holds samples under a pixel
+ * apart, in world pixels, four numbers each: x, y, distance along the line (px), and 1 where it's
+ * open (a gateway, water).
+ * `box` bounds them: [x0, y0, x1, y1].
+ */
+export interface Boundary { kind: BoundaryKind; pts: number[]; box: [number, number, number, number] }
+
 export interface MapData {
   id: string;
   name: string;
@@ -77,6 +90,8 @@ export interface MapData {
    * from it, so hills and valleys read. Left out, the map is flat.
    */
   heights?: Float32Array;
+  /** Walls and fences drawn along smooth lines (see Boundary). */
+  boundaries?: Boundary[];
 }
 
 export class MapBuilder {
@@ -88,6 +103,7 @@ export class MapBuilder {
   links: MapLink[] = [];
   /** Ground height per tile (see MapData.heights), in map coordinates; null until a map sets it. */
   heights: Float32Array | null = null;
+  boundaries: Boundary[] = [];
 
   /**
    * Offset added to every coordinate passed to the builder's methods (see `shifted`). Methods that
@@ -147,10 +163,116 @@ export class MapBuilder {
     this.buildings.push({ x: x + ox, y: y + oy, w, h, door: { x: door.x + ox, y: door.y + oy }, style, chimney, ...look });
   }
 
-  fence(x: number, y: number, w: number, h: number, gates: { x: number; y: number }[]) {
-    for (let i = x; i < x + w; i++) { this.set(i, y, 'x'); this.set(i, y + h - 1, 'x'); }
-    for (let j = y; j < y + h; j++) { this.set(x, j, 'x'); this.set(x + w - 1, j, 'x'); }
-    for (const g of gates) this.set(g.x, g.y, '.');
+  /**
+   * An enclosure round the tiles (x, y, w, h): a paddock, a graveyard, a hedged field. Laid out
+   * the way people do it, not as a perfect rectangle: each corner a little off square, and on a
+   * longer side a kink where the line was taken round a stone or a tree. `gates` stay open.
+   */
+  fence(x: number, y: number, w: number, h: number, gates: { x: number; y: number }[], kind: BoundaryKind = 'fence') {
+    const X1 = x + w - 1, Y1 = y + h - 1, seed = x * 31 + y * 7;
+    const j = (i: number) => (hash2(seed, i, 77) - 0.5) * 0.9; // a corner off square
+    const corners: [number, number][] = [[x + j(0), y + j(1)], [X1 + j(2), y + j(3)], [X1 + j(4), Y1 + j(5)], [x + j(6), Y1 + j(7)]];
+    // One longer side takes a kink outward, somewhere along its length.
+    const side = Math.floor(hash2(seed, 8, 77) * 4), t = 0.3 + hash2(seed, 9, 77) * 0.4, out = 0.5 + hash2(seed, 10, 77) * 0.5;
+    const [a, b] = [corners[side], corners[(side + 1) % 4]];
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const pts: [number, number][] = [...corners];
+    if (len >= 7) {
+      const nx = (b[1] - a[1]) / len, ny = -(b[0] - a[0]) / len; // the outward normal (corners run clockwise)
+      pts.splice(side + 1, 0, [a[0] + (b[0] - a[0]) * t + nx * out, a[1] + (b[1] - a[1]) * t + ny * out]);
+    }
+    this.boundary(kind, pts, { closed: true, gates });
+  }
+
+  /**
+   * A wall, fence or hedge through the corners `ctrl` (tile coordinates, a whole number being a
+   * tile's centre; `closed` for a loop). Like a real one: a straight run from corner to corner,
+   * with the slight waver of something built by hand (most in a hedge, least in a wall), and
+   * crisp corners. With `smooth`, a Catmull-Rom curve instead. The tiles it crosses block, kept
+   * 4-connected, on open ground only: water and buildings are left alone, and roads are left open
+   * and returned (`road: true`) for the caller to gate. Where a road runs along the line, only the
+   * first `roadRun` tiles of it stay open; the rest is built over. `gates` are kept open as well.
+   * Returns the tiles it crossed, in order, in the caller's coordinates.
+   */
+  boundary(kind: BoundaryKind, ctrl: [number, number][], opts: { closed?: boolean; gates?: { x: number; y: number }[]; roadRun?: number; smooth?: boolean } = {}) {
+    const { closed = false, gates = [], roadRun = Infinity, smooth = false } = opts;
+    const n = ctrl.length, segs = closed ? n : n - 1;
+    const at = (i: number) => ctrl[closed ? ((i % n) + n) % n : Math.max(0, Math.min(n - 1, i))];
+    const samples: number[] = [];
+    const waver = kind === 'hedge' ? 0.3 : kind === 'fence' ? 0.16 : 0.1, seed = Math.floor(ctrl[0][0] * 13 + ctrl[0][1] * 7);
+    let run = 0;
+    for (let s = 0; s < segs; s++) {
+      const [p0, p1, p2, p3] = [at(s - 1), at(s), at(s + 1), at(s + 2)];
+      const dx = p2[0] - p1[0], dy = p2[1] - p1[1], len = Math.hypot(dx, dy) || 1;
+      const steps = Math.max(1, Math.ceil(len * 24));
+      for (let k = s === 0 ? 0 : 1; k <= steps; k++) {
+        const u = k / steps;
+        if (smooth) {
+          const u2 = u * u, u3 = u2 * u;
+          const cr = (a: number, b: number, c: number, d: number) => 0.5 * (2 * b + (c - a) * u + (2 * a - 5 * b + 4 * c - d) * u2 + (3 * b - a - 3 * c + d) * u3);
+          samples.push(cr(p0[0], p1[0], p2[0], p3[0]), cr(p0[1], p1[1], p2[1], p3[1]));
+          continue;
+        }
+        // Straight, with a slow sideways waver that is nil at the corners.
+        const d = (run + u * len) / 2.5, i = Math.floor(d), f = d - i, e = f * f * (3 - 2 * f);
+        const wv = ((hash2(i, 0, seed) + (hash2(i + 1, 0, seed) - hash2(i, 0, seed)) * e) * 2 - 1) * waver * Math.sin(Math.PI * u);
+        samples.push(p1[0] + dx * u - (dy / len) * wv, p1[1] + dy * u + (dx / len) * wv);
+      }
+      run += len;
+    }
+    const SOFT: TileCode[] = ['.', ',', ':', 's'];
+    const key = (x: number, y: number) => `${x},${y}`;
+    const gateKeys = new Set(gates.map((g) => key(g.x, g.y)));
+    const blocked = new Set<string>(), seen = new Set<string>();
+    const chain: { x: number; y: number; road: boolean }[] = [];
+    let roads = 0;
+    const visit = (x: number, y: number) => {
+      const k = key(x, y);
+      if (seen.has(k)) return;
+      seen.add(k);
+      const t = this.get(x, y);
+      if (gateKeys.has(k)) { this.unobj(x, y); this.set(x, y, '.'); return; }
+      const road = t === '=' || t === '_';
+      if (road && ++roads <= roadRun) { chain.push({ x, y, road: true }); return; }
+      if (!road) roads = 0;
+      if (!road && !SOFT.includes(t)) return;
+      this.unobj(x, y);
+      this.set(x, y, kind === 'stone' ? 'w' : kind === 'fence' ? 'x' : 'h');
+      blocked.add(k);
+      chain.push({ x, y, road: false });
+    };
+    let px = Number.NaN, py = Number.NaN;
+    for (let i = 0; i < samples.length; i += 2) {
+      const sx = samples[i], sy = samples[i + 1], tx = Math.round(sx), ty = Math.round(sy);
+      if (tx === px && ty === py) continue;
+      if (tx !== px && ty !== py && !Number.isNaN(px)) { // a diagonal step: fill the nearer corner
+        const a = Math.hypot(tx - sx, py - sy), b = Math.hypot(px - sx, ty - sy);
+        if (a <= b) visit(tx, py); else visit(px, ty);
+      }
+      visit(tx, ty);
+      px = tx; py = ty;
+    }
+    // A gate the line only passed beside opens the nearest stretch of it instead.
+    for (const g of gates) {
+      if (seen.has(key(g.x, g.y))) continue;
+      let best: { x: number; y: number } | null = null, bd = Infinity;
+      for (const c of chain) { const d = Math.hypot(c.x - g.x, c.y - g.y); if (!c.road && d < bd) { bd = d; best = c; } }
+      if (best && bd <= 1.5) { blocked.delete(key(best.x, best.y)); this.set(best.x, best.y, '.'); this.unobj(best.x, best.y); }
+    }
+    {
+      const pts: number[] = [];
+      const box: [number, number, number, number] = [Infinity, Infinity, -Infinity, -Infinity];
+      let dist = 0;
+      for (let i = 0; i < samples.length; i += 2) {
+        const sx = samples[i], sy = samples[i + 1];
+        if (i) dist += Math.hypot(sx - samples[i - 2], sy - samples[i - 1]) * TILE;
+        const wx = (sx + this.ox + 0.5) * TILE, wy = (sy + this.oy + 0.5) * TILE;
+        pts.push(wx, wy, dist, blocked.has(key(Math.round(sx), Math.round(sy))) ? 0 : 1);
+        box[0] = Math.min(box[0], wx); box[1] = Math.min(box[1], wy); box[2] = Math.max(box[2], wx); box[3] = Math.max(box[3], wy);
+      }
+      this.boundaries.push({ kind, pts, box });
+    }
+    return chain.filter((c) => c.road || blocked.has(key(c.x, c.y)));
   }
 
   /** Thick line (path). */
@@ -264,6 +386,7 @@ export class MapBuilder {
       objects: [...this.objects].map(([k, oid]) => ({ x: k % this.width, y: Math.floor(k / this.width), id: oid })),
       spawns: this.spawns, buildings: this.buildings, landmarks: this.landmarks, playerStart, respawn, links: this.links, ...extra,
       ...(this.heights ? { heights: this.heights } : {}),
+      ...(this.boundaries.length ? { boundaries: this.boundaries } : {}),
     };
   }
 }

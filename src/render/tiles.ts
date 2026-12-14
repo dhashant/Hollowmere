@@ -1,6 +1,6 @@
 import { TILE } from '../core/constants';
 import { hash2 } from '../core/rng';
-import type { TileCode } from '../data/maps/builder';
+import type { Boundary, TileCode } from '../data/maps/builder';
 import type { World } from '../game/world';
 import { roofTones } from './buildings';
 import { C } from './palette';
@@ -380,64 +380,94 @@ function drawStructure(p: PixBuf, code: TileCode, tx: number, ty: number, w: Wor
 
 const FENCE = rgb(C.fence), FENCE_DARK = rgb('#6a4a2e'), FENCE_LIGHT = rgb('#c8986a');
 
-function drawFence(p: PixBuf, tx: number, ty: number, w: World) {
-  const ox = tx * TILE, oy = ty * TILE;
-  const at = (dx: number, dy: number) => w.tile(tx + dx, ty + dy);
-  const put = (x: number, y: number, c: RGB) => p.setRGB(ox + x, oy + y, c[0], c[1], c[2]);
-  const h = at(-1, 0) === 'x' || at(1, 0) === 'x';
-  const v = at(0, -1) === 'x' || at(0, 1) === 'x';
-  // little contact shadow on the grass
-  for (let x = 4; x < 12; x++) p.tint(ox + x, oy + 13, 0.82);
-  if (h) for (let x = 0; x < TILE; x++) { put(x, 6, FENCE_LIGHT); put(x, 7, FENCE_DARK); put(x, 10, FENCE); put(x, 11, FENCE_DARK); }
-  if (v) for (let y = 0; y < TILE; y++) { put(6, y, FENCE_LIGHT); put(9, y, FENCE); put(10, y, FENCE_DARK); }
-  for (let y = 3; y < 13; y++) { put(7, y, FENCE_LIGHT); put(8, y, FENCE_DARK); }
-  put(7, 2, FENCE_LIGHT); put(8, 2, FENCE);
-}
-
 /**
- * A dry-stone town wall, drawn over the ground like a fence: running east–west it shows its
- * capstones and a face of coursed stone with a shadow at its foot; running north–south it shows
- * its top, lit on the west and shaded on the east. Corners and ends draw both.
+ * Walls, fences and hedgerows along their smooth lines (MapData.boundaries), stamped once per
+ * sample a pixel apart. Each pixel keeps the strongest part that covers it (shadow < face < cap for
+ * a wall, shadow < rail < post for a fence, shadow < side < crown for a hedge), then is painted
+ * once, so overlapping stamps never darken twice.
+ * A stamp reaches at most 16 px from its sample, so a chunk only needs the samples within that.
  */
-function drawTownWall(p: PixBuf, tx: number, ty: number, w: World) {
-  const ox = tx * TILE, oy = ty * TILE;
-  const at = (dx: number, dy: number) => { const t = w.tile(tx + dx, ty + dy); return t === 'w'; };
-  const h = at(-1, 0) || at(1, 0), v = at(0, -1) || at(0, 1);
-  const put = (x: number, y: number, c: RGB) => p.setRGB(ox + x, oy + y, c[0], c[1], c[2]);
-  const stone = (x: number, row: number) => {
-    const shift = Math.floor(hash2(tx, ty * 7 + row, 61) * 5), sx = (ox + x + shift) % 5;
-    const c = mix(ROCK[0], ROCK[1], hash2((ox + x + shift) >> 2, oy + row, 62));
-    return sx === 0 ? ROCK[3] : c;
+function drawBoundaries(p: PixBuf, bs: Boundary[]) {
+  // The working window is the chunk plus a pixel each side, so outlines see their neighbours.
+  const R = 16, W = p.w + 2, H = p.h + 2, X0 = p.x0 - 1, Y0 = p.y0 - 1;
+  const near = bs.filter((b) => !(b.box[2] < X0 - R || b.box[0] > X0 + W + R || b.box[3] < Y0 - R || b.box[1] > Y0 + H + R));
+  if (!near.length) return;
+  const cls = new Uint8Array(W * H), along = new Float32Array(W * H), u = new Float32Array(W * H), v = new Float32Array(W * H);
+  const mark = (x: number, y: number, c: number, s: number, a: number, b: number) => {
+    const lx = x - X0, ly = y - Y0;
+    if (lx < 0 || ly < 0 || lx >= W || ly >= H) return;
+    const i = ly * W + lx;
+    if (c < cls[i]) return;
+    cls[i] = c; along[i] = s; u[i] = a; v[i] = b;
   };
-  if (v || !h) {
-    const x0 = 3, x1 = 12, y0 = at(0, -1) ? 0 : 2, y1 = at(0, 1) ? TILE - 1 : 12;
-    for (let y = y0; y <= y1; y++) {
-      const row = Math.floor((oy + y) / 4);
-      for (let x = x0; x <= x1; x++) {
-        let c = mix(ROCK[0], ROCK[1], hash2((ox + x) >> 2, row, 63));
-        if ((oy + y) % 4 === 0 || (x - x0 + row * 3) % 5 === 0) c = ROCK[2];
-        if (x === x0) c = mix(c, ROCK[0], 0.5); else if (x >= x1 - 1) c = mix(c, ROCK[3], 0.45);
-        put(x, y, c);
+  for (const b of near) {
+    const pts = b.pts;
+    for (let i = 0; i < pts.length; i += 4) {
+      const sx = pts[i], sy = pts[i + 1], s = pts[i + 2];
+      if (pts[i + 3] || sx < X0 - R || sx > X0 + W + R || sy < Y0 - R || sy > Y0 + H + R) continue;
+      const cx = Math.round(sx), cy = Math.round(sy);
+      if (b.kind === 'stone') {
+        // The cap sits a little above the line; the face hangs below it to the line, then a shadow.
+        for (let dx = -4; dx <= 4; dx++) {
+          if (Math.abs(dx) < 4) for (let dy = 4; dy <= 6; dy++) mark(cx + dx, cy + dy, 1, s, 0, 0);
+          if (Math.abs(dx) < 4) for (let dy = -4; dy <= 3; dy++) mark(cx + dx, cy + dy, 2, s, dy + 4, 0);
+          for (let dy = -9; dy <= -1; dy++) {
+            const ex = dx / 4.4, ey = (dy + 5) / 3.8;
+            if (ex * ex + ey * ey <= 1) mark(cx + dx, cy + dy, 3, s, dx, dy + 5);
+          }
+        }
+      } else if (b.kind === 'hedge') {
+        // A rounded crown of leaves, bumpy along its length, over a darker side and a shadow.
+        const bump = hash2(Math.floor(s / 7), 0, 69) * 2;
+        for (let dx = -6; dx <= 6; dx++) {
+          if (Math.abs(dx) < 6) for (let dy = 5; dy <= 7; dy++) mark(cx + dx, cy + dy, 1, s, 0, 0);
+          if (Math.abs(dx) < 6) for (let dy = -3; dy <= 4; dy++) mark(cx + dx, cy + dy, 6, s, dy + 3, dx);
+          for (let dy = -13; dy <= 0; dy++) {
+            const ex = dx / 6.4, ey = (dy + 6) / (6 + bump);
+            if (ex * ex + ey * ey <= 1) mark(cx + dx, cy + dy, 7, s, dx, dy + 6);
+          }
+        }
+      } else {
+        for (let dx = -1; dx <= 1; dx++) for (let dy = 1; dy <= 2; dy++) mark(cx + dx, cy + dy, 1, s, 0, 0);
+        mark(cx, cy - 7, 4, s, 0, 0); mark(cx, cy - 6, 4, s, 1, 0);
+        mark(cx, cy - 3, 4, s, 0, 0); mark(cx, cy - 2, 4, s, 1, 0);
+        if (s % 11 < 1.5) for (let dy = -9; dy <= 0; dy++) { mark(cx, cy + dy, 5, s, 0, dy); mark(cx + 1, cy + dy, 5, s, 1, dy); }
       }
-      for (let x = x1 + 1; x <= x1 + 2; x++) p.tint(ox + x, oy + y, 0.78, 3);
     }
   }
-  if (h) {
-    const xs = at(-1, 0) ? 0 : 3, xe = at(1, 0) ? TILE - 1 : 12;
-    for (let x = xs; x <= xe; x++) {
-      for (let y = 2; y <= 4; y++) { // capstones on edge
-        const cap = (ox + x) % 3 === 0;
-        put(x, y, y === 2 ? ROCK[0] : cap ? ROCK[2] : y === 3 ? mix(ROCK[0], ROCK[1], 0.4) : ROCK[1]);
-      }
-      for (let y = 5; y <= 12; y++) {
-        const row = Math.floor((y - 5) / 3);
-        let c = (y - 5) % 3 === 2 ? ROCK[3] : stone(x, row);
-        c = mix(c, ROCK[3], (y - 5) * 0.035);
-        if (hash2(ox + x, oy + y, 64) > 0.94) c = mix(c, MOSS, 0.6);
-        put(x, y, c);
-      }
-      for (let y = 13; y <= 15; y++) p.tint(ox + x, oy + y, 0.7 + (y - 13) * 0.1, 3);
-    }
+  for (let ly = 1; ly < H - 1; ly++) for (let lx = 1; lx < W - 1; lx++) {
+    const i = ly * W + lx, c = cls[i];
+    if (!c) continue;
+    const x = X0 + lx, y = Y0 + ly, s = along[i];
+    if (c === 1) { p.tint(x, y, 0.74, 3); continue; }
+    let col: RGB;
+    if (c === 2) { // the wall's face: courses of stone, darker toward the foot
+      const d = u[i], course = Math.floor(d / 3), t = s + course * 2.5;
+      col = d % 3 < 1 || t % 6 < 1 ? ROCK[3] : mix(ROCK[0], ROCK[2], hash2(Math.floor(t / 6), course, 66) * 0.6);
+      col = mix(col, ROCK[3], d * 0.04);
+      if (hash2(x, y, 67) > 0.95) col = mix(col, MOSS, 0.55);
+    } else if (c === 3) { // the capstones: lit from the north-west
+      const side = (u[i] + v[i]) / 5;
+      col = s % 5 < 1 ? ROCK[2] : mix(ROCK[0], ROCK[1], hash2(Math.floor(s / 5), 0, 65) * 0.7);
+      col = side > 0 ? mix(col, ROCK[2], Math.min(0.6, side * 0.5)) : mix(col, [236, 230, 214], Math.min(0.35, -side * 0.3));
+      if (hash2(x, y, 68) > 0.93) col = mix(col, MOSS, 0.5);
+    } else if (c === 6 || c === 7) { // hedge: leaf clumps, lit from the north-west, hawthorn flowers and haws
+      const leaf = hash2(x, y, 71), shift = Math.floor(hash2(Math.floor(y / 5), 0, 73) * 5);
+      const gx = x + shift, fx = gx % 5, fy = y % 5, clump = hash2(Math.floor(gx / 5), Math.floor(y / 5), 70);
+      const side = c === 6 ? 0.7 + u[i] * 0.06 : (u[i] + v[i]) / 8;
+      col = mix(HEDGE[1], HEDGE[2], clump * 0.7);
+      if (fx + fy <= 2 && leaf > 0.3) col = mix(col, HEDGE[0], 0.7); // each clump lit on its upper left
+      else if (fx + fy >= 6) col = mix(col, HEDGE[3], 0.45);
+      if (leaf > 0.9) col = HEDGE[0];
+      if (c === 6) col = mix(col, HEDGE[3], Math.min(0.85, side));
+      else if (side < -0.3) col = mix(col, HEDGE_HI, Math.min(0.7, -side * 0.7));
+      else if (side > 0.3) col = mix(col, HEDGE[3], Math.min(0.6, side * 0.5));
+      if (c === 7 && leaf > 0.985) col = hash2(x, y, 72) > 0.5 ? HAWTHORN : HAW;
+      // A soft dark edge where the hedge meets the ground.
+      if (cls[i - 1] < 6 || cls[i + 1] < 6 || cls[i - W] < 6 || cls[i + W] < 6) col = mix(col, HEDGE[3], 0.65);
+    } else if (c === 4) col = u[i] ? FENCE_DARK : FENCE_LIGHT; // rails
+    else col = v[i] === -9 ? FENCE_LIGHT : u[i] ? FENCE_DARK : FENCE; // posts
+    p.setRGB(x, y, col[0], col[1], col[2]);
   }
 }
 
@@ -502,6 +532,8 @@ function hillShade(hs: Float32Array, mw: number, mh: number, x: number, y: numbe
   return 1 + lit + Math.min(0.06, heightAt(hs, mw, mh, x, y) * 0.02);
 }
 
+const HEDGE = [rgb('#6a9a44'), rgb('#4e8236'), rgb('#3a6a2a'), rgb('#24461a')], HEDGE_HI = rgb('#9ac45a');
+const HAWTHORN = rgb('#f4efe0'), HAW = rgb('#b8403a');
 const ROCK = [rgb('#b4ab98'), rgb('#9a907c'), rgb('#7c7262'), rgb('#5e5648')];
 const MOSS = rgb('#6a8a3e');
 
@@ -571,9 +603,7 @@ export function* paintGroundChunk(world: World, tx0: number, ty0: number, size =
     for (let tx = tx0; tx < tx1; tx++) {
       const t = world.tile(tx, ty);
       if (t === ',') drawFlowers(base, f, tx, ty);
-      else if (t === 'x') drawFence(base, tx, ty, world);
       else if (t === 'c') drawCliff(base, tx, ty, world);
-      else if (t === 'w') drawTownWall(base, tx, ty, world);
       else if (t === '#' || t === '_' || t === 'D') drawStructure(base, t, tx, ty, world);
       // shade on the ground just south of a wall's or a cliff's face
       const above = world.tile(tx, ty - 1);
@@ -585,6 +615,7 @@ export function* paintGroundChunk(world: World, tx0: number, ty0: number, size =
     }
     if ((ty - ty0) % 3 === 0) yield;
   }
+  if (world.map.boundaries) drawBoundaries(base, world.map.boundaries);
   const frames = [base.data];
   if (water) {
     const second = new PixBuf(x0, y0, w, h);

@@ -1626,3 +1626,73 @@ playtest ("commence S9").
     docs/11-world-building.md (new), CLAUDE.md
 - **Audit:** [audit-s11-wall.md](audit-s11-wall.md)
 
+### 23:59 · Walls, fences and hedges follow curves
+
+- **Asked:** the rules say nothing is laid on a grid. Apply that to the walls, hedges and so on;
+  they're all squares and sharp angles.
+- **Smooth boundaries:**
+  - `MapBuilder.boundary(kind, points)` lays a dry-stone wall, a post-and-rail fence or a
+    hedgerow along a Catmull-Rom curve.
+  - The tiles it crosses block (`w`, `x`, and the new `h` for hedges), kept 4-connected by filling
+    the corner nearer the line.
+  - It leaves roads open and returns them in order; `roadRun` gates only the first tiles where a
+    road runs along it.
+  - Its samples (under a pixel apart) go into `MapData.boundaries`.
+- **`m.fence`** now makes enclosures with rounded corners and sides a little off straight: the
+  graveyard, the wheat field, the chicken coop, the cow pasture, Saltmarrow's pen, and the sheep
+  field (as a hedge).
+- **Painting:**
+  - `drawBoundaries` (`tiles.ts`) stamps each sample:
+    - a wall: capstones lit from the north-west over a coursed face and a shadow
+    - a fence: two rails with a post every 11 px
+    - a hedge: a bumpy crown of leaf clumps with hawthorn blossom and haws, a darker side, a soft
+      outline and a shadow
+  - Each pixel keeps the strongest layer and is painted once. Stamps reach 16 px, and the work
+    window has a 1 px border, so chunks still match a whole-map paint.
+  - The per-tile fence and wall painters are gone.
+- **Placement:**
+  - The town wall is an uneven loop, with rounded corners and the north-east bowing out.
+  - The outskirts' hedge ring is one smooth line. The old north-gate control point was in the wrong
+    coordinates (56 columns east), so the line had doubled back on itself.
+  - The roadside hedgerows on the River Road are curves between their gaps.
+  - `fenceLine` and the `hedge` object's map uses are retired.
+- **Tests:** the riverroad wall test checks the `h` tiles, that all three kinds are drawn, and the
+  sample spacing. `npm run check` passes (238 tests).
+- **Screenshots:**
+  - the town wall's north-west and north-east curves and its north gate
+  - the sheep field
+  - the hedge ring at the north gate
+  - the graveyard
+  - Saltmarrow's pen
+- **Docs:** docs/11 (the rule and the checklist), CLAUDE.md.
+- **Files:**
+  - src/data/maps/builder.ts, maps/mainland.ts, maps/brindlewick.ts
+  - src/render/tiles.ts, renderer.ts
+  - tests/riverroad.test.ts
+  - docs/11-world-building.md, CLAUDE.md
+- **Audit:** [audit-s11-curves.md](audit-s11-curves.md)
+
+### 23:59 · Boundaries look hand-built, not round
+
+- **Asked:** the point isn't to be round; it's to look naturally built and realistic.
+- **Changed:**
+  - `m.boundary` now runs straight from corner to corner by default. Each run wavers slightly
+    sideways (hedge 0.3 tiles, fence 0.16, wall 0.1), and the waver is nil at the corners, so
+    corners stay crisp. `smooth: true` keeps the old curve, for a hedge that follows a road.
+  - `m.fence` makes an uneven quadrilateral: each corner off square by up to half a tile, and a
+    kink outward on one side 7 tiles or longer.
+  - Brindlewick's wall is a polygon of straight runs with corners at odd angles.
+  - The outskirts' hedge ring runs straight between its corners, like field boundaries.
+- **Rules:** docs/11 §1.1 and its checklist now say "built the way people build": no grid, no
+  perfect rectangles or circles. CLAUDE.md and the memory entry match.
+- **Tests:** `npm run check` passes (238 tests).
+- **Screenshots** (fresh profile):
+  - the town wall's north-west corner
+  - Saltmarrow's pen
+  - the graveyard and the wheat field
+  - the sheep field
+- **Files:**
+  - src/data/maps/builder.ts, maps/mainland.ts
+  - docs/11-world-building.md, CLAUDE.md
+- **Audit:** [audit-s11-curves.md](audit-s11-curves.md), addendum
+

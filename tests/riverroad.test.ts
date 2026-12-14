@@ -45,7 +45,7 @@ describe('S11a: the River Road', () => {
 
   it('puts the farm, the crossroads, the weir and the Saltings along it', () => {
     expect(spawn('maud')).toBeTruthy();
-    for (const id of ['milestone', 'wayside_lamp', 'eel_trap', 'willow', 'beehive', 'apple_tree', 'hay_bale', 'scarecrow', 'washing_line', 'hedge', 'samphire']) {
+    for (const id of ['milestone', 'wayside_lamp', 'eel_trap', 'willow', 'beehive', 'apple_tree', 'hay_bale', 'scarecrow', 'washing_line', 'samphire']) {
       expect(objs(id).length, id).toBeGreaterThan(0);
     }
     const bank = world.nearestFree(town(47, 57).x, town(47, 57).y);
@@ -97,8 +97,12 @@ describe('S11a: the River Road', () => {
     const bank = world.nearestFree(town(47, 57).x, town(47, 57).y);
     expect(path(world.nearestFree(town(30, 62).x, town(30, 62).y), bank)!.length).toBeLessThan(30);
     expect(path(bank, world.nearestFree(town(56, 39).x, town(56, 39).y))!.length).toBeLessThan(40);
-    // The outer ring is hedgerow now, not fence.
-    expect(objs('hedge').length).toBeGreaterThan(300);
+    // The outer ring is hedgerow now, not fence, and every wall, fence and hedge is drawn along a smooth line.
+    expect(map.tiles.filter((t) => t === 'h').length).toBeGreaterThan(300);
+    expect(map.boundaries!.map((b) => b.kind)).toEqual(expect.arrayContaining(['stone', 'fence', 'hedge']));
+    for (const b of map.boundaries!) {
+      for (let i = 4; i < b.pts.length; i += 4) expect(Math.hypot(b.pts[i] - b.pts[i - 4], b.pts[i + 1] - b.pts[i - 3])).toBeLessThan(1.5);
+    }
   });
 
   it('Farmer Maud sells eggs and milk, and eggs fry on a range', () => {

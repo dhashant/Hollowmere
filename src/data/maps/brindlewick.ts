@@ -12,27 +12,6 @@ const SOFT: TileCode[] = ['.', ',', ':', 's'];
 const local = (p: { x: number; y: number }) => ({ x: p.x - EAST_OX, y: p.y - TOWN_OY });
 
 /**
- * A fence along a line of tiles, kept 4-connected so nothing slips through diagonally. Where it
- * crosses a road it puts a closed gate instead (returned, so guards can stand by them). Water is
- * left alone: rivers and the sea are already in the way. With `hedge`, it's a hedgerow instead.
- */
-export function fenceLine(m: MapBuilder, x0: number, y0: number, x1: number, y1: number, gates: { x: number; y: number }[], hedge = false) {
-  const put = (x: number, y: number) => {
-    const t = m.get(x, y);
-    if (t === '=') { if (!m.hasObj(x, y)) { m.obj(x, y, 'gate_closed'); gates.push({ x, y }); } }
-    else if (SOFT.includes(t)) { m.unobj(x, y); if (hedge) m.obj(x, y, 'hedge'); else m.set(x, y, 'x'); }
-  };
-  const steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) || 1;
-  let px = x0, py = y0;
-  for (let s = 0; s <= steps; s++) {
-    const x = Math.round(x0 + ((x1 - x0) * s) / steps), y = Math.round(y0 + ((y1 - y0) * s) / steps);
-    if (x !== px && y !== py) put(x, py);
-    put(x, y);
-    px = x; py = y;
-  }
-}
-
-/**
  * Brindlewick, the main hub (docs/08 §3.2): market square with four stalls, bank, inn, general
  * store, chapel, Hobb's and the forge, the militia post, cottages, graveyard, windmill and wheat
  * field north of the river; Odo's farm, the chicken coop and the cow pasture south of it. Laid out

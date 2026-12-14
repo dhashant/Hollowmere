@@ -23,8 +23,20 @@ it feeling like one place.
   - at least one feature that stands out, such as a cliff line, an escarpment, a knoll, a ridge
     or a gorge
   - Lowland towns and bogs stay gentle; uplands are bold.
-- **Nothing on a grid.** Roads and streams are curves. Scenery comes from noise, grouped by
-  habitat, with sprite variants, and keeps a free tile around blockers.
+- **Built the way people build: natural and realistic, not grid-aligned, and not "round" either.**
+  - **Roads and streams** wind (`m.curve`). A path follows the easy ground.
+  - **Walls, fences and hedgerows** run in straight-ish lines between corners that sit where the
+    land, a road, a stream or a property line put them (`m.boundary`):
+    - Corners are crisp but rarely square.
+    - Each run wavers slightly, as a thing built by hand does: most in a hedge, least in a wall.
+    - Where a hedge follows a road, it follows the road's curve (`smooth`).
+  - **Enclosures** (`m.fence`) are uneven four- or five-sided shapes: each corner a little off
+    square, and a kink on a longer side.
+  - **No perfect rectangles, no perfect circles.**
+  - The painter draws walls, fences and hedges along their line, never as one block per tile. The
+    tiles underneath only decide where you can walk.
+  - Scenery comes from noise, grouped by habitat, with sprite variants, and keeps a free tile
+    around blockers.
 - **Habitats decide what grows and lives there** (plants by habitat, critters by habitat; docs/10
   §3–4).
 
@@ -73,8 +85,9 @@ it feeling like one place.
 |---|---|
 | Height field and hill shading | `shapeLand` (`mainland.ts`), `hillShade` (`render/tiles.ts`) |
 | Cliffs | tile `c`, `cliffLine` (`mainland.ts`), `drawCliff` |
-| Town walls | tile `w`, `townWall` (`mainland.ts`), `drawTownWall`, `gate_pier`, `watchman` |
-| Hedgerows and barred gates | `fenceLine(…, hedge = true)` (`brindlewick.ts`), `gate_closed`, `gate_guard` |
+| Walls, fences, hedgerows | `MapBuilder.boundary` / `fence` (`builder.ts`), `MapData.boundaries`, `drawBoundaries` (`render/tiles.ts`); tiles `w`, `x`, `h` |
+| Town walls | `townWall` (`mainland.ts`), `gate_pier`, `watchman` |
+| Barred gates | `boundary('hedge', …, { roadRun: 3 })`, `gate_closed`, `gate_guard` |
 | Scenery by region | `decorate` and `SCENERY` (`mainland.ts`), `sceneryAt` (`sprites.ts`) |
 | Outfits | `DRESS` (`data/npcs.ts`) |
 | Shop icons | `LandmarkKind` (`builder.ts`), `mapIcon` (`icons.ts`) |
@@ -85,6 +98,11 @@ it feeling like one place.
 
 - [ ] The biome fits §1.1 and docs/10 §1a.
 - [ ] It has relief: its own hill amplitude in `shapeLand`, and at least one landmark landform.
+- [ ] Everything looks built by people, not laid on the grid:
+      - roads wind
+      - walls, fences and hedges run straight-ish between corners at odd angles, with a slight
+        hand-built waver
+      - no perfect rectangles or circles
 - [ ] Its borders are natural, and roads cross them at believable points.
 - [ ] Any town has a close wall with guarded gates; its farmland lies outside.
 - [ ] Temporary barriers look real and say why they're shut.

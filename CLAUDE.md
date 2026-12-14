@@ -169,9 +169,19 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
     shades the ground: `hillShade` in `tiles.ts` lights slopes from the north-west. Keep cliff steps
     out of it (a step in the smooth field shades as streaks); cliffs are the blocking tile `c`, laid
     with `cliffLine` and drawn as rock faces by `drawCliff`.
-  - **Brindlewick's wall** is the tile `w` (`townWall`, `drawTownWall`), with `gate_pier`s and a
-    `watchman` at each gateway. The outskirts are ringed by hedgerows (`fenceLine(…, true)`) with
-    the militia's barred gates, until the regions behind them are built.
+  - **Walls, fences and hedgerows look hand-built:**
+    - Lay them with `m.boundary(kind, corners)`: straight runs between corners, with a slight waver
+      (`smooth: true` for one that follows a road's curve).
+    - `m.fence(…, kind)` makes an enclosure that is a little off square, with a kink on a longer
+      side.
+    - No perfect rectangles or circles.
+    - The tiles they cross block (`w` stone, `x` fence, `h` hedge), kept 4-connected.
+    - Roads crossing them are left open and returned, so the caller can add gateways or gates.
+    - The ground painter draws them along the curve from `MapData.boundaries` (`drawBoundaries`).
+      Never draw them per tile.
+  - **Brindlewick's wall** (`townWall`) has `gate_pier`s and a `watchman` at each gateway. The
+    outskirts are ringed by hedgerows with the militia's barred gates, until the regions behind
+    them are built.
   - Scenery sprites have variants: `sceneryAt(id, x, y)` (`sprites.ts`) picks one per tile.
   - Buildings take a `kind` (cottage, chapel, bank, inn, shop, guard, tower) and a shop `sign`;
     `buildings.ts` gives each kind its own walls, windows, roof and details.

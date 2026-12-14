@@ -799,7 +799,7 @@ export class Renderer {
     const w = this.game.world;
     const col: Record<string, string> = {
       '~': C.water[1], '.': C.grass[0], ',': C.grass[0], ':': C.sand[0], '=': C.path[0], s: C.stone[0],
-      '#': C.wallDark, _: C.plank[1], x: C.grass[0], D: C.plank[1], c: C.stone[3], w: C.stone[2],
+      '#': C.wallDark, _: C.plank[1], x: C.grass[0], D: C.plank[1], c: C.stone[3], w: C.stone[2], h: C.grass[3],
     };
     const rgb = Object.fromEntries(Object.entries(col).map(([k, h]) => [k, [1, 3, 5].map((i) => Number.parseInt(h.slice(i, i + 2), 16))]));
     const c = document.createElement('canvas');

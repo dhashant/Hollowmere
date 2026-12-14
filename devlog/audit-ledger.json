@@ -115,6 +115,14 @@
     {
       "report": "devlog/phase-1/audit-s11-wall.md",
       "date": "2026-12-14"
+    },
+    {
+      "report": "devlog/phase-1/audit-s11-curves.md",
+      "date": "2026-12-14"
+    },
+    {
+      "report": "devlog/phase-1/audit-s11-curves.md",
+      "date": "2026-12-14"
     }
   ],
   "files": {
@@ -189,14 +197,14 @@
       "audit": "devlog/phase-1/audit-s2.md"
     },
     "src/data/maps/brindlewick.ts": {
-      "hash": "80f29f3c52ad92a1",
+      "hash": "3ff8dc1f519cf351",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s11-wall.md"
+      "audit": "devlog/phase-1/audit-s11-curves.md"
     },
     "src/data/maps/builder.ts": {
-      "hash": "a87918151ff3827d",
+      "hash": "324f0cc11bb3aa33",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s11-wall.md"
+      "audit": "devlog/phase-1/audit-s11-curves.md"
     },
     "src/data/maps/cellar.ts": {
       "hash": "cefd1ed48b8b8979",
@@ -214,9 +222,9 @@
       "audit": "devlog/phase-1/audit-s11a.md"
     },
     "src/data/maps/mainland.ts": {
-      "hash": "63cdd0d798749d5e",
+      "hash": "923d119f6553eaf3",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s11-wall.md"
+      "audit": "devlog/phase-1/audit-s11-curves.md"
     },
     "src/data/maps/saltmarrow.ts": {
       "hash": "8635dc21255d395f",
@@ -399,9 +407,9 @@
       "audit": "devlog/phase-0.5/audit.md"
     },
     "src/render/renderer.ts": {
-      "hash": "6efa72496d30fa39",
+      "hash": "43016b64575b38fc",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s11-wall.md"
+      "audit": "devlog/phase-1/audit-s11-curves.md"
     },
     "src/render/sprites.ts": {
       "hash": "d450d685bb88edea",
@@ -409,9 +417,9 @@
       "audit": "devlog/phase-1/audit-s11-wall.md"
     },
     "src/render/tiles.ts": {
-      "hash": "d3d48cabdf77cec2",
+      "hash": "3551f6153e53787d",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s11-wall.md"
+      "audit": "devlog/phase-1/audit-s11-curves.md"
     },
     "src/ui/controls.ts": {
       "hash": "72fbe06d403e96a4",
@@ -509,9 +517,9 @@
       "audit": "devlog/phase-1/audit-s11-polish.md"
     },
     "tests/riverroad.test.ts": {
-      "hash": "dc97d4b8e926c6a2",
+      "hash": "896e95828e8a9a8f",
       "depth": "full",
-      "audit": "devlog/phase-1/audit-s11-wall.md"
+      "audit": "devlog/phase-1/audit-s11-curves.md"
     },
     "tests/sewers.test.ts": {
       "hash": "abdd5e204efb9591",
