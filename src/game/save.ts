@@ -11,6 +11,9 @@ import { emptyInventory, type Stack } from './inventory';
 import { EAST_OX, MAINLAND_H, MAINLAND_LAYOUT, MAINLAND_W, OLD_EAST_FROM, TOWN_OY } from '../data/maps/layout';
 import { sellable } from './shop';
 import { SKILLS, xpForLevel, type Skill } from './skills';
+import { DAMAGE_TYPES, type Affinity } from './combat';
+import { NPCS } from '../data/npcs';
+import type { BestiaryEntry } from './entities';
 
 export interface SaveData {
   version: number;
@@ -49,6 +52,14 @@ export interface SaveData {
     explored?: Record<string, string>;
     /** Tick from which the home teleport is ready again (S8). */
     homeTpAt?: number;
+    bestiary?: Record<string, BestiaryEntry>;
+    seenItems?: string[];
+    toldItems?: string[];
+    wornItems?: string[];
+    itemSources?: Record<string, string[]>;
+    usedItems?: string[];
+    collectionLog?: Record<string, number>;
+    bossWarnings?: string[];
   };
   /** What each shop holds, by shop id then item id (added in Phase 1). */
   shops?: Record<string, Record<string, number>>;
@@ -154,6 +165,8 @@ export function serialize(g: Game): SaveData {
       appearance: { ...p.appearance },
       ammoQty: p.ammoQty, spell: p.spell, devPoints: p.devPoints, blessings: [...p.blessings],
       junk: [...p.junk], favBlessings: [...p.favBlessings], homeTpAt: p.homeTpAt, slayTask: p.slayTask ? { ...p.slayTask } : null,
+      bestiary: structuredClone(p.bestiary), seenItems: [...p.seenItems], toldItems: [...p.toldItems], wornItems: [...p.wornItems],
+      itemSources: structuredClone(p.itemSources), usedItems: [...p.usedItems], collectionLog: { ...p.collectionLog }, bossWarnings: [...p.bossWarnings],
     },
     shops: structuredClone(g.shopStock),
     gravestone: gs ? { x: gs.obj.x, y: gs.obj.y, items: gs.obj.items ?? [], ticksLeft: (gs.obj.expiresAt ?? 0) - g.tickCount, map: gs.area.map.id } : undefined,
@@ -190,6 +203,48 @@ function cleanShops(raw: unknown): Record<string, Record<string, number>> {
     // Lines added to a shop since the save was written start at normal stock.
     for (const s of SHOPS[shopId].stock) if (!(s.item in clean)) clean[s.item] = s.qty;
     out[shopId] = clean;
+  }
+  return out;
+}
+
+function cleanIds(raw: unknown): string[] {
+  return Array.isArray(raw) ? [...new Set(raw.filter((id): id is string => typeof id === 'string' && !!ITEMS[id]))] : [];
+}
+
+function cleanBestiary(raw: unknown): Record<string, BestiaryEntry> {
+  const out: Record<string, BestiaryEntry> = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (const [id, value] of Object.entries(raw as Record<string, unknown>)) {
+    if (!NPCS[id]?.combat || !value || typeof value !== 'object') continue;
+    const entry = value as Partial<BestiaryEntry>;
+    const isAffinity = (v: unknown): v is Affinity =>
+      typeof v === 'string' && ([...DAMAGE_TYPES, 'gale', 'tide', 'stone', 'ember'] as string[]).includes(v);
+    out[id] = {
+      kills: num(entry.kills, 0, 0, 1_000_000),
+      tried: Array.isArray(entry.tried) ? [...new Set(entry.tried.filter(isAffinity))] : [],
+      drops: cleanIds(entry.drops),
+      ...(isAffinity(entry.weakness) ? { weakness: entry.weakness } : {}),
+      ...(isAffinity(entry.resist) ? { resist: entry.resist } : {}),
+    };
+  }
+  return out;
+}
+
+function cleanItemSources(raw: unknown): Record<string, string[]> {
+  const out: Record<string, string[]> = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (const [id, value] of Object.entries(raw as Record<string, unknown>)) {
+    if (!ITEMS[id] || !Array.isArray(value)) continue;
+    out[id] = [...new Set(value.filter((source): source is string => typeof source === 'string').map((source) => source.slice(0, 120)))].slice(0, 20);
+  }
+  return out;
+}
+
+function cleanCollectionLog(raw: unknown): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (const [id, value] of Object.entries(raw as Record<string, unknown>)) {
+    if (ITEMS[id]?.unique && typeof value === 'number' && Number.isFinite(value)) out[id] = Math.min(1_000_000, Math.max(0, Math.floor(value)));
   }
   return out;
 }
@@ -233,6 +288,14 @@ export function apply(g: Game, raw: SaveData) {
   p.slayTask = st && typeof st.task === 'string' && Object.hasOwn(SLAY_TASK, st.task)
     ? { task: st.task, total: num(st.total, 1, 1, 999), left: Math.min(num(st.total, 1, 1, 999), num(st.left, 0, 0, 999)) } : null;
   p.homeTpAt = num(sp.homeTpAt, 0, 0, g.tickCount + HOME_TP_COOLDOWN);
+  p.bestiary = cleanBestiary(sp.bestiary);
+  p.seenItems = cleanIds(sp.seenItems);
+  p.toldItems = cleanIds(sp.toldItems);
+  p.wornItems = cleanIds(sp.wornItems);
+  p.itemSources = cleanItemSources(sp.itemSources);
+  p.usedItems = cleanIds(sp.usedItems);
+  p.collectionLog = cleanCollectionLog(sp.collectionLog);
+  p.bossWarnings = Array.isArray(sp.bossWarnings) ? [...new Set(sp.bossWarnings.filter((id): id is string => typeof id === 'string' && !!NPCS[id]?.boss))] : [];
   // Only a look the player chose is restored (there is no character creator yet), so older saves
   // pick up art-style changes to the default look.
   if (sp.appearance && sp.appearance.custom === true && typeof sp.appearance.hairStyle === 'string') Object.assign(p.appearance, sp.appearance);

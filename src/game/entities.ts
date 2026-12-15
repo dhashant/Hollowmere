@@ -2,14 +2,22 @@ import type { BossAttack, Look, NpcDef } from '../data/npcs';
 import type { RouteStop } from '../data/maps/builder';
 import type { ObjectDef, ResourceDef } from '../data/objects';
 import type { EquipSlot } from '../data/items';
-import type { MeleeStyle } from './combat';
+import type { Affinity, MeleeStyle } from './combat';
 import type { Inventory, Stack } from './inventory';
 import type { Pt } from './pathfinding';
 import type { Skill } from './skills';
 
 export type Facing = 'down' | 'up' | 'left' | 'right';
 
-export interface Splat { dmg: number; tick: number; offset: number }
+export interface Splat { dmg: number; tick: number; offset: number; quality?: 'weak' | 'resist' }
+export interface TileArea { x: number; y: number; w: number; h: number }
+export interface BestiaryEntry {
+  kills: number;
+  tried: Affinity[];
+  drops: string[];
+  weakness?: Affinity;
+  resist?: Affinity;
+}
 
 export abstract class Mob {
   /** Previous tile, used for smooth interpolation between ticks. */
@@ -63,6 +71,10 @@ export class Npc extends Mob {
   questNpc = false;
   /** A routine (docs/10 §4.3): the stops, the one it's headed for, and when it moves on from there. */
   route: RouteStop[] | null = null;
+  /** Optional movement bounds supplied by this map spawn. */
+  wanderArea: TileArea | null = null;
+  /** Creatures with the same pack id help each other into combat. */
+  packId: string | null = null;
   leg = 0;
   waitUntil = 0;
   /** The way to the next stop, worked out when it sets off (and again if it's pushed off it). */
@@ -170,6 +182,17 @@ export class Player extends Mob {
   homeTpAt = 0;
   /** The current Slaying contract (data/slaying.ts): which creatures, and how many are left. */
   slayTask: { task: string; left: number; total: number } | null = null;
+  /** Learned creature facts, keyed by NPC id. Unknown entries are never shown in the book. */
+  bestiary: Record<string, BestiaryEntry> = {};
+  /** Items held or examined, and item/source knowledge learned from people or play. */
+  seenItems: string[] = [];
+  toldItems: string[] = [];
+  wornItems: string[] = [];
+  itemSources: Record<string, string[]> = {};
+  usedItems: string[] = [];
+  /** Unique drops collected, retained after the item is spent or sold. */
+  collectionLog: Record<string, number> = {};
+  bossWarnings: string[] = [];
   appearance: Look = { skin: '#f8d6b8', hair: '#4a3426', hairStyle: 'spiky', eyes: '#3a2a1e', shirt: '#c8503a', legs: '#4a5a78', boots: '#5a3a24' };
 
   get hp() { return this.curHp; }

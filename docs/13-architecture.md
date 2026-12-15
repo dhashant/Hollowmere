@@ -55,7 +55,8 @@ tests/       core.test.ts (math, pathfinding, UI text helpers), data.test.ts (cr
              lamps, lore journal), quests-s10.test.ts (the town tier quests, placements, the
              Lamp Roads fuse), guide.test.ts (skill guide lists, "Used in"), townlife.test.ts
              (S11c critters, routines and chatter), combat-types.test.ts (S12a attack types,
-             weaknesses, weapon families)
+             weaknesses, weapon families), s12b.test.ts (enemy modes, packs, bounded wandering,
+             book discoveries, saves, boss warnings)
 docs/        design docs 00–12 (09 is sound, 10 the S11 world update, 11 the world-building rules,
              12 the art and animation rules)
 devlog/      developer log per phase, audit reports, audit-ledger.json
@@ -117,6 +118,17 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
     five against you; slings fire `sling_stones` (blunt for weaknesses), bows only arrows; rods
     cast at speed 4 for 80% of the max hit. Spells carry an `element`.
   - A new weapon kind needs an icon (`icons.ts`) and an overlay (`weaponOverlay`, `sprites.ts`).
+- **NPC combat and movement.** `combat.mode` selects melee, ranged or magic. Ranged and magic
+  attacks check range and line of sight, then land as projectiles on the next tick. Map spawns may
+  set a shared `packId` and a tile-bounded `wanderArea`; packs alert nearby allies when engaged.
+- **Compendium.** The Commonplace Book is a top-level tab, separate from Quests, Trees and Lore.
+  `player.bestiary` records met creatures, tried affinities, kills and observed drops. The catalogue
+  uses a compact category selector; gear separates into melee, ranged and magic weapons or armour.
+  Items appear in an icon grid, with discovered icons in colour and unknown items as silhouettes.
+  Selecting a known item opens its detail page. Source notes, uses and worn equipment details are
+  learned incrementally. Unique items declare a `uniqueSource` and are grouped by boss or encounter;
+  drop counts come from `player.collectionLog`. These fields are optional and sanitized when
+  loading older or imported saves.
 - **Slaying contracts.** The board in the Gilded Goose (after *What Grisk Ate*) gives a contract
   (`player.slayTask`, saved); `slayKill` counts kills on it; `readBoard` pays out.
 - **Lore journal and XP lamps.** `g.addLore(id)` adds a `data/lore.ts` piece (saved as
@@ -131,10 +143,13 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
   `game/save.ts` (`writeSave`, `loadFromStorage`, `isSaveData`). When a field is added, make it
   optional in the save type and give older saves a sensible default on load (see `trackedQuests`).
   UI preferences use their own keys (`hollowmere.joystick`, `hollowmere.bankview`,
-  `hollowmere.tracker.folded`, `hollowmere.quests.hidedone`, `hollowmere.quests.view`).
+  `hollowmere.tracker.folded`, `hollowmere.quests.hidedone`, `hollowmere.quests.view`,
+  `hollowmere.book.view`, `hollowmere.book.category`).
 - **Maps.** Every map is listed in `data/maps/index.ts` (`MAP_BUILDERS`) and is built on first visit.
   - `Game` keeps one `Area` per visited map (world, NPCs, ground items). Only the current map ticks.
     The others catch up from their tick timestamps on return.
+  - `MapSpawn.packId` and `wanderArea` bound creature groups and movement; `bossRooms` provides
+    rectangles for one-time, setup-based warnings before a boss.
   - Ways between maps are `MapLink`s: `object` links (a trapdoor or ladder you use) or `step` links
     (a tile you walk onto).
   - `startTravel` moves the player on the next tick so the UI can fade (`travel` and `mapSeq`).
@@ -252,6 +267,9 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
   - Every boss must pass the fight simulator (`game/bossSim.ts`, `tests/boss.test.ts`): a skilled
     bot in the tier below its drops wins ≥ 95% of seeded runs; a careless bot loses most.
     Loadouts name the weapon and can name a `style`, so the type of hit is part of the setup.
+  - `BossDef.type` and `secondaryType` classify the challenge. `setup.levels` and `setup.foodHeals`
+    are tested recommendations; the latter is total carried healing. `Game.examineNpc` gives the
+    type and setup, and entering a declared `bossRoom` warns once when stats or food are well below it.
 - **Home teleport.** *Lantern's Return* (Magic tab, `g.homeTeleport`) goes to `respawnMap`'s
   respawn point. `player.homeTpAt` (saved) holds the 20-minute cooldown.
 - **Gathering methods.** An object's `resource` is its first action. Extra actions with their own
@@ -379,7 +397,7 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
 | `?touch=1` / `0` | Force the joystick on or off |
 | `?tab=` | Open a panel tab |
 | `?journal=<questId>` | Open a quest journal (`tree:<treeId>`, `tree:story` or `lore:<setId>` for a tree, the story or a lore set) |
-| `?qview=` | Quests tab view: `list`, `trees` or `lore` |
+| `?qview=` | Quests tab view: `list`, `trees`, `lore` or `book` |
 | `?lamp=1` | Open the skill picker of the first XP lamp in the bag |
 | `?guide=<skill>` | Open a skill guide |
 | `?map=1` | Open the full-screen map (`&mapzoom=1` shows all of it) |

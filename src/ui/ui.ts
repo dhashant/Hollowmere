@@ -1,4 +1,4 @@
-import { ITEM_CATEGORIES, ITEMS, bundleId, item, itemCategory, type EquipSlot, type ItemCategory } from '../data/items';
+import { ITEM_CATEGORIES, ITEMS, bundleId, item, itemCategory, type EquipSlot, type ItemCategory, type ItemDef } from '../data/items';
 import { BLESSING, BLESSINGS, SPELL, SPELLS } from '../data/magic';
 import { LORE, LORE_SET, LORE_SETS } from '../data/lore';
 import { QUESTS } from '../data/quests';
@@ -7,13 +7,14 @@ import { runCommand } from '../game/debug';
 import { SELL_CONFIRM_COINS, type Game } from '../game/game';
 import { changeSign, compareGear } from '../game/gear';
 import { DAMAGE_TYPES, defenceFor } from '../game/combat';
-import { FAMILY_NAMES, FAMILY_NOTE, TYPE_NAMES, stylesOf } from '../data/weapons';
+import { FAMILY_NAMES, FAMILY_NOTE, TYPE_NAMES, familyOfIcon, hitType, stylesOf } from '../data/weapons';
 import { guideEntries, usedIn } from '../game/guide';
 import { COOKING } from '../data/objects';
 import { count } from '../game/inventory';
 import { shopBuys } from '../game/shop';
 import { chapterNeeds, questNeeds, questPlaceLine, tierName, tierNeeds, tierState, type TierState } from '../game/trees';
 import { SHOPS } from '../data/shops';
+import { NPCS } from '../data/npcs';
 import { SKILLS, SKILL_HOWTO, SKILL_LAYOUT, SKILL_NAMES, xpForLevel, type Skill } from '../game/skills';
 import { portraitUrl } from '../render/characters';
 import { iconUrl } from '../render/icons';
@@ -22,7 +23,7 @@ import { Controls } from './controls';
 import { bindPress, escapeHtml, fmt, h, isDragging, qtyLabel, stripTags } from './dom';
 
 /** Panel tabs. Settings has no tab-bar button: the cog by the minimap opens it. */
-export const TABS = ['skills', 'quests', 'inv', 'equip', 'magic', 'devotion', 'settings'] as const;
+export const TABS = ['skills', 'quests', 'compendium', 'inv', 'equip', 'magic', 'devotion', 'settings'] as const;
 export type Tab = (typeof TABS)[number];
 
 export interface MenuOption { label: string; run: () => void }
@@ -42,10 +43,49 @@ const BANK_VIEW_KEY = 'hollowmere.bankview';
 const BANK_BUNDLE_KEY = 'hollowmere.bank.bundle';
 const HIDE_DONE_KEY = 'hollowmere.quests.hidedone';
 const QUEST_VIEW_KEY = 'hollowmere.quests.view';
+const BOOK_VIEW_KEY = 'hollowmere.book.view';
+const BOOK_CATEGORY_KEY = 'hollowmere.book.category';
 const QUEST_VIEWS = ['list', 'trees', 'lore'] as const;
 type QuestView = (typeof QUEST_VIEWS)[number];
+const BOOK_VIEWS = ['bestiary', 'catalogue', 'collection'] as const;
+type BookView = (typeof BOOK_VIEWS)[number];
+const BOOK_CATEGORIES = ['all-gear', 'melee-weapons', 'ranged-weapons', 'magic-weapons', 'armour', 'ammo', 'food', 'materials', 'tools', 'misc'] as const;
+type BookCategory = (typeof BOOK_CATEGORIES)[number];
+const BOOK_CATEGORY_LABELS: Record<BookCategory, string> = {
+  'all-gear': 'All gear',
+  'melee-weapons': 'Melee weapons',
+  'ranged-weapons': 'Ranged weapons',
+  'magic-weapons': 'Magic weapons',
+  armour: 'Armour',
+  ammo: 'Ammunition',
+  food: 'Food',
+  materials: 'Materials',
+  tools: 'Tools',
+  misc: 'Other',
+};
 const BANK_SORTS = ['custom', 'value', 'qty', 'name', 'type'] as const;
 type BankSort = (typeof BANK_SORTS)[number];
+
+function isBookCategory(category: string | null): category is BookCategory {
+  return BOOK_CATEGORIES.some((value) => value === category);
+}
+
+function bookCategoryForItem(def: ItemDef): BookCategory {
+  if (def.bundleOf) {
+    const original = ITEMS[def.bundleOf];
+    if (!original) throw new Error(`Bundle item ${def.id} refers to missing item ${def.bundleOf}`);
+    return bookCategoryForItem(original);
+  }
+  const category = itemCategory(def);
+  if (category !== 'gear') return category;
+  const equip = def.equip;
+  if (!equip) throw new Error(`Gear item ${def.id} has no equipment definition`);
+  if (equip.slot !== 'weapon') return 'armour';
+  const family = familyOfIcon(def.icon);
+  if (family === 'bow' || family === 'sling' || (equip.bonuses.rng ?? 0) > 0) return 'ranged-weapons';
+  if (family === 'staff' || family === 'wand' || (equip.bonuses.mag ?? 0) > 0) return 'magic-weapons';
+  return 'melee-weapons';
+}
 
 const STARS: Record<string, number> = { Novice: 1, Adept: 2, Veteran: 3, Master: 4, Legend: 5, Grandmaster: 5 };
 const stars = (d: string) => '★'.repeat(STARS[d] ?? 1) + '☆'.repeat(5 - (STARS[d] ?? 1));
@@ -98,6 +138,13 @@ export class UI {
   private trackerFolded = localStorage.getItem(TRACKER_KEY) === '1';
   private hideDoneQuests = localStorage.getItem(HIDE_DONE_KEY) === '1';
   private questView: QuestView = (QUEST_VIEWS as readonly string[]).includes(localStorage.getItem(QUEST_VIEW_KEY) ?? '') ? localStorage.getItem(QUEST_VIEW_KEY) as QuestView : 'list';
+  private bookView: BookView = (BOOK_VIEWS as readonly string[]).includes(localStorage.getItem(BOOK_VIEW_KEY) ?? '') ? localStorage.getItem(BOOK_VIEW_KEY) as BookView : 'bestiary';
+  private bookCategory: BookCategory = (() => {
+    const saved = localStorage.getItem(BOOK_CATEGORY_KEY);
+    return isBookCategory(saved) ? saved : saved === 'gear' ? 'all-gear' : 'melee-weapons';
+  })();
+  private bookItem: string | null = null;
+  private bookItemReturn: BookView = 'catalogue';
 
   private seenVersion = -1;
   private seenMsgSeq = -1;
@@ -193,6 +240,7 @@ export class UI {
 
     const tabs: [Tab, string, string][] = [
       ['skills', 'tab:skills', 'Skills'], ['quests', 'tab:quests', 'Quests'],
+      ['compendium', 'tab:compendium', 'Compendium'],
       ['inv', 'tab:bag', 'Inventory'], ['equip', 'sword:steel', 'Combat and equipment'], ['magic', 'skill:magic', 'Magic'],
       ['devotion', 'skill:devotion', 'Devotion'],
     ];
@@ -569,6 +617,7 @@ export class UI {
       case 'equip': this.renderEquipment(p); break;
       case 'skills': this.renderSkills(p); break;
       case 'quests': this.renderQuests(p); break;
+      case 'compendium': this.renderCompendium(p); break;
       case 'magic': this.renderMagic(p); break;
       case 'devotion': this.renderDevotion(p); break;
       case 'settings': this.renderSettings(p); break;
@@ -1033,6 +1082,197 @@ export class UI {
     if (this.questView === 'trees') this.renderTreeList(root);
     else if (this.questView === 'lore') this.renderLoreList(root);
     else this.renderQuestList(root);
+  }
+
+  private renderCompendium(root: HTMLElement) {
+    this.panelHead(root, 'Compendium', 'tab:compendium');
+    const tabs = h('div', 'pills c3 book-tabs');
+    for (const [view, label] of [['bestiary', 'Bestiary'], ['catalogue', 'Items'], ['collection', 'Uniques']] as const) {
+      const button = h('button', this.bookView === view ? 'on' : '', label);
+      button.addEventListener('click', () => {
+        this.bookView = view;
+        this.bookItem = null;
+        localStorage.setItem(BOOK_VIEW_KEY, view);
+        this.renderPanel();
+      });
+      tabs.append(button);
+    }
+    root.append(tabs);
+    if (this.bookItem) this.renderBookItemPage(root, this.bookItem);
+    else if (this.bookView === 'bestiary') this.renderBestiary(root);
+    else if (this.bookView === 'catalogue') this.renderItemCatalogue(root);
+    else this.renderCollectionLog(root);
+  }
+
+  private renderBestiary(root: HTMLElement) {
+    const entries = Object.entries(this.game.player.bestiary)
+      .filter(([id]) => NPCS[id]?.combat)
+      .sort(([a], [b]) => NPCS[a].name.localeCompare(NPCS[b].name));
+    if (!entries.length) {
+      root.append(h('div', 'jsec', '<p class="dim">Creatures are entered here as you meet them. Examine one or land a blow to begin.</p>'));
+      return;
+    }
+    const list = h('div', 'book-list');
+    for (const [id, entry] of entries) {
+      const npc = NPCS[id];
+      const c = npc.combat!;
+      const facts = [
+        `<p><b>Attack:</b> ${escapeHtml(TYPE_NAMES[c.type ?? 'blunt'])}</p>`,
+        `<p><b>Clue:</b> ${escapeHtml(c.hint ?? npc.examine)}</p>`,
+        entry.weakness ? `<p><b>Weak to:</b> ${escapeHtml(TYPE_NAMES[entry.weakness as keyof typeof TYPE_NAMES])}</p>` : '',
+        entry.resist ? `<p><b>Resists:</b> ${escapeHtml(TYPE_NAMES[entry.resist as keyof typeof TYPE_NAMES])}</p>` : '',
+        entry.tried.length ? `<p><b>Tried:</b> ${entry.tried.map((type) => escapeHtml(TYPE_NAMES[type])).join(', ')}</p>` : '',
+        entry.drops.length ? `<p><b>Found on defeat:</b> ${entry.drops.map((drop) => escapeHtml(item(drop).name)).join(', ')}</p>` : '',
+      ].filter(Boolean).join('');
+      const row = h('details', 'book-entry', `<summary><span class="book-mark">✦</span><span><b>${escapeHtml(npc.name)}</b><small>Level ${c.level} · ${entry.kills} defeated</small></span></summary><div class="book-detail"><p>${escapeHtml(npc.examine)}</p>${facts || '<p class="dim">No further observations yet.</p>'}</div>`);
+      list.append(row);
+    }
+    root.append(list);
+  }
+
+  private renderItemCatalogue(root: HTMLElement) {
+    const filter = h('label', 'book-filter');
+    filter.append(h('span', '', 'Category'));
+    const select = document.createElement('select');
+    select.setAttribute('aria-label', 'Item category');
+    for (const category of BOOK_CATEGORIES) {
+      const option = document.createElement('option');
+      option.value = category;
+      option.textContent = BOOK_CATEGORY_LABELS[category];
+      option.selected = this.bookCategory === category;
+      select.append(option);
+    }
+    select.addEventListener('change', () => {
+      if (!isBookCategory(select.value)) return;
+      this.bookCategory = select.value;
+      this.bookItem = null;
+      localStorage.setItem(BOOK_CATEGORY_KEY, this.bookCategory);
+      this.renderPanel();
+    });
+    filter.append(select);
+    root.append(filter);
+    const defs = Object.values(ITEMS)
+      .filter((def) => this.bookCategory === 'all-gear' ? itemCategory(def) === 'gear' : bookCategoryForItem(def) === this.bookCategory)
+      .sort((a, b) => a.name.localeCompare(b.name));
+    this.renderBookItemGrid(root, defs);
+  }
+
+  private renderBookItemGrid(root: HTMLElement, defs: ItemDef[], showCollectionCount = false) {
+    const p = this.game.player;
+    const known = defs.filter((def) => p.seenItems.includes(def.id)).length;
+    root.append(h('div', 'book-unseen', `${known} known · ${defs.length - known} undiscovered`));
+    const grid = h('div', 'book-item-grid');
+    for (const def of defs) {
+      const seen = p.seenItems.includes(def.id);
+      const told = p.toldItems.includes(def.id);
+      const qty = showCollectionCount ? p.collectionLog[def.id] ?? 0 : 0;
+      const image = `<img src="${iconUrl(def.icon)}" alt=""${seen ? '' : ' class="book-shadow"'}>`;
+      if (seen || told) {
+        const tile = h('button', 'book-item-tile', `${image}${qty ? `<small class="book-item-qty">${qty}</small>` : ''}`) as HTMLButtonElement;
+        tile.type = 'button';
+        tile.title = seen ? def.name : 'Someone has mentioned this item';
+        tile.setAttribute('aria-label', tile.title);
+        tile.addEventListener('click', () => {
+          this.bookItem = def.id;
+          this.bookItemReturn = this.bookView;
+          this.renderPanel();
+        });
+        grid.append(tile);
+      } else {
+        grid.append(h('span', 'book-item-tile book-item-unknown', image));
+      }
+    }
+    root.append(grid);
+  }
+
+  private renderBookItemPage(root: HTMLElement, id: string) {
+    const def = ITEMS[id];
+    if (!def) {
+      this.bookItem = null;
+      return;
+    }
+    const returnLabel = this.bookItemReturn === 'collection' ? 'Back to uniques' : 'Back to items';
+    const back = h('button', 'book-back', `‹ ${returnLabel}`);
+    back.addEventListener('click', () => {
+      this.bookItem = null;
+      this.renderPanel();
+    });
+    root.append(back);
+
+    const page = h('article', 'book-item-page');
+    const seen = this.game.player.seenItems.includes(id);
+    const head = h('div', 'book-item-page-head',
+      `<img src="${iconUrl(def.icon)}" alt=""${seen ? '' : ' class="book-shadow"'}><span><b>${seen ? escapeHtml(def.name) : 'Rumoured item'}</b><small>${seen ? (def.unique ? 'Unique' : escapeHtml(BOOK_CATEGORY_LABELS[bookCategoryForItem(def)])) : 'Not yet discovered'}</small></span>`);
+    page.append(head);
+    if (!seen) {
+      page.append(h('p', 'book-item-description', 'Someone has mentioned this item. Find it to learn more.'));
+      root.append(page);
+      return;
+    }
+
+    page.append(h('p', 'book-item-description', escapeHtml(def.examine)));
+    const facts = [
+      `<span><b>Value</b>${def.value} coin${def.value === 1 ? '' : 's'}</span>`,
+      ...(this.game.player.itemSources[id]?.length ? [`<span><b>Found</b>${this.game.player.itemSources[id].map((source) => escapeHtml(source)).join(', ')}</span>`] : []),
+    ];
+    const uses = this.renderKnownUses(id);
+    if (uses) facts.push(uses);
+    page.append(h('div', 'book-facts', facts.join('')));
+    const worn = this.renderWornDetails(id);
+    if (worn) page.append(h('div', '', worn));
+    root.append(page);
+  }
+
+  private renderKnownUses(id: string): string {
+    const lines = usedIn(this.game, id);
+    return lines.length ? `<span><b>Used in</b>${lines.map((line) => escapeHtml(line)).join(', ')}</span>` : '';
+  }
+
+  private renderWornDetails(id: string): string {
+    const def = ITEMS[id];
+    const equip = def.equip;
+    if (!equip) return '';
+    const parts: string[] = [];
+    if (equip.slot === 'weapon') {
+      const family = familyOfIcon(def.icon);
+      const styles = stylesOf(family);
+      parts.push(`<span><b>Family</b>${escapeHtml(FAMILY_NAMES[family])}</span>`);
+      if (styles) parts.push(`<span><b>Styles</b>${styles.map((style) => `${escapeHtml(style.name)} (${escapeHtml(TYPE_NAMES[hitType(family, style.style)])})`).join(', ')}</span>`);
+      else parts.push('<span><b>Style</b>Ranged attacks</span>');
+      if (equip.speed) parts.push(`<span><b>Speed</b>${equip.speed}</span>`);
+      if (equip.range) parts.push(`<span><b>Reach</b>${equip.range}</span>`);
+      if (equip.bane) parts.push(`<span><b>Favoured against</b>${escapeHtml(equip.bane)}</span>`);
+      if (equip.kinship) parts.push(`<span><b>Repels</b>${escapeHtml(equip.kinship)} creatures</span>`);
+    }
+    const bonuses = Object.entries(equip.bonuses).filter(([, value]) => typeof value === 'number' && value !== 0)
+      .map(([key, value]) => `${escapeHtml(key)} ${Number(value) > 0 ? '+' : ''}${value}`);
+    if (bonuses.length) parts.push(`<span><b>Bonuses</b>${bonuses.join(', ')}</span>`);
+    const defences = Object.entries(equip.bonuses.defT ?? {}).map(([type, value]) => `${escapeHtml(TYPE_NAMES[type as keyof typeof TYPE_NAMES] ?? type)} ${Number(value) > 0 ? '+' : ''}${value}`);
+    if (defences.length) parts.push(`<span><b>Type defence</b>${defences.join(', ')}</span>`);
+    const reqs = Object.entries(equip.reqs ?? {}).map(([skill, level]) => `${SKILL_NAMES[skill as Skill]} ${level}`);
+    if (reqs.length) parts.push(`<span><b>Requires</b>${reqs.map(escapeHtml).join(', ')}</span>`);
+    return parts.length ? `<section class="book-worn"><h4>Equipment</h4><div class="book-facts">${parts.join('')}</div></section>` : '';
+  }
+
+  private renderCollectionLog(root: HTMLElement) {
+    const uniques = Object.values(ITEMS)
+      .filter((d) => d.unique && !d.bundleOf)
+      .sort((a, b) => (a.uniqueSource ?? '').localeCompare(b.uniqueSource ?? '') || a.name.localeCompare(b.name));
+    const found = uniques.filter((d) => (this.game.player.collectionLog[d.id] ?? 0) > 0).length;
+    root.append(h('div', 'qprog', `<i style="width:${Math.round((found / Math.max(1, uniques.length)) * 100)}%"></i><span>${found} / ${uniques.length} unique items collected</span>`));
+    const groups = new Map<string, ItemDef[]>();
+    for (const def of uniques) {
+      if (!def.uniqueSource) throw new Error(`Unique item ${def.id} has no source`);
+      const group = groups.get(def.uniqueSource) ?? [];
+      group.push(def);
+      groups.set(def.uniqueSource, group);
+    }
+    for (const [source, drops] of groups) {
+      const section = h('section', 'book-boss-group');
+      section.append(h('h3', 'book-boss-heading', escapeHtml(source)));
+      this.renderBookItemGrid(section, drops, true);
+      root.append(section);
+    }
   }
 
   private renderQuestList(root: HTMLElement) {

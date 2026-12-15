@@ -6,16 +6,16 @@ import type { MapData, MapLink, RouteStop } from '../data/maps/builder';
 import { LORE, LORE_SET } from '../data/lore';
 import { MAP_BUILDERS } from '../data/maps';
 import { SHORTCUT_FLAG } from '../data/maps/sewers';
-import { NPCS, type DropTable } from '../data/npcs';
+import { NPCS, type BossSetup, type BossType, type DropTable } from '../data/npcs';
 import { BLESSING, SPELL } from '../data/magic';
 import { COOKING, type CookDef, OBJECTS, type ResourceDef } from '../data/objects';
 import { QUESTS } from '../data/quests';
 import { RECIPE, recipesAt, recipesForPair, type Recipe } from '../data/recipes';
 import { SHOPS } from '../data/shops';
-import { ZERO_BONUSES, addBonuses, meleeXp, rollMagic, rollMelee, rollRanged, type AttackMode, type Bonuses, type Combatant, type DamageType, type Shot } from './combat';
-import { AMMO_FOR, BILL_REACH, REACHES, FLAIL_PIERCE, ROD_POWER, ROD_SPEED, STAFF_PARRY, familyOfIcon, hitType, type WeaponFamily } from '../data/weapons';
+import { ZERO_BONUSES, addBonuses, affinity, meleeXp, rollMagic, rollMelee, rollRanged, type Affinity, type AttackMode, type Bonuses, type Combatant, type DamageType, type Shot } from './combat';
+import { AMMO_FOR, BILL_REACH, REACHES, FLAIL_PIERCE, ROD_POWER, ROD_SPEED, STAFF_PARRY, TYPE_NAMES, familyOfIcon, hitType, type WeaponFamily } from '../data/weapons';
 import type { ActiveDialogue, DialogueNode, DialogueOption, QuestDef, QuestEvent, QuestPlace, QuestTask } from './dialogue';
-import { Npc, Player, type GroundItem, type Mob, type PlayerAction, type Projectile, type WorldObject } from './entities';
+import { Npc, Player, type BestiaryEntry, type GroundItem, type Mob, type PlayerAction, type Projectile, type WorldObject } from './entities';
 import { add, count, emptyInventory, freeSlots, hasRoomFor, remove, type Stack } from './inventory';
 import { canStep, chebyshev, findPath, isCardinalAdjacent, neighbours4, neighbours8, type Pt } from './pathfinding';
 import { SKILLS, SKILL_NAMES, combatLevel, levelForXp, xpForLevel, type Skill } from './skills';
@@ -37,6 +37,20 @@ const MAX_MESSAGES = 100;
 export const SELL_CONFIRM_COINS = 500;
 /** Undisplayed XP drops kept at most (only reached when no UI is draining the queue, e.g. tests). */
 const MAX_XP_DROPS = 50;
+type HitQuality = 'weak' | 'resist';
+const BOSS_TYPE_NAMES: Record<BossType, string> = {
+  damage: 'damage check', technical: 'technical', gear: 'gear check', skill: 'skill check', endurance: 'endurance',
+};
+interface PendingHit {
+  target: Npc | Player;
+  dmg: number;
+  at: number;
+  mode: AttackMode;
+  quality?: HitQuality;
+  qualityType?: Affinity;
+  attemptTypes?: Affinity[];
+  source?: Npc;
+}
 
 /** One map's live state. Only the current map ticks; the others catch up from their timestamps on return. */
 export interface Area { map: MapData; world: World; npcs: Npc[]; groundItems: GroundItem[]; critters: Critter[] }
@@ -86,7 +100,7 @@ export class Game {
   shopStock: Record<string, Record<string, number>> = {};
   /** Arrows and spells in flight (drawn by the renderer). */
   projectiles: Projectile[] = [];
-  private pendingHits: { npc: Npc; dmg: number; at: number; mode: AttackMode }[] = [];
+  private pendingHits: PendingHit[] = [];
   /** A "what would you like to make?" choice for the UI to show; it clears it once shown. */
   choice: { title: string; recipes: Recipe[]; obj?: WorldObject; cook?: string[] } | null = null;
   /** The raw food last chosen at a range: Cook goes straight to it while you have some (not saved). */
@@ -133,6 +147,8 @@ export class Game {
       if (!def) throw new Error(`Unknown npc ${s.npc}`);
       const n = new Npc(def, world.walkable(s.x, s.y) ? s : world.nearestFree(s.x, s.y));
       if (s.route) n.route = s.route;
+      n.packId = s.packId ?? null;
+      n.wanderArea = s.wanderArea ?? null;
       npcs.push(n);
     }
     return { map, world, npcs, groundItems: [], critters: makeCritters(map) };
@@ -188,7 +204,97 @@ export class Game {
   }
 
   rngPick<T>(arr: T[]): T { return arr[Math.floor(this.rng() * arr.length)]; }
-  touch() { this.uiVersion++; }
+  touch() {
+    this.discoverOwnedItems();
+    this.uiVersion++;
+  }
+
+  private discoverOwnedItems() {
+    const p = this.player;
+    if (!p.inventory) return;
+    for (const stack of [...p.inventory, ...p.bank]) if (stack) this.markItemSeen(stack.id);
+    for (const id of Object.values(p.equipment)) if (id) {
+      this.markItemSeen(id);
+      if (!p.wornItems.includes(id)) p.wornItems.push(id);
+    }
+  }
+
+  markItemSeen(id: string) {
+    if (!ITEMS[id] || this.player.seenItems.includes(id)) return;
+    this.player.seenItems.push(id);
+  }
+
+  private markItemUsed(id: string) {
+    if (!ITEMS[id] || this.player.usedItems.includes(id)) return;
+    this.player.usedItems.push(id);
+    this.touch();
+  }
+
+  /** Record a source the player has encountered, or been told about, for the Commonplace Book. */
+  recordItemSource(id: string, source: string, told = false) {
+    if (!ITEMS[id]) return;
+    let sources = this.player.itemSources[id];
+    if (!sources) this.player.itemSources[id] = sources = [];
+    if (!sources.includes(source)) sources.push(source);
+    if (told && !this.player.toldItems.includes(id)) this.player.toldItems.push(id);
+  }
+
+  private recordCreatureSeen(n: Npc): BestiaryEntry | null {
+    if (!n.def.combat) return null;
+    let entry = this.player.bestiary[n.def.id];
+    if (!entry) this.player.bestiary[n.def.id] = entry = { kills: 0, tried: [], drops: [] };
+    return entry;
+  }
+
+  private recordCombatAttempt(n: Npc, types: Affinity[], quality?: HitQuality, discoveredType?: Affinity) {
+    const entry = this.recordCreatureSeen(n);
+    if (!entry) return;
+    for (const type of types) if (!entry.tried.includes(type)) entry.tried.push(type);
+    if (!quality) return;
+    const key = quality === 'weak' ? 'weakness' : 'resist';
+    const first = !entry[key];
+    if (!entry[key]) entry[key] = discoveredType ?? types[0];
+    if (first) {
+      const type = discoveredType ?? types[0];
+      this.message(quality === 'weak' ? `A telling ${TYPE_NAMES[type].toLowerCase()} blow!` : `It barely flinches against ${TYPE_NAMES[type].toLowerCase()}.`, quality === 'weak' ? 'quest' : 'warn');
+    }
+  }
+
+  private playerHitTypes(): Affinity[] {
+    const types: Affinity[] = [this.hitType];
+    const also = this.attackMode === 'magic' ? SPELL[this.player.spell!].element
+      : this.weaponFamily === 'sling' ? 'blunt' : undefined;
+    if (also && !types.includes(also)) types.push(also);
+    return types;
+  }
+
+  private discoveredAffinityType(n: Npc, quality: HitQuality): Affinity {
+    const target = this.npcCombatant(n);
+    const bane = this.player.equipment.weapon ? item(this.player.equipment.weapon).equip?.bane : undefined;
+    if (bane && n.def.sprite === bane) target.weakness = this.hitType;
+    const wanted = quality === 'weak' ? target.weakness : target.resist;
+    return this.playerHitTypes().find((type) => type === wanted) ?? this.hitType;
+  }
+
+  private playerHitQuality(n: Npc): HitQuality | undefined {
+    const target = this.npcCombatant(n);
+    const bane = this.player.equipment.weapon ? item(this.player.equipment.weapon).equip?.bane : undefined;
+    if (bane && n.def.sprite === bane) target.weakness = this.hitType;
+    return affinity({ type: this.hitType, also: this.playerHitTypes()[1] }, target) ?? undefined;
+  }
+
+  private noteNpcDrops(n: Npc, drops: Stack[]) {
+    const entry = this.recordCreatureSeen(n);
+    if (entry) {
+      entry.kills++;
+      for (const drop of drops) if (!entry.drops.includes(drop.id)) entry.drops.push(drop.id);
+    }
+    for (const drop of drops) {
+      this.markItemSeen(drop.id);
+      this.recordItemSource(drop.id, `Dropped by ${n.def.name}`);
+      if (ITEMS[drop.id].unique) this.player.collectionLog[drop.id] = (this.player.collectionLog[drop.id] ?? 0) + drop.qty;
+    }
+  }
 
   recalcLevels() {
     for (const s of SKILLS) this.player.levels[s] = levelForXp(this.player.xp[s]);
@@ -426,7 +532,7 @@ export class Game {
   handIn(id: string): boolean {
     const t = this.questTask(id);
     if (t?.kind !== 'bring' || !this.canHandIn(id)) return false;
-    for (const [it, n] of Object.entries(t.items)) this.takeItem(it, n);
+    for (const [it, n] of Object.entries(t.items)) { this.markItemUsed(it); this.takeItem(it, n); }
     if (t.next < QUESTS[id].completeStage) this.setQuestStage(id, t.next);
     if (t.done) this.message(t.done, 'quest');
     return true;
@@ -755,11 +861,13 @@ export class Game {
 
   examineItem(id: string) {
     const d = item(id);
+    this.markItemSeen(id);
     const note = id === 'coins' ? ''
       : !sellable(d) ? "can't be sold"
       : d.unique ? `worth ${d.value} coins · shops pay ${Math.floor(d.value * UNIQUE_RATE)}`
       : `worth ${d.value} coins · shops pay ${Math.max(d.value ? 1 : 0, Math.floor(d.value * 0.4))}–${Math.max(d.value ? 1 : 0, Math.floor(d.value * 0.6))}`;
     this.message(`${d.examine}${note ? ` <span style="opacity:.75">(${note})</span>` : ''}`);
+    this.touch();
   }
 
   /** Drag-and-drop in the inventory: swap two slots (either may be empty). */
@@ -869,6 +977,7 @@ export class Game {
     this.bankOpen = false;
     this.shopOpen = id;
     this.shopHeld(id);
+    for (const stock of this.shopShelf(id)) this.recordItemSource(stock.id, `Sold at ${SHOPS[id].name}`, true);
     this.touch();
   }
 
@@ -909,7 +1018,10 @@ export class Game {
       bought++;
       spent += price;
     }
-    if (bought) this.message(`You buy ${bought > 1 ? `${bought} × ` : ''}${d.name.toLowerCase()} for ${spent} coins.`);
+    if (bought) {
+      this.recordItemSource(itemId, `Bought from ${shop.name}`);
+      this.message(`You buy ${bought > 1 ? `${bought} × ` : ''}${d.name.toLowerCase()} for ${spent} coins.`);
+    }
     if (stop && bought < qty) this.message(stop, 'warn');
     this.touch();
     return bought;
@@ -1057,7 +1169,21 @@ export class Game {
   examineNpc(n: Npc) {
     const lvl = n.def.combat ? ` (level ${n.def.combat.level})` : '';
     this.message(`${n.def.examine}${lvl}`);
-    if (n.def.combat?.hint) this.message(n.def.combat.hint);
+    if (n.def.combat?.hint) {
+      this.message(n.def.combat.hint);
+      const entry = this.recordCreatureSeen(n);
+      if (entry && n.def.combat.weakness) entry.weakness = n.def.combat.weakness;
+      if (entry && n.def.combat.resist) entry.resist = n.def.combat.resist;
+    }
+    if (n.def.boss) this.message(this.bossGuidance(n.def.boss.type, n.def.boss.secondaryType, n.def.boss.setup));
+    this.touch();
+  }
+
+  private bossGuidance(type: BossType, secondary?: BossType, setup?: BossSetup): string {
+    const kinds = [BOSS_TYPE_NAMES[type], ...(secondary ? [BOSS_TYPE_NAMES[secondary]] : [])].join(' · ');
+    if (!setup) return `Fight type: ${kinds}.`;
+    const levels = Object.entries(setup.levels).map(([skill, level]) => `${SKILL_NAMES[skill as Skill]} ${level}`).join(', ');
+    return `Fight type: ${kinds}. Simulator setup: ${levels} and food worth ${setup.foodHeals} total healing.`;
   }
 
   // ───────────────────────────── dialogue ─────────────────────────────
@@ -1130,12 +1256,14 @@ export class Game {
     this.landProjectiles();
     if (!this.travel) {
       this.processPlayer();
+      this.checkBossRoomWarning();
       this.checkHomeArea();
       this.explore();
       this.checkVisits();
       const step = this.linkAt(p.x, p.y, 'step');
       if (step) this.startTravel(step.to, step.tx, step.ty, step.text);
     }
+
     for (const n of this.npcs) this.processNpc(n);
     tickCritters(this.critters, this.world, p, this.tickCount, this.ambientRng);
     this.chatter();
@@ -1144,6 +1272,30 @@ export class Game {
     this.projectiles = this.projectiles.filter((pr) => pr.tick >= this.tickCount - 1);
 
     if (this.tickCount % AUTOSAVE_TICKS === 0) this.onSave?.();
+  }
+
+  private checkBossRoomWarning() {
+    const room = this.map.bossRooms?.find((r) =>
+      this.player.x >= r.x && this.player.x < r.x + r.w && this.player.y >= r.y && this.player.y < r.y + r.h);
+    if (!room || this.player.bossWarnings.includes(room.npc)) return;
+    const boss = NPCS[room.npc]?.boss;
+    const setup = boss?.setup;
+    if (!boss || !setup) return;
+    const lowStats = Object.entries(setup.levels)
+      .filter(([skill, level]) => this.player.levels[skill as Skill] < Math.floor(level * 0.8))
+      .map(([skill]) => SKILL_NAMES[skill as Skill]);
+    const carriedHealing = this.player.inventory.reduce((sum, stack) => {
+      const food = stack ? ITEMS[stack.id]?.food : undefined;
+      return sum + (stack && food ? food.heals * stack.qty : 0);
+    }, 0);
+    if (!lowStats.length && carriedHealing >= Math.floor(setup.foodHeals * 0.8)) return;
+    this.player.bossWarnings.push(room.npc);
+    const gaps = [
+      ...(lowStats.length ? [`your ${lowStats.join(', ')} level${lowStats.length === 1 ? '' : 's'}`] : []),
+      ...(carriedHealing < Math.floor(setup.foodHeals * 0.8) ? ['your carried food'] : []),
+    ];
+    this.message(`Ahead lies ${NPCS[room.npc].name}. You are below the simulator's suggested setup for ${gaps.join(' and ')}. Suggested: ${this.bossGuidance(boss.type, boss.secondaryType, setup)}`, 'warn');
+    this.touch();
   }
 
   private processTimers() {
@@ -1403,7 +1555,10 @@ export class Game {
     // 60% at the required level, rising to 95%.
     const chance = Math.min(0.95, 0.6 + (p.levels.thieving - t.level) * 0.01);
     if (this.rng() < chance) {
-      for (const d of this.rollDrops(t.loot)) this.giveItem(d.id, d.qty);
+      for (const d of this.rollDrops(t.loot)) {
+        this.recordItemSource(d.id, `Taken from ${n.def.name}`);
+        this.giveItem(d.id, d.qty);
+      }
       this.addXp('thieving', t.xp);
       this.message(`You pick the ${n.def.name.toLowerCase()}'s pocket.`);
       this.emit({ type: 'steal', npc: n.def.id, ok: true });
@@ -1667,6 +1822,15 @@ export class Game {
       this.message(`You need ${names[r.tool]} to do that.`, 'warn');
       return;
     }
+    if (r.tool !== 'none') {
+      const tools = [...p.inventory.map((s) => s?.id), ...Object.values(p.equipment)];
+      const usedTool = tools.find((id) => id && ITEMS[id]?.tool?.kind === r.tool);
+      if (usedTool) {
+        this.markItemUsed(usedTool);
+        this.recordItemSource(usedTool, `Used for ${SKILL_NAMES[r.skill]}`);
+      }
+    }
+    if (r.bait) this.markItemUsed(r.bait);
     if (r.bait && count(p.inventory, r.bait) === 0) { this.message(`You don't have any ${item(r.bait).name.toLowerCase()}.`, 'warn'); return; }
     if (freeSlots(p.inventory) === 0) { this.message('Your inventory is too full.', 'warn'); return; }
     this.message(r.verb);
@@ -1729,6 +1893,7 @@ export class Game {
         if (this.rng() < chance) {
           if (r.bait) remove(p.inventory, r.bait, 1);
           add(p.inventory, y.item, 1);
+          this.recordItemSource(y.item, `Gathered at ${o.base.name}`);
           this.addXp(r.skill, y.xp);
           this.message(`You get some ${item(y.item).name.toLowerCase()}.`);
           this.emit({ type: 'gather', item: y.item });
@@ -1755,12 +1920,14 @@ export class Game {
       if (count(p.inventory, c.raw) === 0) { p.activity = null; return; }
       if (p.levels.cooking < c.level) { this.message(`You need Cooking level ${c.level}.`, 'warn'); p.activity = null; return; }
       remove(p.inventory, c.raw, 1);
+      this.markItemUsed(c.raw);
       const lvl = p.levels.cooking;
       if (this.rng() < burnChance(c, lvl)) {
         add(p.inventory, 'burnt_food', 1);
         this.message(`You accidentally burn the ${item(c.cooked).name.toLowerCase()}.`);
       } else {
         add(p.inventory, c.cooked, 1);
+        this.recordItemSource(c.cooked, `Cooked at ${act.obj.def.name}`);
         this.addXp('cooking', c.xp);
         this.message(`You cook the ${item(c.cooked).name.toLowerCase()}.`);
         this.emit({ type: 'make', item: c.cooked, qty: 1 });
@@ -1797,7 +1964,10 @@ export class Game {
         this.message('Your inventory is too full.', 'warn'); p.activity = null; return;
       }
       for (const [id, q] of Object.entries(r.inputs)) remove(p.inventory, id, q * n);
+      for (const id of Object.keys(r.inputs)) this.markItemUsed(id);
+      if (r.tool) this.markItemUsed(r.tool);
       this.giveItem(r.output, made);
+      this.recordItemSource(r.output, `Made by ${SKILL_NAMES[r.skill]}`);
       this.addXp(r.skill, r.xp * n);
       this.message(r.verb);
       this.emit({ type: 'make', item: r.output, qty: made });
@@ -1867,6 +2037,7 @@ export class Game {
   private processPlayerCombat() {
     const p = this.player;
     const n = p.combatTarget!;
+    this.recordCreatureSeen(n);
     if (n.dead || n.curHp <= 0) { if (n.dead) p.combatTarget = null; return; }
     if (!this.inAttackRange(n)) {
       // Chase the target until it's in reach.
@@ -1880,15 +2051,17 @@ export class Game {
     p.face(n);
     if (p.attackCooldown > 0) return;
     const mode = this.attackMode;
-    if (mode === 'magic') { if (!this.castAt(n)) return; }
-    else if (mode === 'ranged') { if (!this.shootAt(n)) return; }
+    const quality = this.playerHitQuality(n);
+    if (mode === 'magic') { if (!this.castAt(n, quality)) return; }
+    else if (mode === 'ranged') { if (!this.shootAt(n, quality)) return; }
     else {
       // A bane weapon (a boss unique) finds the weak spot of one kind of creature.
       const target = this.npcCombatant(n);
       const bane = p.equipment.weapon ? item(p.equipment.weapon).equip?.bane : undefined;
       if (bane && n.def.sprite === bane) target.weakness = this.hitType;
       const dmg = Math.min(n.curHp, rollMelee(this.playerCombatant(), target, this.rng));
-      this.hit(n, dmg);
+      this.hit(n, dmg, quality);
+      if (dmg > 0) this.recordCombatAttempt(n, this.playerHitTypes(), quality, quality ? this.discoveredAffinityType(n, quality) : undefined);
       this.hitBoss(n, dmg);
       const xp = meleeXp(p.style, dmg);
       for (const [s, v] of Object.entries(xp) as [Skill, number][]) this.addXp(s, v);
@@ -1897,11 +2070,12 @@ export class Game {
     p.lastAttackTick = this.tickCount;
     p.lastCombatTick = n.lastCombatTick = this.tickCount;
     if (!n.target) n.target = p;
+    this.alertPack(n);
     if (mode === 'melee' && n.curHp <= 0) this.killNpc(n, 'melee');
   }
 
   /** Fire one arrow. It lands next tick; about half the arrows can be picked up again. */
-  private shootAt(n: Npc): boolean {
+  private shootAt(n: Npc, quality?: HitQuality): boolean {
     const p = this.player;
     const ammo = p.equipment.ammo;
     const sling = this.weaponFamily === 'sling';
@@ -1919,7 +2093,7 @@ export class Game {
     // A sling stone is a ranged hit that also counts as blunt for weaknesses.
     const shot: Shot = sling ? { type: 'ranged', also: 'blunt' } : { type: 'ranged' };
     const dmg = Math.min(n.curHp, rollRanged(p.levels.ranged, this.bonuses, this.npcCombatant(n), this.rng, shot));
-    this.launch(n, dmg, 'ranged', sling ? 'stone' : 'arrow', sling ? '#a8a49a' : '#c8a878');
+    this.launch(n, dmg, 'ranged', sling ? 'stone' : 'arrow', sling ? '#a8a49a' : '#c8a878', quality);
     if (this.rng() < 0.5) this.dropGround(n.x, n.y, ammo, 1);
     this.addXp('ranged', dmg * 4);
     this.addXp('vitality', Math.round(dmg * 1.33 * 10) / 10);
@@ -1928,7 +2102,7 @@ export class Game {
   }
 
   /** Cast the selected spell, using up its glyphs. */
-  private castAt(n: Npc): boolean {
+  private castAt(n: Npc, quality?: HitQuality): boolean {
     const p = this.player;
     const sp = SPELL[p.spell!];
     for (const [g, q] of Object.entries(sp.glyphs)) {
@@ -1941,19 +2115,29 @@ export class Game {
     for (const [g, q] of Object.entries(sp.glyphs)) remove(p.inventory, g, q);
     const roll = rollMagic(p.levels.magic, this.bonuses, sp.maxHit, this.npcCombatant(n), this.rng, sp.element, this.weaponFamily === 'wand' ? ROD_POWER : 1);
     const dmg = Math.min(n.curHp, Math.max(0, roll));
-    this.launch(n, dmg, 'magic', 'spell', sp.color);
+    this.launch(n, dmg, 'magic', 'spell', sp.color, quality);
     this.addXp('magic', sp.xp + dmg * 2);
     if (dmg > 0) this.addXp('vitality', Math.round(dmg * 1.33 * 10) / 10);
     this.touch();
     return true;
   }
 
-  private launch(n: Npc, dmg: number, mode: AttackMode, kind: Projectile['kind'], color: string) {
+  private launch(n: Npc, dmg: number, mode: AttackMode, kind: Projectile['kind'], color: string, quality?: HitQuality) {
     const p = this.player;
     // Reserve the damage now so a second shot can't overkill, but show it when the shot lands.
     n.curHp -= dmg;
-    this.pendingHits.push({ npc: n, dmg, at: this.tickCount + 1, mode });
+    const attemptTypes = this.playerHitTypes();
+    this.pendingHits.push({
+      target: n, dmg, at: this.tickCount + 1, mode, quality,
+      qualityType: quality ? this.discoveredAffinityType(n, quality) : undefined,
+      attemptTypes,
+    });
     this.projectiles.push({ fx: p.x, fy: p.y, tx: n.x, ty: n.y, kind, color, tick: this.tickCount });
+  }
+
+  private launchAtPlayer(n: Npc, dmg: number, mode: AttackMode, kind: Projectile['kind'], color: string) {
+    this.pendingHits.push({ target: this.player, source: n, dmg, at: this.tickCount + 1, mode });
+    this.projectiles.push({ fx: n.x, fy: n.y, tx: this.player.x, ty: this.player.y, kind, color, tick: this.tickCount });
   }
 
   private landProjectiles() {
@@ -1961,20 +2145,31 @@ export class Game {
     if (!due.length) return;
     this.pendingHits = this.pendingHits.filter((h) => h.at > this.tickCount);
     for (const h of due) {
-      if (h.npc.dead) continue;
-      const offset = h.npc.splats.filter((s) => this.tickCount - s.tick < 2).length;
-      h.npc.splats.push({ dmg: h.dmg, tick: this.tickCount, offset });
-      if (h.npc.splats.length > 6) h.npc.splats.shift();
-      h.npc.lastCombatTick = this.tickCount;
-      this.hitBoss(h.npc, h.dmg);
-      if (h.npc.curHp <= 0) this.killNpc(h.npc, h.mode);
+      if (h.target instanceof Npc) {
+        const n = h.target;
+        if (n.dead) continue;
+        this.hit(n, h.dmg, h.quality, true);
+        n.lastCombatTick = this.tickCount;
+        if (h.dmg > 0) this.recordCombatAttempt(n, h.attemptTypes ?? [], h.quality, h.qualityType);
+        this.hitBoss(n, h.dmg);
+        if (n.curHp <= 0) this.killNpc(n, h.mode);
+      } else {
+        const p = h.target;
+        if (p.curHp <= 0 || !h.source) continue;
+        this.hit(p, Math.min(p.curHp, h.dmg));
+        p.lastCombatTick = h.source.lastCombatTick = this.tickCount;
+        this.touch();
+        if (p.curHp <= 0) this.playerDeath();
+      }
     }
   }
 
-  private hit(m: Mob, dmg: number) {
-    if (m instanceof Npc) m.curHp -= dmg; else this.player.curHp -= dmg;
+  private hit(m: Mob, dmg: number, quality?: HitQuality, reserved = false) {
+    if (!reserved) {
+      if (m instanceof Npc) m.curHp -= dmg; else this.player.curHp -= dmg;
+    }
     const offset = m.splats.filter((s) => this.tickCount - s.tick < 2).length;
-    m.splats.push({ dmg, tick: this.tickCount, offset });
+    m.splats.push({ dmg, tick: this.tickCount, offset, quality });
     if (m.splats.length > 6) m.splats.shift();
   }
 
@@ -1986,8 +2181,10 @@ export class Game {
     n.target = null;
     n.respawnAt = this.tickCount + c.respawnTicks;
     if (this.player.combatTarget === n) this.player.combatTarget = null;
-    this.pendingHits = this.pendingHits.filter((h) => h.npc !== n);
-    for (const d of this.rollDrops(c.drops)) this.dropGround(n.x, n.y, d.id, d.qty);
+    this.pendingHits = this.pendingHits.filter((h) => h.target !== n);
+    const drops = this.rollDrops(c.drops);
+    this.noteNpcDrops(n, drops);
+    for (const d of drops) this.dropGround(n.x, n.y, d.id, d.qty);
     this.emit({ type: 'kill', npc: n.def.id, mode });
     slayKill(this, n);
   }
@@ -2019,11 +2216,24 @@ export class Game {
     let best: Pt | null = null;
     let bestD = Math.abs(n.x - toward.x) + Math.abs(n.y - toward.y);
     for (const g of neighbours4(n)) {
-      if (!this.world.walkable(g.x, g.y) || this.occupied(g.x, g.y, n)) continue;
+      if (!this.world.walkable(g.x, g.y) || this.occupied(g.x, g.y, n) || !this.withinWanderArea(n, g.x, g.y)) continue;
       const d = Math.abs(g.x - toward.x) + Math.abs(g.y - toward.y);
       if (d < bestD) { bestD = d; best = g; }
     }
     if (best) n.stepTo(best.x, best.y);
+  }
+
+  private withinWanderArea(n: Npc, x: number, y: number) {
+    const a = n.wanderArea;
+    return !a || (x >= a.x && y >= a.y && x < a.x + a.w && y < a.y + a.h);
+  }
+
+  private alertPack(n: Npc) {
+    if (!n.packId) return;
+    for (const ally of this.npcs) {
+      if (ally === n || ally.dead || ally.target || ally.packId !== n.packId || chebyshev(ally, this.player) > 8) continue;
+      if (this.lineOfSight(ally, this.player)) ally.target = this.player;
+    }
   }
 
   /**
@@ -2098,10 +2308,16 @@ export class Game {
     if (n.boss && !n.target) this.resetBoss(n); // the player left or fell: the fight starts over
 
     if (c && n.target) {
+      this.recordCreatureSeen(n);
       if (chebyshev(n, n.spawn) > NPC_LEASH || p.curHp <= 0) { n.target = null; if (n.boss) this.resetBoss(n); return; }
       if (n.def.boss && this.bossTick(n)) return;
-      if (!isCardinalAdjacent(n, p)) {
-        // Step toward the player; avoid stepping onto them.
+      const mode = c.mode ?? 'melee';
+      const range = mode === 'melee' ? 1 : Math.max(1, c.range ?? 5);
+      const distance = chebyshev(n, p);
+      const canAttack = mode === 'melee'
+        ? isCardinalAdjacent(n, p)
+        : distance > 0 && distance <= range && this.lineOfSight(n, p);
+      if (!canAttack) {
         this.npcStep(n, p);
         return;
       }
@@ -2110,18 +2326,28 @@ export class Game {
       n.attackCooldown = c.speed;
       n.lastAttackTick = this.tickCount;
       p.lastCombatTick = n.lastCombatTick = this.tickCount;
-      let dmg = Math.min(p.curHp, rollMelee(this.npcCombatant(n), this.playerCombatant(), this.rng));
-      // A quarterstaff turns aside one melee hit in five: it lands at half.
-      if (dmg > 0 && this.weaponFamily === 'quarterstaff' && this.rng() < STAFF_PARRY) dmg = Math.floor(dmg / 2);
-      this.hit(p, dmg);
+      if (mode === 'ranged') {
+        const dmg = rollRanged(c.atk, c.bonuses, this.playerCombatant(), this.rng);
+        this.launchAtPlayer(n, dmg, mode, 'arrow', '#c8a878');
+      } else if (mode === 'magic') {
+        const colors: Record<string, string> = { gale: '#d8f0ff', tide: '#5ab0f0', stone: '#b8a888', ember: '#f08a3a' };
+        const dmg = Math.max(0, rollMagic(c.atk, c.bonuses, c.maxHit ?? c.str, this.playerCombatant(), this.rng, c.element));
+        this.launchAtPlayer(n, dmg, mode, 'spell', colors[c.element ?? ''] ?? '#d8c8f0');
+      } else {
+        let dmg = Math.min(p.curHp, rollMelee(this.npcCombatant(n), this.playerCombatant(), this.rng));
+        // A quarterstaff turns aside one melee hit in five: it lands at half.
+        if (dmg > 0 && this.weaponFamily === 'quarterstaff' && this.rng() < STAFF_PARRY) dmg = Math.floor(dmg / 2);
+        this.hit(p, dmg);
+        if (p.curHp <= 0) this.playerDeath();
+      }
       this.touch();
       if (!p.combatTarget && !p.action && !p.path.length && p.autoRetaliate) p.combatTarget = n;
-      if (p.curHp <= 0) this.playerDeath();
       return;
     }
 
     if (c?.aggressive && chebyshev(n, p) <= (c.aggroRange ?? 3) && (n.def.boss || this.combatLevel <= c.level * 2 + 1) && p.curHp > 0 && !(!n.def.boss && this.kin(n))) {
       n.target = p;
+      this.alertPack(n);
       return;
     }
 
@@ -2129,7 +2355,7 @@ export class Game {
     // A creature that won't be caught: hop to the free tile furthest from the player, most ticks.
     if (n.def.flee && chebyshev(n, p) <= n.def.flee) {
       if (this.rng() < 0.7) {
-        const far = neighbours4(n).filter((q) => this.world.walkable(q.x, q.y) && !this.occupied(q.x, q.y, n) && chebyshev(q, n.spawn) <= (n.def.wander ?? 0))
+        const far = neighbours4(n).filter((q) => this.world.walkable(q.x, q.y) && !this.occupied(q.x, q.y, n) && this.withinWanderArea(n, q.x, q.y) && chebyshev(q, n.spawn) <= (n.def.wander ?? 0))
           .sort((a, b) => chebyshev(b, p) - chebyshev(a, p))[0];
         if (far && chebyshev(far, p) > chebyshev(n, p)) n.stepTo(far.x, far.y);
       }
@@ -2138,11 +2364,11 @@ export class Game {
     if (n.route) { this.followRoute(n, n.route); return; }
     // Idle: drift back toward spawn if far, otherwise wander.
     const wander = n.def.wander ?? 0;
-    if (chebyshev(n, n.spawn) > wander + 1) { this.npcStep(n, n.spawn); return; }
+    if (chebyshev(n, n.spawn) > wander + 1 || !this.withinWanderArea(n, n.x, n.y)) { this.npcStep(n, n.spawn); return; }
     if (wander > 0 && this.rng() < 0.12) {
       const dirs = neighbours4(n);
       const g = dirs[Math.floor(this.rng() * 4)];
-      if (chebyshev(g, n.spawn) <= wander && this.world.walkable(g.x, g.y) && !this.occupied(g.x, g.y, n)) n.stepTo(g.x, g.y);
+      if (chebyshev(g, n.spawn) <= wander && this.world.walkable(g.x, g.y) && !this.occupied(g.x, g.y, n) && this.withinWanderArea(n, g.x, g.y)) n.stepTo(g.x, g.y);
     }
   }
 
@@ -2238,7 +2464,7 @@ export class Game {
     n.say = null;
     if (!n.dead) n.curHp = n.maxHp;
     this.area.npcs = this.npcs.filter((m) => !m.summoned);
-    this.pendingHits = this.pendingHits.filter((h) => !h.npc.summoned); // no loot from an arrow still in flight
+    this.pendingHits = this.pendingHits.filter((h) => !(h.target instanceof Npc && h.target.summoned)); // no loot from an arrow still in flight
     if (this.player.combatTarget?.summoned) this.player.combatTarget = null;
   }
 

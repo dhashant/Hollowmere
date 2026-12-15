@@ -99,15 +99,17 @@ plain: one Attack, Strength and Defence bonus, and the melee style only picked w
 - **Finding out, in the game.**
   - Examining a monster gives a hint ("Its shell looks brittle"): `combat.hint`, said after the
     examine line. Every creature that fights has one.
-  - Fighting one for a while fills in its weakness in a **bestiary** page (the Slaying guide).
-    No spoilers before you've met it.
+  - Meeting a combatant opens its **Commonplace Book** bestiary page; weakness and resistance are
+    learned from its examine hint or from hits in combat. No creature entry appears before you've
+    met it.
   - **Tells in the fight** (S12b), so a player can deduce by trying: a hit to a weakness shows a
-    bright hit splat with a small burst and "A telling blow!" the first time; a resisted hit shows a
-    dull splat and "It barely flinches." Trying each type fills in the bestiary sooner.
+    bright hit splat with a small burst and a type-specific "A telling ... blow!" the first time; a
+    resisted hit shows a dull splat and a type-specific "It barely flinches..." message. Trying each
+    type fills in the bestiary sooner.
   - **People know things** (S12b and later): guards, hunters and the Slaying master drop hints in
     chatter and dialogue ("goblins hate a blunt knock"), and lore books name old weaknesses.
-  - The bestiary shows each creature's hint, its type, its weakness and resistance once found
-    (or "?"), its drops seen so far and its kill count.
+  - The bestiary shows each creature's clue, attack type, discovered weakness and resistance, drops
+    seen so far and kill count.
 - **Balance.** The simulator ([game/bossSim.ts](../src/game/bossSim.ts)) gains damage types, and every boss still
   passes the ≥ 95% skilled-bot test with the right type, and still loses most runs with the wrong
   one and careless play.
@@ -310,6 +312,8 @@ Example enchanted items: *Ring of Returning* (teleport), *Amulet of the Wayfarer
 
 | Item | Slot | Source | Effect |
 |---|---|---|---|
+| Grisk's drain-fork | Weapon (12 Atk) | Rat-King Grisk | Reaches two tiles; favoured against rats |
+| Grisk's crown | Head | Rat-King Grisk | Rats never start a fight with the wearer |
 | Skarg's Cleaver | Weapon (30 Atk) | Skarg the Warchief | Best early edge; art *Cleave* |
 | Gnarlwood Shortbow | Weapon (35 Rng) | Old Gnarl | Fast bow, small poison chance |
 | Bogmother's Hex-charm | Neck | The Bogmother | +magic accuracy, poison immunity |

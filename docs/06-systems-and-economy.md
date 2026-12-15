@@ -50,8 +50,8 @@ There are no players, so the economy must be simulated.
     NPC, lore book or examine hint tells you. Told-not-seen entries show in italics.
   - Unseen items show as a shadowed silhouette within their section, so a player can tell what's left.
   - The collection log is a view of the catalogue: its uniques, with a count of each.
-  - All of it derives from the data files; only "seen / told" flags go into the save (optional
-    field, default empty).
+  - All of it derives from the data files; discovery flags, first-use notes, known sources and
+    collection counts are optional save fields and default empty for older saves.
 - **Region diaries (Phase 4):** Easy/Medium/Hard/Elite task lists per region, rewarding region perks
   (e.g. Gullwind Hard: noted lobsters at the docks).
 - **Skill capes at 99** with a perk; max cape for all 99s.

@@ -34,6 +34,8 @@ export interface ItemDef {
   tradeable?: boolean;
   /** Boss and raid uniques: shops pay only 10% of value, so the chase stays personal. */
   unique?: boolean;
+  /** Boss or encounter that drops this unique, used to group the Compendium collection. */
+  uniqueSource?: string;
   equip?: {
     slot: EquipSlot; reqs?: Partial<Record<Skill, number>>; bonuses: Partial<Bonuses>; speed?: number;
     /** Bows: attack range in tiles. They fire the arrows in the ammo slot. */
@@ -119,7 +121,7 @@ const defs: ItemDef[] = [
   { id: 'lamp_novice', name: 'Lesson lamp', examine: 'A little brass lamp, warm from the hand that gave it. Rub it and think of a skill.', icon: 'lamp:brass', value: 0, tradeable: false, lamp: { min: 250, perLevel: 25 } },
   { id: 'lamp_adept', name: 'Bright lesson lamp', examine: 'A lamp with a steady blue flame. Rub it and think of a skill: you will learn a great deal.', icon: 'lamp:silver', value: 0, tradeable: false, lamp: { min: 1000, perLevel: 60 } },
   { id: 'hen_charm', name: 'Hen-speak charm', examine: "Wynne's charm of feathers and bone. Chickens make a lot more sense now. Mostly.", icon: 'charm:hen', value: 0, tradeable: false },
-  { id: 'grisk_crown', name: "Grisk's crown", examine: 'A drain cover, bent into a crown and polished with great love. A chip of strange glass is set in the front, warm to the touch. Rats bow to whoever wears it: they never start a fight.', icon: 'crown', value: 0, tradeable: false,
+  { id: 'grisk_crown', name: "Grisk's crown", examine: 'A drain cover, bent into a crown and polished with great love. A chip of strange glass is set in the front, warm to the touch. Rats bow to whoever wears it: they never start a fight.', icon: 'crown', value: 0, tradeable: false, unique: true, uniqueSource: 'Rat-King Grisk',
     equip: { slot: 'head', kinship: 'rat', bonuses: { def: 1 }, look: { color: '#8a8a82', trim: '#d8b048', style: 'crowned' } } },
   { id: 'chicken_mask', name: 'Chicken mask', examine: 'Lord Bertram would like it known that he finds this in poor taste.', icon: 'mask:chicken', value: 0, tradeable: false,
     equip: { slot: 'head', bonuses: {}, look: { color: '#f4eee2', trim: '#d84a32', style: 'chicken' } } },
@@ -244,12 +246,12 @@ const defs: ItemDef[] = [
   ...armourSet('cobalt', 'Cobalt', 30, 3.1, 20, 'Deep-blue cobalt, crested'),
 
   // Boss uniques: each boss drops what it fights with (docs/04 §3). Grisk's sceptre, a bent drain fork.
-  { id: 'grisk_fork', name: "Grisk's drain-fork", examine: 'The Rat-King\'s sceptre: an iron fork from a drain, bent and polished with love. Rats know it, and fear it. Reaches two tiles; needs both hands.', icon: 'fork:grisk', value: 400, unique: true,
+  { id: 'grisk_fork', name: "Grisk's drain-fork", examine: 'The Rat-King\'s sceptre: an iron fork from a drain, bent and polished with love. Rats know it, and fear it. Reaches two tiles; needs both hands.', icon: 'fork:grisk', value: 400, unique: true, uniqueSource: 'Rat-King Grisk',
     equip: { slot: 'weapon', reqs: { attack: 12 }, bonuses: { atk: 12, str: 13 }, speed: 5, twoHanded: true, bane: 'rat' } },
   // Boss uniques (their bosses arrive in later phases; obtainable with the dev console for now)
-  { id: 'kragmaw_plate', name: 'Kragmaw Plate', examine: 'Hammered from the hide-plates of a beast that should not exist.', icon: 'body:kragmaw', value: 60000, unique: true,
+  { id: 'kragmaw_plate', name: 'Kragmaw Plate', examine: 'Hammered from the hide-plates of a beast that should not exist.', icon: 'body:kragmaw', value: 60000, unique: true, uniqueSource: 'Kragmaw the Rock Wyrm',
     equip: { slot: 'body', reqs: { defence: 65 }, bonuses: { def: 78, str: 2 } } },
-  { id: 'crucible_cape', name: 'Crucible Cape', examine: 'Still warm from the thirtieth wave.', icon: 'cape:crucible', value: 0, tradeable: false, unique: true,
+  { id: 'crucible_cape', name: 'Crucible Cape', examine: 'Still warm from the thirtieth wave.', icon: 'cape:crucible', value: 0, tradeable: false, unique: true, uniqueSource: 'The Crucible (wave 30)',
     equip: { slot: 'cape', bonuses: { atk: 4, str: 4, def: 11 } } },
 ];
 
@@ -318,7 +320,7 @@ for (const d of defs) {
   if (d.stackable || d.tradeable === false || d.lore) continue;
   ITEMS[bundleId(d.id)] = {
     id: bundleId(d.id), name: `${d.name} (bundle)`, icon: `bundle:${d.icon}`, value: d.value, stackable: true,
-    examine: `${d.name}, tied up in twine. Shops buy it as it is; a bank unties it.`, trade: d.trade, unique: d.unique, bundleOf: d.id,
+    examine: `${d.name}, tied up in twine. Shops buy it as it is; a bank unties it.`, trade: d.trade, unique: d.unique, uniqueSource: d.uniqueSource, bundleOf: d.id,
   };
 }
 

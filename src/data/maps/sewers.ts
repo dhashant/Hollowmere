@@ -55,7 +55,9 @@ export function buildSewers(): MapData {
   m.set(18, 9, 's'); m.obj(18, 9, 'sewer_pipe'); // Agility 5: from the first tunnel straight down into the runs
   water(8, 17, 19, 17);
   for (const x of [13, 14]) { m.objects.delete(17 * m.width + x); m.set(x, 17, '_'); }
-  for (const [x, y] of [[9, 12], [16, 14], [11, 20], [18, 20], [7, 19]] as const) m.spawn(x, y, 'sewer_rat');
+  for (const [x, y] of [[9, 12], [16, 14], [11, 20], [18, 20], [7, 19]] as const) {
+    m.spawn(x, y, 'sewer_rat', 1, 0, 0, { packId: 'west-run', wanderArea: { x: 6, y: 10, w: 16, h: 12 } });
+  }
   for (const [x, y] of [[6, 10], [21, 10], [6, 21]] as const) m.obj(x, y, 'barrel');
 
   // ── the antechamber: the shortcut ladder up to the town grate ──
@@ -69,6 +71,7 @@ export function buildSewers(): MapData {
   m.obj(37, 24, 'junk_throne');
   for (const [x, y] of [[31, 26], [43, 26], [32, 31], [42, 31], [36, 32]] as const) m.obj(x, y, 'bone_pile');
   m.spawn(GRISK_LAIR.x, GRISK_LAIR.y, 'grisk');
+  m.bossRoom('grisk', 31, 22, 14, 12);
 
   return m.build('sewers', 'Brindlewick Sewers', { x: 4, y: 3 }, { x: 4, y: 3 }, { backdrop: '#100d0b', dark: true });
 }

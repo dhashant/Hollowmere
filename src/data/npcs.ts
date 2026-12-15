@@ -1,4 +1,4 @@
-import type { Affinity, Bonuses, DamageType } from '../game/combat';
+import type { Affinity, Bonuses, DamageType, Element } from '../game/combat';
 
 /** Animal sprites drawn by render/sprites.ts. */
 export type CreatureKind = 'rat' | 'chicken' | 'goat' | 'gull' | 'cow' | 'rat_king' | 'frog' | 'dummy' | 'dog' | 'cat' | 'cat_black' | 'horse' | 'horse_grey'
@@ -45,10 +45,21 @@ export interface BossPhase {
   attacks: string[];
 }
 
+export type BossType = 'damage' | 'technical' | 'gear' | 'skill' | 'endurance';
+export interface BossSetup {
+  levels: Partial<Record<'attack' | 'strength' | 'defence' | 'vitality' | 'ranged' | 'magic' | 'devotion', number>>;
+  /** Total healing from the food carried (not the healing per portion). */
+  foodHeals: number;
+}
+
 export interface BossDef {
   /** Said when the fight starts and when the boss falls. */
   intro: string;
   defeat: string;
+  type: BossType;
+  secondaryType?: BossType;
+  /** Lowest setup the fight simulator has checked at a 95% skilled-bot win rate. */
+  setup?: BossSetup;
   attacks: BossAttack[];
   /** In order; the first has `below: 1`. */
   phases: BossPhase[];
@@ -132,6 +143,14 @@ export interface NpcDef {
     resist?: Affinity;
     /** A clue to the weakness, said after the examine line. */
     hint?: string;
+    /** How this creature attacks. Defaults to melee. */
+    mode?: 'melee' | 'ranged' | 'magic';
+    /** Maximum tiles away for ranged and magic attacks. */
+    range?: number;
+    /** Maximum damage before weakness or resistance, for magic attacks. */
+    maxHit?: number;
+    /** Element carried by a magic attack. */
+    element?: Element;
     aggressive?: boolean;
     aggroRange?: number;
     respawnTicks: number;
@@ -235,7 +254,7 @@ const defs: NpcDef[] = [
   },
   {
     id: 'gull', name: 'Seagull', examine: 'It is looking at your lunch.', sprite: 'gull', wander: 5,
-    combat: { level: 3, hp: 5, atk: 3, str: 2, def: 2, bonuses: { atk: 2, str: 0, def: 0 }, speed: 4, type: 'point', weakness: 'ranged', hint: 'Hard to catch, but easy to hit from a distance.', respawnTicks: 25,
+    combat: { level: 3, hp: 5, atk: 3, str: 2, def: 2, bonuses: { atk: 0, str: 0, def: 0, rng: 2, rngStr: 1 }, speed: 4, type: 'ranged', mode: 'ranged', range: 4, weakness: 'ranged', hint: 'Hard to catch, but easy to hit from a distance.', respawnTicks: 25,
       drops: { always: [{ item: 'bones' }], main: [{ weight: 1, drop: { item: 'feather', min: 4, max: 12 } }, { weight: 1, drop: null }] } },
   },
   {
@@ -311,6 +330,9 @@ const defs: NpcDef[] = [
         rare: [{ chance: 12, drop: { item: 'iron_sword' } }, { chance: 40, drop: { item: 'grisk_fork' } }, { chance: 64, drop: { item: 'grisk_crown' } }],
       } },
     boss: {
+      type: 'damage',
+      secondaryType: 'technical',
+      setup: { levels: { attack: 12, strength: 12, defence: 12, vitality: 15 }, foodHeals: 50 },
       intro: 'Who dares the royal drain? Subjects, behold: lunch!',
       defeat: 'The crown... it was... a lovely crown...',
       attacks: [
@@ -431,7 +453,7 @@ const defs: NpcDef[] = [
   {
     // What Grisk Ate: a rat that ate a sliver of the strange glass, and grew bold on it.
     id: 'shard_rat', name: 'Glittering rat', examine: 'A farm rat with something glinting in its fur. It is far too bold.', sprite: 'rat', wander: 3,
-    combat: { level: 12, hp: 18, atk: 9, str: 8, def: 6, bonuses: { atk: 4, str: 4, def: 4, defT: { edge: 6, point: 3 } }, speed: 4, type: 'point', weakness: 'blunt', resist: 'edge', hint: 'Glass glints all through its fur. A blade only scrapes it, but glass breaks.', aggressive: true, aggroRange: 4, respawnTicks: 999999,
+    combat: { level: 12, hp: 18, atk: 9, str: 8, def: 6, bonuses: { atk: 4, str: 4, def: 4, defT: { edge: 6, point: 3 } }, speed: 4, type: 'magic', mode: 'magic', range: 4, maxHit: 3, element: 'stone', weakness: 'blunt', resist: 'edge', hint: 'Glass glints all through its fur. A blade only scrapes it, but glass breaks. Its stony shimmer can reach you from afar.', aggressive: true, aggroRange: 4, respawnTicks: 999999,
       drops: { always: [{ item: 'bones' }] } },
   },
 ];

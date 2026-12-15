@@ -163,5 +163,21 @@ export function usedIn(g: Game, id: string): string[] {
     if (!out.includes(line)) out.push(line);
   }
   for (const c of COOKING) if (c.raw === id) out.push(`${item(c.cooked).name} (Cooking ${c.level})`);
+  const tool = ITEMS[id]?.tool?.kind;
+  if (tool) for (const o of Object.values(OBJECTS)) {
+    const resources = [o.resource, ...Object.values(o.methods ?? {})];
+    if (resources.some((r) => r?.tool === tool)) {
+      const skill = resources.find((r) => r?.tool === tool)!.skill;
+      const line = `${o.name} (${SKILL_NAMES[skill]})`;
+      if (!out.includes(line)) out.push(line);
+    }
+  }
+  for (const q of Object.values(QUESTS)) for (const [stage, task] of Object.entries(q.tasks ?? {})) {
+    if (task.kind !== 'bring' || !(id in task.items)) continue;
+    if (g.questStage(q.id) >= Number(stage)) {
+      const line = `${q.name} quest`;
+      if (!out.includes(line)) out.push(line);
+    }
+  }
   return out;
 }

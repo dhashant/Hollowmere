@@ -63,6 +63,14 @@ export interface Boundary { kind: BoundaryKind; pts: number[]; box: [number, num
 
 /** A stop on a townsperson's routine: where, how many ticks they stay, and what they carry there. */
 export interface RouteStop { x: number; y: number; wait: number; carry?: 'crate' | 'sack' }
+export interface TileArea { x: number; y: number; w: number; h: number }
+export interface MapSpawn {
+  x: number; y: number; npc: string;
+  route?: RouteStop[];
+  packId?: string;
+  wanderArea?: TileArea;
+}
+export interface BossRoom { npc: string; x: number; y: number; w: number; h: number }
 
 export interface MapData {
   id: string;
@@ -71,7 +79,8 @@ export interface MapData {
   height: number;
   tiles: TileCode[];
   objects: { x: number; y: number; id: string }[];
-  spawns: { x: number; y: number; npc: string; route?: RouteStop[] }[];
+  spawns: MapSpawn[];
+  bossRooms?: BossRoom[];
   /** Critters by habitat (`data/critters.ts`): never saved, ticked only near the player. */
   critters?: { x: number; y: number; id: string }[];
   buildings: Building[];
@@ -107,7 +116,8 @@ export interface MapData {
 export class MapBuilder {
   tiles: TileCode[];
   objects = new Map<number, string>();
-  spawns: { x: number; y: number; npc: string; route?: RouteStop[] }[] = [];
+  spawns: MapSpawn[] = [];
+  bossRooms: BossRoom[] = [];
   critters: { x: number; y: number; id: string }[] = [];
   buildings: Building[] = [];
   landmarks: Landmark[] = [];
@@ -134,6 +144,10 @@ export class MapBuilder {
   /** A way to another map (see MapLink). The target (tx, ty) is on the other map, so it isn't shifted. */
   link(x: number, y: number, to: string, tx: number, ty: number, kind: MapLink['kind'] = 'object', text?: string) {
     this.links.push({ x: x + this.ox, y: y + this.oy, to, tx, ty, kind, text });
+  }
+
+  bossRoom(npc: string, x: number, y: number, w: number, h: number) {
+    this.bossRooms.push({ npc, x: x + this.ox, y: y + this.oy, w, h });
   }
 
   landmark(x: number, y: number, kind: LandmarkKind, label: string) { this.landmarks.push({ x: x + this.ox, y: y + this.oy, kind, label }); }
@@ -455,12 +469,21 @@ export class MapBuilder {
   /** A critter at (x, y) (`data/critters.ts`). */
   critter(x: number, y: number, id: string) { this.critters.push({ x: x + this.ox, y: y + this.oy, id }); }
 
-  spawn(x: number, y: number, npc: string, count = 1, spread = 0, seed = 0) {
+  spawn(x: number, y: number, npc: string, count = 1, spread = 0, seed = 0,
+    opts: { packId?: string; wanderArea?: TileArea } = {}) {
     const rng = mulberry32(seed + x * 31 + y);
+    const packId = opts.packId ?? (count > 1 ? `${npc}:${x + this.ox},${y + this.oy}` : undefined);
+    const wanderArea = opts.wanderArea
+      ? { ...opts.wanderArea, x: opts.wanderArea.x + this.ox, y: opts.wanderArea.y + this.oy }
+      : undefined;
     for (let i = 0; i < count; i++) {
       const sx = x + (spread ? Math.round((rng() - 0.5) * 2 * spread) : 0);
       const sy = y + (spread ? Math.round((rng() - 0.5) * 2 * spread) : 0);
-      this.spawns.push({ x: sx + this.ox, y: sy + this.oy, npc });
+      this.spawns.push({
+        x: sx + this.ox, y: sy + this.oy, npc,
+        ...(packId ? { packId } : {}),
+        ...(wanderArea ? { wanderArea } : {}),
+      });
     }
   }
 
@@ -479,7 +502,7 @@ export class MapBuilder {
     return {
       id, name, width: this.width, height: this.height, tiles: this.tiles,
       objects: [...this.objects].map(([k, oid]) => ({ x: k % this.width, y: Math.floor(k / this.width), id: oid })),
-      spawns: this.spawns, critters: this.critters, buildings: this.buildings, landmarks: this.landmarks, playerStart, respawn, links: this.links, ...extra,
+      spawns: this.spawns, bossRooms: this.bossRooms, critters: this.critters, buildings: this.buildings, landmarks: this.landmarks, playerStart, respawn, links: this.links, ...extra,
       ...(this.heights ? { heights: this.heights } : {}),
       ...(this.boundaries.length ? { boundaries: this.boundaries } : {}),
       ...(this.wear ? { wear: this.wear } : {}),

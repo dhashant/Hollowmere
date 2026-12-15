@@ -702,7 +702,9 @@ export class Renderer {
       if (game.tickCount - sp.tick >= 2) continue;
       const cx = this.sx(pos.x + TILE / 2) + (sp.offset % 2 ? 6 : -6) * s * (sp.offset ? 1 : 0);
       const cy = this.sy(pos.y + 7) - Math.floor(sp.offset / 2) * 8 * s;
-      ctx.fillStyle = sp.dmg > 0 ? '#b01818' : '#2050b0';
+      ctx.fillStyle = sp.quality === 'weak' ? '#e0a820'
+        : sp.quality === 'resist' ? '#77736d'
+        : sp.dmg > 0 ? '#b01818' : '#2050b0';
       ctx.strokeStyle = C.outline;
       ctx.lineWidth = s * 0.6;
       ctx.beginPath();
@@ -714,6 +716,13 @@ export class Renderer {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(String(sp.dmg), cx, cy + s * 0.5);
+      if (sp.quality === 'weak') {
+        ctx.fillStyle = '#fff0a0';
+        ctx.fillRect(cx - 7 * s, cy - s, 2 * s, s);
+        ctx.fillRect(cx + 5 * s, cy - s, 2 * s, s);
+        ctx.fillRect(cx - s, cy - 7 * s, s, 2 * s);
+        ctx.fillRect(cx - s, cy + 5 * s, s, 2 * s);
+      }
     }
   }
 

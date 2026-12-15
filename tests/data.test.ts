@@ -37,6 +37,17 @@ describe('item references', () => {
     }
   });
 
+  it("marks every unique with its source and includes Grisk's crown in his rare drops", () => {
+    const uniques = Object.values(ITEMS).filter((d) => d.unique && !d.bundleOf);
+    for (const d of uniques) expect(d.uniqueSource, `${d.id} source`).toBeTruthy();
+    expect(ITEMS.grisk_crown.unique).toBe(true);
+    expect(ITEMS.grisk_crown.uniqueSource).toBe('Rat-King Grisk');
+    const grisk = NPCS.grisk;
+    if (!grisk?.combat) throw new Error('Rat-King Grisk must have combat drops');
+    expect(dropItems(grisk.combat.drops)).toContain('grisk_crown');
+    expect(dropItems(grisk.combat.drops)).toContain('grisk_fork');
+  });
+
   it('readable items name real lore pieces', () => {
     for (const d of Object.values(ITEMS)) if (d.lore) expect(d.lore in LORE, `${d.id} → ${d.lore}`).toBe(true);
   });

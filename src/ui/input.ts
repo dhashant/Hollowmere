@@ -43,7 +43,11 @@ function optionsAt(game: Game, renderer: Renderer, ui: UI, clientX: number, clie
   const near = renderer.npcNear(clientX, clientY, t);
   const npcs: Npc[] = onTile.length ? onTile : near ? [near] : [];
   for (const n of npcs) {
-    const name = `<span class="npc">${n.def.name}${n.def.combat ? ` (level-${n.def.combat.level})` : ''}</span>`;
+    const level = n.def.combat?.level;
+    const diff = level === undefined ? 0 : level - game.combatLevel;
+    const danger = diff <= -5 ? 'easy' : diff >= 5 ? 'hard' : 'near';
+    const levelTag = level === undefined ? '' : ` <small class="npc-level ${danger}" title="Your combat level is ${game.combatLevel}">(level ${level})</small>`;
+    const name = `<span class="npc">${n.def.name}${levelTag}</span>`;
     if (n.def.combat) opts.push({ kind: 'npc', label: `Attack ${name}`, run: () => game.interact({ type: 'npc', npc: n, option: 'Attack' }) });
     if (n.def.dialogue) opts.push({ kind: 'npc', label: `Talk-to ${name}`, run: () => game.interact({ type: 'npc', npc: n, option: 'Talk-to' }) });
     if (n.def.shop) opts.push({ kind: 'npc', label: `Trade ${name}`, run: () => game.interact({ type: 'npc', npc: n, option: 'Trade' }) });
