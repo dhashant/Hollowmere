@@ -79,6 +79,32 @@ button:active { transform: translateY(1px); box-shadow: inset 0 1px 2px rgba(120
 button.on { background: var(--grain), linear-gradient(180deg, #b6d48e, #8cb267); color: #fff; border-color: #5e7e3e;
   text-shadow: 0 1px 0 rgba(60, 80, 30, 0.6); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 2px 0 #6a8a4a; }
 h3 { color: var(--wood); font-family: var(--title-font); }
+/* Opening menu: the moving backdrop is the game's own rendered world. */
+#start-menu { position: fixed; inset: 0; z-index: 90; display: flex; align-items: center;
+  padding: calc(12px + var(--safe-t)) calc(30px + var(--safe-r)) calc(12px + var(--safe-b)) calc(30px + var(--safe-l)); }
+.start-shade { position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(90deg, rgba(30, 42, 36, .86), rgba(30, 42, 36, .38) 50%, rgba(30, 42, 36, .1)); }
+.start-card { position: relative; width: min(390px, 100%); max-height: 100%; padding: 18px 24px;
+  overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
+.start-card header { text-align: center; margin-bottom: 12px; }
+.start-card h1 { margin: 0; font: 700 clamp(30px, 5vw, 46px)/1.05 var(--title-font); color: var(--frame);
+  text-shadow: 0 1px 0 #fffdf6; }
+.start-kicker { color: var(--muted); font: 700 11px var(--body-font); letter-spacing: .12em; text-transform: uppercase; }
+.start-content { display: flex; flex-direction: column; gap: 7px; }
+.start-content > button { width: 100%; min-height: 40px; }
+.start-content .start-primary { color: #fff; background: var(--grain), linear-gradient(180deg, #8cb267, #6c9a4a);
+  border-color: #5e7e3e; text-shadow: 0 1px 0 #3c501e; box-shadow: inset 0 1px 0 #b6d48e, 0 2px 0 #5e7e3e; }
+.start-content h2 { margin: 0 0 2px; color: var(--wood); font: 700 16px var(--title-font); }
+.start-slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.start-slot { min-width: 0; min-height: 62px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.start-slot span, .start-slot small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 11px; }
+.start-slot:disabled { opacity: .58; cursor: default; }
+.start-actions { display: flex; gap: 6px; }
+.start-actions button { flex: 1; }
+.start-hint, .start-error { margin: 0; font-size: 12px; color: var(--muted); }
+.start-error:not(:empty) { margin-top: 8px; color: #b8452e; }
+.start-version { position: absolute; right: calc(12px + var(--safe-r)); bottom: calc(8px + var(--safe-b)); color: #fffdf6;
+  text-shadow: 0 1px 3px #1e2a24; }
 /* thin warm scroll bars */
 * { scrollbar-width: thin; scrollbar-color: rgba(138, 100, 64, 0.55) transparent; }
 

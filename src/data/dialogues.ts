@@ -112,7 +112,7 @@ export const DIALOGUES: Record<string, DialogueDef> = {
       },
       rats1: { speaker: 'npc', text: 'One more thing. Giant rats from the south-west burrows keep gnawing my ropes. Thin them out: three should do.', next: 'rats2' },
       rats2: {
-        speaker: 'npc', text: "Here, you'll want these. Tap a rat to attack it, and eat food if you get hurt. The Combat tab (the sword) picks which skill your hits train.",
+        speaker: 'npc', text: "Here, you'll want these. Equip them from your bag, tap a rat to attack, and eat if you're hurt. Your equipment panel lets you choose which skill your hits train.",
         action: (g) => { g.giveItem('bronze_sword'); g.giveItem('wooden_shield'); },
       },
       remind2: { speaker: 'npc', text: (g) => `The rats live in the burrows on the south-west coast. You've killed ${g.questVar('washed_ashore', 'rats')} of 3.` },

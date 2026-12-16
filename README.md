@@ -1,6 +1,6 @@
 # Hollowmere
 
-An offline, single-player, tick-based 2D pixel-art RPG for desktop browsers and iPhone.
+An offline, single-player, tick-based 2D pixel-art RPG for Windows, browsers, iPhone and Android.
 Design docs are in [docs/](docs/00-overview.md).
 
 **Status:** Phase 0 is done: the engine and the full Saltmarrow Isle tutorial island, with six quests. Phase 0.5 (playtest polish and the first full audit) is done, and Phase 1 is planned. See [devlog/](devlog/README.md) for the full history and the audits.
@@ -17,12 +17,32 @@ npm run build      # production build in dist/
 npm run preview    # serve the build (service worker / offline mode active here)
 ```
 
-### On iPhone
-1. Run `npm run dev` on your PC; Vite prints a `Network:` URL like `http://192.168.1.20:5173`.
-2. Open that URL in Safari on the iPhone (same Wi-Fi) and play in landscape.
-3. **Fully offline install:** a service worker only works over HTTPS. Host `dist/` on any static
-   HTTPS host, open it in Safari, then Share → **Add to Home Screen**. After the first load, it runs
-   full-screen with no connection.
+### Windows playtest
+
+Run the shared `Hollowmere Setup` executable, choose an install location and launch Hollowmere.
+This early build is unsigned, so Windows SmartScreen may warn that its publisher is unknown.
+It includes its runtime and does not need an internet connection to play.
+
+Saves are stored on the computer under `%APPDATA%\Hollowmere`. In Settings, use **Export** to
+back up a save and **Import** to restore it or transfer it from a browser or another device.
+Saves do not sync automatically. Uninstalling the game leaves its application data in place.
+
+To build the 64-bit Windows installer yourself, run `npm run desktop:build`; it is written to
+`release/`.
+
+### iPhone and Android
+
+The same installable web app works on both platforms; no app store or APK is required. A shared
+link is not yet hosted. To make one, build with `npm run build` and serve the contents of `dist/`
+from a static HTTPS host. Open that link while online:
+
+- **iPhone:** in Safari, choose Share → **Add to Home Screen**.
+- **Android:** in Chrome, open the menu → **Install app** or **Add to Home screen**.
+
+Open the installed app in landscape. Once the first load and offline setup have completed, it
+can be played offline. For local testing only, `npm run dev` prints a `Network:` URL reachable
+on the same Wi-Fi; plain HTTP on a phone does not provide offline installation. Phone, browser
+and Windows saves are separate; use Settings → Export and Import to move a save between them.
 
 ## Controls
 

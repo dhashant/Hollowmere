@@ -22,6 +22,7 @@
 | [11-world-building.md](11-world-building.md) | Rules every area follows: relief, borders and town walls, no dead content, lived-in towns, scale |
 | [12-art-and-animation.md](12-art-and-animation.md) | Rules every sprite and fight follows: chibi proportions for people and animals, big detailed bosses, animated attacks |
 | [13-architecture.md](13-architecture.md) | How the code works: layout, every system's notes, the art pipeline, UI conventions, console and URL parameters (moved out of CLAUDE.md) |
+| [14-player-creation.md](14-player-creation.md) | Overarching vision and staged plan for safe, AI-assisted player-created content |
 | [lore/](lore/README.md) | **Spoilers.** The full history, lore, peoples and quest trees |
 
 ---
@@ -43,6 +44,10 @@ and from quests that opened up the world.
    switching combat styles, managing food.
 5. **Offline-respectful.** No dailies, no timers that punish you for not playing. The grind is
    tuned for one player (shorter than an MMO), and you can pause anywhere.
+6. **A world players can make their own.** A future, optional creation system will let players
+   safely extend and customise their experience, manually or with AI assistance, while the
+   original world and an unmodified game remain intact. The game validates and runs content;
+   AI never edits its source code. See [the creation plan](14-player-creation.md).
 
 ## 2. Core game feel
 
@@ -55,7 +60,7 @@ and from quests that opened up the world.
 
 ## 3. Tech (decided)
 
-**Targets:** desktop browsers, Windows, and **iPhone** (and Android/iPad as a bonus).
+**Targets:** desktop browsers, Windows, **iPhone and Android** (and iPad as a bonus).
 
 | Concern | Choice | Why |
 |---|---|---|
@@ -66,9 +71,9 @@ and from quests that opened up the world.
 | Maps | ASCII/TS map data in Phase 0 → Tiled JSON later | Start simple; switch when maps grow |
 | Content | TS data files | Items, NPCs, drops and quests are data, not code |
 | Saves | localStorage/IndexedDB, versioned schema + export/import | Fully offline |
-| iPhone | **PWA**: web manifest + service worker, "Add to Home Screen" | Runs full-screen and fully offline; no Mac or App Store needed |
+| iPhone and Android | **PWA**: web manifest + service worker, install from a hosted HTTPS link | Runs full-screen and offline after setup; no app store needed |
 | App Store (optional, later) | Capacitor wrapper | Needs a Mac + Apple developer account |
-| Desktop (later) | Tauri | Native offline .exe |
+| Windows playtest | Electron + per-user NSIS installer | Bundled offline runtime; browser and iPhone remain supported |
 | Tests | Vitest | Combat math, XP, pathfinding and quest state are pure functions |
 
 ### Mobile design rules

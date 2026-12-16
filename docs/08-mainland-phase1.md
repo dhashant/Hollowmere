@@ -17,6 +17,7 @@ with what is already built:
 
 | Topic | Old plan | New plan | Why |
 |---|---|---|---|
+| Product vision | A fixed original RPG | An original offline RPG with optional, safely validated player creation and AI assistance as an overarching future feature ([14](14-player-creation.md)) | Player feedback 2026-12-16; preserve the canonical world and unmodified play |
 | Devotion | Unlocks in main chapter 3 | Available from Saltmarrow (already built). Chapter 3 instead unlocks the **chapel altar** (+50% bone XP) and the level 25 blessing **Protect Item** early | Sister Maren already teaches it |
 | Saltmarrow exit | "Repair a boat" | Old Tamsin's ferry, available once *Washed Ashore* is done | Already built that way |
 | Economy | Shops in the outline, no rules | Full selling rules, saturation pricing and junk selling ([section 7](#7-economy)); a pedlar on Saltmarrow so selling starts before the mainland | Nowhere to sell items yet |
@@ -530,8 +531,8 @@ Each milestone is playable from a fresh save.
 ## 10. Development sessions
 
 The original milestones split into **23 sessions**, with follow-up sittings added as needed. Each
-one is about one sitting and ends with something you can play. S12c is built; the Windows playtest
-build and playtest review come next, before S12d and later content expansion.
+one is about one sitting and ends with something you can play. S12c, the tutorial/menu uplift and
+the Windows installer are built; a clean-machine test and playtest review come next, before S12d.
 
 **Every session ends with:**
 - `npm run check` passing (type-check, lint, tests and build)
@@ -545,8 +546,10 @@ work starts.
 | Session | Milestone | Theme |
 |---|---|---|
 | **Built: S12c** | M4 | Mossgrove, its creatures and the woodcutters' camp |
-| **Next: S12c playtest build** | Playtest preparation | Shareable offline Windows `.exe`; see [below](#s12c-playtest-build-after-s12c) |
+| **Built: S12 pre-build uplift** | Playtest preparation | Updated Saltmarrow tutorial and opening menu with three save slots |
+| **Built: S12c playtest build** | Playtest preparation | Offline Windows installer; clean-machine verification pending ([below](#s12c-playtest-build-after-s12c)) |
 | **Then: external playtest review** | Early-game validation | Observe first-time players, review the first two hours and prioritise fixes before expansion |
+| **After playtest review: creation specification** | Cross-phase foundation | Scope the staged safe-mod architecture against the current code; see [14](14-player-creation.md) |
 | S1–S2 | M0 (Saltmarrow) | Economy core, new tabs |
 | S3–S5 | M1 | Several maps, chunked rendering, Gullwind |
 | S6–S7 | M2 | Brindlewick |
@@ -561,6 +564,10 @@ work starts.
 | S20–S23 | M9 | Remaining tier quests, the four new style dungeons, balance, music |
 
 ### S12c playtest build (after S12c)
+
+The unsigned x64 per-user Electron/NSIS installer has been built. Its unpacked desktop app was
+checked locally for game start, save/restart, overwrite confirmation and backup export/import.
+Testing the installer and offline play on a separate clean Windows machine remains outstanding.
 
 - Package the existing game as a shareable Windows `.exe` for other players, without requiring them
   to install development tools. Choose and document the packaging approach during the session;

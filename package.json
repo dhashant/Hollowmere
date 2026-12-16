@@ -3,12 +3,14 @@
   "private": true,
   "version": "0.0.1",
   "type": "module",
+  "main": "desktop/main.cjs",
   "engines": {
     "node": ">=20"
   },
   "scripts": {
     "dev": "vite --host",
     "build": "tsc --noEmit && vite build",
+    "desktop:build": "npm run build && electron-builder --win nsis --x64",
     "preview": "vite preview --host",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -22,8 +24,26 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.2",
     "vitest": "^5.1.2"
+  },
+  "build": {
+    "appId": "com.hollowmere.game",
+    "productName": "Hollowmere",
+    "directories": { "output": "release" },
+    "files": ["dist/**/*", "desktop/**/*", "package.json"],
+    "win": {
+      "target": "nsis",
+      "icon": "public/icons/icon-512.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "deleteAppDataOnUninstall": false
+    }
   }
 }

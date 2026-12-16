@@ -140,12 +140,32 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
   typed, a URL carried, or a save file contained must go through `escapeHtml` (`ui/dom.ts`) first.
   Save loading also cleans the player name (`cleanName`) and clamps numbers.
 - **Save.** JSON in `localStorage` under `hollowmere.save.<slot>`. Read and write it only through
-  `game/save.ts` (`writeSave`, `loadFromStorage`, `isSaveData`). When a field is added, make it
+  `game/save.ts` (`writeSave`, `readSaveSlot`, `loadFromStorage`, `isSaveData`). When a field is added, make it
   optional in the save type and give older saves a sensible default on load (see `trackedQuests`).
+  - The opening menu offers three slots; the original single save remains in slot 1 (storage slot 0).
+    Starting or importing into an occupied or damaged slot requires confirmation. Inaccessible
+    storage and damaged saves are not treated as empty. A save is applied before an imported slot
+    is written; a failed load or write leaves the existing data alone.
+  - Nothing in the menu ticks or saves the player's game. Its rotating backdrop uses a separate,
+    unsaved game instance and the normal renderer. Once selected, all automatic and manual saves,
+    exports and imports use that slot; Settings returns to the menu only after saving successfully.
+  - The menu and in-game settings share the joystick preference. The displayed version comes from
+    `package.json`. Developer URL parameters bypass the menu for screenshots and testing.
+  - The service worker registers at the menu, caches the built HTML's script, stylesheet and app
+    icons at install, and loads navigation from the network with an offline cache fallback.
   UI preferences use their own keys (`hollowmere.joystick`, `hollowmere.bankview`,
   `hollowmere.tracker.folded`, `hollowmere.quests.hidedone`, `hollowmere.quests.view`,
   `hollowmere.book.view`, `hollowmere.book.category`).
+- **Windows packaging.** `npm run desktop:build` builds the web app and packages it in Electron
+  with an x64, per-user NSIS installer in `release/`. `desktop/main.cjs` opens the local build in a
+  sandboxed, context-isolated window with Node integration disabled and blocks external navigation
+  and new windows. Electron keeps its profile and localStorage under `%APPDATA%\Hollowmere`;
+  browser and desktop saves are separate and transferable by export/import. The installer leaves
+  application data on uninstall. The playtest installer is unsigned and has not been tested on a
+  clean Windows machine.
 - **Maps.** Every map is listed in `data/maps/index.ts` (`MAP_BUILDERS`) and is built on first visit.
+  - Saltmarrow keeps its original routes and quest locations, with worn settlement ground, coastal
+    relief, habitat plants and ambient critters using the same systems as the mainland.
   - `Game` keeps one `Area` per visited map (world, NPCs, ground items). Only the current map ticks.
     The others catch up from their tick timestamps on return.
   - `MapSpawn.packId` and `wanderArea` bound creature groups and movement; `bossRooms` provides

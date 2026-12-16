@@ -1,6 +1,6 @@
 import { MapBuilder, type MapData } from './builder';
 
-/** Saltmarrow Isle: the tutorial island (Phase 0 test map; becomes the full tutorial in Phase 1). */
+/** Saltmarrow Isle: the tutorial island. */
 export function buildSaltmarrow(): MapData {
   const m = new MapBuilder(64, 48, '~');
 
@@ -153,6 +153,38 @@ export function buildSaltmarrow(): MapData {
   m.obj(sx, 30, 'stepping_stones');
   m.set(sx, 29, '='); m.set(sx, 31, '=');
   m.spawn(19, 39, 'giant_rat', 5, 3, 3);
+
+  // Lived-in ground and coastal habitats, without moving the tutorial's existing paths or objects.
+  m.wearArea(19, 12, 29, 22, 0.8);
+  m.wearArea(28, 32, 19, 9, 0.9);
+  for (const [px, py, id] of [
+    [19, 19, 'daisies'], [20, 25, 'lavender'], [29, 13, 'lavender'], [44, 30, 'daisies'],
+    [17, 15, 'bluebells'], [22, 10, 'ferns'], [39, 9, 'bluebells'], [45, 17, 'ferns'],
+    [12, 32, 'marram'], [9, 37, 'shells'], [15, 36, 'driftwood'], [48, 32, 'thrift'],
+    [24, 29, 'irises'], [28, 31, 'irises'], [15, 22, 'straw'], [44, 36, 'straw'],
+  ] as const) m.prop(px, py, id, true, 1);
+  for (const [cx, cy, id] of [
+    [10, 34, 'crab'], [15, 38, 'oystercatcher'], [17, 22, 'butterfly'],
+    [44, 30, 'bee'], [20, 12, 'robin'], [40, 10, 'squirrel'], [27, 29, 'dragonfly'], [34, 22, 'pigeon'],
+  ] as const) {
+    for (let r = 0; r <= 3; r++) {
+      let found = false;
+      for (let dy = -r; dy <= r && !found; dy++) for (let dx = -r; dx <= r && !found; dx++) {
+        const x = cx + dx, y = cy + dy, tile = m.get(x, y);
+        if (!['.', ',', ':', '='].includes(tile) || m.hasObj(x, y) || m.critters.some((c) => c.x === x && c.y === y)) continue;
+        m.critter(x, y, id);
+        found = true;
+      }
+      if (found) break;
+    }
+  }
+  // Low coastal hills, with the lighthouse standing on the island's highest shoulder.
+  m.heights = new Float32Array(m.width * m.height);
+  for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) {
+    if (m.get(x, y) === '~') continue;
+    const hill = (cx: number, cy: number, rx: number, ry: number) => Math.exp(-(((x - cx) / rx) ** 2) - (((y - cy) / ry) ** 2));
+    m.heights[y * m.width + x] = 1.4 * hill(31, 7, 7, 6) + 0.7 * hill(17, 12, 10, 6) + 0.9 * hill(49, 30, 8, 8);
+  }
 
   // Landmarks for the minimap and world map
   m.landmark(31, 6, 'lighthouse', 'Lighthouse');

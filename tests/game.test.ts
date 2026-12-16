@@ -15,6 +15,15 @@ const run = (g: Game, ticks: number, until?: () => boolean) => {
 };
 
 describe('Saltmarrow map', () => {
+  it('has lived-in ground, coastal relief and wildlife on suitable open ground', () => {
+    const g = newGame();
+    expect(g.map.wear?.some((v) => v > 0)).toBe(true);
+    expect(g.map.heights?.some((v) => v > 1)).toBe(true);
+    expect(g.critters.some((c) => c.def.id === 'crab')).toBe(true);
+    expect(g.critters.some((c) => c.def.id === 'squirrel')).toBe(true);
+    for (const critter of g.critters) expect(g.world.walkable(critter.x, critter.y), critter.def.id).toBe(true);
+  });
+
   it('has every key location reachable from the start', () => {
     const g = newGame();
     const start = g.map.playerStart;

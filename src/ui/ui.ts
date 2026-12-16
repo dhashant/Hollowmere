@@ -21,6 +21,7 @@ import { iconUrl } from '../render/icons';
 import { playerGear, type Renderer } from '../render/renderer';
 import { Controls } from './controls';
 import { bindPress, escapeHtml, fmt, h, isDragging, qtyLabel, stripTags } from './dom';
+import { joystickEnabled, saveJoystick } from './options';
 
 /** Panel tabs. Settings has no tab-bar button: the cog by the minimap opens it. */
 export const TABS = ['skills', 'quests', 'compendium', 'inv', 'equip', 'magic', 'devotion', 'settings'] as const;
@@ -32,11 +33,10 @@ export interface UICallbacks {
   save: () => void;
   exportSave: () => void;
   importSave: (file: File) => void;
-  reset: () => void;
+  menu: () => void;
 }
 
 const TYPE_CPS = 55; // dialogue typewriter speed (characters per second)
-const JOYSTICK_KEY = 'hollowmere.joystick';
 const TRACKER_KEY = 'hollowmere.tracker.folded';
 const BANK_VIEW_KEY = 'hollowmere.bankview';
 /** The bank's Bundle switch: withdraw items that don't stack as one bundle. */
@@ -164,8 +164,7 @@ export class UI {
     this.panelOpen = window.innerHeight > 560;
     this.controls = new Controls(game, root);
     this.build();
-    const saved = localStorage.getItem(JOYSTICK_KEY);
-    this.setJoystick(saved ? saved === '1' : matchMedia('(pointer: coarse)').matches);
+    this.setJoystick(joystickEnabled());
   }
 
   get compact() { return window.innerHeight <= 560; }
@@ -173,7 +172,7 @@ export class UI {
 
   setJoystick(on: boolean) {
     this.root.classList.toggle('touch', on);
-    localStorage.setItem(JOYSTICK_KEY, on ? '1' : '0');
+    saveJoystick(on);
     this.seenMsgSeq = -1; // the chat shows fewer lines in joystick mode: redraw it
   }
 
@@ -1507,7 +1506,7 @@ export class UI {
     const more = h('div', 'jsec', '<h4>More</h4>');
     more.title = 'iPhone: Safari → Share → Add to Home Screen to play full-screen and offline';
     const row = h('div', 'pills');
-    row.append(button('Dev console', () => this.toggleConsole()), button('New game', () => { if (confirm('Delete your save and start over?')) this.cb.reset(); }, 'danger'));
+    row.append(button('Dev console', () => this.toggleConsole()), button('Main menu', () => this.cb.menu()));
     more.append(row);
     root.append(more);
   }

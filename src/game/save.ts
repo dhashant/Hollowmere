@@ -333,14 +333,28 @@ export function saveToStorage(g: Game, slot = 0) {
   return writeSave(serialize(g), slot);
 }
 
-export function loadFromStorage(slot = 0): SaveData | null {
+export type SaveSlot = { status: 'empty' | 'invalid' | 'unavailable' } | { status: 'saved'; data: SaveData };
+
+/** Distinguish an empty slot from a damaged save or inaccessible storage before replacing it. */
+export function readSaveSlot(slot = 0): SaveSlot {
+  let raw: string | null;
   try {
-    const raw = localStorage.getItem(`${SAVE_KEY}.${slot}`);
-    const data: unknown = raw ? JSON.parse(raw) : null;
-    return isSaveData(data) ? data : null;
+    raw = localStorage.getItem(`${SAVE_KEY}.${slot}`);
   } catch {
-    return null;
+    return { status: 'unavailable' };
   }
+  if (raw === null) return { status: 'empty' };
+  try {
+    const data: unknown = JSON.parse(raw);
+    return isSaveData(data) ? { status: 'saved', data } : { status: 'invalid' };
+  } catch {
+    return { status: 'invalid' };
+  }
+}
+
+export function loadFromStorage(slot = 0): SaveData | null {
+  const result = readSaveSlot(slot);
+  return result.status === 'saved' ? result.data : null;
 }
 
 export function clearStorage(slot = 0) {
