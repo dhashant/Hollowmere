@@ -127,7 +127,7 @@ export const SKILL_UNLOCKS: Record<Skill, Unlock[]> = {
     { level: 70, text: 'Lumenwood blossoms' },
   ],
   hunting: [
-    { level: 1, text: 'Bird snares' },
+    { level: 1, text: 'Follow tracks at the Mossgrove camp', icon: 'feather', here: true },
     { level: 15, text: 'Box traps' },
     { level: 30, text: 'Net traps' },
     { level: 50, text: 'Drakes (hides for armour)' },
@@ -187,7 +187,7 @@ export const SKILL_UNLOCKS: Record<Skill, Unlock[]> = {
     { level: 60, text: 'Battlestaves' },
   ],
   alchemy: [
-    { level: 1, text: 'Weak strength potion (marrowleaf)', icon: 'herb:green' },
+    { level: 1, text: 'Herbal infusion (marrowleaf and jug)', icon: 'herb:green', here: true },
     { level: 10, text: 'Antipoison' },
     { level: 25, text: 'Restore potion' },
     { level: 40, text: 'Rot ward' },
@@ -195,7 +195,7 @@ export const SKILL_UNLOCKS: Record<Skill, Unlock[]> = {
     { level: 80, text: 'Raid potions' },
   ],
   inscription: [
-    { level: 1, text: 'Gale glyphs', icon: 'glyph:gale' },
+    { level: 1, text: 'Gale glyphs from slate', icon: 'glyph:gale', here: true },
     { level: 5, text: 'Tide glyphs', icon: 'glyph:tide' },
     { level: 10, text: 'Stone glyphs' },
     { level: 15, text: 'Ember glyphs' },

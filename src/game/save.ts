@@ -304,6 +304,10 @@ export function apply(g: Game, raw: SaveData) {
   const here = g.areaFor(mapId)!;
   const x = num(sp.x, -1, -1, 100_000), y = num(sp.y, -1, -1, 100_000);
   if (here.world.walkable(x, y)) g.enterMap(mapId, x, y);
+  else if (here.world.objectAt(x, y)?.def.blocks) {
+    const near = here.world.nearestFree(x, y);
+    g.enterMap(mapId, near.x, near.y);
+  }
   else { const home = g.areaFor(g.homeMap)!; g.enterMap(g.homeMap, home.map.respawn.x, home.map.respawn.y); }
   p.curHp = num(sp.hp, p.maxHp, 1, p.maxHp);
   if (data.gravestone && data.gravestone.ticksLeft > 0) {

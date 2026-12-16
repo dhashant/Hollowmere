@@ -675,16 +675,20 @@ function draw(key: string): HiCanvas {
         if (a !== 'headless') { p.tri(10.5, 3 + dy, 14.5, 1.5 + dy, 12.5, 5.5 + dy, metal); p.dot(13.5, 2 + dy, shade(metal, 0.6)); }
       }
       break;
-    case 'bow':
+    case 'bow': {
+      const bowDark = a === 'oak' ? '#4a3022' : a === 'willow' ? '#6a6a38' : WOOD_D;
+      const bowMid = a === 'oak' ? '#805438' : a === 'willow' ? '#969056' : WOOD;
+      const bowLight = a === 'oak' ? '#b8845a' : a === 'willow' ? '#c2b878' : WOOD_L;
       for (let y = 1; y <= 14.5; y += 0.25) {
         const t = (y - 7.75) / 6.75;
         const x = 3.6 + 6 * (1 - t * t);
-        p.dot(x, y, WOOD_D); p.dot(x + 0.5, y, WOOD); p.dot(x + 1, y, WOOD_L);
+        p.dot(x, y, bowDark); p.dot(x + 0.5, y, bowMid); p.dot(x + 1, y, bowLight);
       }
       p.line(4, 1.2, 4, 14.4, '#f4f0e0', 0.5);
       p.rect(8.6, 6.5, 2.2, 2.6, '#5a3a1e'); p.line(8.6, 7.2, 10.8, 7.2, '#8a5a32', 0.5); p.line(8.6, 8.4, 10.8, 8.4, '#8a5a32', 0.5);
-      p.ellipse(4.2, 1.4, 0.8, 0.8, WOOD_L); p.ellipse(4.2, 14.3, 0.8, 0.8, WOOD_L);
+      p.ellipse(4.2, 1.4, 0.8, 0.8, bowLight); p.ellipse(4.2, 14.3, 0.8, 0.8, bowLight);
       break;
+    }
     case 'staff':
       handle(p, 3, 14.5, 11, 4.5, 1.5, '#8a6a48');
       p.ellipse(4.5, 12.5, 1.2, 0.8, '#7ab04a'); // a sprig of leaves
@@ -895,7 +899,7 @@ function draw(key: string): HiCanvas {
 
 /** Blessing pictures: most reuse the skill they boost; Clear Eye gets its own. */
 function blessIcon(id: string): HiCanvas {
-  const reuse: Record<string, string> = { thick_skin: 'skill:defence', burst_strength: 'skill:strength', rapid_recovery: 'skill:vitality' };
+  const reuse: Record<string, string> = { thick_skin: 'skill:defence', burst_strength: 'skill:strength', rapid_recovery: 'skill:vitality', protect_item: 'tab:bag' };
   if (reuse[id]) return draw(reuse[id]);
   const p = new Px(16, 16, K);
   if (id === 'clear_eye') { // an open eye with rays above it

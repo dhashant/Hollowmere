@@ -17,8 +17,10 @@ equipment) · [Art pipeline](#art-pipeline-srcrenderpxts) · [UI conventions](#u
 ```
 src/
   core/      constants (TILE = 16, tick = 0.6 s, SAVE_KEY), seeded RNG
+  audio/     sound settings and procedural Web Audio playback (music and ambience are future work)
   data/      content as data: items, npcs, objects, quests, dialogues, recipes, magic,
              quests-town / dialogues-town (the S10 town tier quests), slaying (contracts),
+             quests-mossgrove / dialogues-mossgrove (S13 quests, in progress),
              trees (quest trees and story chapters), lore (lore-journal texts),
              unlocks (skill guides), shops, critters (the small animals),
              weapons (weapon families, their styles and quirks), maps/ (builder, index = every map by id,
@@ -33,7 +35,7 @@ src/
              slaying (contract kills and the board), guide (the skill guides' list of
              recipes and sources, and each item's "Used in"),
              trees (tier states and needs, canStartQuest, waking stage),
-             critters (critters' behaviours and ticking)
+             critters (critters' behaviours and ticking), sound (transient sound cue types)
   render/    procedural art and the canvas renderer:
              px.ts (pixel canvas helper), palette, tiles (ground painter, chunk by chunk),
              ground (chunk cache and map image), buildings, characters, sprites (scenery and
@@ -68,6 +70,9 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
 
 - **Tick loop.** `Game.tick()` advances the world every 0.6 s. Rendering runs every frame and
   interpolates between ticks. Gameplay rules belong in `src/game`, never in the renderer or UI.
+- **Sound.** The simulation queues bounded, transient cues; `main.ts` drains them into the
+  procedural Web Audio player. Audio preferences are stored separately under `hollowmere.audio`;
+  music and ambience controls are reserved for later systems.
 - **Content is data.** Add items, NPCs, objects, quests, dialogue and recipes in `src/data`. Quests
   have stages; `setQuestStage` also pins newly started quests to the on-screen tracker.
   A stage can declare a task (`tasks`): *visit* places, *talk* to NPCs, or *bring* items (handed in

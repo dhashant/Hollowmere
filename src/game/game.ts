@@ -14,6 +14,7 @@ import { RECIPE, recipesAt, recipesForPair, type Recipe } from '../data/recipes'
 import { SHOPS } from '../data/shops';
 import { ZERO_BONUSES, addBonuses, affinity, meleeXp, rollMagic, rollMelee, rollRanged, type Affinity, type AttackMode, type Bonuses, type Combatant, type DamageType, type Shot } from './combat';
 import { AMMO_FOR, BILL_REACH, REACHES, FLAIL_PIERCE, ROD_POWER, ROD_SPEED, STAFF_PARRY, TYPE_NAMES, familyOfIcon, hitType, type WeaponFamily } from '../data/weapons';
+import type { SoundCue } from './sound';
 import type { ActiveDialogue, DialogueNode, DialogueOption, QuestDef, QuestEvent, QuestPlace, QuestTask } from './dialogue';
 import { Npc, Player, type BestiaryEntry, type GroundItem, type Mob, type PlayerAction, type Projectile, type WorldObject } from './entities';
 import { add, count, emptyInventory, freeSlots, hasRoomFor, remove, type Stack } from './inventory';
@@ -90,6 +91,8 @@ export class Game {
   /** Count of every message ever sent; the UI compares it to spot new ones, even once old ones scroll off. */
   messageSeq = 0;
   xpDrops: XpDrop[] = [];
+  soundEvents: SoundCue[] = [];
+  straightShot = false;
   dialogue: ActiveDialogue | null = null;
   bankOpen = false;
   /** Id of the open shop, or null. */
@@ -201,6 +204,12 @@ export class Game {
     this.messages.push({ text, kind, tick: this.tickCount });
     this.messageSeq++;
     if (this.messages.length > MAX_MESSAGES) this.messages.shift();
+    if (kind === 'warn') this.sound('error');
+  }
+
+  sound(cue: SoundCue) {
+    this.soundEvents.push(cue);
+    if (this.soundEvents.length > 64) this.soundEvents.shift();
   }
 
   rngPick<T>(arr: T[]): T { return arr[Math.floor(this.rng() * arr.length)]; }
@@ -309,8 +318,10 @@ export class Game {
     p.xp[skill] = Math.min(200_000_000, p.xp[skill] + amount);
     p.levels[skill] = levelForXp(p.xp[skill]);
     this.xpDrops.push({ skill, amount });
+    this.sound('xp');
     if (this.xpDrops.length > MAX_XP_DROPS) this.xpDrops.shift();
     if (p.levels[skill] > before) {
+      this.sound('level');
       if (skill === 'vitality') p.curHp += p.levels[skill] - before;
       if (skill === 'devotion') p.devPoints += p.levels[skill] - before;
       this.message(`Congratulations, your ${SKILL_NAMES[skill]} level is now ${p.levels[skill]}!`, 'level');
@@ -406,10 +417,13 @@ export class Game {
     if (this.questStage(id) >= q.completeStage) return;
     this.setQuestStage(id, q.completeStage);
     rewards();
+    this.sound('quest');
     this.message(`Quest complete: ${q.name}! (+${q.renown} Renown)`, 'quest');
   }
   /** Tell every quest about something the player did. */
   emit(ev: QuestEvent) {
+    if (ev.type === 'gather') this.sound('gather');
+    if (ev.type === 'make') this.sound('make');
     for (const q of Object.values(QUESTS)) q.onEvent?.(this, ev);
   }
   setQuestVar(id: string, key: string, v: number) {
@@ -659,6 +673,7 @@ export class Game {
   /** The type of hit the player deals now: the weapon's style for melee, ranged or magic otherwise. */
   get hitType(): DamageType {
     const mode = this.attackMode;
+    this.sound(mode === 'melee' ? 'swing' : mode === 'ranged' ? 'shot' : 'magic');
     return mode === 'melee' ? hitType(this.weaponFamily, this.player.style) : mode;
   }
 
@@ -733,7 +748,9 @@ export class Game {
   toggleBlessing(id: string) {
     const p = this.player;
     const b = BLESSING[id];
+    if (!b) { this.message('That blessing is not known.', 'warn'); return; }
     if (p.blessings.includes(id)) { p.blessings = p.blessings.filter((x) => x !== id); this.touch(); return; }
+    if (b.quest && this.questStage(b.quest) < QUESTS[b.quest].completeStage) { this.message(`Complete ${QUESTS[b.quest].name} to use ${b.name}.`, 'warn'); return; }
     if (p.levels.devotion < b.level) { this.message(`You need Devotion level ${b.level} for ${b.name}.`, 'warn'); return; }
     if (p.devPoints <= 0) { this.message('You have no Devotion points left. Pray at a shrine to restore them.', 'warn'); return; }
     // One blessing per stat: a new attack/strength/defence boost replaces an older one of the same kind.
@@ -794,7 +811,10 @@ export class Game {
       this.touch();
       return;
     }
-    const usable = p.favBlessings.filter((id) => p.levels.devotion >= BLESSING[id].level);
+    const usable = p.favBlessings.filter((id) => {
+      const b = BLESSING[id];
+      return p.levels.devotion >= b.level && (!b.quest || this.questStage(b.quest) >= QUESTS[b.quest].completeStage);
+    });
     if (!usable.length) { this.message('None of your favourite blessings are unlocked yet.', 'warn'); return; }
     if (p.devPoints <= 0) { this.message('You have no Devotion points left. Pray at a shrine to restore them.', 'warn'); return; }
     for (const id of usable) this.toggleBlessing(id);
@@ -980,6 +1000,7 @@ export class Game {
   openShop(id: string) {
     if (!SHOPS[id]) return;
     if (id === 'glyphs' && this.questStage('spellbound') < 100) { this.message('Tobiah: "Glyphs? Not while my apprentice is a frog."'); return; }
+    if (id === 'ranger' && this.questStage('lost_in_the_woods') < 100) { this.message('Ilsa: "Please help me find my apprentice first."'); return; }
     if ((this.stallBans[id] ?? 0) > this.tickCount) {
       if (this.dialogue) this.endDialogue();
       this.message(`${SHOPS[id].name}: "Not to you, thief! Come back when I've forgotten your face."`, 'warn');
@@ -1954,7 +1975,8 @@ export class Game {
       p.lastActionTick = this.tickCount;
       if (count(p.inventory, 'bones') === 0) { p.activity = null; return; }
       remove(p.inventory, 'bones', 1);
-      this.addXp('devotion', item('bones').offerXp ?? 0);
+      const xp = item('bones').offerXp ?? 0;
+      this.addXp('devotion', act.at === 'altar' && this.questStage('elder_stump') >= 100 ? xp * 1.5 : xp);
       this.message('The Lantern accepts your offering.');
       this.emit({ type: 'offer', at: act.at });
       this.touch();
@@ -2087,6 +2109,14 @@ export class Game {
   }
 
   /** Fire one arrow. It lands next tick; about half the arrows can be picked up again. */
+  toggleStraightShot() {
+    if (this.questStage('wolf_at_the_door') < 10) { this.message('You have not learned the Straight Shot yet.', 'warn'); return; }
+    if (this.weaponFamily !== 'bow') { this.message('The Straight Shot needs a bow.', 'warn'); return; }
+    this.straightShot = !this.straightShot;
+    this.message(this.straightShot ? 'Your next arrow will be a Straight Shot.' : 'You put the Straight Shot aside.');
+    this.touch();
+  }
+
   private shootAt(n: Npc, quality?: HitQuality): boolean {
     const p = this.player;
     const ammo = p.equipment.ammo;
@@ -2100,11 +2130,21 @@ export class Game {
       p.combatTarget = null;
       return false;
     }
-    p.ammoQty--;
+    const straight = this.straightShot && this.weaponFamily === 'bow';
+    if (straight && p.ammoQty < 2) {
+      this.straightShot = false;
+      this.message('A Straight Shot needs two arrows. Equip more arrows and try again.', 'warn');
+      p.combatTarget = null;
+      this.touch();
+      return false;
+    }
+    this.straightShot = false;
+    p.ammoQty -= straight ? 2 : 1;
     if (p.ammoQty <= 0) { delete p.equipment.ammo; this.message(`That was your last ${sling ? 'stone' : 'arrow'}!`, 'warn'); }
     // A sling stone is a ranged hit that also counts as blunt for weaknesses.
     const shot: Shot = sling ? { type: 'ranged', also: 'blunt' } : { type: 'ranged' };
-    const dmg = Math.min(n.curHp, rollRanged(p.levels.ranged, this.bonuses, this.npcCombatant(n), this.rng, shot));
+    const rolled = rollRanged(p.levels.ranged, this.bonuses, this.npcCombatant(n), this.rng, shot);
+    const dmg = Math.min(n.curHp, straight ? Math.ceil(rolled * 1.25) : rolled);
     this.launch(n, dmg, 'ranged', sling ? 'stone' : 'arrow', sling ? '#a8a49a' : '#c8a878', quality);
     if (this.rng() < 0.5) this.dropGround(n.x, n.y, ammo, 1);
     this.addXp('ranged', dmg * 4);
@@ -2177,6 +2217,7 @@ export class Game {
   }
 
   private hit(m: Mob, dmg: number, quality?: HitQuality, reserved = false) {
+    this.sound(dmg > 0 ? 'hit' : 'miss');
     if (!reserved) {
       if (m instanceof Npc) m.curHp -= dmg; else this.player.curHp -= dmg;
     }
@@ -2485,7 +2526,8 @@ export class Game {
   private playerDeath() {
     const p = this.player;
     this.message('Oh dear, you are dead!', 'warn');
-    // Gather everything; keep the 3 most valuable stacks (by unit value).
+    const keepCount = p.blessings.includes('protect_item') && this.questStage('elder_stump') >= 100 ? 4 : 3;
+    // Gather everything; keep the most valuable stacks (by unit value).
     const all: Stack[] = [];
     for (const s of p.inventory) if (s) all.push({ ...s });
     for (const slot of EQUIP_SLOTS) { const id = p.equipment[slot]; if (id) all.push({ id, qty: slot === 'ammo' ? p.ammoQty : 1 }); }
@@ -2494,8 +2536,8 @@ export class Game {
     p.devPoints = p.levels.devotion;
     this.pendingHits = [];
     all.sort((a, b) => item(b.id).value - item(a.id).value);
-    const kept = all.slice(0, 3);
-    const lost = all.slice(3);
+    const kept = all.slice(0, keepCount);
+    const lost = all.slice(keepCount);
 
     p.inventory = emptyInventory();
     p.equipment = {};

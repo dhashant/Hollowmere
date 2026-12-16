@@ -33,6 +33,7 @@ export interface BlessingDef {
   desc: string;
   /** Points drained per tick while active. */
   drain: number;
+  quest?: string;
   atk?: number; str?: number; def?: number;
   regen?: number;
 }
@@ -42,5 +43,6 @@ export const BLESSINGS: BlessingDef[] = [
   { id: 'burst_strength', name: 'Burst of Strength', level: 4, desc: '+5% Strength', drain: 1 / 20, str: 1.05 },
   { id: 'clear_eye', name: 'Clear Eye', level: 7, desc: '+5% Attack', drain: 1 / 20, atk: 1.05 },
   { id: 'rapid_recovery', name: 'Rapid Recovery', level: 10, desc: 'Hitpoints regenerate twice as fast', drain: 1 / 60, regen: 2 },
+  { id: 'protect_item', name: 'Protect Item', level: 25, desc: 'Keep one extra item on death', drain: 1 / 30, quest: 'elder_stump' },
 ];
 export const BLESSING: Record<string, BlessingDef> = Object.fromEntries(BLESSINGS.map((b) => [b.id, b]));

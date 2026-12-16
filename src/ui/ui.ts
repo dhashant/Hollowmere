@@ -22,6 +22,7 @@ import { playerGear, type Renderer } from '../render/renderer';
 import { Controls } from './controls';
 import { bindPress, escapeHtml, fmt, h, isDragging, qtyLabel, stripTags } from './dom';
 import { joystickEnabled, saveJoystick } from './options';
+import type { Sound } from '../audio/sound';
 
 /** Panel tabs. Settings has no tab-bar button: the cog by the minimap opens it. */
 export const TABS = ['skills', 'quests', 'compendium', 'inv', 'equip', 'magic', 'devotion', 'settings'] as const;
@@ -30,6 +31,7 @@ export type Tab = (typeof TABS)[number];
 export interface MenuOption { label: string; run: () => void }
 
 export interface UICallbacks {
+  sound: Sound;
   save: () => void;
   exportSave: () => void;
   importSave: (file: File) => void;
@@ -924,6 +926,12 @@ export class UI {
       }
       style.append(row);
     }
+    if (g.questStage('wolf_at_the_door') >= 10 && fam === 'bow') {
+      const shot = h('button', `toggle${g.straightShot ? ' on' : ''}`, `<span>Straight Shot</span><i>${g.straightShot ? 'Ready' : 'Off'}</i>`);
+      shot.title = 'Next shot deals 25% more damage and uses two arrows.';
+      shot.addEventListener('click', () => g.toggleStraightShot());
+      style.append(shot);
+    }
     // a small switch on the heading line, so the bonuses below fit the panel without scrolling
     const ar = h('button', `toggle mini${p.autoRetaliate ? ' on' : ''}`, `<span>Retaliate</span><i>${p.autoRetaliate ? '✓' : '–'}</i>`);
     ar.title = 'Auto retaliate: fight back automatically when attacked';
@@ -984,10 +992,10 @@ export class UI {
 
     const grid = h('div', 'abilities');
     for (const b of BLESSINGS) {
-      const locked = p.levels.devotion < b.level;
+      const locked = p.levels.devotion < b.level || !!(b.quest && g.questStage(b.quest) < QUESTS[b.quest].completeStage);
       const fav = p.favBlessings.includes(b.id);
       const tile = this.abilityTile(`bless:${b.id}`, b.name, '', { on: p.blessings.includes(b.id), locked, level: b.level, fav });
-      tile.title = `${b.name}: ${b.desc} · 1 point every ${fmt(Math.round((0.6 / b.drain) * 10) / 10)} s · long-press to favourite`;
+      tile.title = `${b.name}: ${b.desc}${b.quest && g.questStage(b.quest) < QUESTS[b.quest].completeStage ? ' · complete the associated quest' : ''} · 1 point every ${fmt(Math.round((0.6 / b.drain) * 10) / 10)} s · long-press to favourite`;
       bindPress(tile, () => g.toggleBlessing(b.id), (x, y) => this.openMenu(x, y, b.name, [
         { label: `${p.blessings.includes(b.id) ? 'Deactivate' : 'Activate'} <span class="itm">${b.name}</span>`, run: () => g.toggleBlessing(b.id) },
         { label: `${fav ? 'Remove from' : 'Add to'} favourites`, run: () => g.toggleFavourite(b.id) },
@@ -1502,6 +1510,25 @@ export class UI {
     ctl.append(zoom);
     ctl.title = 'Joystick / WASD / arrows: move · Action button / E: use what you face · Tap: walk or do the default action · Long-press / right-click: all options · F1–F6: tabs · `: console';
     root.append(ctl);
+
+    const sound = h('div', 'jsec', '<h4>Sound</h4>');
+    const audio = this.cb.sound;
+    sound.append(button(`<span>Mute</span><i>${audio.settings.muted ? 'On' : 'Off'}</i>`, () => {
+      audio.save({ ...audio.settings, muted: !audio.settings.muted });
+      this.renderPanel();
+    }, `toggle${audio.settings.muted ? ' on' : ''}`));
+    for (const [key, name] of [['effects', 'Effects'], ['music', 'Music'], ['ambience', 'Ambience']] as const) {
+      const label = h('label', 'sound-volume');
+      label.textContent = `${name} `;
+      const input = h('input') as HTMLInputElement;
+      input.type = 'range'; input.min = '0'; input.max = '100'; input.value = String(Math.round(audio.settings[key] * 100));
+      input.setAttribute('aria-label', `${name} volume`);
+      input.title = key === 'effects' ? 'Sound effects volume' : `${name} volume (coming later)`;
+      input.addEventListener('input', () => audio.save({ ...audio.settings, [key]: Number(input.value) / 100 }));
+      label.append(input);
+      sound.append(label);
+    }
+    root.append(sound);
 
     const more = h('div', 'jsec', '<h4>More</h4>');
     more.title = 'iPhone: Safari → Share → Add to Home Screen to play full-screen and offline';

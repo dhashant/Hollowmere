@@ -209,6 +209,11 @@ const defs: NpcDef[] = [
       drops: { always: [{ item: 'bones' }] } },
   },
   {
+    id: 'alpha_wolf', name: 'Alpha wolf', examine: 'A large wolf standing its ground near the lodge.', sprite: 'wolf', wander: 0,
+    combat: { level: 20, hp: 28, atk: 14, str: 12, def: 10, bonuses: { atk: 4, str: 4, def: 4 }, speed: 4, type: 'point',
+      hint: 'Quick teeth, but no armour. Keep your distance.', respawnTicks: 60, drops: { always: [{ item: 'bones' }] } },
+  },
+  {
     id: 'thornling', name: 'Thornling', examine: 'A bramble tangle walking on two roots.', sprite: 'thornling', wander: 3,
     combat: { level: 14, hp: 19, atk: 11, str: 10, def: 10, bonuses: { atk: 4, str: 4, def: 5 }, speed: 5, type: 'point', weakness: 'ember', hint: 'Dry thorns catch readily in a flame.', respawnTicks: 60,
       drops: { main: [{ weight: 3, drop: { item: 'logs' } }, { weight: 1, drop: { item: 'marrowleaf' } }, { weight: 2, drop: null }] } },
@@ -220,7 +225,11 @@ const defs: NpcDef[] = [
   },
   {
     id: 'ranger_ilsa', name: 'Ranger Ilsa', examine: 'A watchful ranger in a weathered green coat.', sprite: 'humanoid',
-    look: { skin: SKIN.tan, hair: '#3a2a20', hairStyle: 'ponytail', eyes: '#5a6a42', shirt: '#526a42', legs: '#4a4634', boots: '#3a2a1a' }, dialogue: 'ranger_ilsa',
+    look: { skin: SKIN.tan, hair: '#3a2a20', hairStyle: 'ponytail', eyes: '#5a6a42', shirt: '#526a42', legs: '#4a4634', boots: '#3a2a1a' }, dialogue: 'ranger_ilsa', shop: 'ranger',
+  },
+  {
+    id: 'ranger_apprentice', name: 'Ranger apprentice', examine: 'Ilsa’s apprentice, studying the woodland path.', sprite: 'humanoid',
+    look: { skin: SKIN.fair, hair: '#6a4028', hairStyle: 'short', eyes: '#4a3a22', shirt: '#6a8050', legs: '#5a4636', boots: '#3a2a1a' }, dialogue: 'ranger_apprentice',
   },
   {
     id: 'camp_cook', name: 'Camp cook', examine: 'A cook keeping the woodcutters fed.', sprite: 'humanoid',

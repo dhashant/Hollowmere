@@ -4,6 +4,7 @@ import { count } from '../game/inventory';
 import { canStartQuest } from '../game/trees';
 import { port } from './maps/layout';
 import { extendDialogues } from './dialogues-town';
+import { extendMossgroveDialogues } from './dialogues-mossgrove';
 import { SHORTCUT_FLAG } from './maps/sewers';
 
 /** Owned anywhere (bag, bank or worn): teachers only replace what the player has really lost. */
@@ -1121,3 +1122,4 @@ export const DIALOGUES: Record<string, DialogueDef> = {
 };
 
 extendDialogues(DIALOGUES);
+extendMossgroveDialogues(DIALOGUES);

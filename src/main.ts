@@ -1,4 +1,5 @@
 import './ui/style.css';
+import { Sound } from './audio/sound';
 import { version } from '../package.json';
 import { TICK_MS } from './core/constants';
 import { ITEMS } from './data/items';
@@ -24,6 +25,7 @@ const IMPORTED_KEY = 'hollowmere.imported';
 const canvas = document.getElementById('game') as HTMLCanvasElement;
 applyTheme();
 const root = document.getElementById('ui') as HTMLElement;
+const sound = new Sound();
 
 let stopPreview = () => {};
 function startGame(slot: number, saved: SaveData | null, mode: 'new' | 'load' | 'import'): string | null {
@@ -68,6 +70,7 @@ function startGame(slot: number, saved: SaveData | null, mode: 'new' | 'load' | 
     game.message(escapeHtml(`Chunks ${r.chunksCached}/${r.chunksTotal} cached, ${r.painted} painted at ${r.msPerChunk} ms (longest frame slice ${r.maxWorkMs} ms) · images ${r.totalMB} MB (chunks ${r.chunkMB}, map ${r.mapMB})`), 'warn');
   }
   const ui = new UI(root, game, renderer, {
+    sound,
     save,
     exportSave: () => {
       const blob = new Blob([JSON.stringify(serialize(game), null, 1)], { type: 'application/json' });
@@ -183,6 +186,7 @@ function startGame(slot: number, saved: SaveData | null, mode: 'new' | 'load' | 
     }
     const t = progress();
     renderer.render(now, t);
+    for (const cue of game.soundEvents.splice(0)) sound.play(cue);
     ui.update(now, t);
     requestAnimationFrame(frame);
   }

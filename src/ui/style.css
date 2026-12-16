@@ -256,6 +256,8 @@ button.track.round { width: 26px; height: 26px; padding: 0; border-radius: 50%; 
 button.toggle { width: 100%; display: flex; align-items: center; justify-content: space-between; min-height: 30px; padding: 3px 10px; font-size: 12px; margin-top: 4px; }
 button.toggle i { font-style: normal; font-size: 10px; padding: 0 7px; border-radius: 8px; background: rgba(120, 94, 52, 0.15); color: var(--muted); }
 button.toggle.on i { background: rgba(255, 255, 255, 0.3); color: #fff; }
+.sound-volume { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 5px; }
+.sound-volume input { width: 60%; accent-color: var(--wood); }
 /* the Combat tab's style card: weapon name and a small Retaliate switch on one line */
 .jsec.style h4 { display: flex; align-items: center; gap: 6px; font-size: 12px; }
 .jsec.style h4 > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

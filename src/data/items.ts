@@ -17,7 +17,7 @@ export interface ArmourLook {
 
 export type ToolKind = 'axe' | 'pickaxe' | 'net' | 'rod' | 'flyrod' | 'pot';
 /** Specialist trades: a shop that lists one buys every item marked with it. */
-export type ItemTrade = 'fish' | 'craft' | 'metal' | 'bakery' | 'silk' | 'gems' | 'spice' | 'wood';
+export type ItemTrade = 'fish' | 'craft' | 'metal' | 'bakery' | 'silk' | 'gems' | 'spice' | 'wood' | 'ranged';
 
 export interface ItemDef {
   id: string;
@@ -66,7 +66,7 @@ export interface ItemDef {
 const defs: ItemDef[] = [
   { id: 'coins', name: 'Coins', examine: 'Shiny and round.', icon: 'coins', value: 1, stackable: true, tradeable: false },
   { id: 'bones', name: 'Bones', examine: 'Someone had a bad day.', icon: 'bones', value: 2, offerXp: 5 },
-  { id: 'feather', name: 'Feather', examine: 'Light as one.', icon: 'feather', value: 2, stackable: true },
+  { id: 'feather', name: 'Feather', examine: 'Light as one.', icon: 'feather', value: 2, stackable: true, trade: 'ranged' },
   { id: 'rat_tail', name: 'Rat tail', examine: 'Long, pink and unpleasant. Nobody has found a use for one yet, but a shop will give you a coin for it.', icon: 'tail', value: 1 },
 
   { id: 'logs', name: 'Logs', examine: 'Freshly cut wood.', icon: 'logs:normal', value: 4, trade: 'wood' },
@@ -77,6 +77,8 @@ const defs: ItemDef[] = [
   { id: 'woodland_mushroom', name: 'Woodland mushroom', examine: 'A mild edible mushroom found in the woods.', icon: 'woodland_mushroom', value: 4, food: { heals: 2 } },
   { id: 'copper_ore', name: 'Copper ore', examine: 'A lump of copper.', icon: 'ore:copper', value: 4 },
   { id: 'tin_ore', name: 'Tin ore', examine: 'A lump of tin.', icon: 'ore:tin', value: 4 },
+  { id: 'slate_chip', name: 'Slate chip', examine: 'A small piece of slate. Use a knife to inscribe a gale glyph.', icon: 'ore:iron', value: 2 },
+  { id: 'herbal_infusion', name: 'Herbal infusion', examine: 'A simple infusion of marrowleaf.', icon: 'herb:green', value: 12, food: { heals: 3 } },
 
   { id: 'raw_shrimp', name: 'Raw shrimp', examine: 'Wriggly. Needs cooking.', icon: 'fish:shrimp:raw', value: 3, trade: 'fish' },
   { id: 'shrimp', name: 'Shrimp', examine: 'Small but tasty.', icon: 'fish:shrimp:cooked', value: 5, food: { heals: 3 }, trade: 'fish' },
@@ -117,6 +119,10 @@ const defs: ItemDef[] = [
     tool: { kind: 'axe', power: 3 }, equip: { slot: 'weapon', reqs: { attack: 20 }, bonuses: { atk: 8, str: 10 }, speed: 5 } },
   { id: 'bronze_pickaxe', name: 'Bronze pickaxe', examine: 'For mining rocks.', icon: 'pickaxe:bronze', value: 16,
     tool: { kind: 'pickaxe', power: 1 }, equip: { slot: 'weapon', bonuses: { atk: 3, str: 2 }, speed: 5 } },
+  { id: 'iron_pickaxe', name: 'Iron pickaxe', examine: 'A sturdy iron pick for mining rocks.', icon: 'pickaxe:iron', value: 40, trade: 'metal',
+    tool: { kind: 'pickaxe', power: 2 }, equip: { slot: 'weapon', reqs: { attack: 10 }, bonuses: { atk: 6, str: 5 }, speed: 5 } },
+  { id: 'steel_pickaxe', name: 'Steel pickaxe', examine: 'A sharp steel pick for mining rocks.', icon: 'pickaxe:steel', value: 90, trade: 'metal',
+    tool: { kind: 'pickaxe', power: 3 }, equip: { slot: 'weapon', reqs: { attack: 20 }, bonuses: { atk: 9, str: 8 }, speed: 5 } },
   { id: 'small_net', name: 'Small fishing net', examine: 'For catching small fish.', icon: 'net', value: 5, tool: { kind: 'net', power: 1 } },
   { id: 'fishing_rod', name: 'Fishing rod', examine: 'For bait fishing. Each catch uses up one bait.', icon: 'rod', value: 10, tool: { kind: 'rod', power: 1 } },
   { id: 'fishing_bait', name: 'Fishing bait', examine: 'Squirming lugworms. Fish love them; nobody else does.', icon: 'bait', value: 1, stackable: true },
@@ -174,6 +180,8 @@ const defs: ItemDef[] = [
     equip: { slot: 'legs', bonuses: { def: 6 } } },
   { id: 'leather_boots', name: 'Leather boots', examine: 'Comfy.', icon: 'boots:leather', value: 9,
     equip: { slot: 'feet', bonuses: { def: 1, rng: 1 } } },
+  { id: 'ranger_boots', name: 'Ranger boots', examine: 'Sturdy boots for a ranger; light enough to draw a bow.', icon: 'boots:leather', value: 0, tradeable: false,
+    equip: { slot: 'feet', reqs: { ranged: 20 }, bonuses: { def: 3, rng: 3 } } },
   { id: 'leather_gloves', name: 'Leather gloves', examine: 'Stitched by hand. Yours, in fact.', icon: 'gloves:leather', value: 8,
     equip: { slot: 'hands', bonuses: { def: 1, rng: 2 } } },
   { id: 'leather_cowl', name: 'Leather cowl', examine: 'A snug hood for archers.', icon: 'helm:leather', value: 10,
@@ -188,12 +196,22 @@ const defs: ItemDef[] = [
   { id: 'thread', name: 'Thread', examine: 'Strong waxed thread for stitching.', icon: 'thread', value: 1, stackable: true },
   { id: 'bronze_bar', name: 'Bronze bar', examine: 'Copper and tin, smelted together.', icon: 'bar:bronze', value: 12 },
   { id: 'bronze_arrowtips', name: 'Bronze arrowtips', examine: 'Fit them to headless arrows.', icon: 'tips:bronze', value: 1, stackable: true },
+  { id: 'iron_arrowtips', name: 'Iron arrowtips', examine: 'Fit them to headless arrows.', icon: 'tips:iron', value: 2, stackable: true, trade: 'ranged' },
+  { id: 'steel_arrowtips', name: 'Steel arrowtips', examine: 'Fit them to headless arrows.', icon: 'tips:steel', value: 3, stackable: true, trade: 'ranged' },
   { id: 'arrow_shaft', name: 'Arrow shaft', examine: 'Add feathers to make headless arrows.', icon: 'shaft', value: 1, stackable: true },
   { id: 'headless_arrow', name: 'Headless arrow', examine: 'Needs an arrowtip.', icon: 'arrow:headless', value: 3, stackable: true },
-  { id: 'bronze_arrow', name: 'Bronze arrows', examine: 'Fired from a bow. Wear them in your ammo slot.', icon: 'arrow:bronze', value: 5, stackable: true,
+  { id: 'bronze_arrow', name: 'Bronze arrows', examine: 'Fired from a bow. Wear them in your ammo slot.', icon: 'arrow:bronze', value: 5, stackable: true, trade: 'ranged',
     equip: { slot: 'ammo', bonuses: { rngStr: 7 } } },
-  { id: 'shortbow', name: 'Shortbow', examine: 'A simple bow. Takes both hands. Wield it with arrows in your ammo slot.', icon: 'bow:wood', value: 50,
+  { id: 'iron_arrow', name: 'Iron arrows', examine: 'Iron-tipped arrows for a bow.', icon: 'arrow:iron', value: 7, stackable: true, trade: 'ranged',
+    equip: { slot: 'ammo', reqs: { ranged: 10 }, bonuses: { rngStr: 10 } } },
+  { id: 'steel_arrow', name: 'Steel arrows', examine: 'Steel-tipped arrows for a bow.', icon: 'arrow:steel', value: 10, stackable: true, trade: 'ranged',
+    equip: { slot: 'ammo', reqs: { ranged: 20 }, bonuses: { rngStr: 13 } } },
+  { id: 'shortbow', name: 'Shortbow', examine: 'A simple bow. Takes both hands. Wield it with arrows in your ammo slot.', icon: 'bow:wood', value: 50, trade: 'ranged',
     equip: { slot: 'weapon', bonuses: { rng: 8 }, speed: 4, range: 7, twoHanded: true } },
+  { id: 'oak_shortbow', name: 'Oak shortbow', examine: 'A sturdy oak bow, held in both hands.', icon: 'bow:oak', value: 80, trade: 'ranged',
+    equip: { slot: 'weapon', reqs: { ranged: 10 }, bonuses: { rng: 12 }, speed: 4, range: 7, twoHanded: true } },
+  { id: 'willow_shortbow', name: 'Willow shortbow', examine: 'A supple willow bow, held in both hands.', icon: 'bow:willow', value: 130, trade: 'ranged',
+    equip: { slot: 'weapon', reqs: { ranged: 20 }, bonuses: { rng: 16 }, speed: 4, range: 7, twoHanded: true } },
   { id: 'driftwood_staff', name: 'Driftwood staff', examine: 'Sea-smoothed and humming faintly. Helps you aim spells.', icon: 'staff:wood', value: 15,
     equip: { slot: 'weapon', bonuses: { mag: 6, atk: 1, str: 1 }, speed: 5 } },
   { id: 'gale_glyph', name: 'Gale glyph', examine: 'A chip of slate carved with the sign of wind. Spells use it up.', icon: 'glyph:gale', value: 2, stackable: true },

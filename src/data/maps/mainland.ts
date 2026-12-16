@@ -283,6 +283,8 @@ function buildMossgrove(m: MapBuilder, soft: TileCode[]) {
   m.line(83, 67, 92, 75, '=', 1, soft);
   m.spawn(82, 63, 'camp_sawyer');
   m.spawnNear(88, 68, 'camp_cook');
+  m.prop(76, 64, 'animal_tracks');
+  m.prop(78, 70, 'slate_rock');
   place(m, [[87, 64, 'firewood'], [88, 66, 'barrels'], [85, 68, 'straw'], [90, 67, 'crates'], [88, 69, 'range']]);
   m.wearArea(77, 60, 18, 16, 1.1);
   m.landmark(82, 65, 'woodshop', "Woodcutters' camp · buys logs and planks");
@@ -306,6 +308,7 @@ function buildMossgrove(m: MapBuilder, soft: TileCode[]) {
   };
   const stump = wide(99, 55, 'elder_stump');
   m.prop(107, 34, 'singing_stone');
+  m.prop(97, 58, 'weeping_oak');
   const warren = wide(75, 43, 'warren_entrance');
   const hollow = wide(123, 30, 'hollow_entrance');
   if (m.get(147, 24) === '~') m.obj(147, 24, 'woodland_waterfall');

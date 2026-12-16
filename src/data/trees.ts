@@ -111,7 +111,7 @@ export const TREES: TreeDef[] = [
   ]),
   tree('bough', 'Bough & Bow', ['woodcutting', 'fletching'], [
     ['Feathers and Flight', [lv('woodcutting', 1)], 'feathers_and_flight'],
-    ["The Woodcutters' Camp", pair('woodcutting', 'fletching', 10, 8)],
+    ["The Woodcutters' Camp", pair('woodcutting', 'fletching', 10, 8), 'woodcutters_camp'],
     ['The Sleeping Grove', [...pair('woodcutting', 'fletching', 25, 22), ch(3)]],
     ['Straight Branches', pair('woodcutting', 'fletching', 40, 38)],
     ['Orrin Wakes', [...pair('woodcutting', 'fletching', 55, 55), tr('root', 4), ch(6)]],
@@ -191,8 +191,8 @@ export const TREES: TreeDef[] = [
   ]),
   tree('shot', 'Straight Shot', ['ranged'], [
     ['Feathers and Flight', [lv('ranged', 1)], 'feathers_and_flight'],
-    ['Lost in the Woods', [lv('ranged', 10)]],
-    ['Wolf at the Door', [lv('ranged', 25)]],
+    ['Lost in the Woods', [lv('ranged', 10)], 'lost_in_the_woods'],
+    ['Wolf at the Door', [lv('ranged', 25)], 'wolf_at_the_door'],
     ['Rimeholt Trial', [lv('ranged', 40)]],
     ["The Warden's Oath", [lv('ranged', 55), tr('courier', 4)]],
     ['Gale Archery', [lv('ranged', 70), ch(9)]],
@@ -218,7 +218,7 @@ export const TREE: Record<string, TreeDef> = Object.fromEntries(TREES.map((t) =>
 export const CHAPTERS: ChapterDef[] = [
   { n: 1, name: 'Washed Ashore', quest: 'washed_ashore', label: 'Novice', needs: [] },
   { n: 2, name: "The Lantern's Call", quest: 'lanterns_call', label: 'Novice', needs: [] },
-  { n: 3, name: 'The Elder Stump', label: 'Adept', needs: [{ either: [tr('bough', 2), tr('root', 2)] }] },
+  { n: 3, name: 'The Elder Stump', quest: 'elder_stump', label: 'Adept', needs: [{ either: [tr('bough', 2), tr('root', 2)] }] },
   { n: 4, name: 'Tap Twice', label: 'Adept', needs: [tr('deep', 2)] },
   { n: 5, name: 'Thornheart', label: 'Veteran', needs: [{ combat: 30 }, { trees: 1, tier: 3 }], wakes: 'Stirring' },
   { n: 6, name: "The Lady's Light", label: 'Veteran', needs: [{ trees: 3, tier: 3 }] },

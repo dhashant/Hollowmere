@@ -23,9 +23,20 @@ export interface ShopDef {
 }
 
 export const SHOPS: Record<string, ShopDef> = {
+  ranger: {
+    id: 'ranger', name: "Ilsa's Bowyer", owner: 'ranger_ilsa', buys: ['ranged'], buyRate: 0.6, sellRate: 1.2,
+    stock: [
+      { item: 'shortbow', qty: 3 }, { item: 'oak_shortbow', qty: 3 }, { item: 'willow_shortbow', qty: 2 },
+      { item: 'feather', qty: 300 }, { item: 'bronze_arrow', qty: 200 }, { item: 'iron_arrow', qty: 150 },
+      { item: 'steel_arrow', qty: 100 }, { item: 'iron_arrowtips', qty: 150 }, { item: 'steel_arrowtips', qty: 150 },
+    ],
+  },
   camp_axes: {
     id: 'camp_axes', name: "Woodcutters' camp", owner: 'camp_sawyer', buys: ['wood'], buyRate: 0.6, sellRate: 1.2,
-    stock: [{ item: 'bronze_axe', qty: 4 }, { item: 'iron_axe', qty: 3 }, { item: 'steel_axe', qty: 2 }, { item: 'hammer', qty: 3 }],
+    stock: [
+      { item: 'bronze_axe', qty: 4 }, { item: 'iron_axe', qty: 3 }, { item: 'steel_axe', qty: 2 },
+      { item: 'hammer', qty: 3 }, { item: 'iron_arrowtips', qty: 150 }, { item: 'steel_arrowtips', qty: 150 },
+    ],
   },
   juno: {
     id: 'juno', name: "Juno's Pedlar Cart", owner: 'juno', buys: 'all', buyRate: 0.4, sellRate: 1.3,
@@ -91,6 +102,8 @@ export const SHOPS: Record<string, ShopDef> = {
     stock: [
       { item: 'bronze_axe', qty: 3 },
       { item: 'bronze_pickaxe', qty: 3 },
+      { item: 'iron_pickaxe', qty: 3 },
+      { item: 'steel_pickaxe', qty: 2 },
       { item: 'small_net', qty: 3 },
       { item: 'hammer', qty: 3 },
       { item: 'knife', qty: 3 },
