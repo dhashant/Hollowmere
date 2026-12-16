@@ -2,6 +2,8 @@ import type { DialogueDef } from '../game/dialogue';
 import type { Game } from '../game/game';
 import { count } from '../game/inventory';
 import { canStartQuest } from '../game/trees';
+import { postFare, ridePost, stableFlag } from '../game/post';
+import { STABLES, type StableId } from './stables';
 import { port } from './maps/layout';
 import { extendDialogues } from './dialogues-town';
 import { extendMossgroveDialogues } from './dialogues-mossgrove';
@@ -36,7 +38,31 @@ const toGullwind = (g: Game) => sail(g, 'mainland', FERRY_LANDING.mainland.x, FE
 const toSaltmarrow = (g: Game) => sail(g, 'saltmarrow', FERRY_LANDING.saltmarrow.x, FERRY_LANDING.saltmarrow.y, 'Old Tamsin rows you back to Saltmarrow Isle.');
 const fareText = (g: Game, to: string) => (firstCrossing(g) ? 'free, Wren paid' : freeCrossing(g, to) ? 'free, for your gravestone' : `${FERRY_FARE} coins`);
 
+function stableDialogue(from: StableId): DialogueDef {
+  const destinations = (Object.keys(STABLES) as StableId[]).filter((id) => id !== from);
+  return {
+    start: () => 'a',
+    nodes: {
+      a: {
+        speaker: 'npc', text: 'Post-horses between coaching inns. Walk to a stable and speak to its keeper before hiring a ride there.',
+        action: (g) => { g.player.flags[stableFlag(from)] = true; },
+        options: [
+          ...destinations.map((to) => ({
+            text: () => `Ride to ${STABLES[to].name} (${postFare()} coins).`,
+            if: (g: Game) => !!g.player.flags[stableFlag(to)],
+            next: null,
+            action: (g: Game) => ridePost(g, from, to),
+          })),
+          { text: 'Goodbye.', next: null },
+        ],
+      },
+    },
+  };
+}
+
 export const DIALOGUES: Record<string, DialogueDef> = {
+  stablemaster_gullwind: stableDialogue('gullwind'),
+  stablemaster_brindlewick: stableDialogue('brindlewick'),
   camp_sawyer: {
     start: () => 'a',
     nodes: {

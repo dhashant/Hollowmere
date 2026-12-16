@@ -187,6 +187,10 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
     into a map's `homeArea` (Brindlewick), which sets the flag `home_<mapId>`.
   - The ferry is dialogue, not a link: Old Tamsin's options call `startTravel` (`sail` in
     `dialogues.ts`, with `FERRY_LANDING` and `FERRY_FARE`).
+  - **Post-horses:** `data/stables.ts` names the built inn stables; their dialogue records visits
+    in the existing saved player flags. `game/post.ts` checks discovery, fare, combat and the
+    courier parcel before paying and using `startTravel`. Gullwind and Brindlewick are connected;
+    Copperhill's stop and distances remain S14 work.
   - Quest markers name their map (`markers[stage].map`, Saltmarrow when left out); a marker shows
     only on its own map. `g.questMarkers()` gives them: tracked quests only, plus a quieter badge
     (world map only) where a quest you could start now begins. A stage with several parts lists

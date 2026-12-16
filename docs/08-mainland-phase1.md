@@ -947,6 +947,11 @@ Split into sittings:
 - **Done when:** you can smith steel gear, selling bars beats selling ore, and you can ride between
   the three stables (but never with *Lamp Roads*' parcel).
 
+  In progress: post-horses link the Gullwind and Brindlewick inns after speaking to both
+  stablemasters. The 100-tile road estimate makes the fare 40 coins each way. A parcel in the
+  pack or bank, or combat, prevents a ride. Copperhill, its stable, the mine, smithing climb and
+  quest remain to be built.
+
 ### S15 · Old Quarry Depths, the first branch and main chapter 4 → **M5**
 - The quarry dungeon with its collapse puzzle and the sealed Deepforge gate.
 - *The Company Way* (The Deep T3), with both branches. The Company side gives the discount at

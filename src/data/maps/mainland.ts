@@ -417,6 +417,7 @@ function brindlewickLife(m: MapBuilder) {
   m.fence(46, 88, 7, 5, [{ x: 52, y: 90 }], 'picket');
   place(m, [[49, 89, 'rose_bush'], [51, 89, 'rose_bush'], [47, 90, 'hollyhock'], [50, 90, 'lavender'], [52, 95, 'firewood'], [62, 96, 'straw'], [56, 97, 'cart_hay']]);
   for (const [x, y, id] of [[53, 51, 'horse'], [55, 51, 'horse_grey'], [62, 56, 'dog'], [75, 70, 'dog'], [50, 50, 'cat'], [86, 62, 'cat_black']] as const) m.spawnNear(x, y, id);
+  m.spawnNear(56, 52, 'stablemaster_brindlewick');
 }
 
 /** Gullwind, in Gullwind's coordinates: a harbour town of carts, crates, gulls' leavings and cats. */
@@ -434,6 +435,7 @@ function gullwindLife(m: MapBuilder) {
     [10, 71, 'herb_pots'], [17, 67, 'climbing_rose'], [28, 78, 'veg_bed'], [29, 80, 'veg_bed'],
   ]);
   for (const [x, y, id] of [[25, 60, 'horse_grey'], [20, 48, 'dog'], [25, 78, 'cat'], [14, 71, 'cat_black']] as const) m.spawnNear(x, y, id);
+  m.spawnNear(29, 62, 'stablemaster_gullwind');
   for (const [x, y] of [[13, 76], [18, 75], [16, 77]] as const) m.critter(x, y, 'pigeon');
   // Seals loll on the sand under the headland, each a few rows apart.
   for (const y0 of [38, 45, 52]) {

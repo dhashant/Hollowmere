@@ -394,6 +394,10 @@ const defs: NpcDef[] = [
   { id: 'cat_black', name: 'Cat', examine: 'A black cat, considering you from a safe distance.', sprite: 'cat_black', wander: 2, dialogue: 'cat' },
   { id: 'horse', name: 'Horse', examine: 'A bay mare, tethered and dozing on three legs.', sprite: 'horse', wander: 0, dialogue: 'horse' },
   { id: 'horse_grey', name: 'Horse', examine: 'A dapple-grey cob, patient as a milestone.', sprite: 'horse_grey', wander: 0, dialogue: 'horse' },
+  person('stablemaster_gullwind', 'Stablemaster Elowen', 'Keeps the post-horses at the Salt & Lantern.', 'stablemaster_gullwind',
+    { skin: SKIN.olive, hair: '#4a3424', hairStyle: 'bun', eyes: '#3a4a2a', shirt: '#8a6a4a', legs: '#4a3e34', boots: '#3a2a1e' }, { wander: 0 }),
+  person('stablemaster_brindlewick', 'Stablemaster Oswin', 'Keeps the post-horses at the Gilded Goose.', 'stablemaster_brindlewick',
+    { skin: SKIN.brown, hair: '#3a2a20', hairStyle: 'short', eyes: '#3a2a1e', shirt: '#6a7a4a', legs: '#4a3e34', boots: '#3a2a1e' }, { wander: 0 }),
   {
     // A Hen's Tale: Farmer Odo's runaway hen, who insists she is a cursed baron. Not for eating.
     id: 'duchess', name: 'Duchess', examine: 'A white hen with an air of faded grandeur.', sprite: 'chicken', wander: 2, dialogue: 'duchess',
@@ -530,6 +534,7 @@ const DRESS: Record<string, Partial<Look>> = {
   tobiah: { shirt: '#5a3a7a', outfit: { robe: true, hat: { style: 'pointed', color: '#4a2e6a', band: '#e8c060' }, belt: '#c8a040' } },
   marisol: { outfit: { apron: '#e8e4dc', hat: { style: 'scarf', color: '#4a8a8a' } } },
   dunn: { outfit: { apron: '#e8dcc0', vest: '#5a2e22' } },
+  stablemaster_gullwind: { outfit: { hat: { style: 'cap', color: '#6a5034' }, vest: '#5a4a3a' } },
   corra: { skin: SKIN.olive, outfit: { apron: '#8a6a4a', collar: '#c8402e', hat: { style: 'scarf', color: '#3a5a4a' } } },
   dockhand: { skin: SKIN.brown, outfit: { hat: { style: 'cap', color: '#5a4a3a' }, belt: '#3a2a1e' } },
   dockhand2: { outfit: { hat: { style: 'scarf', color: '#3a5a8a' }, vest: '#6a5a4a' } },
@@ -546,6 +551,7 @@ const DRESS: Record<string, Partial<Look>> = {
   angler: { outfit: { hat: { style: 'wide', color: '#5a6a3a' }, vest: '#6a7a4a' } },
   bess: { skin: SKIN.rose, outfit: { apron: '#f4f0e4', hat: { style: 'scarf', color: '#e8e0c8' } } },
   pell: { skin: SKIN.brown, outfit: { apron: '#f0e8d4', vest: '#7a2e2a', collar: '#e8c060' } },
+  stablemaster_brindlewick: { outfit: { hat: { style: 'cap', color: '#5a4a3a' }, vest: '#6a5034' } },
   odo: { outfit: { hat: { style: 'wide', color: '#c8a868', band: '#5a3e2a' }, vest: '#6a5a3a' } },
   hobb: { shirt: '#d8ccb0', outfit: { apron: '#6e4a2e', belt: '#2a1e16' } },
   wynne: { skin: SKIN.olive, outfit: { hat: { style: 'hood', color: '#5a7a4a' }, apron: '#b8a878', belt: '#6a4a2e' } },
