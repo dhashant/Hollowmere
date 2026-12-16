@@ -20,7 +20,7 @@ src/
   audio/     sound settings and procedural Web Audio playback (music and ambience are future work)
   data/      content as data: items, npcs, objects, quests, dialogues, recipes, magic,
              quests-town / dialogues-town (the S10 town tier quests), slaying (contracts),
-             quests-mossgrove / dialogues-mossgrove (S13 quests, in progress),
+             quests-mossgrove / dialogues-mossgrove (S13 quests), quests-copperhill (S14 quest),
              trees (quest trees and story chapters), lore (lore-journal texts),
              unlocks (skill guides), shops, critters (the small animals),
              weapons (weapon families, their styles and quirks), maps/ (builder, index = every map by id,
@@ -189,8 +189,8 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
     `dialogues.ts`, with `FERRY_LANDING` and `FERRY_FARE`).
   - **Post-horses:** `data/stables.ts` names the built inn stables; their dialogue records visits
     in the existing saved player flags. `game/post.ts` checks discovery, fare, combat and the
-    courier parcel before paying and using `startTravel`. Gullwind and Brindlewick are connected;
-    Copperhill's stop and distances remain S14 work.
+    courier parcel before paying and using `startTravel`. Gullwind, Brindlewick and Copperhill are
+    connected with fares based on estimated road distances.
   - Quest markers name their map (`markers[stage].map`, Saltmarrow when left out); a marker shows
     only on its own map. `g.questMarkers()` gives them: tracked quests only, plus a quieter badge
     (world map only) where a quest you could start now begins. A stage with several parts lists
@@ -250,13 +250,17 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
     - Ground effects use fixed palette tones, 2 × 2 clumps and one-pixel rims, never soft blends,
       so they match the grass.
   - **Brindlewick's wall** (`townWall`) has `gate_pier`s and a `watchman` at each gateway. The
-    remaining eastern and southern hedgerows bar the unbuilt regions. Mossgrove is open; its
-    woodland road towards Copperhill has its own guarded barrier.
+    remaining eastern and southern hedgerows bar the unbuilt regions. Mossgrove and Copperhill are
+    open; a guarded barrier separates the road to the unbuilt Fenwick region.
   - **Mossgrove** is built by `buildMossgrove` in the old mainland coordinate frame. Creature
     groups have bounded wander areas; the warren and hollow entrances are explicitly sealed until
     their dungeon sessions. The camp sawyer's dialogue calls `Game.sawPlank`: one log and five
     coins make a plank, whose freed inventory slot allows a full-bag transaction. A hammer makes
     the plank into a wooden shield. Willow logs make arrow shafts; spider silk makes thread.
+  - **Copperhill** is built by `buildCopperhill` in that same frame. Its surface mine supplies
+    iron, coal, silver, clay and gems; the quarry entrance stays blocked for S15. Iron smelting
+    can fail below Smithing 30; the miner's hand-lamp boosts Mining XP while carried. A mainland
+    save on a new wall or hedge is moved to nearby walkable ground.
   - Scenery sprites have variants: `sceneryAt(id, x, y)` (`sprites.ts`) picks one per tile.
   - Buildings take a `kind` (cottage, chapel, bank, inn, shop, guard, tower) and a shop `sign`;
     `buildings.ts` gives each kind its own walls, windows, roof and details.

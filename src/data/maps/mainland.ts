@@ -216,7 +216,7 @@ export function buildMainland(): MapData {
 
     // ── hedgerows round the outskirts, with barred gates on the roads (until each region is built) ──
     const gates: { x: number; y: number }[] = [];
-    for (const line of [EAST_HEDGE, SOUTH_HEDGE]) {
+    for (const line of [EAST_HEDGE.slice(8), SOUTH_HEDGE, [[151, 150], [149, 140], [190, 140], [235, 140], [287, 140]] as [number, number][]]) {
       // Where a road runs along the hedge, only its first three tiles are gated; the hedge takes the rest.
       for (const c of m.boundary('hedge', line, { roadRun: 3 })) if (c.road) {
         m.obj(c.x, c.y, 'gate_closed');
@@ -236,10 +236,11 @@ export function buildMainland(): MapData {
     const eastGate = gates.find((g) => g.x > 140 && g.y >= 90 && g.y < 200), southGate = gates.find((g) => g.y > 220);
     m.spawn(gate.x, gate.y + 2, 'gate_guard');
     if (woodlandGate) { m.spawn(woodlandGate.x - 2, woodlandGate.y, 'gate_guard'); sign(woodlandGate.x - 3, woodlandGate.y - 2); }
-    if (eastGate) { m.spawn(eastGate.x - 2, eastGate.y, 'gate_guard'); sign(eastGate.x - 3, eastGate.y - 2); }
+    if (eastGate) { m.spawnNear(eastGate.x, eastGate.y - 2, 'gate_guard'); sign(eastGate.x - 3, eastGate.y - 2); }
     if (southGate) { m.spawn(southGate.x, southGate.y - 2, 'gate_guard'); sign(southGate.x - 2, southGate.y - 3); }
 
     buildMossgrove(m, SOFT);
+    buildCopperhill(m, SOFT);
 
     // Gulls on the beaches nearest the south and north shores (the coast is noise, so search for sand).
     const beach = (x0: number, y0: number) => {
@@ -256,6 +257,7 @@ export function buildMainland(): MapData {
 
   quiet.push({ x: E + 45, y: TOWN_OY + 87, w: 9, h: 7 }); // Odo's cottage garden
   quiet.push({ x: E + 75, y: 58, w: 20, h: 19 }, { x: E + 87, y: 23, w: 12, h: 10 });
+  quiet.push({ x: E + 211, y: 62, w: 40, h: 29 });
   decorate(m, quiet);
   gatherClutter(m);
   shapeLand(m);
@@ -271,6 +273,41 @@ export function buildMainland(): MapData {
   });
 
   return m.build('mainland', 'The Mainland', port(5, 62), BRINDLEWICK_RESPAWN, { homeArea: BRINDLEWICK_AREA, fog: true });
+}
+
+/** Copperhill's working village, forge and accessible surface mine. */
+function buildCopperhill(m: MapBuilder, soft: TileCode[]) {
+  m.boundary('stone', [[211, 61], [250, 61], [250, 91], [211, 91], [211, 61]], { roadRun: 4 });
+  m.house(215, 64, 9, 6, 219, 'slate', true, { kind: 'inn', sign: 'mug' });
+  place(m, [[216, 65, 'fireplace'], [221, 65, 'table'], [217, 67, 'stool'], [221, 67, 'bed']]);
+  m.house(230, 64, 8, 6, 234, 'slate', true, { kind: 'shop', sign: 'axe' });
+  place(m, [[231, 65, 'barrels'], [236, 65, 'crates'], [235, 67, 'table']]);
+  m.house(240, 66, 7, 5, 243, 'slate', true);
+  place(m, [[241, 67, 'bed'], [245, 67, 'fireplace'], [243, 68, 'table']]);
+  m.line(219, 70, 225, 75, '=', 1, soft);
+  m.line(234, 70, 232, 76, '=', 1, soft);
+  m.line(243, 71, 238, 78, '=', 1, soft);
+  place(m, [[234, 79, 'furnace'], [236, 79, 'furnace'], [233, 82, 'anvil'],
+    [235, 82, 'anvil'], [237, 82, 'anvil'], [238, 80, 'copper_seam'],
+    [230, 82, 'crates'], [231, 84, 'barrels']]);
+  m.spawn(225, 73, 'stablemaster_copperhill');
+  m.spawn(222, 73, 'horse'); m.spawn(220, 73, 'horse_grey');
+  m.spawn(233, 67, 'deryn'); m.spawn(240, 79, 'granna');
+  for (const [x, y] of [[228, 77], [231, 80], [241, 84], [244, 79], [244, 69]] as const) m.spawnNear(x, y, 'copperhill_miner');
+  m.spawnNear(211, 78, 'watchman'); m.spawnNear(232, 90, 'watchman');
+  m.wearArea(211, 61, 40, 31, 1.1);
+  m.landmark(234, 78, 'smithing', 'Copperhill forge');
+  m.landmark(234, 69, 'shop', 'Ore and tools');
+  for (const [x, y, id] of [
+    [255, 75, 'iron_rock'], [258, 76, 'iron_rock'], [255, 79, 'iron_rock'],
+    [260, 80, 'coal_rock'], [262, 77, 'coal_rock'], [259, 83, 'silver_rock'],
+    [252, 83, 'clay_rock'], [263, 83, 'gem_rock'],
+  ] as const) m.prop(x, y, id);
+  m.wide(259, 68, 'quarry_entrance');
+  m.landmark(259, 68, 'mining', 'Old Quarry · entrance blocked');
+  for (const [x, y, id] of [[255, 70, 'kobold'], [260, 72, 'kobold'],
+    [263, 87, 'rock_beetle'], [258, 89, 'rock_beetle'],
+    [188, 117, 'road_bandit'], [193, 113, 'road_bandit']] as const) m.spawnNear(x, y, id);
 }
 
 /** A working camp and lodge, with small groups kept to their own parts of the woods. */
@@ -964,6 +1001,18 @@ function decorate(m: MapBuilder, quiet: Quiet[]) {
     if (water[y * W + x] !== STILL || regionAt(x, y) === 'town' || crowded(x, y) || still(x, y)) continue;
     if (!near(x, y, 2, (c) => c !== '~') || noise(x, y, 99, 5) < 0.55 || hash2(x, y, 99) > 0.45) continue;
     m.obj(x, y, 'lilies');
+  }
+  // The new walls and buildings can break up a grove; its edge shrubs still need nearby trees.
+  const edgeShrubs = new Set(['hazel', 'hawthorn', 'elder']);
+  const trees = new Set(['tree', 'oak', 'pine', 'birch']);
+  for (const [key, id] of m.objects) {
+    const x = key % W, y = Math.floor(key / W);
+    if (!edgeShrubs.has(id)) continue;
+    let sheltered = false;
+    for (let dy = -6; dy <= 6 && !sheltered; dy++) for (let dx = -6; dx <= 6; dx++) {
+      if (trees.has(m.objAt(x + dx, y + dy) ?? '')) { sheltered = true; break; }
+    }
+    if (!sheltered) m.unobj(x, y);
   }
   placeCritters(m, hab, water);
   // Copperhill's ore: a few clusters of copper and tin among the boulders.

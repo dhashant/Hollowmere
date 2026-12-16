@@ -298,6 +298,18 @@ function drawForestSpider(p: Px, f: 0 | 1) {
   p.dot(6.8, 10.4, '#f4e3ba'); p.dot(9.2, 10.4, '#f4e3ba');
 }
 
+function drawRockBeetle(p: Px, f: 0 | 1) {
+  const dark = '#5c5144', shell = '#887b68', light = '#c0ad91';
+  for (const [x, d] of (f ? [[3.5, -0.8], [6.5, 0.6], [9.5, -0.6], [12.5, 0.8]] : [[4, 0], [6.5, 0], [9.5, 0], [12, 0]]) as [number, number][]) {
+    p.line(x, 11, x + d, 14.5, dark, 1.2);
+  }
+  p.ellipse(7, 10, 5.3, 3.8, (_x, _y, nx, ny) => nx + ny < -0.5 ? light : ny > 0.4 ? dark : shell);
+  p.line(6.7, 7, 7, 13, dark, 0.7);
+  p.ellipse(12, 10.5, 2.6, 2.4, shell);
+  p.dot(13, 9.8, '#2e2924'); p.dot(13, 9.3, '#f8ead0');
+  p.line(12, 8.7, 13.2, 6.7, dark, 0.7); p.line(13.5, 9, 15, 7.8, dark, 0.7);
+}
+
 function drawThornling(p: Px, f: 0 | 1) {
   const bark = '#70543c', leaves = '#6e8050', light = '#a6ad70';
   for (const [x, lean] of (f ? [[5, -0.8], [10, 0.8]] : [[5, 0], [10, 0]]) as [number, number][]) {
@@ -616,7 +628,7 @@ function drawSeal(p: Px, f: 0 | 1) {
 /** Each creature's drawing; a boss's also takes a pose (its attacks' `anim`, plus `melee`, `call` and `dazed`). */
 const CREATURES: Record<CreatureKind, (p: Px, f: 0 | 1, pose?: string) => void> = {
   rat: drawRat, chicken: drawChicken, goat: drawGoat, gull: drawGull, cow: drawCow, rat_king: drawRatKing, frog: drawFrog, dummy: drawDummy,
-  dog: drawDog, wolf: drawWolf, forest_spider: drawForestSpider, thornling: drawThornling,
+  dog: drawDog, wolf: drawWolf, forest_spider: drawForestSpider, thornling: drawThornling, rock_beetle: drawRockBeetle,
   cat: drawCat('#d88a44', '#a85a28', '#6aa84a'), cat_black: drawCat('#3a3438', '#2a2428', '#e8c040'),
   horse: drawHorse('#8a5232', '#2e2420', '#3a5a8a'), horse_grey: drawHorse('#c8c4bc', '#f0ece4', '#8a3a3a'),
   rabbit: drawRabbit, butterfly: drawButterfly, bee: drawBee, sheep: drawSheep, pig: drawPig, deer: drawDeer, squirrel: drawSquirrel,
@@ -644,7 +656,7 @@ export function creature(kind: CreatureKind, facing: 'down' | 'up' | 'left' | 'r
     const [w, h] = CREATURE_SIZE[kind] ?? [16, 16];
     const p = new Px(w, h, K);
     CREATURES[kind](p, frame, pose);
-    if (kind !== 'wolf' && kind !== 'forest_spider' && kind !== 'thornling') p.light(0.14, 0.14);
+    if (kind !== 'wolf' && kind !== 'forest_spider' && kind !== 'thornling' && kind !== 'rock_beetle') p.light(0.14, 0.14);
     p.softOutline(0.62);
     const c = p.done();
     return left ? mirror(c) : c;

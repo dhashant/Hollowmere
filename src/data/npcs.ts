@@ -1,7 +1,7 @@
 import type { Affinity, Bonuses, DamageType, Element } from '../game/combat';
 
 /** Animal sprites drawn by render/sprites.ts. */
-export type CreatureKind = 'rat' | 'chicken' | 'goat' | 'gull' | 'cow' | 'rat_king' | 'frog' | 'dummy' | 'dog' | 'cat' | 'cat_black' | 'horse' | 'horse_grey'
+export type CreatureKind = 'rat' | 'chicken' | 'goat' | 'gull' | 'cow' | 'rat_king' | 'frog' | 'dummy' | 'dog' | 'cat' | 'cat_black' | 'horse' | 'horse_grey' | 'rock_beetle'
   // critters (docs/10 §4.1)
   | 'rabbit' | 'butterfly' | 'bee' | 'sheep' | 'pig' | 'deer' | 'squirrel' | 'robin' | 'pigeon' | 'duck' | 'duckling' | 'heron' | 'dragonfly'
   | 'crab' | 'oystercatcher' | 'seal' | 'forest_spider' | 'wolf' | 'thornling';
@@ -166,6 +166,34 @@ const islanderPockets = { level: 1, xp: 8, stunTicks: 5, damage: 1, loot: { main
 const dockPockets = { level: 5, xp: 14, stunTicks: 5, damage: 2, loot: { main: [{ weight: 8, drop: { item: 'coins', min: 6, max: 18 } }, { weight: 2, drop: { item: 'fishing_bait', min: 3, max: 8 } }, { weight: 1, drop: { item: 'thread', min: 2, max: 5 } }] } };
 
 const defs: NpcDef[] = [
+  {
+    id: 'kobold', name: 'Kobold miner', examine: 'A small, sharp-eyed miner in a battered leather cap.', sprite: 'humanoid', wander: 3,
+    look: { skin: '#9e9272', hair: '#51473b', hairStyle: 'short', eyes: '#3a3026', shirt: '#746c50', legs: '#4e493c', boots: '#3a3026', monster: true },
+    combat: { level: 11, hp: 15, atk: 9, str: 8, def: 8, bonuses: { atk: 3, str: 3, def: 4 }, speed: 4, type: 'point', weakness: 'point',
+      hint: 'A point can slip through the gaps in the miner’s patchwork armour.', respawnTicks: 45,
+      drops: { always: [{ item: 'bones' }], main: [{ weight: 3, drop: { item: 'iron_ore' } }, { weight: 2, drop: { item: 'copper_ore' } }, { weight: 2, drop: null }], rare: [{ chance: 32, drop: { item: 'iron_pickaxe' } }] } },
+  },
+  {
+    id: 'rock_beetle', name: 'Rock beetle', examine: 'Its pebbled shell blends into the quarry floor.', sprite: 'rock_beetle', wander: 3,
+    combat: { level: 15, hp: 20, atk: 10, str: 10, def: 14, bonuses: { atk: 3, str: 4, def: 8, defT: { point: 6, edge: 8 } }, speed: 5, type: 'blunt',
+      weakness: 'blunt', hint: 'Its shell turns blades and points. A heavy knock might crack it.', respawnTicks: 55,
+      drops: { main: [{ weight: 3, drop: { item: 'coal' } }, { weight: 2, drop: { item: 'iron_ore' } }, { weight: 2, drop: null }] } },
+  },
+  {
+    id: 'road_bandit', name: 'Road bandit', examine: 'A road robber watching for travellers.', sprite: 'humanoid', wander: 3,
+    look: { skin: SKIN.tan, hair: '#4a3024', hairStyle: 'short', eyes: '#3a3026', shirt: '#77543e', legs: '#4a3e34', boots: '#3a2a1e' },
+    combat: { level: 18, hp: 23, atk: 14, str: 12, def: 10, bonuses: { atk: 5, str: 5, def: 4 }, speed: 4, type: 'edge',
+      hint: 'Worn leather leaves no obvious weak spot.', aggressive: true, aggroRange: 3, respawnTicks: 60,
+      drops: { always: [{ item: 'bones' }], main: [{ weight: 4, drop: { item: 'coins', min: 12, max: 45 } }, { weight: 2, drop: null }], rare: [{ chance: 40, drop: { item: 'steel_dagger' } }] } },
+  },
+  person('granna', 'Granna Tump', 'A Burrowen seam-reader, with ash-grey hair and a worn miner’s coat.', 'granna',
+    { skin: '#c4b8aa', hair: '#4e4a46', hairStyle: 'bun', eyes: '#3a3026', shirt: '#6a6250', legs: '#4a463c', boots: '#3a3026' }, { wander: 0 }),
+  person('deryn', 'Deryn', 'A merchant who buys ore and bars.', 'deryn',
+    { skin: SKIN.rose, hair: '#6a4630', hairStyle: 'short', eyes: '#4a3a2a', shirt: '#7a7050', legs: '#4a463c', boots: '#3a3026' }, { shop: 'copperhill_ore', wander: 0 }),
+  person('stablemaster_copperhill', 'Stablemaster Brynna', 'Keeps the Copperhill post-horses.', 'stablemaster_copperhill',
+    { skin: SKIN.olive, hair: '#4a3424', hairStyle: 'ponytail', eyes: '#3a4a2a', shirt: '#7a6040', legs: '#4a3e34', boots: '#3a2a1e' }, { wander: 0 }),
+  person('copperhill_miner', 'Copperhill miner', 'A miner with a leather apron and dusty boots.', 'copperhill_miner',
+    { skin: SKIN.brown, hair: '#3a3026', hairStyle: 'short', eyes: '#3a3026', shirt: '#7a6a50', legs: '#4a463c', boots: '#3a3026' }, { wander: 1 }),
   {
     id: 'chicken', name: 'Chicken', examine: 'Yep, definitely a chicken.', sprite: 'chicken', wander: 3,
     combat: { level: 1, hp: 3, atk: 1, str: 1, def: 1, bonuses: { atk: -40, str: -40, def: -40 }, speed: 5, type: 'point', weakness: 'edge', hint: 'All fluff. A blade goes through feathers easily.', respawnTicks: 25,

@@ -328,6 +328,11 @@ function draw(key: string): HiCanvas {
       for (let x = 4; x <= 12; x += 2) p.rect(x, 11.4, 0.7, 1.8, '#5a5a54'); // the drain slots
       p.ellipse(8, 12.4, 1, 0.8, '#c84a3a');
       break;
+    case 'miners_lamp':
+      p.line(5, 5, 5, 2.5, '#6a5a46', 0.8); p.line(5, 2.5, 11, 2.5, '#6a5a46', 0.8); p.line(11, 2.5, 11, 5, '#6a5a46', 0.8);
+      p.rect(4, 5, 8, 8, '#806b4e'); p.rect(5, 6, 6, 6, '#f4d57a'); p.rect(7.5, 7, 1, 4, '#e8903a');
+      p.rect(4, 12, 8, 2, '#5a4a38'); p.line(8, 5, 8, 12, '#a08a60', 0.5);
+      break;
     case 'lamp': { // an XP lamp: a little oil lamp with a spout, a handle and a flame
       const body = a === 'silver' ? '#b8c4d0' : '#d8a848';
       const flame = a === 'silver' ? '#8ad0ff' : '#ffb840';

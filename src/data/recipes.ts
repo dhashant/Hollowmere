@@ -24,6 +24,8 @@ export interface Recipe {
   batch?: number;
   /** Ticks per make. */
   ticks: number;
+  /** Chance of losing ingredients without output below this skill level. */
+  failure?: { below: number; chance: number };
   /** Learned by finishing this quest (Bandages teaches bandage-making). */
   quest?: string;
   verb: string;
@@ -33,6 +35,12 @@ export const RECIPES: Recipe[] = [
   // Smelting
   { id: 'bronze_bar', label: 'Bronze bar', skill: 'smithing', level: 1, xp: 6, inputs: { copper_ore: 1, tin_ore: 1 }, output: 'bronze_bar', qty: 1,
     station: 'furnace', ticks: 4, verb: 'You smelt the copper and tin together into a bronze bar.' },
+  { id: 'iron_bar', label: 'Iron bar', skill: 'smithing', level: 12, xp: 18, inputs: { iron_ore: 1 }, output: 'iron_bar', qty: 1,
+    station: 'furnace', ticks: 4, failure: { below: 30, chance: 0.5 }, verb: 'You smelt the ore into an iron bar.' },
+  { id: 'steel_bar', label: 'Steel bar', skill: 'smithing', level: 23, xp: 30, inputs: { iron_ore: 1, coal: 2 }, output: 'steel_bar', qty: 1,
+    station: 'furnace', ticks: 4, verb: 'You smelt the iron and coal into a steel bar.' },
+  { id: 'cobalt_bar', label: 'Cobalt bar', skill: 'smithing', level: 34, xp: 48, inputs: { cobalt_ore: 1, coal: 4 }, output: 'cobalt_bar', qty: 1,
+    station: 'furnace', ticks: 4, verb: 'You smelt the cobalt and coal into a cobalt bar.' },
   // Smithing (needs a hammer)
   { id: 'bronze_dagger', label: 'Bronze dagger', skill: 'smithing', level: 1, xp: 12, inputs: { bronze_bar: 1 }, output: 'bronze_dagger', qty: 1,
     tool: 'hammer', station: 'anvil', ticks: 4, verb: 'You hammer the bar into a dagger.' },
@@ -54,6 +62,9 @@ export const RECIPES: Recipe[] = [
     tool: 'hammer', station: 'anvil', ticks: 5, verb: 'You hammer three bars into platelegs.' },
   { id: 'bronze_platebody', label: 'Bronze platebody', skill: 'smithing', level: 12, xp: 62, inputs: { bronze_bar: 5 }, output: 'bronze_platebody', qty: 1,
     tool: 'hammer', station: 'anvil', ticks: 5, verb: 'You hammer five bars into a platebody.' },
+  ...smithingTier('iron', 12, 18),
+  ...smithingTier('steel', 23, 30),
+  ...smithingTier('cobalt', 34, 48),
   // Fletching (knife on logs, then assemble arrows)
   { id: 'arrow_shaft', label: 'Arrow shafts (15)', skill: 'fletching', level: 1, xp: 5, inputs: { logs: 1 }, output: 'arrow_shaft', qty: 15,
     tool: 'knife', ticks: 3, verb: 'You carefully cut the logs into arrow shafts.' },
@@ -125,6 +136,27 @@ export const RECIPES: Recipe[] = [
   { id: 'comfrey_bandage', label: 'Comfrey bandage', skill: 'crafting', level: 5, xp: 10, inputs: { bandage: 1, comfrey: 1 }, output: 'comfrey_bandage', qty: 1,
     ticks: 2, verb: 'You pack comfrey leaf into the bandage.', quest: 'bandages' },
 ];
+
+function smithingTier(mat: 'iron' | 'steel' | 'cobalt', level: number, xp: number): Recipe[] {
+  const bar = `${mat}_bar`;
+  const pieces: [string, number, number, boolean][] = [
+    ['dagger', 0, 1, false], ['flail', 1, 1, true], ['helm', 2, 1, false],
+    ['sword', 3, 2, false], ['falchion', 4, 2, false], ['bill', 5, 2, true],
+    ['platelegs', 7, 3, false], ['platebody', 11, 5, false],
+  ];
+  const recipes: Recipe[] = pieces.map(([kind, offset, bars, haft]) => ({
+    id: `${mat}_${kind}`, label: `${mat[0].toUpperCase()}${mat.slice(1)} ${kind}`, skill: 'smithing',
+    level: level + offset, xp: xp * bars, inputs: { [bar]: bars, ...(haft ? { logs: 1 } : {}) },
+    output: `${mat}_${kind}`, qty: 1, tool: 'hammer', station: 'anvil', ticks: bars > 2 ? 5 : 4,
+    verb: `You forge a ${mat} ${kind}.`,
+  }));
+  if (mat !== 'cobalt') recipes.push({
+    id: `${mat}_arrowtips`, label: `${mat[0].toUpperCase()}${mat.slice(1)} arrowtips (15)`,
+    skill: 'smithing', level, xp, inputs: { [bar]: 1 }, output: `${mat}_arrowtips`, qty: 15,
+    tool: 'hammer', station: 'anvil', ticks: 4, verb: `You hammer out ${mat} arrowtips.`,
+  });
+  return recipes;
+}
 
 function candle(output: string, label: string, wax: string, wick: string, verb: string): Recipe[] {
   return [{ id: output, label, skill: 'crafting', level: 1, xp: 8, inputs: { [wax]: 1, [wick]: 1 }, output, qty: 1, station: 'candle_bench', ticks: 3, verb }];

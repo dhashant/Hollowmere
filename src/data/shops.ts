@@ -23,6 +23,13 @@ export interface ShopDef {
 }
 
 export const SHOPS: Record<string, ShopDef> = {
+  copperhill_ore: {
+    id: 'copperhill_ore', name: "Deryn's Ore & Tools", owner: 'deryn', buys: ['ore'], buyRate: 0.6, sellRate: 1.5,
+    stock: [
+      { item: 'bronze_pickaxe', qty: 4 }, { item: 'iron_pickaxe', qty: 3 },
+      { item: 'steel_pickaxe', qty: 2 }, { item: 'coal', qty: 20 },
+    ],
+  },
   ranger: {
     id: 'ranger', name: "Ilsa's Bowyer", owner: 'ranger_ilsa', buys: ['ranged'], buyRate: 0.6, sellRate: 1.2,
     stock: [

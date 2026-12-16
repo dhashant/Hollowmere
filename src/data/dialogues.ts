@@ -1,7 +1,7 @@
 import type { DialogueDef } from '../game/dialogue';
 import type { Game } from '../game/game';
 import { count } from '../game/inventory';
-import { canStartQuest } from '../game/trees';
+import { canStartQuest, questNeeds } from '../game/trees';
 import { postFare, ridePost, stableFlag } from '../game/post';
 import { STABLES, type StableId } from './stables';
 import { port } from './maps/layout';
@@ -48,7 +48,7 @@ function stableDialogue(from: StableId): DialogueDef {
         action: (g) => { g.player.flags[stableFlag(from)] = true; },
         options: [
           ...destinations.map((to) => ({
-            text: () => `Ride to ${STABLES[to].name} (${postFare()} coins).`,
+            text: () => `Ride to ${STABLES[to].name} (${postFare(from, to)} coins).`,
             if: (g: Game) => !!g.player.flags[stableFlag(to)],
             next: null,
             action: (g: Game) => ridePost(g, from, to),
@@ -61,8 +61,45 @@ function stableDialogue(from: StableId): DialogueDef {
 }
 
 export const DIALOGUES: Record<string, DialogueDef> = {
+  granna: {
+    start: (g) => g.questStage('copper_seam') === 20 ? 'finish' : 'a',
+    nodes: {
+      a: {
+        speaker: 'npc', text: 'Stone tells you where to work, if you take the time to listen.',
+        options: [
+          { text: 'Teach me to read a seam.', next: 'intro', if: (g) => g.questStage('copper_seam') === 0 },
+          { text: 'Remind me what to do.', next: 'remind', if: (g) => g.questStage('copper_seam') === 10 },
+          { text: 'I lost the hand-lamp.', next: 'replace', if: (g) => g.questStage('copper_seam') >= 100 && !g.owned('miners_lamp') },
+          { text: 'Goodbye.', next: null },
+        ],
+      },
+      intro: {
+        speaker: 'npc', text: 'Look at the copper seam by the forge, then listen. The old custom is to answer with two taps.',
+        options: [
+          { text: 'I will try.', next: 'accept', if: (g) => canStartQuest(g, 'copper_seam') },
+          { text: 'What should I learn first?', next: 'needs', if: (g) => !canStartQuest(g, 'copper_seam') },
+          { text: 'Not now.', next: null },
+        ],
+      },
+      needs: { speaker: 'npc', text: (g) => `First you need: ${questNeeds(g, 'copper_seam').filter((n) => !n.ok).map((n) => n.text).join(', ')}.` },
+      accept: { speaker: 'npc', text: 'Inspect the seam and listen before you answer.', action: (g) => g.setQuestStage('copper_seam', 10) },
+      remind: { speaker: 'npc', text: 'Inspect and listen at the copper seam beside the forge, then answer with two taps.' },
+      finish: {
+        speaker: 'npc', text: 'You listened before you struck. Take this hand-lamp; it will serve you in the mines.',
+        action: (g) => g.completeQuest('copper_seam', () => { g.addXp('mining', 350); g.addXp('smithing', 250); if (!g.owned('miners_lamp')) g.giveItem('miners_lamp'); }),
+      },
+      replace: { speaker: 'npc', text: 'Here is another. Keep its flame sheltered.', action: (g) => { if (!g.owned('miners_lamp')) g.giveItem('miners_lamp'); } },
+    },
+  },
+  deryn: {
+    start: () => 'a',
+    nodes: { a: { speaker: 'npc', text: 'Ore, bars and good picks. Coal costs more when hauled up the hill.',
+      options: [{ text: 'Show me your stock.', next: null, action: (g) => g.openShop('copperhill_ore') }, { text: 'Goodbye.', next: null }] } },
+  },
+  copperhill_miner: { start: () => 'a', nodes: { a: { speaker: 'npc', text: 'Iron needs a careful fire; coal makes it into steel.' } } },
   stablemaster_gullwind: stableDialogue('gullwind'),
   stablemaster_brindlewick: stableDialogue('brindlewick'),
+  stablemaster_copperhill: stableDialogue('copperhill'),
   camp_sawyer: {
     start: () => 'a',
     nodes: {

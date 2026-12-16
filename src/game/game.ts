@@ -1795,7 +1795,7 @@ export class Game {
     const rs = this.known(recipesAt(o.def.id as Recipe['station']));
     if (o.def.id === 'anvil' && count(this.player.inventory, 'hammer') === 0) { this.message('You need a hammer to work the metal. Brann the Smith can lend you one.', 'warn'); return; }
     if (!rs.some((r) => this.canMake(r) > 0)) {
-      const need = { furnace: 'You need copper ore and tin ore to smelt a bronze bar.', anvil: 'You need some bronze bars to smith.', tanning_rack: 'You have no hides to tan.', windmill: 'You need grain to grind. Pick some in the wheat field.', candle_bench: 'You need wax and a wick. Corra sells both.' }[o.def.id];
+      const need = { furnace: 'You need suitable ore and fuel to smelt a bar.', anvil: 'You need some metal bars to smith.', tanning_rack: 'You have no hides to tan.', windmill: 'You need grain to grind. Pick some in the wheat field.', candle_bench: 'You need wax and a wick. Corra sells both.' }[o.def.id];
       this.message(need ?? 'You have nothing to make here.', 'warn');
       return;
     }
@@ -1816,8 +1816,8 @@ export class Game {
   /** Start straight away if there is only one thing to make, otherwise ask. */
   private offerRecipes(title: string, rs: Recipe[], obj?: WorldObject) {
     const makeable = rs.filter((r) => this.canMake(r) > 0);
-    // A tanning rack only ever tans: offer just the hides you have (goat or cow), no menu for one.
-    if (obj?.def.id === 'tanning_rack' && makeable.length) rs = makeable;
+    // Offer available hides; a furnace with one possible bar starts it directly.
+    if ((obj?.def.id === 'tanning_rack' && makeable.length) || (obj?.def.id === 'furnace' && makeable.length === 1)) rs = makeable;
     if (makeable.length === 1 && rs.length === 1) { this.startMake(makeable[0].id, obj); return; }
     this.choice = { title, recipes: rs, obj };
     this.touch();
@@ -1944,7 +1944,9 @@ export class Game {
           const cue: Partial<Record<Skill, SoundCue>> = { woodcutting: 'chop', mining: 'mine', fishing: 'fish', foraging: 'forage', hunting: 'forage' };
           this.sound(cue[r.skill] ?? 'gather');
           this.recordItemSource(y.item, `Gathered at ${o.base.name}`);
-          this.addXp(r.skill, y.xp * (r.skill === 'hunting' && count(p.inventory, 'hunters_pouch') ? 1.25 : 1));
+          const bonus = r.skill === 'hunting' && count(p.inventory, 'hunters_pouch') ? 1.25
+            : r.skill === 'mining' && count(p.inventory, 'miners_lamp') ? 1.1 : 1;
+          this.addXp(r.skill, y.xp * bonus);
           this.message(`You get some ${item(y.item).name.toLowerCase()}.`);
           this.emit({ type: 'gather', item: y.item });
           if (this.rng() < r.depleteChance && r.depletedAs) {
@@ -2018,6 +2020,12 @@ export class Game {
       for (const [id, q] of Object.entries(r.inputs)) remove(p.inventory, id, q * n);
       for (const id of Object.keys(r.inputs)) this.markItemUsed(id);
       if (r.tool) this.markItemUsed(r.tool);
+      if (r.failure && p.levels[r.skill] < r.failure.below && this.rng() < r.failure.chance) {
+        this.message(`You fail to make ${r.label.toLowerCase()}.`, 'warn');
+        if (this.canMake(r) === 0) p.activity = null;
+        this.touch();
+        return;
+      }
       this.giveItem(r.output, made);
       this.recordItemSource(r.output, `Made by ${SKILL_NAMES[r.skill]}`);
       this.addXp(r.skill, r.xp * n);

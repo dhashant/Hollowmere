@@ -71,7 +71,7 @@ const MELEE: Skill[] = ['attack', 'strength', 'defence'];
 export const TREES: TreeDef[] = [
   tree('deep', 'The Deep', ['mining', 'smithing'], [
     ['Ore and Anvil', pair('mining', 'smithing', 1, 1), 'ore_and_anvil'],
-    ['The Copper Seam', pair('mining', 'smithing', 10, 8)],
+    ['The Copper Seam', pair('mining', 'smithing', 10, 8), 'copper_seam'],
     ['The Company Way', pair('mining', 'smithing', 25, 22)],
     ["Granna's Seal", [...pair('mining', 'smithing', 40, 38), tr('courier', 3)]],
     ['Fire for the Halls', [...pair('mining', 'smithing', 55, 52), tr('tide', 4)]],

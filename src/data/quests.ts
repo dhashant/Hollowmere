@@ -3,6 +3,7 @@ import type { Game } from '../game/game';
 import { NORTH_GATE, TOWN_OY, town } from './maps/layout';
 import { TOWN_QUESTS } from './quests-town';
 import { MOSSGROVE_QUESTS } from './quests-mossgrove';
+import { COPPERHILL_QUESTS } from './quests-copperhill';
 
 /** Move a quest on, with a chat message telling the player what's next. */
 function advance(g: Game, id: string, stage: number, msg: string) {
@@ -421,4 +422,5 @@ export const QUESTS: Record<string, QuestDef> = {
   },
   ...TOWN_QUESTS,
   ...MOSSGROVE_QUESTS,
+  ...COPPERHILL_QUESTS,
 };

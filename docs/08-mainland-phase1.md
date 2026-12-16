@@ -947,10 +947,12 @@ Split into sittings:
 - **Done when:** you can smith steel gear, selling bars beats selling ore, and you can ride between
   the three stables (but never with *Lamp Roads*' parcel).
 
-  In progress: post-horses link the Gullwind and Brindlewick inns after speaking to both
-  stablemasters. The 100-tile road estimate makes the fare 40 coins each way. A parcel in the
-  pack or bank, or combat, prevents a ride. Copperhill, its stable, the mine, smithing climb and
-  quest remain to be built.
+  In progress: Copperhill's surface village and mine, forge, merchant, ore, quest and third
+  stable are playable. Rides connect all three discovered stables; combat or the parcel in the
+  pack or bank prevents a ride. Fares are 40 coins Gullwind–Brindlewick, 64 Brindlewick–Copperhill,
+  and 89 Gullwind–Copperhill, each way. The longbow, crossbow, warhammer and poleaxe planned in
+  [03 §1.3](03-combat-and-gear.md#13-weapon-families-asked-for-2026-12-14-first-pieces-built-in-s12a),
+  and the fuller quarry and village presentation remain unfinished, so S14 is not yet complete.
 
 ### S15 · Old Quarry Depths, the first branch and main chapter 4 → **M5**
 - The quarry dungeon with its collapse puzzle and the sealed Deepforge gate.

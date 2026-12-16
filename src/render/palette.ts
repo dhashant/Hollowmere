@@ -69,5 +69,5 @@ export const C = {
     kragmaw: '#f0e0a8',
     crucible: '#ffb040',
   } as Record<string, string>,
-  ore: { copper: '#e8884a', tin: '#e4e8ec', iron: '#b8643e', coal: '#2e2e30' } as Record<string, string>,
+  ore: { copper: '#e8884a', tin: '#e4e8ec', iron: '#b8643e', coal: '#2e2e30', silver: '#c4c8d0', cobalt: '#4a74c4', clay: '#ad8162' } as Record<string, string>,
 };

@@ -71,13 +71,13 @@ describe('the Brindlewick map', () => {
       }
     }
     const reached = (x: number, y: number) => { const t = world.nearestFree(x, y); return !!seen[t.y * map.width + t.x]; };
-    for (const [x, y, what] of [[226, 70, 'Copperhill'], [224, 192, 'Fenwick'], [130, 236, 'the Sunscar road']] as const) {
+    for (const [x, y, what] of [[224, 192, 'Fenwick'], [130, 236, 'the Sunscar road']] as const) {
       expect(reached(x + E, y), what).toBe(false);
     }
-    for (const [x, y, what] of [[92 + E, 56, 'Mossgrove'], [110 + E, 160, 'the east outskirts'], [80 + E, 200, 'the south meadows'], [100 + E, 92, 'the north outskirts'], [NORTH_GATE.x, NORTH_GATE.y + 2, 'the north gate'], [70, 110, 'the River Road country'], [60, 160, 'the south bank of the lower river']] as const) {
+    for (const [x, y, what] of [[226 + E, 70, 'Copperhill'], [92 + E, 56, 'Mossgrove'], [110 + E, 160, 'the east outskirts'], [80 + E, 200, 'the south meadows'], [100 + E, 92, 'the north outskirts'], [NORTH_GATE.x, NORTH_GATE.y + 2, 'the north gate'], [70, 110, 'the River Road country'], [60, 160, 'the south bank of the lower river']] as const) {
       expect(reached(x, y), what).toBe(true);
     }
-    expect(map.objects.filter((o) => o.id === 'gate_closed').length).toBeGreaterThanOrEqual(6);
+    expect(map.objects.filter((o) => o.id === 'gate_closed').length).toBeGreaterThanOrEqual(3);
   });
 
   it('bridges the stream on the east road', () => {

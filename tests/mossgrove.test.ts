@@ -34,7 +34,7 @@ describe('Mossgrove', () => {
     }
     expect(map.objects.some((o) => o.id === 'gate_closed' && o.x > EAST_OX + 140 && o.y < 200)).toBe(true);
     expect(map.objects.some((o) => o.id === 'gate_closed' && o.y > 220)).toBe(true);
-    expect(path(EAST_OX + 226, 70), 'Copperhill remains closed').toBeNull();
+    expect(path(EAST_OX + 226, 70), 'Copperhill is open').not.toBeNull();
     expect(path(EAST_OX + 224, 192), 'Fenwick remains closed').toBeNull();
     expect(path(EAST_OX + 130, 239), 'the Sunscar road remains closed').toBeNull();
   });

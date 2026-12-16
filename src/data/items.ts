@@ -17,7 +17,7 @@ export interface ArmourLook {
 
 export type ToolKind = 'axe' | 'pickaxe' | 'net' | 'rod' | 'flyrod' | 'pot' | 'snare';
 /** Specialist trades: a shop that lists one buys every item marked with it. */
-export type ItemTrade = 'fish' | 'craft' | 'metal' | 'bakery' | 'silk' | 'gems' | 'spice' | 'wood' | 'ranged';
+export type ItemTrade = 'fish' | 'craft' | 'metal' | 'ore' | 'bakery' | 'silk' | 'gems' | 'spice' | 'wood' | 'ranged';
 
 export interface ItemDef {
   id: string;
@@ -75,8 +75,14 @@ const defs: ItemDef[] = [
   { id: 'plank', name: 'Plank', examine: 'A sawn board. Use a hammer on it to make a wooden shield.', icon: 'plank', value: 9, trade: 'wood' },
   { id: 'spider_silk', name: 'Spider silk', examine: 'Strong forest silk. A knife can tease it into thread.', icon: 'spider_silk', value: 6, trade: 'silk' },
   { id: 'woodland_mushroom', name: 'Woodland mushroom', examine: 'A mild edible mushroom found in the woods.', icon: 'woodland_mushroom', value: 4, food: { heals: 2 } },
-  { id: 'copper_ore', name: 'Copper ore', examine: 'A lump of copper.', icon: 'ore:copper', value: 4 },
-  { id: 'tin_ore', name: 'Tin ore', examine: 'A lump of tin.', icon: 'ore:tin', value: 4 },
+  { id: 'copper_ore', name: 'Copper ore', examine: 'A lump of copper.', icon: 'ore:copper', value: 4, trade: 'ore' },
+  { id: 'tin_ore', name: 'Tin ore', examine: 'A lump of tin.', icon: 'ore:tin', value: 4, trade: 'ore' },
+  { id: 'iron_ore', name: 'Iron ore', examine: 'Reddish iron-bearing rock.', icon: 'ore:iron', value: 10, trade: 'ore' },
+  { id: 'coal', name: 'Coal', examine: 'A dark lump of coal for a hot furnace.', icon: 'ore:coal', value: 10, trade: 'ore' },
+  { id: 'silver_ore', name: 'Silver ore', examine: 'A pale vein runs through the stone.', icon: 'ore:silver', value: 22, trade: 'ore' },
+  { id: 'cobalt_ore', name: 'Cobalt ore', examine: 'A blue-flecked ore from deep rock.', icon: 'ore:cobalt', value: 45, trade: 'ore' },
+  { id: 'clay', name: 'Clay', examine: 'A lump of workable clay.', icon: 'ore:clay', value: 5, trade: 'ore' },
+  { id: 'miners_lamp', name: 'Miner’s hand-lamp', examine: 'Granna’s lamp. Carry it for a tenth more Mining experience.', icon: 'miners_lamp', value: 0, tradeable: false },
   { id: 'slate_chip', name: 'Slate chip', examine: 'A small piece of slate. Use a knife to inscribe a gale glyph.', icon: 'ore:iron', value: 2 },
   { id: 'herbal_infusion', name: 'Herbal infusion', examine: 'A simple infusion of marrowleaf.', icon: 'herb:green', value: 12, food: { heals: 3 } },
   { id: 'hare_pelt', name: 'Hare pelt', examine: 'A soft woodland pelt. A tanner can make it into leather.', icon: 'hare_pelt', value: 4, trade: 'craft' },
@@ -197,7 +203,10 @@ const defs: ItemDef[] = [
   { id: 'knife', name: 'Knife', examine: 'For whittling wood into shafts and bows.', icon: 'knife', value: 4 },
   { id: 'needle', name: 'Needle', examine: 'For stitching leather.', icon: 'needle', value: 2 },
   { id: 'thread', name: 'Thread', examine: 'Strong waxed thread for stitching.', icon: 'thread', value: 1, stackable: true },
-  { id: 'bronze_bar', name: 'Bronze bar', examine: 'Copper and tin, smelted together.', icon: 'bar:bronze', value: 12 },
+  { id: 'bronze_bar', name: 'Bronze bar', examine: 'Copper and tin, smelted together.', icon: 'bar:bronze', value: 12, trade: 'ore' },
+  { id: 'iron_bar', name: 'Iron bar', examine: 'Iron smelted from ore.', icon: 'bar:iron', value: 24, trade: 'ore' },
+  { id: 'steel_bar', name: 'Steel bar', examine: 'Iron strengthened with coal.', icon: 'bar:steel', value: 40, trade: 'ore' },
+  { id: 'cobalt_bar', name: 'Cobalt bar', examine: 'Blue metal smelted with coal.', icon: 'bar:cobalt', value: 95, trade: 'ore' },
   { id: 'bronze_arrowtips', name: 'Bronze arrowtips', examine: 'Fit them to headless arrows.', icon: 'tips:bronze', value: 1, stackable: true },
   { id: 'iron_arrowtips', name: 'Iron arrowtips', examine: 'Fit them to headless arrows.', icon: 'tips:iron', value: 2, stackable: true, trade: 'ranged' },
   { id: 'steel_arrowtips', name: 'Steel arrowtips', examine: 'Fit them to headless arrows.', icon: 'tips:steel', value: 3, stackable: true, trade: 'ranged' },
@@ -273,6 +282,9 @@ const defs: ItemDef[] = [
   ...armourSet('iron', 'Iron', 10, 1.6, 3, 'Sturdy iron'),
   ...armourSet('steel', 'Steel', 20, 2.3, 8, 'Polished steel'),
   ...armourSet('cobalt', 'Cobalt', 30, 3.1, 20, 'Deep-blue cobalt, crested'),
+  ...metalWeapons('iron', 10, 4, 3, ['dagger']),
+  ...metalWeapons('steel', 20, 8, 8, ['dagger', 'sword', 'falchion', 'flail', 'bill']),
+  ...metalWeapons('cobalt', 30, 12, 20, ['dagger', 'sword', 'falchion', 'flail', 'bill']),
 
   // Boss uniques: each boss drops what it fights with (docs/04 §3). Grisk's sceptre, a bent drain fork.
   { id: 'grisk_fork', name: "Grisk's drain-fork", examine: 'The Rat-King\'s sceptre: an iron fork from a drain, bent and polished with love. Rats know it, and fear it. Reaches two tiles; needs both hands.', icon: 'fork:grisk', value: 400, unique: true, uniqueSource: 'Rat-King Grisk',
@@ -283,6 +295,21 @@ const defs: ItemDef[] = [
   { id: 'crucible_cape', name: 'Crucible Cape', examine: 'Still warm from the thirtieth wave.', icon: 'cape:crucible', value: 0, tradeable: false, unique: true, uniqueSource: 'The Crucible (wave 30)',
     equip: { slot: 'cape', bonuses: { atk: 4, str: 4, def: 11 } } },
 ];
+
+function metalWeapons(mat: string, level: number, bonus: number, price: number, kinds: string[]): ItemDef[] {
+  const bases: Record<string, { atk: number; str: number; value: number; speed: number; twoHanded?: boolean }> = {
+    dagger: { atk: 4, str: 3, value: 15, speed: 4 },
+    sword: { atk: 6, str: 5, value: 26, speed: 4 },
+    falchion: { atk: 5, str: 8, value: 30, speed: 4 },
+    flail: { atk: 5, str: 6, value: 24, speed: 4 },
+    bill: { atk: 7, str: 8, value: 30, speed: 5, twoHanded: true },
+  };
+  return kinds.map((kind) => {
+    const b = bases[kind], name = `${mat[0].toUpperCase()}${mat.slice(1)} ${kind}`;
+    return { id: `${mat}_${kind}`, name, examine: `A ${mat} ${kind}.`, icon: `${kind}:${mat}`, trade: 'metal',
+      value: b.value * price, equip: { slot: 'weapon', reqs: { attack: level }, bonuses: { atk: b.atk + bonus, str: b.str + bonus }, speed: b.speed, twoHanded: b.twoHanded } };
+  });
+}
 
 /**
  * Helm, platebody and platelegs for one smithing tier, scaled from bronze: `k` scales defence,
