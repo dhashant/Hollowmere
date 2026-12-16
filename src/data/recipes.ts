@@ -84,6 +84,10 @@ export const RECIPES: Recipe[] = [
   // Crafting
   { id: 'wooden_shield', label: 'Wooden shield', skill: 'crafting', level: 1, xp: 10, inputs: { plank: 1 }, output: 'wooden_shield', qty: 1,
     tool: 'hammer', ticks: 3, verb: 'You shape the plank into a wooden shield.' },
+  { id: 'hunter_snare', label: 'Hunter’s snare', skill: 'crafting', level: 8, xp: 18, inputs: { logs: 1, thread: 2 }, output: 'hunter_snare', qty: 1,
+    quest: 'tracks_in_the_moss', ticks: 3, verb: 'You fashion a reusable snare from a bent stick and cord.' },
+  { id: 'leather_hare', label: 'Leather (hare pelt)', skill: 'crafting', level: 1, xp: 4, inputs: { hare_pelt: 1 }, output: 'leather', qty: 1,
+    station: 'tanning_rack', ticks: 3, verb: 'You tan the pelt into leather.' },
   { id: 'spider_thread', label: 'Spider-silk thread (6)', skill: 'crafting', level: 5, xp: 8, inputs: { spider_silk: 1 }, output: 'thread', qty: 6,
     tool: 'knife', ticks: 3, verb: 'You tease the spider silk into strong thread.' },
   { id: 'leather', label: 'Leather', skill: 'crafting', level: 1, xp: 3, inputs: { goat_hide: 1 }, output: 'leather', qty: 1,

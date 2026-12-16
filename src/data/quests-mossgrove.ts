@@ -1,11 +1,103 @@
 import type { QuestDef } from '../game/dialogue';
 import { canStartQuest, questNeeds } from '../game/trees';
 import { EAST_OX } from './maps/layout';
+import { count } from '../game/inventory';
 
 export const WEEPING_OAK = { x: EAST_OX + 97, y: 58 };
 export const APPRENTICE = { x: EAST_OX + 100, y: 32 };
 
 export const MOSSGROVE_QUESTS: Record<string, QuestDef> = {
+  tracks_in_the_moss: {
+    id: 'tracks_in_the_moss', name: 'Tracks in the Moss', difficulty: 'Novice', renown: 1, completeStage: 100,
+    start: 'Ask Ranger Ilsa about reading woodland signs.',
+    requirements: [], rewards: ['1 Renown', 'Hunting and Crafting XP', 'Reusable snares', 'Hunter’s pouch'],
+    journal: {
+      0: 'Ranger Ilsa knows how to read woodland signs.',
+      10: 'Ilsa asked me to read tracks, droppings and bent grass near the woodcutters’ camp, then set the right snare.',
+      20: 'The right snare worked. I should tell Ilsa.',
+      100: 'Ilsa taught me to make reusable snares and gave me a hunter’s pouch.',
+    },
+    markers: {
+      0: { npc: 'ranger_ilsa', map: 'mainland', label: 'Talk to Ilsa' },
+      10: { x: EAST_OX + 76, y: 64, map: 'mainland', label: 'Read the signs and set a snare' },
+      20: { npc: 'ranger_ilsa', map: 'mainland', label: 'Return to Ilsa' },
+    },
+    onObject: (g, o, option) => {
+      if (o.def.id !== 'animal_tracks' || option === 'Follow') return false;
+      const st = g.questStage('tracks_in_the_moss');
+      if (st < 10) { g.message('Ilsa at the lodge could teach you to read these signs.'); return true; }
+      const clues: Record<string, [string, string]> = {
+        'Read tracks': ['tracks', 'Long hind prints land ahead of small foreprints.'],
+        'Read droppings': ['droppings', 'Small, round pellets lie among the moss.'],
+        'Read grass': ['grass', 'The grass has been neatly nibbled low to the ground.'],
+      };
+      const clue = clues[option];
+      if (clue) { g.setQuestVar('tracks_in_the_moss', clue[0], 1); g.message(clue[1]); return true; }
+      if (option === 'Set bird snare') { g.message('Those signs do not belong to a bird. Try another snare.'); return true; }
+      if (option === 'Set hare snare' && st === 10 && !['tracks', 'droppings', 'grass'].every((k) => g.questVar('tracks_in_the_moss', k))) {
+        g.message('Read all three signs before choosing a snare.', 'warn'); return true;
+      }
+      return false;
+    },
+    onEvent: (g, ev) => {
+      if (ev.type === 'gather' && ev.item === 'hare_pelt' && g.questStage('tracks_in_the_moss') === 10) {
+        g.setQuestStage('tracks_in_the_moss', 20);
+        g.message('The snare worked. Tell Ilsa what the signs showed.', 'quest');
+      }
+    },
+  },
+  take_whats_given: {
+    id: 'take_whats_given', name: "Take What's Given", difficulty: 'Novice', renown: 1, completeStage: 100,
+    start: 'Talk to Thessaly near the Elder Stump.',
+    requirements: [], rewards: ['1 Renown', 'Foraging and Alchemy XP', 'Giving forage', 'A song fragment'],
+    journal: {
+      0: 'A woodland healer tends the plants near the Elder Stump.',
+      10: 'Thessaly asked me to gather from an herb patch while leaving a redberry’s seeds behind.',
+      20: 'I left seeds while gathering. I should return to Thessaly.',
+      100: 'Thessaly showed me the Give and shared a fragment of an old song.',
+    },
+    markers: {
+      0: { npc: 'thessaly', map: 'mainland', label: 'Talk to Thessaly' },
+      10: { x: EAST_OX + 104, y: 51, map: 'mainland', label: 'Give back at the healer’s herb patch' },
+      20: { npc: 'thessaly', map: 'mainland', label: 'Return to Thessaly' },
+    },
+    onEvent: (g, ev) => {
+      if (ev.type === 'give_back' && g.questStage('take_whats_given') === 10) {
+        g.setQuestStage('take_whats_given', 20);
+        g.message('You leave the seeds and gather the herbs. Return to Thessaly.', 'quest');
+      }
+    },
+  },
+  scratch_and_catch: {
+    id: 'scratch_and_catch', name: 'Scratch and Catch', difficulty: 'Novice', renown: 1, completeStage: 100,
+    start: 'Ask Tobiah about the standing stone in Mossgrove.',
+    requirements: [], rewards: ['1 Renown', 'Magic and Inscription XP', 'Stone echo'],
+    journal: {
+      0: 'Tobiah may know why the old standing stones hum.',
+      10: 'Tobiah asked me to use a gale glyph on the singing stone in Mossgrove.',
+      20: 'The stone answered the glyph. I should tell Tobiah.',
+      100: 'Tobiah explained the echo. Spells are stronger near the singing stone.',
+    },
+    markers: {
+      0: { npc: 'tobiah', map: 'mainland', label: 'Talk to Tobiah' },
+      10: { x: EAST_OX + 107, y: 34, map: 'mainland', label: 'Try a glyph at the stone' },
+      20: { npc: 'tobiah', map: 'mainland', label: 'Return to Tobiah' },
+    },
+    onObject: (g, o) => {
+      if (o.def.id !== 'singing_stone') return false;
+      g.message('A thin note sounds in the cleft, as if the stone is answering the wind.');
+      return true;
+    },
+    onUseItem: (g, id, on) => {
+      if (id !== 'gale_glyph' || on.obj?.def.id !== 'singing_stone') return false;
+      if (g.questStage('scratch_and_catch') !== 10) { g.message('The stone hums softly; the glyph stays quiet.'); return true; }
+      if (!count(g.player.inventory, id)) { g.message('You no longer have a gale glyph.', 'warn'); return true; }
+      g.takeItem(id);
+      g.setQuestStage('scratch_and_catch', 20);
+      g.message('The carved sign catches the stone’s note. Tell Tobiah.', 'quest');
+      return true;
+    },
+  },
   elder_stump: {
     id: 'elder_stump', name: 'The Elder Stump', difficulty: 'Adept', renown: 2,
     completeStage: 100, start: 'Listen at the Elder Stump in Mossgrove.',

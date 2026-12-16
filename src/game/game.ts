@@ -422,7 +422,6 @@ export class Game {
   }
   /** Tell every quest about something the player did. */
   emit(ev: QuestEvent) {
-    if (ev.type === 'gather') this.sound('gather');
     if (ev.type === 'make') this.sound('make');
     for (const q of Object.values(QUESTS)) q.onEvent?.(this, ev);
   }
@@ -673,7 +672,6 @@ export class Game {
   /** The type of hit the player deals now: the weapon's style for melee, ranged or magic otherwise. */
   get hitType(): DamageType {
     const mode = this.attackMode;
-    this.sound(mode === 'melee' ? 'swing' : mode === 'ranged' ? 'shot' : 'magic');
     return mode === 'melee' ? hitType(this.weaponFamily, this.player.style) : mode;
   }
 
@@ -1052,6 +1050,7 @@ export class Game {
       spent += price;
     }
     if (bought) {
+      this.sound('coins');
       this.recordItemSource(itemId, `Bought from ${shop.name}`);
       this.message(`You buy ${bought > 1 ? `${bought} × ` : ''}${d.name.toLowerCase()} for ${spent} coins.`);
     }
@@ -1079,6 +1078,7 @@ export class Game {
       return 0;
     }
     if (coins > 0) add(p.inventory, 'coins', coins);
+    if (coins > 0) this.sound('coins');
     held[sid] = (held[sid] ?? 0) + n;
     this.message(`You sell ${n > 1 ? `${n} × ` : ''}${d.name.toLowerCase()} for ${coins} coin${coins === 1 ? '' : 's'}.`);
     this.touch();
@@ -1636,6 +1636,13 @@ export class Game {
       return;
     }
     if (this.questHook((q) => q.onObject?.(this, o, option))) return;
+    if (option === 'Give back' && o.def.resource?.skill === 'foraging') {
+      if (this.questStage('take_whats_given') < 10) { this.message('A woodland healer may know how to give back to the patch.', 'warn'); return; }
+      if (!count(p.inventory, 'redberries')) { this.message('Bring a redberry to leave its seeds.', 'warn'); return; }
+      this.startGather(o, o.def.resource);
+      if (p.activity?.type === 'gather' && p.activity.obj === o) p.activity.giveBack = true;
+      return;
+    }
     if (o.def.stall) {
       if (option === 'Steal-from') this.stealFromStall(o);
       else this.openShop(o.def.stall.shop);
@@ -1851,7 +1858,7 @@ export class Game {
       return;
     }
     if (!this.bestTool(r.tool)) {
-      const names = { axe: 'an axe', pickaxe: 'a pickaxe', net: 'a fishing net', rod: 'a fishing rod', flyrod: 'a fly rod', pot: 'a lobster pot', none: '' };
+      const names = { axe: 'an axe', pickaxe: 'a pickaxe', net: 'a fishing net', rod: 'a fishing rod', flyrod: 'a fly rod', pot: 'a lobster pot', snare: 'a hunter’s snare', none: '' };
       this.message(`You need ${names[r.tool]} to do that.`, 'warn');
       return;
     }
@@ -1912,6 +1919,9 @@ export class Game {
       const o = act.obj;
       const r = act.res;
       if (o.def !== o.base) { p.activity = null; return; }
+      if (r.tool !== 'none' && !this.bestTool(r.tool)) { this.message('You no longer have the tool for this.', 'warn'); p.activity = null; return; }
+      if (act.giveBack && !count(p.inventory, 'redberries')) { this.message('You need another redberry to give back.', 'warn'); p.activity = null; return; }
+      if (act.giveBack && freeSlots(p.inventory) === 0) { this.message('Your inventory is too full.', 'warn'); p.activity = null; return; }
       if (r.bait && count(p.inventory, r.bait) === 0) { this.message(`You have run out of ${item(r.bait).name.toLowerCase()}.`, 'warn'); p.activity = null; return; }
       p.face(o);
       if (--act.timer > 0) return;
@@ -1925,9 +1935,16 @@ export class Game {
         const chance = (r.successLow + (r.successHigh - r.successLow) * t) * (0.9 + 0.1 * this.bestTool(r.tool));
         if (this.rng() < chance) {
           if (r.bait) remove(p.inventory, r.bait, 1);
+          if (act.giveBack) remove(p.inventory, 'redberries', 1);
           add(p.inventory, y.item, 1);
+          if (act.giveBack) {
+            add(p.inventory, y.item, 1);
+            this.emit({ type: 'give_back', item: y.item });
+          }
+          const cue: Partial<Record<Skill, SoundCue>> = { woodcutting: 'chop', mining: 'mine', fishing: 'fish', foraging: 'forage', hunting: 'forage' };
+          this.sound(cue[r.skill] ?? 'gather');
           this.recordItemSource(y.item, `Gathered at ${o.base.name}`);
-          this.addXp(r.skill, y.xp);
+          this.addXp(r.skill, y.xp * (r.skill === 'hunting' && count(p.inventory, 'hunters_pouch') ? 1.25 : 1));
           this.message(`You get some ${item(y.item).name.toLowerCase()}.`);
           this.emit({ type: 'gather', item: y.item });
           if (this.rng() < r.depleteChance && r.depletedAs) {
@@ -1977,6 +1994,7 @@ export class Game {
       remove(p.inventory, 'bones', 1);
       const xp = item('bones').offerXp ?? 0;
       this.addXp('devotion', act.at === 'altar' && this.questStage('elder_stump') >= 100 ? xp * 1.5 : xp);
+      this.sound('offer');
       this.message('The Lantern accepts your offering.');
       this.emit({ type: 'offer', at: act.at });
       this.touch();
@@ -2100,6 +2118,7 @@ export class Game {
       const xp = meleeXp(p.style, dmg);
       for (const [s, v] of Object.entries(xp) as [Skill, number][]) this.addXp(s, v);
     }
+    this.sound(mode === 'melee' ? 'swing' : mode === 'ranged' ? 'shot' : 'magic');
     p.attackCooldown = this.attackSpeed;
     p.lastAttackTick = this.tickCount;
     p.lastCombatTick = n.lastCombatTick = this.tickCount;
@@ -2166,7 +2185,9 @@ export class Game {
     }
     for (const [g, q] of Object.entries(sp.glyphs)) remove(p.inventory, g, q);
     const roll = rollMagic(p.levels.magic, this.bonuses, sp.maxHit, this.npcCombatant(n), this.rng, sp.element, this.weaponFamily === 'wand' ? ROD_POWER : 1);
-    const dmg = Math.min(n.curHp, Math.max(0, roll));
+    const echo = this.questStage('scratch_and_catch') >= 100 && this.map.id === 'mainland'
+      && [...this.world.objects.values()].some((o) => o.def.id === 'singing_stone' && chebyshev(p, o) <= 5);
+    const dmg = Math.min(n.curHp, Math.max(0, echo ? Math.ceil(roll * 1.15) : roll));
     this.launch(n, dmg, 'magic', 'spell', sp.color, quality);
     this.addXp('magic', sp.xp + dmg * 2);
     if (dmg > 0) this.addXp('vitality', Math.round(dmg * 1.33 * 10) / 10);
@@ -2236,6 +2257,7 @@ export class Game {
     if (this.player.combatTarget === n) this.player.combatTarget = null;
     this.pendingHits = this.pendingHits.filter((h) => h.target !== n);
     const drops = this.rollDrops(c.drops);
+    this.sound(drops.some((d) => ITEMS[d.id].unique) ? 'rare' : 'defeat');
     this.noteNpcDrops(n, drops);
     for (const d of drops) this.dropGround(n.x, n.y, d.id, d.qty);
     this.emit({ type: 'kill', npc: n.def.id, mode });
@@ -2526,6 +2548,7 @@ export class Game {
   private playerDeath() {
     const p = this.player;
     this.message('Oh dear, you are dead!', 'warn');
+    this.sound('defeat');
     const keepCount = p.blessings.includes('protect_item') && this.questStage('elder_stump') >= 100 ? 4 : 3;
     // Gather everything; keep the most valuable stacks (by unit value).
     const all: Stack[] = [];

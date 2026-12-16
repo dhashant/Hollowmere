@@ -88,6 +88,7 @@ export type QuestEvent =
   | { type: 'kill'; npc: string; mode: AttackMode }
   | { type: 'make'; item: string; qty: number }
   | { type: 'offer'; at: string }
+  | { type: 'give_back'; item: string }
   | { type: 'bless'; id: string }
   | { type: 'deposit'; item: string }
   /** Caught stealing from a stall (`shop` is the stall's shop). */

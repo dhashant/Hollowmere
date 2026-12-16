@@ -1,1 +1,2 @@
-export type SoundCue = 'ui' | 'error' | 'gather' | 'make' | 'swing' | 'shot' | 'magic' | 'hit' | 'miss' | 'xp' | 'level' | 'quest';
+export type SoundCue = 'ui' | 'error' | 'gather' | 'chop' | 'mine' | 'fish' | 'forage' | 'make' | 'offer' | 'coins'
+  | 'swing' | 'shot' | 'magic' | 'hit' | 'miss' | 'defeat' | 'rare' | 'xp' | 'level' | 'quest';

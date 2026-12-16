@@ -30,6 +30,14 @@ export const LORE_SET: Record<string, LoreSet> = Object.fromEntries(LORE_SETS.ma
 
 const pieces: LorePiece[] = [
   {
+    id: 'lament_1', set: 'lament', n: 1, title: 'The first fragment',
+    text: '<p><i>What is taken finds its ending;<br>what is given finds the spring.<br>Leave a seed beneath the shadow,<br>leave a breath for roots to sing.</i></p><p>Thessaly remembers this much of an older song.</p>',
+  },
+  {
+    id: 'rhymes_3', set: 'rhymes', n: 3, title: 'The stone’s answer',
+    text: '<p><i>Scratch a curl and catch a breeze,<br>set it where the stone can hear.<br>Wait until the note comes home:<br>once is yours, and once is here.</i></p><p>Tobiah learned the rhyme from an old traveller.</p>',
+  },
+  {
     id: 'hesper_1', set: 'hesper', n: 1, title: 'To my sister, in Brindlewick',
     text: '<p>Ada, the dark is very long this year, and the boats come home by guesswork. I have set a candle in every window of the harbour row: red where the rocks are, white where the quay is clear, green where a boat is still out. The men have learned to read them. Old Tobin calls it my signal code.</p><p>I call it keeping a light for them. Some of the women want to help. We are going to need a great deal more wax.</p><p class="sig">Hesper</p>',
   },

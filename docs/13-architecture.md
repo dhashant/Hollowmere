@@ -71,8 +71,9 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
 - **Tick loop.** `Game.tick()` advances the world every 0.6 s. Rendering runs every frame and
   interpolates between ticks. Gameplay rules belong in `src/game`, never in the renderer or UI.
 - **Sound.** The simulation queues bounded, transient cues; `main.ts` drains them into the
-  procedural Web Audio player. Audio preferences are stored separately under `hollowmere.audio`;
-  music and ambience controls are reserved for later systems.
+  procedural Web Audio player, with bounded oscillator and filtered-noise voices. Audio preferences
+  are stored separately under `hollowmere.audio`; music and ambience controls are reserved for later
+  systems. Browser playback and mute are exercised; iPhone lifecycle still needs device testing.
 - **Content is data.** Add items, NPCs, objects, quests, dialogue and recipes in `src/data`. Quests
   have stages; `setQuestStage` also pins newly started quests to the on-screen tracker.
   A stage can declare a task (`tasks`): *visit* places, *talk* to NPCs, or *bring* items (handed in
@@ -101,6 +102,9 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
     a `start` that gets the base node, extra nodes, and options added to existing nodes.
   - A recipe with `quest` is known once that quest is done; one needing a non-tradeable tool
     (Hesper's mould) shows only while you have the tool.
+  - Mossgrove's giving forage consumes one redberry on a successful herb harvest and yields two
+    herbs; the hunter's pouch boosts Hunting XP while in the pack. The stone echo boosts positive
+    spell damage by 15% rounded up within five tiles of the singing stone after its quest.
 - **Attack types and weapon families** (docs/03 §1.2–1.3, `game/combat.ts`, `data/weapons.ts`).
   - **Our own arms and words.** Weapons are drawn from the British Isles' own arms (falchion, bill,
     threshing flail, quarterstaff, shepherd's sling, rowan rod; the longbow, warhammer and poleaxe

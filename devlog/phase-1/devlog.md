@@ -31,7 +31,7 @@ phase.
 | [s12c.md](s12c.md) | S12c · Mossgrove woods and the woodcutters' camp | 2026-12-16 |
 | [s12-menu.md](s12-menu.md) | S12 · Tutorial island and opening menu | 2026-12-16 |
 | [s12-build.md](s12-build.md) | S12 · Windows playtest build and creation vision | 2026-12-16 |
-| [s13.md](s13.md) | S13 · Mossgrove quests, equipment and sound (in progress) | 2026-12-16 |
+| [s13.md](s13.md) | S13 · Mossgrove quests, equipment and sound | 2026-12-16 |
 
 ## Before S1
 - Commit the Phase 0.5 audit and the devlog split.

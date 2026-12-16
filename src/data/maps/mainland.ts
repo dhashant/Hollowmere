@@ -283,6 +283,7 @@ function buildMossgrove(m: MapBuilder, soft: TileCode[]) {
   m.line(83, 67, 92, 75, '=', 1, soft);
   m.spawn(82, 63, 'camp_sawyer');
   m.spawnNear(88, 68, 'camp_cook');
+  m.spawnNear(103, 53, 'thessaly');
   m.prop(76, 64, 'animal_tracks');
   m.prop(78, 70, 'slate_rock');
   place(m, [[87, 64, 'firewood'], [88, 66, 'barrels'], [85, 68, 'straw'], [90, 67, 'crates'], [88, 69, 'range']]);
@@ -319,6 +320,7 @@ function buildMossgrove(m: MapBuilder, soft: TileCode[]) {
   m.landmark(112, 20, 'combat', 'Wolf ridge');
   m.landmark(113, 53, 'combat', 'Spider glade');
   for (const [x, y] of [[88, 46], [104, 45], [104, 39]] as const) m.prop(x, y, 'willow_tree');
+  if (!m.prop(104, 51, 'herb_bush')) throw new Error('No space for the healer’s herb patch');
   m.prop(106, 49, 'woodland_herbs');
   m.prop(102, 52, 'woodland_mushrooms');
   m.prop(109, 57, 'woodland_mushrooms');

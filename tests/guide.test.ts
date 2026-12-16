@@ -54,7 +54,7 @@ describe('one list per guide', () => {
     const gloves = craft.find((e) => e.text === 'Leather gloves')!;
     expect(gloves.details[0].needs.join(' ')).toContain('Leather');
     const tan = craft.find((e) => e.text === 'Tan hides into leather')!;
-    expect(tan.details.length).toBe(2); // goat hide and cowhide
+    expect(tan.details).toHaveLength(3); // goat hide, cowhide and hare pelt
     expect(craft.filter((e) => e.text === 'Leather gloves')).toHaveLength(1); // not listed twice
     expect(craft.some((e) => !e.unlock && e.text === ITEMS.red_candle.name)).toBe(true); // no unlock names it: its own line
     const fish = guideEntries(g, 'fishing');

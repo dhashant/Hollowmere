@@ -18,6 +18,13 @@ describe('sound', () => {
     expect(serialize(g)).not.toHaveProperty('soundEvents');
   });
 
+  it('does not queue attack sounds when the UI reads the hit type', () => {
+    const g = new Game(buildSaltmarrow(), 42);
+    g.soundEvents.length = 0;
+    for (let i = 0; i < 10; i++) expect(g.hitType).toBe('blunt');
+    expect(g.soundEvents).toEqual([]);
+  });
+
   it('unlocks on a gesture, respects mute, and suspends while hidden', async () => {
     const listeners = new Map<string, () => void>();
     const document = { hidden: false, addEventListener: (type: string, handler: () => void) => listeners.set(type, handler) };
@@ -28,11 +35,13 @@ describe('sound', () => {
       setItem: (key: string, value: string) => storage.set(key, value),
     });
     const start = vi.fn();
+    const noiseStart = vi.fn();
     const suspend = vi.fn(async () => {});
     const resume = vi.fn(async () => {});
     class Context {
       state = 'running';
       currentTime = 0;
+      sampleRate = 48000;
       destination = {};
       suspend = suspend;
       resume = resume;
@@ -43,6 +52,9 @@ describe('sound', () => {
       createGain() {
         return { gain: { setValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn() }, connect: vi.fn(), disconnect: vi.fn() };
       }
+      createBuffer() { return { getChannelData: () => new Float32Array(5760) }; }
+      createBufferSource() { return { buffer: null, connect: vi.fn(), disconnect: vi.fn(), start: noiseStart, stop: vi.fn() }; }
+      createBiquadFilter() { return { type: '', frequency: { value: 0 }, connect: vi.fn(), disconnect: vi.fn() }; }
     }
     vi.stubGlobal('AudioContext', Context);
     const sound = new Sound();
@@ -51,9 +63,13 @@ describe('sound', () => {
     listeners.get('pointerdown')!();
     sound.play('ui');
     expect(start).toHaveBeenCalledOnce();
+    sound.play('chop');
+    expect(noiseStart).toHaveBeenCalledOnce();
+    expect(start).toHaveBeenCalledTimes(2);
     sound.save({ ...sound.settings, muted: true });
     sound.play('hit');
-    expect(start).toHaveBeenCalledOnce();
+    expect(start).toHaveBeenCalledTimes(2);
+    expect(noiseStart).toHaveBeenCalledOnce();
     expect(JSON.parse(storage.get('hollowmere.audio')!).muted).toBe(true);
     document.hidden = true;
     listeners.get('visibilitychange')!();

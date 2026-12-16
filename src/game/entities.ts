@@ -120,7 +120,7 @@ export type PlayerAction =
   | { type: 'use-on-npc'; itemId: string; npc: Npc };
 
 export type Activity =
-  | { type: 'gather'; obj: WorldObject; res: ResourceDef; timer: number }
+  | { type: 'gather'; obj: WorldObject; res: ResourceDef; timer: number; giveBack?: boolean }
   | { type: 'cook'; obj: WorldObject; raw: string; timer: number }
   | { type: 'offer'; timer: number; at: string }
   | { type: 'make'; recipe: string; obj?: WorldObject; timer: number };

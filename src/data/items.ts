@@ -15,7 +15,7 @@ export interface ArmourLook {
   style?: ArmourStyle;
 }
 
-export type ToolKind = 'axe' | 'pickaxe' | 'net' | 'rod' | 'flyrod' | 'pot';
+export type ToolKind = 'axe' | 'pickaxe' | 'net' | 'rod' | 'flyrod' | 'pot' | 'snare';
 /** Specialist trades: a shop that lists one buys every item marked with it. */
 export type ItemTrade = 'fish' | 'craft' | 'metal' | 'bakery' | 'silk' | 'gems' | 'spice' | 'wood' | 'ranged';
 
@@ -79,6 +79,9 @@ const defs: ItemDef[] = [
   { id: 'tin_ore', name: 'Tin ore', examine: 'A lump of tin.', icon: 'ore:tin', value: 4 },
   { id: 'slate_chip', name: 'Slate chip', examine: 'A small piece of slate. Use a knife to inscribe a gale glyph.', icon: 'ore:iron', value: 2 },
   { id: 'herbal_infusion', name: 'Herbal infusion', examine: 'A simple infusion of marrowleaf.', icon: 'herb:green', value: 12, food: { heals: 3 } },
+  { id: 'hare_pelt', name: 'Hare pelt', examine: 'A soft woodland pelt. A tanner can make it into leather.', icon: 'hare_pelt', value: 4, trade: 'craft' },
+  { id: 'hunter_snare', name: 'Hunter’s snare', examine: 'A reusable cord snare for the right sort of tracks.', icon: 'hunter_snare', value: 12, tradeable: false, tool: { kind: 'snare', power: 1 } },
+  { id: 'hunters_pouch', name: 'Hunter’s pouch', examine: 'Carry this in your pack for a quarter more Hunting experience from tracking and snares.', icon: 'hunters_pouch', value: 0, tradeable: false },
 
   { id: 'raw_shrimp', name: 'Raw shrimp', examine: 'Wriggly. Needs cooking.', icon: 'fish:shrimp:raw', value: 3, trade: 'fish' },
   { id: 'shrimp', name: 'Shrimp', examine: 'Small but tasty.', icon: 'fish:shrimp:cooked', value: 5, food: { heals: 3 }, trade: 'fish' },
@@ -113,9 +116,9 @@ const defs: ItemDef[] = [
 
   { id: 'bronze_axe', name: 'Bronze axe', examine: 'For chopping trees.', icon: 'axe:bronze', value: 16,
     tool: { kind: 'axe', power: 1 }, equip: { slot: 'weapon', bonuses: { atk: 2, str: 3 }, speed: 5 } },
-  { id: 'iron_axe', name: 'Iron axe', examine: 'A sturdy axe that cuts more readily than bronze.', icon: 'axe:iron', value: 40, trade: 'metal',
+  { id: 'iron_axe', name: 'Iron axe', examine: 'A sturdy axe that cuts more readily than bronze.', icon: 'axe:iron', value: 900, trade: 'metal',
     tool: { kind: 'axe', power: 2 }, equip: { slot: 'weapon', reqs: { attack: 10 }, bonuses: { atk: 5, str: 6 }, speed: 5 } },
-  { id: 'steel_axe', name: 'Steel axe', examine: 'A sharp steel axe for a working woodcutter.', icon: 'axe:steel', value: 90, trade: 'metal',
+  { id: 'steel_axe', name: 'Steel axe', examine: 'A sharp steel axe for a working woodcutter.', icon: 'axe:steel', value: 1200, trade: 'metal',
     tool: { kind: 'axe', power: 3 }, equip: { slot: 'weapon', reqs: { attack: 20 }, bonuses: { atk: 8, str: 10 }, speed: 5 } },
   { id: 'bronze_pickaxe', name: 'Bronze pickaxe', examine: 'For mining rocks.', icon: 'pickaxe:bronze', value: 16,
     tool: { kind: 'pickaxe', power: 1 }, equip: { slot: 'weapon', bonuses: { atk: 3, str: 2 }, speed: 5 } },

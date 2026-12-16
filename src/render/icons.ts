@@ -384,6 +384,27 @@ function draw(key: string): HiCanvas {
       p.ellipse(7.5, 4, 3.6, 1.6, '#f4ead0'); p.ellipse(6, 3, 1.6, 1.2, '#fff8e8'); // foam
       p.line(11, 6, 13.5, 7, '#6a4224', 1); p.line(13.5, 7, 13.5, 11, '#6a4224', 1); p.line(13.5, 11, 11, 12, '#6a4224', 1); // handle
       break;
+    case 'hunter_snare':
+      p.line(3, 13, 12, 3, '#6a4a30', 1.4);
+      p.ellipse(8, 9, 3.5, 4.5, '#d6c49c');
+      p.ellipse(8, 9, 2.4, 3.4, '#6a7c54');
+      p.line(11, 6, 13, 4, '#d6c49c', 0.8);
+      break;
+    case 'hunters_pouch':
+      p.ellipse(8, 10, 4.5, 4.3, '#735239');
+      p.ellipse(7.5, 9.5, 3.7, 3.6, '#a97c4e');
+      p.rect(5, 4, 6, 3, '#6d7f4e');
+      p.line(5, 6, 11, 6, '#d3b97d', 0.8);
+      p.ellipse(8, 9, 1, 1, '#e4c978');
+      break;
+    case 'hare_pelt':
+      p.ellipse(8, 9, 4.5, 5, '#947a60');
+      p.ellipse(8, 8.5, 3.4, 4, '#c6ad89');
+      p.line(5, 5, 3, 2, '#947a60', 1.5);
+      p.line(10, 5, 13, 2, '#947a60', 1.5);
+      p.line(5, 11, 3, 14, '#947a60', 1.5);
+      p.line(11, 11, 13, 14, '#947a60', 1.5);
+      break;
     case 'thread':
       p.rect(5, 3, 6, 1.5, '#a8784a'); p.rect(5, 12.5, 6, 1.5, '#a8784a');
       p.rect(5.5, 4.5, 5, 8, '#e8e0c8');

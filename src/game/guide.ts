@@ -26,7 +26,7 @@ export interface GuideRow {
 }
 
 const TOOL_NAME: Record<ToolKind, string> = {
-  axe: 'an axe', pickaxe: 'a pickaxe', net: 'a small net', rod: 'a fishing rod', flyrod: 'a fly-fishing rod', pot: 'a lobster pot',
+  axe: 'an axe', pickaxe: 'a pickaxe', net: 'a small net', rod: 'a fishing rod', flyrod: 'a fly-fishing rod', pot: 'a lobster pot', snare: 'a hunter’s snare',
 };
 
 /** Workstations, and the quest that opens each (if any). */

@@ -12,16 +12,37 @@ export function extendMossgroveDialogues(all: Record<string, DialogueDef>) {
   const ilsa = all.ranger_ilsa;
   const ilsaStart = ilsa.start;
   ilsa.start = (g, npc) => g.questStage('lost_in_the_woods') === 20 ? 'lost_finish'
-    : g.questStage('wolf_at_the_door') === 20 ? 'wolf_finish' : ilsaStart(g, npc);
+    : g.questStage('wolf_at_the_door') === 20 ? 'wolf_finish'
+      : g.questStage('tracks_in_the_moss') === 20 ? 'tracks_finish' : ilsaStart(g, npc);
   ilsa.nodes.a.options = [
     { text: 'Is something wrong?', next: 'lost_intro', if: (g) => g.questStage('lost_in_the_woods') === 0 },
     { text: 'Where should I look?', next: 'lost_reminder', if: (g) => g.questStage('lost_in_the_woods') === 10 },
     { text: 'Is the lodge safe?', next: 'wolf_intro', if: (g) => g.questStage('wolf_at_the_door') === 0 && g.questStage('lost_in_the_woods') >= 100 },
     { text: 'Remind me about the wolf.', next: 'wolf_reminder', if: (g) => g.questStage('wolf_at_the_door') === 10 },
+    { text: 'Can you teach me to read tracks?', next: 'tracks_intro', if: (g) => g.questStage('tracks_in_the_moss') === 0 },
+    { text: 'Remind me about the signs.', next: 'tracks_reminder', if: (g) => g.questStage('tracks_in_the_moss') === 10 },
+    { text: 'I lost the snare.', next: 'tracks_replace', if: (g) => g.questStage('tracks_in_the_moss') === 10 && g.owned('hunter_snare') === 0 },
+    { text: 'I lost my hunter’s pouch.', next: 'pouch_replace', if: (g) => g.questStage('tracks_in_the_moss') >= 100 && g.owned('hunters_pouch') === 0 },
     { text: 'Show me your stock.', next: null, if: (g) => g.questStage('lost_in_the_woods') >= 100, action: (g) => g.openShop('ranger') },
     { text: 'Goodbye.', next: null },
   ];
   Object.assign(ilsa.nodes, {
+    tracks_intro: {
+      speaker: 'npc', text: 'Tracks, droppings and the way grass is eaten all tell a story. Read the signs near the camp and choose the right snare.',
+      options: [
+        { text: 'I will try.', next: 'tracks_accept', if: (g) => canStartQuest(g, 'tracks_in_the_moss') },
+        { text: 'What should I learn first?', next: 'tracks_needs', if: (g) => !canStartQuest(g, 'tracks_in_the_moss') },
+        { text: 'Not now.', next: null },
+      ],
+    },
+    tracks_needs: { speaker: 'npc', text: (g) => `First you need: ${questNeeds(g, 'tracks_in_the_moss').filter((n) => !n.ok).map((n) => n.text).join(', ')}.` },
+    tracks_accept: { speaker: 'npc', text: 'Take this reusable snare. Look carefully at all three signs before choosing how to set it.',
+      action: (g) => { g.setQuestStage('tracks_in_the_moss', 10); if (!g.owned('hunter_snare')) g.giveItem('hunter_snare'); } },
+    tracks_reminder: { speaker: 'npc', text: 'Read tracks, droppings and grass at the signs near the camp. Then pick the snare that fits.' },
+    tracks_replace: { speaker: 'npc', text: 'Here is another. Keep it close.', action: (g) => { if (!g.owned('hunter_snare')) g.giveItem('hunter_snare'); } },
+    pouch_replace: { speaker: 'npc', text: 'Here is another pouch for your notes.', action: (g) => { if (!g.owned('hunters_pouch')) g.giveItem('hunters_pouch'); } },
+    tracks_finish: { speaker: 'npc', text: 'You read the signs well. Keep the snare, and this pouch for your notes and tools.',
+      action: (g) => g.completeQuest('tracks_in_the_moss', () => { g.addXp('hunting', 350); g.addXp('crafting', 250); g.giveItem('hunters_pouch'); }) },
     lost_intro: {
       speaker: 'npc', text: 'My apprentice went east to read the signs on the woodland path and has not returned. Would you look for them?',
       options: [
@@ -59,6 +80,55 @@ export function extendMossgroveDialogues(all: Record<string, DialogueDef>) {
       speaker: 'npc', text: 'The lodge can breathe again. These boots should serve you on the woodland paths.',
       action: (g) => g.completeQuest('wolf_at_the_door', () => { g.addXp('ranged', 900); g.giveItem('ranger_boots'); }),
     },
+  } satisfies DialogueDef['nodes']);
+  all.thessaly = {
+    start: (g) => g.questStage('take_whats_given') === 20 ? 'finish' : 'a',
+    nodes: {
+      a: {
+        speaker: 'npc', text: 'The woods are generous, if we remember to leave something in return.',
+        options: [
+          { text: 'Will you teach me?', next: 'intro', if: (g) => g.questStage('take_whats_given') === 0 },
+          { text: 'How do I give back?', next: 'reminder', if: (g) => g.questStage('take_whats_given') === 10 },
+          { text: 'Goodbye.', next: null },
+        ],
+      },
+      intro: {
+        speaker: 'npc', text: 'When you gather herbs, leave a berry and its seeds in the soil. The patch can give a little more when cared for.',
+        options: [
+          { text: 'I will try.', next: 'accept', if: (g) => canStartQuest(g, 'take_whats_given') },
+          { text: 'What should I learn first?', next: 'needs', if: (g) => !canStartQuest(g, 'take_whats_given') },
+          { text: 'Not now.', next: null },
+        ],
+      },
+      needs: { speaker: 'npc', text: (g) => `First you need: ${questNeeds(g, 'take_whats_given').filter((n) => !n.ok).map((n) => n.text).join(', ')}.` },
+      accept: { speaker: 'npc', text: 'Take a redberry, then choose Give back at an herb patch. The woodland comfrey needs Foraging 15; ordinary marrowleaf will do too.',
+        action: (g) => { g.setQuestStage('take_whats_given', 10); if (!g.owned('redberries')) g.giveItem('redberries'); } },
+      reminder: { speaker: 'npc', text: 'Carry a redberry and choose Give back at an herb patch. Redberry bushes grow on Saltmarrow and in the countryside.' },
+      finish: { speaker: 'npc', text: 'You left a seed. That is how the old song begins.',
+        action: (g) => g.completeQuest('take_whats_given', () => { g.addXp('foraging', 350); g.addXp('alchemy', 250); g.addLore('lament_1'); }) },
+    },
+  };
+  const tobiah = all.tobiah;
+  const tobiahStart = tobiah.start;
+  tobiah.start = (g, npc) => g.questStage('scratch_and_catch') === 20 ? 'scratch_finish' : tobiahStart(g, npc);
+  tobiah.nodes.a.options?.splice(0, 0,
+    { text: 'Why do the old stones hum?', next: 'scratch_intro', if: (g) => g.questStage('scratch_and_catch') === 0 && g.questStage('spellbound') >= 100 },
+    { text: 'Remind me about the stone.', next: 'scratch_reminder', if: (g) => g.questStage('scratch_and_catch') === 10 });
+  Object.assign(tobiah.nodes, {
+    scratch_intro: {
+      speaker: 'npc', text: 'A carved sign can catch a note the old stones hold. Try a gale glyph on the singing stone in Mossgrove.',
+      options: [
+        { text: 'I will try.', next: 'scratch_accept', if: (g) => canStartQuest(g, 'scratch_and_catch') },
+        { text: 'What should I learn first?', next: 'scratch_needs', if: (g) => !canStartQuest(g, 'scratch_and_catch') },
+        { text: 'Not now.', next: null },
+      ],
+    },
+    scratch_needs: { speaker: 'npc', text: (g) => `First you need: ${questNeeds(g, 'scratch_and_catch').filter((n) => !n.ok).map((n) => n.text).join(', ')}.` },
+    scratch_accept: { speaker: 'npc', text: 'Use a gale glyph on the singing stone. My shop stocks them, or carve one from slate near the woodcutters’ camp.',
+      action: (g) => g.setQuestStage('scratch_and_catch', 10) },
+    scratch_reminder: { speaker: 'npc', text: 'Use a gale glyph on the singing stone in Mossgrove.' },
+    scratch_finish: { speaker: 'npc', text: 'An echo! Your spells will carry farther in strength while you stand close to that stone.',
+      action: (g) => g.completeQuest('scratch_and_catch', () => { g.addXp('magic', 350); g.addXp('inscription', 250); g.addLore('rhymes_3'); }) },
   } satisfies DialogueDef['nodes']);
   all.ranger_apprentice = {
     start: () => 'found',

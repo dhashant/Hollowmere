@@ -1520,6 +1520,7 @@ export class UI {
     for (const [key, name] of [['effects', 'Effects'], ['music', 'Music'], ['ambience', 'Ambience']] as const) {
       const label = h('label', 'sound-volume');
       label.textContent = `${name} `;
+      if (key !== 'effects') label.title = 'Reserved for future music and ambience.';
       const input = h('input') as HTMLInputElement;
       input.type = 'range'; input.min = '0'; input.max = '100'; input.value = String(Math.round(audio.settings[key] * 100));
       input.setAttribute('aria-label', `${name} volume`);

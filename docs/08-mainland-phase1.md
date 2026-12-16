@@ -465,6 +465,14 @@ Before any shops open, go over every item's `value` against one ladder:
 - food: value roughly follows HP healed
 - the tests check the ladder (for example, a bar is worth at least as much as its ores)
 
+**S13 axe exception:** the iron and steel woodcutting axes are priced separately from combat
+equipment so the woodcutting-to-fletching loop can fund an upgrade at the target pace. Their
+values are 900 and 1,200 coins; the camp's initial prices are 1,080 and 1,440. The headless
+economy test uses ordinary logs and shortbows, a full bag, ranger-shop saturation and a 40-tick
+travel allowance per selling trip. It checks three seeds at each tier, not every route or reward;
+the simulated times were 35.8–37.6 minutes for iron and 47.0–50.6 for steel. The camp quest also
+grants an iron axe. Other tool and equipment prices need their own balance pass.
+
 The **Trading Post** in Highmoor, with drifting market prices, comes in Phase 2.
 
 ---
@@ -920,6 +928,11 @@ Split into sittings:
   - the woodcutting → fletching → selling loop pays for the next axe in about 30–60 minutes
   - chapter 3 can be finished
   - every common action is heard, and the game still plays fully muted
+
+  Implemented: the three skill-tree lessons add reusable hare snares, giving forage and a local
+  stone echo; both chapter-3 routes are playable. S13's effects are generated procedurally;
+  music and ambience remain S23 work. Browser audio and muted play are checked, but iPhone
+  unlock and background/resume still require a physical-device check.
 
 ### S14 · Copperhill and the smithing climb
 - The village map, the forge cluster, the kobold mine.

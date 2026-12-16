@@ -91,7 +91,7 @@ export const TREES: TreeDef[] = [
   ]),
   tree('glass', 'Hide & Glass', ['hunting', 'crafting'], [
     ['Wick and Wax', [lv('crafting', 1)], 'wick_and_wax'],
-    ['Tracks in the Moss', pair('hunting', 'crafting', 10, 8)],
+    ['Tracks in the Moss', pair('hunting', 'crafting', 10, 8), 'tracks_in_the_moss'],
     ['Clear as Glass', pair('hunting', 'crafting', 25, 25)],
     ['The Glass Hunt', [...pair('hunting', 'crafting', 40, 40), tr('fingers', 3)]],
     ['Feathers on the Wind', [...pair('hunting', 'crafting', 55, 52), tr('shot', 4)]],
@@ -101,7 +101,7 @@ export const TREES: TreeDef[] = [
   ]),
   tree('root', 'Root & Remedy', ['foraging', 'alchemy'], [
     ['Weeds and Wonders', [lv('foraging', 1)], 'weeds_and_wonders'],
-    ["Take What's Given", pair('foraging', 'alchemy', 10, 5)],
+    ["Take What's Given", pair('foraging', 'alchemy', 10, 5), 'take_whats_given'],
     ['Toil and Trouble', pair('foraging', 'alchemy', 25, 22)],
     ["The Hag's Kettle", [...pair('foraging', 'alchemy', 40, 40), tr('glyph', 3)]],
     ['Fairy Rings', [...pair('foraging', 'alchemy', 55, 52), tr('bough', 4)]],
@@ -121,7 +121,7 @@ export const TREES: TreeDef[] = [
   ]),
   tree('glyph', 'The Glyph Tree', ['magic', 'inscription'], [
     ['Spellbound', [lv('magic', 1)], 'spellbound'],
-    ['Scratch and Catch', pair('magic', 'inscription', 10, 5)],
+    ['Scratch and Catch', pair('magic', 'inscription', 10, 5), 'scratch_and_catch'],
     ['The Unreadable Stones', pair('magic', 'inscription', 25, 25)],
     ["Tobiah's Suspicion", [...pair('magic', 'inscription', 40, 40), ch(6)]],
     ['The Lament', [...pair('magic', 'inscription', 55, 55), tr('root', 4)]],

@@ -224,6 +224,11 @@ const defs: NpcDef[] = [
     dialogue: 'camp_sawyer', shop: 'camp_axes',
   },
   {
+    id: 'thessaly', name: 'Thessaly', examine: 'A woodland healer with leaves caught in her hair.', sprite: 'humanoid',
+    look: { skin: SKIN.olive, hair: '#4a5a32', hairStyle: 'long', eyes: '#5a6a42', shirt: '#71805a', legs: '#66543c', boots: '#493b29' },
+    dialogue: 'thessaly',
+  },
+  {
     id: 'ranger_ilsa', name: 'Ranger Ilsa', examine: 'A watchful ranger in a weathered green coat.', sprite: 'humanoid',
     look: { skin: SKIN.tan, hair: '#3a2a20', hairStyle: 'ponytail', eyes: '#5a6a42', shirt: '#526a42', legs: '#4a4634', boots: '#3a2a1a' }, dialogue: 'ranger_ilsa', shop: 'ranger',
   },

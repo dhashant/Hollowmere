@@ -34,6 +34,7 @@ export function readAudioSettings(): AudioSettings {
 export class Sound {
   settings = readAudioSettings();
   private context: AudioContext | null = null;
+  private noise: AudioBuffer | null = null;
   private unlocked = false;
   private voices = 0;
 
@@ -47,7 +48,7 @@ export class Sound {
       task?.catch((err) => console.warn('Audio state change failed', err));
     });
     document.addEventListener('click', (event) => {
-      if (event.target instanceof Element && event.target.closest('button')) this.play('ui');
+      if (event.target instanceof Element && event.target.closest('button, canvas')) this.play('ui');
     });
   }
 
@@ -72,15 +73,17 @@ export class Sound {
     if (context?.state !== 'running' || this.settings.muted || this.settings.effects <= 0 || this.voices >= 8) return;
     const notes: Record<SoundCue, [number, number, number]> = {
       ui: [510, 420, 0.045], error: [200, 150, 0.12], gather: [320, 220, 0.075],
+      chop: [180, 90, 0.08], mine: [730, 530, 0.09], fish: [390, 240, 0.13], forage: [390, 290, 0.06],
       make: [460, 360, 0.09], swing: [200, 130, 0.075], shot: [480, 210, 0.08],
       magic: [440, 700, 0.14], hit: [180, 90, 0.085], miss: [280, 190, 0.055],
+      offer: [540, 700, 0.17], coins: [900, 1200, 0.08], defeat: [290, 150, 0.18], rare: [950, 1500, 0.3],
       xp: [660, 750, 0.035], level: [440, 880, 0.25], quest: [520, 1040, 0.35],
     };
     const [start, end, duration] = notes[cue];
     const now = context.currentTime;
     const oscillator = context.createOscillator();
     const gain = context.createGain();
-    oscillator.type = 'sine';
+    oscillator.type = ['chop', 'mine', 'make', 'hit'].includes(cue) ? 'triangle' : 'sine';
     oscillator.frequency.setValueAtTime(start, now);
     oscillator.frequency.exponentialRampToValueAtTime(end, now + duration);
     gain.gain.setValueAtTime(0.0001, now);
@@ -88,8 +91,34 @@ export class Sound {
     gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
     oscillator.connect(gain);
     gain.connect(context.destination);
+    let noise: AudioBufferSourceNode | undefined;
+    let filter: BiquadFilterNode | undefined;
+    let noiseGain: GainNode | undefined;
+    if (['chop', 'mine', 'fish', 'forage', 'make', 'hit'].includes(cue)) {
+      if (!this.noise) {
+        this.noise = context.createBuffer(1, Math.ceil(context.sampleRate * 0.12), context.sampleRate);
+        const samples = this.noise.getChannelData(0);
+        let state = 1234567;
+        for (let i = 0; i < samples.length; i++) {
+          state = (Math.imul(state, 1664525) + 1013904223) | 0;
+          samples[i] = state / 2147483648;
+        }
+      }
+      noise = context.createBufferSource();
+      noise.buffer = this.noise;
+      filter = context.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = cue === 'mine' ? 2400 : 1100;
+      noiseGain = context.createGain();
+      noiseGain.gain.value = 0.18;
+      noise.connect(filter);
+      filter.connect(noiseGain);
+      noiseGain.connect(gain);
+      noise.start(now);
+      noise.stop(now + duration);
+    }
     this.voices++;
-    oscillator.onended = () => { this.voices--; oscillator.disconnect(); gain.disconnect(); };
+    oscillator.onended = () => { this.voices--; oscillator.disconnect(); noise?.disconnect(); filter?.disconnect(); noiseGain?.disconnect(); gain.disconnect(); };
     oscillator.start(now);
     oscillator.stop(now + duration);
   }

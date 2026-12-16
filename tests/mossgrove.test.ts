@@ -9,6 +9,8 @@ import { RECIPE } from '../src/data/recipes';
 import { QUESTS } from '../src/data/quests';
 import { SHOPS } from '../src/data/shops';
 import { Game } from '../src/game/game';
+import { Npc } from '../src/game/entities';
+import { NPCS } from '../src/data/npcs';
 import { simulateMany } from '../src/game/bossSim';
 import { count, freeSlots } from '../src/game/inventory';
 import { findPath } from '../src/game/pathfinding';
@@ -26,7 +28,7 @@ const game = () => new Game(buildSaltmarrow(), 42);
 
 describe('Mossgrove', () => {
   it('opens the northern road to the camp and lodge but keeps the other gates barred', () => {
-    for (const id of ['camp_sawyer', 'camp_cook', 'ranger_ilsa']) {
+    for (const id of ['camp_sawyer', 'camp_cook', 'ranger_ilsa', 'thessaly']) {
       expect(spawn(id), id).toBeTruthy();
       expect(path(spawn(id).x, spawn(id).y), id).not.toBeNull();
     }
@@ -327,5 +329,192 @@ describe('Mossgrove', () => {
     g.player.quests.elder_stump = 100;
     expect(offer('altar')).toBe(base * 1.5);
     expect(offer('shrine')).toBe(base);
+  });
+
+  it('teaches tracking through the signs, a retryable snare and a saved reward', () => {
+    const g = game();
+    g.player.quests.wick_and_wax = 100;
+    g.player.xp.hunting = xpForLevel(10); g.player.xp.crafting = xpForLevel(8); g.recalcLevels();
+    g.enterMap('mainland', EAST_OX + 93, 28);
+    const ilsa = g.npcs.find((n) => n.def.id === 'ranger_ilsa')!;
+    const choose = (text: string) => {
+      const i = g.dialogueOptions().findIndex((o) => o.text.includes(text));
+      expect(i, text).toBeGreaterThanOrEqual(0);
+      g.advanceDialogue(i);
+    };
+    g.startDialogue(ilsa);
+    choose('teach me to read tracks'); choose('I will try');
+    expect(count(g.player.inventory, 'hunter_snare')).toBe(1);
+    g.endDialogue();
+    const tracks = [...g.world.objects.values()].find((o) => o.def.id === 'animal_tracks')!;
+    const use = (option: string, ticks = 8) => {
+      const spot = g.world.nearestFree(tracks.x, tracks.y);
+      g.teleport(spot.x, spot.y);
+      g.interact({ type: 'object', obj: tracks, option });
+      for (let i = 0; i < ticks; i++) g.tick();
+    };
+    use('Set hare snare');
+    expect(g.questStage('tracks_in_the_moss')).toBe(10);
+    for (const clue of ['Read tracks', 'Read droppings', 'Read grass']) use(clue);
+    use('Set bird snare');
+    expect(count(g.player.inventory, 'hare_pelt')).toBe(0);
+    const restored = game();
+    apply(restored, structuredClone(serialize(g)));
+    expect(restored.questVar('tracks_in_the_moss', 'grass')).toBe(1);
+    use('Set hare snare', 100);
+    expect(g.questStage('tracks_in_the_moss')).toBe(20);
+    expect(count(g.player.inventory, 'hunter_snare')).toBe(1);
+    g.startDialogue(ilsa);
+    expect(g.questStage('tracks_in_the_moss')).toBe(100);
+    expect(count(g.player.inventory, 'hunters_pouch')).toBe(1);
+    expect(RECIPE.hunter_snare.quest).toBe('tracks_in_the_moss');
+  });
+
+  it('teaches giving forage and opens chapter 3 through Root and Remedy', () => {
+    const g = game();
+    g.player.quests.weeds_and_wonders = 100;
+    g.player.quests.lanterns_call = 100;
+    g.player.xp.foraging = xpForLevel(10); g.player.xp.alchemy = xpForLevel(5); g.recalcLevels();
+    g.enterMap('mainland', EAST_OX + 103, 53);
+    const healer = g.npcs.find((n) => n.def.id === 'thessaly')!;
+    expect(healer).toBeTruthy();
+    g.startDialogue(healer);
+    g.advanceDialogue(g.dialogueOptions().findIndex((o) => o.text.includes('teach me')));
+    g.advanceDialogue(g.dialogueOptions().findIndex((o) => o.text.includes('I will try')));
+    g.endDialogue();
+    expect(g.questStage('take_whats_given')).toBe(10);
+    const patch = [...g.world.objects.values()].find((o) => o.def.id === 'herb_bush')!;
+    const spot = g.world.nearestFree(patch.x, patch.y);
+    g.teleport(spot.x, spot.y);
+    g.interact({ type: 'object', obj: patch, option: 'Give back' });
+    for (let i = 0; i < 80 && g.questStage('take_whats_given') === 10; i++) g.tick();
+    expect(g.questStage('take_whats_given')).toBe(20);
+    expect(count(g.player.inventory, 'marrowleaf')).toBe(2);
+    expect(count(g.player.inventory, 'redberries')).toBe(0);
+    g.startDialogue(healer);
+    expect(g.questStage('take_whats_given')).toBe(100);
+    expect(g.player.lore).toContain('lament_1');
+    expect(canStartQuest(g, 'elder_stump')).toBe(true);
+    const restored = game();
+    apply(restored, structuredClone(serialize(g)));
+    expect(canStartQuest(restored, 'elder_stump')).toBe(true);
+    restored.endDialogue();
+    const stump = [...restored.world.objects.values()].find((o) => o.def.id === 'elder_stump')!;
+    const listen = () => {
+      const position = restored.world.nearestFree(stump.x, stump.y);
+      restored.teleport(position.x, position.y);
+      restored.interact({ type: 'object', obj: stump, option: 'Listen' });
+      for (let i = 0; i < 10; i++) restored.tick();
+    };
+    listen();
+    expect(restored.questStage('elder_stump')).toBe(10);
+    restored.startDialogue(restored.npcs.find((n) => n.def.id === 'aldous')!);
+    restored.endDialogue();
+    listen();
+    expect(restored.questStage('elder_stump')).toBe(100);
+  });
+
+  it('applies the hunter pouch bonus only while it is carried', () => {
+    const g = game();
+    g.enterMap('mainland', EAST_OX + 76, 64);
+    g.giveItem('hunters_pouch');
+    const tracks = [...g.world.objects.values()].find((o) => o.def.id === 'animal_tracks')!;
+    const follow = () => {
+      const spot = g.world.nearestFree(tracks.x, tracks.y);
+      g.teleport(spot.x, spot.y);
+      g.interact({ type: 'object', obj: tracks, option: 'Follow' });
+      for (let i = 0; i < 6; i++) g.tick();
+    };
+    g.rng = () => 0;
+    follow();
+    expect(g.player.xp.hunting).toBe(37.5);
+    g.takeItem('hunters_pouch');
+    follow();
+    expect(g.player.xp.hunting).toBe(67.5);
+  });
+
+  it('stops a snare when its tool is removed and never consumes a berry with a full bag', () => {
+    const g = game();
+    g.enterMap('mainland', EAST_OX + 76, 64);
+    g.player.quests.tracks_in_the_moss = 100;
+    g.player.quests.take_whats_given = 100;
+    g.player.xp.hunting = xpForLevel(10); g.recalcLevels();
+    g.giveItem('hunter_snare');
+    const tracks = [...g.world.objects.values()].find((o) => o.def.id === 'animal_tracks')!;
+    let spot = g.world.nearestFree(tracks.x, tracks.y);
+    g.teleport(spot.x, spot.y);
+    g.interact({ type: 'object', obj: tracks, option: 'Set hare snare' });
+    for (let i = 0; i < 3; i++) g.tick();
+    expect(g.player.activity?.type).toBe('gather');
+    g.takeItem('hunter_snare');
+    for (let i = 0; i < 20; i++) g.tick();
+    expect(g.player.activity).toBeNull();
+    expect(count(g.player.inventory, 'hare_pelt')).toBe(0);
+
+    g.giveItem('redberries');
+    while (freeSlots(g.player.inventory)) g.giveItem('bones');
+    const patch = [...g.world.objects.values()].find((o) => o.def.id === 'herb_bush')!;
+    spot = g.world.nearestFree(patch.x, patch.y);
+    g.teleport(spot.x, spot.y);
+    g.interact({ type: 'object', obj: patch, option: 'Give back' });
+    for (let i = 0; i < 10; i++) g.tick();
+    expect(count(g.player.inventory, 'redberries')).toBe(1);
+    expect(count(g.player.inventory, 'marrowleaf')).toBe(0);
+
+    g.takeItem('bones');
+    g.interact({ type: 'object', obj: patch, option: 'Give back' });
+    for (let i = 0; i < 10 && !g.player.activity; i++) g.tick();
+    expect(g.player.activity?.type).toBe('gather');
+    g.giveItem('bones');
+    g.rng = () => 0;
+    for (let i = 0; i < 10; i++) g.tick();
+    expect(g.player.activity).toBeNull();
+    expect(count(g.player.inventory, 'redberries')).toBe(1);
+    expect(count(g.player.inventory, 'marrowleaf')).toBe(0);
+  });
+
+  it('teaches the stone echo only after using a glyph and reporting back', () => {
+    const g = game();
+    g.player.quests.spellbound = 100;
+    g.player.xp.magic = xpForLevel(10); g.player.xp.inscription = xpForLevel(5); g.recalcLevels();
+    g.enterMap('mainland', EAST_OX + 107, 34);
+    const tobiah = g.npcs.find((n) => n.def.id === 'tobiah')!;
+    g.startDialogue(tobiah);
+    g.advanceDialogue(g.dialogueOptions().findIndex((o) => o.text.includes('old stones')));
+    g.advanceDialogue(g.dialogueOptions().findIndex((o) => o.text.includes('I will try')));
+    expect(g.questStage('scratch_and_catch')).toBe(10);
+    g.endDialogue();
+    g.giveItem('gale_glyph');
+    const stone = [...g.world.objects.values()].find((o) => o.def.id === 'singing_stone')!;
+    const spot = g.world.nearestFree(stone.x, stone.y);
+    g.teleport(spot.x, spot.y);
+    g.interact({ type: 'use-on-object', itemId: 'gale_glyph', obj: stone });
+    for (let i = 0; i < 12 && g.questStage('scratch_and_catch') === 10; i++) g.tick();
+    expect(g.questStage('scratch_and_catch')).toBe(20);
+    expect(count(g.player.inventory, 'gale_glyph')).toBe(0);
+    const restored = game();
+    apply(restored, structuredClone(serialize(g)));
+    restored.startDialogue(restored.npcs.find((n) => n.def.id === 'tobiah')!);
+    expect(restored.questStage('scratch_and_catch')).toBe(100);
+  });
+
+  it('only strengthens successful magic hits close to the stone after the quest', () => {
+    const g = game();
+    g.enterMap('mainland', EAST_OX + 107, 34);
+    g.player.spell = 'gale_bolt';
+    let rolls = 0;
+    g.rng = () => (++rolls % 2 ? 0 : 0.99);
+    g.giveItem('gale_glyph', 3);
+    const cast = () => {
+      const target = new Npc(NPCS.wolf, { x: g.player.x + 1, y: g.player.y });
+      (g as unknown as { castAt(n: Npc): boolean }).castAt(target);
+      return target.maxHp - target.curHp;
+    };
+    const base = cast();
+    expect(base).toBeGreaterThan(0);
+    g.player.quests.scratch_and_catch = 100;
+    expect(cast()).toBe(Math.ceil(base * 1.15));
+    g.teleport(EAST_OX + 76, 64);
+    expect(cast()).toBe(base);
   });
 });
