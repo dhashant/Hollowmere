@@ -152,6 +152,10 @@ competitive with boss uniques, so Slaying is a real alternative progression path
 
 ## 2. Dungeons (17)
 
+**Earlier location outline:** this list predates the 27-style-dungeon matrix in section 0, which
+overrides its count and level ranges. Keep the list for location and mechanic ideas; it is not a
+separate set of 17 additional dungeons or a description of what has been built.
+
 Every dungeon has: a themed tileset and music track, at least 1 Agility or Thieving shortcut, a
 "deep" area with tougher monsters, and either a boss or a quest objective.
 

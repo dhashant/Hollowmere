@@ -23,7 +23,7 @@ src/
              unlocks (skill guides), shops, critters (the small animals),
              weapons (weapon families, their styles and quirks), maps/ (builder, index = every map by id,
              saltmarrow, cellar, mainland = the 344×240 mainland (Gullwind Port, the River Road,
-             the outskirts, the regions to come), brindlewick = the hub, built into the mainland map,
+             the outskirts, Mossgrove and the regions to come), brindlewick = the hub, built into the mainland map,
              layout = mainland size and the towns' offset, sewers = the first dungeon,
              testfield = a 176×128 dev map for the ground benchmark)
   game/      simulation with no DOM, so tests can run it headless:
@@ -217,8 +217,13 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
     - Ground effects use fixed palette tones, 2 × 2 clumps and one-pixel rims, never soft blends,
       so they match the grass.
   - **Brindlewick's wall** (`townWall`) has `gate_pier`s and a `watchman` at each gateway. The
-    outskirts are ringed by hedgerows with the militia's barred gates, until the regions behind
-    them are built.
+    remaining eastern and southern hedgerows bar the unbuilt regions. Mossgrove is open; its
+    woodland road towards Copperhill has its own guarded barrier.
+  - **Mossgrove** is built by `buildMossgrove` in the old mainland coordinate frame. Creature
+    groups have bounded wander areas; the warren and hollow entrances are explicitly sealed until
+    their dungeon sessions. The camp sawyer's dialogue calls `Game.sawPlank`: one log and five
+    coins make a plank, whose freed inventory slot allows a full-bag transaction. A hammer makes
+    the plank into a wooden shield. Willow logs make arrow shafts; spider silk makes thread.
   - Scenery sprites have variants: `sceneryAt(id, x, y)` (`sprites.ts`) picks one per tile.
   - Buildings take a `kind` (cottage, chapel, bank, inn, shop, guard, tower) and a shop `sign`;
     `buildings.ts` gives each kind its own walls, windows, roof and details.

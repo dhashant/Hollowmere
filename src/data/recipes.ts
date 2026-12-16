@@ -57,6 +57,8 @@ export const RECIPES: Recipe[] = [
   // Fletching (knife on logs, then assemble arrows)
   { id: 'arrow_shaft', label: 'Arrow shafts (15)', skill: 'fletching', level: 1, xp: 5, inputs: { logs: 1 }, output: 'arrow_shaft', qty: 15,
     tool: 'knife', ticks: 3, verb: 'You carefully cut the logs into arrow shafts.' },
+  { id: 'willow_shafts', label: 'Willow arrow shafts (30)', skill: 'fletching', level: 30, xp: 25, inputs: { willow_logs: 1 }, output: 'arrow_shaft', qty: 30,
+    tool: 'knife', ticks: 3, verb: 'You cut the willow into arrow shafts.' },
   { id: 'shortbow', label: 'Shortbow', skill: 'fletching', level: 1, xp: 10, inputs: { logs: 1 }, output: 'shortbow', qty: 1,
     tool: 'knife', ticks: 3, verb: 'You carve the logs into a shortbow and string it.' },
   { id: 'rowan_rod', label: 'Rowan rod', skill: 'fletching', level: 3, xp: 12, inputs: { logs: 1, redberries: 1 }, output: 'rowan_rod', qty: 1,
@@ -68,6 +70,10 @@ export const RECIPES: Recipe[] = [
   { id: 'bronze_arrow', label: 'Bronze arrows', skill: 'fletching', level: 1, xp: 1.3, inputs: { headless_arrow: 1, bronze_arrowtips: 1 }, output: 'bronze_arrow', qty: 1,
     batch: 15, ticks: 2, verb: 'You fit the arrowtips to the arrows.' },
   // Crafting
+  { id: 'wooden_shield', label: 'Wooden shield', skill: 'crafting', level: 1, xp: 10, inputs: { plank: 1 }, output: 'wooden_shield', qty: 1,
+    tool: 'hammer', ticks: 3, verb: 'You shape the plank into a wooden shield.' },
+  { id: 'spider_thread', label: 'Spider-silk thread (6)', skill: 'crafting', level: 5, xp: 8, inputs: { spider_silk: 1 }, output: 'thread', qty: 6,
+    tool: 'knife', ticks: 3, verb: 'You tease the spider silk into strong thread.' },
   { id: 'leather', label: 'Leather', skill: 'crafting', level: 1, xp: 3, inputs: { goat_hide: 1 }, output: 'leather', qty: 1,
     station: 'tanning_rack', ticks: 3, verb: 'You scrape and tan the hide into leather.' },
   { id: 'leather_cow', label: 'Leather (cowhide)', skill: 'crafting', level: 1, xp: 4, inputs: { cowhide: 1 }, output: 'leather', qty: 1,

@@ -70,6 +70,7 @@ const SIGNS: Record<SignKind, string[]> = {
   mug: ['..wwwww..', '..oyyyo..', '..oyyyoo.', '..oyyyo.o', '..oyyyoo.', '..ooooo..'],
   fish: ['.........', '..bbbb..b', '.bwbbbbbb', '.bbbbbb.b', '..bbbb...', '.........'],
   sword: ['.......ss', '......ss.', '..o..ss..', '...oss...', '...oo....', '..o..o...'],
+  axe: ['.....ss..', '....sss..', '....sso..', '....o....', '...o.....', '..o......'],
   candle: ['....y....', '...yry...', '....w....', '....w....', '....w....', '..ooooo..'],
   pot: ['...ooo...', '..o...o..', '.ooooooo.', '.orrrrro.', '.orrrrro.', '..ooooo..'],
   sack: ['...oo....', '..oyyo...', '.oyyyyo..', '.oyyyyyo.', '.oyyyyyo.', '..ooooo..'],

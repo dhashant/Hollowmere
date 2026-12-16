@@ -62,6 +62,11 @@ hedgerows) is exempt.
 | The milestone | The River Road | S11a | A lore piece (its *Read* text is a start) |
 | Thistledown's scarecrow and the hedged sheep field | Thistledown Farm | S11a | Maud's quest line; the sheep arrive in S11c |
 | The Saltings' boardwalk | The estuary | S11a | A quest or lore piece |
+| Elder Stump | Mossgrove Woods | S12c | Main chapter 3 |
+| Singing stone | Mossgrove Woods | S12c | The Glyph tier quest |
+| Wolf ridge and spider glade | Mossgrove Woods | S12c | A quest or lore piece |
+| The sealed warren and hollow entrances | Mossgrove Woods | S12c | Their respective dungeon sessions |
+| Ranger Ilsa's lodge and the woodcutters' camp | Mossgrove Woods | S12c | Their Mossgrove quests |
 
 ## 1c. Brindlewick's wall and the outskirts' hedgerows
 
@@ -74,6 +79,8 @@ Playtest 2026-12-14: the fence ran far out across the fields, and looked odd.
 - **When each region is built** (S12 onwards), its stretch of hedge and its barred gate go. The
   border becomes natural (the Mossgrove stream and the woods' edge, the Copperhill slopes, the
   bog's edge), following [11-world-building.md](11-world-building.md) §1.2.
+- **S12c:** the northern hedge and gate are gone. The eastern hedge still bars the unbuilt regions,
+  including the woodland road towards Copperhill; the southern gate also remains closed.
 
 ## 2. Moving Gullwind
 

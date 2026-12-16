@@ -39,8 +39,6 @@ const npcSide = (id: string): Combatant => {
   const c = NPCS[id].combat!;
   return { atkLevel: c.atk, strLevel: c.str, defLevel: c.def, bonuses: c.bonuses, type: c.type, weakness: c.weakness, resist: c.resist };
 };
-/** The forest spider as docs/04 plans it (arrives with Mossgrove in S12c): weak to an edge, its shell shrugs off a blunt blow. */
-const SPIDER: Combatant = { atkLevel: 7, strLevel: 6, defLevel: 6, bonuses: { atk: 2, str: 2, def: 3, defT: { blunt: 6, point: 2 } }, type: 'point', weakness: 'edge', resist: 'blunt' };
 
 describe('defence per type', () => {
   it('adds per-type defences together and reads them', () => {
@@ -116,7 +114,7 @@ describe('the attack-type checks (docs/08 S12)', () => {
 
   it('a sword beats a flail on spiders', () => {
     for (const [flail, sword] of [['bronze_flail', 'bronze_sword'], ['iron_flail', 'iron_sword']]) {
-      expect(bestDps(sword, SPIDER), `${sword} vs ${flail}`).toBeGreaterThan(bestDps(flail, SPIDER) * 1.5);
+      expect(bestDps(sword, npcSide('forest_spider')), `${sword} vs ${flail}`).toBeGreaterThan(bestDps(flail, npcSide('forest_spider')) * 1.5);
     }
   });
 

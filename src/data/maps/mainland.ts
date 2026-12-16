@@ -106,8 +106,7 @@ const isthmus = (x: number, y: number) => y >= 220 && x >= 121 + Math.round(wobb
  * gates where the roads leave. They hold back the regions not built yet; each goes when its region
  * opens (docs/10 §1c).
  */
-const NORTH_EAST_HEDGE: [number, number][] = [[30, 88], [44, 86], [56, 87], [NORTH_GATE.x - E, NORTH_GATE.y], [76, 85], [96, 87], [118, 85], [134, 87], [146, 87.5],
-  [150.5, 91], [152, 104], [149, 127], [151, 150], [148, 175], [152, 200], [150, 239]];
+const EAST_HEDGE: [number, number][] = [[150, 0], [151, 20], [150, 38], [147, 60], [146, 87.5], [150.5, 91], [152, 104], [149, 127], [151, 150], [148, 175], [152, 200], [150, 239]];
 const SOUTH_HEDGE: [number, number][] = [[108, 230], [124, 229], [140, 230], [156, 229]];
 
 type Region = 'town' | 'outskirts' | 'mossgrove' | 'copperhill' | 'fenwick' | 'wilds';
@@ -217,9 +216,12 @@ export function buildMainland(): MapData {
 
     // ── hedgerows round the outskirts, with barred gates on the roads (until each region is built) ──
     const gates: { x: number; y: number }[] = [];
-    for (const line of [NORTH_EAST_HEDGE, SOUTH_HEDGE]) {
+    for (const line of [EAST_HEDGE, SOUTH_HEDGE]) {
       // Where a road runs along the hedge, only its first three tiles are gated; the hedge takes the rest.
-      for (const c of m.boundary('hedge', line, { roadRun: 3 })) if (c.road) { m.obj(c.x, c.y, 'gate_closed'); gates.push(c); }
+      for (const c of m.boundary('hedge', line, { roadRun: 3 })) if (c.road) {
+        m.obj(c.x, c.y, 'gate_closed');
+        gates.push(c);
+      }
     }
     /** A signpost by a gate, on the nearest free verge (never on the road itself). */
     const sign = (x0: number, y0: number) => {
@@ -230,10 +232,14 @@ export function buildMainland(): MapData {
         return;
       }
     };
-    const northGate = gates.find((g) => g.y < 95), eastGate = gates.find((g) => g.x > 140 && g.y < 200), southGate = gates.find((g) => g.y > 220);
-    if (northGate) { m.spawn(northGate.x, northGate.y + 2, 'gate_guard'); sign(northGate.x - 2, northGate.y + 2); }
+    const woodlandGate = gates.find((g) => g.x > 140 && g.y < 90);
+    const eastGate = gates.find((g) => g.x > 140 && g.y >= 90 && g.y < 200), southGate = gates.find((g) => g.y > 220);
+    m.spawn(gate.x, gate.y + 2, 'gate_guard');
+    if (woodlandGate) { m.spawn(woodlandGate.x - 2, woodlandGate.y, 'gate_guard'); sign(woodlandGate.x - 3, woodlandGate.y - 2); }
     if (eastGate) { m.spawn(eastGate.x - 2, eastGate.y, 'gate_guard'); sign(eastGate.x - 3, eastGate.y - 2); }
     if (southGate) { m.spawn(southGate.x, southGate.y - 2, 'gate_guard'); sign(southGate.x - 2, southGate.y - 3); }
+
+    buildMossgrove(m, SOFT);
 
     // Gulls on the beaches nearest the south and north shores (the coast is noise, so search for sand).
     const beach = (x0: number, y0: number) => {
@@ -249,6 +255,7 @@ export function buildMainland(): MapData {
   });
 
   quiet.push({ x: E + 45, y: TOWN_OY + 87, w: 9, h: 7 }); // Odo's cottage garden
+  quiet.push({ x: E + 75, y: 58, w: 20, h: 19 }, { x: E + 87, y: 23, w: 12, h: 10 });
   decorate(m, quiet);
   gatherClutter(m);
   shapeLand(m);
@@ -264,6 +271,71 @@ export function buildMainland(): MapData {
   });
 
   return m.build('mainland', 'The Mainland', port(5, 62), BRINDLEWICK_RESPAWN, { homeArea: BRINDLEWICK_AREA, fog: true });
+}
+
+/** A working camp and lodge, with small groups kept to their own parts of the woods. */
+function buildMossgrove(m: MapBuilder, soft: TileCode[]) {
+  m.house(79, 61, 7, 5, 82, 'thatch', true, { kind: 'shop', sign: 'axe' });
+  m.obj(80, 62, 'fireplace'); m.obj(84, 62, 'table'); m.obj(83, 63, 'stool');
+  m.house(89, 70, 6, 5, 92, 'thatch', true);
+  m.obj(90, 71, 'bed'); m.obj(93, 71, 'fireplace'); m.obj(92, 72, 'table');
+  m.line(82, 66, 77, 59, '=', 1, soft);
+  m.line(83, 67, 92, 75, '=', 1, soft);
+  m.spawn(82, 63, 'camp_sawyer');
+  m.spawnNear(88, 68, 'camp_cook');
+  place(m, [[87, 64, 'firewood'], [88, 66, 'barrels'], [85, 68, 'straw'], [90, 67, 'crates'], [88, 69, 'range']]);
+  m.wearArea(77, 60, 18, 16, 1.1);
+  m.landmark(82, 65, 'woodshop', "Woodcutters' camp · buys logs and planks");
+  m.landmark(88, 69, 'cooking', 'Woodcutters’ camp range');
+
+  m.house(89, 25, 7, 5, 92, 'moss', true);
+  m.obj(90, 26, 'bed'); m.obj(94, 26, 'fireplace'); m.obj(92, 27, 'table');
+  m.line(92, 30, 96, 32, '=', 1, soft);
+  m.spawn(93, 28, 'ranger_ilsa');
+  m.wearArea(88, 24, 9, 8, 0.8);
+  cliffLine(m, { x0: 104, x1: 122, gaps: [[107, 109], [119, 120]], y: (x) => 15 + Math.round(wobble(x, 161, 6)) }, soft);
+  const wide = (x0: number, y0: number, id: string) => {
+    for (let r = 0; r <= 5; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+      const x = x0 + dx, y = y0 + dy;
+      if (!soft.includes(m.get(x, y)) || !soft.includes(m.get(x + 1, y)) || m.hasObj(x, y) || m.hasObj(x + 1, y)) continue;
+      m.wide(x, y, id);
+      return { x, y };
+    }
+    throw new Error(`No space for ${id} in Mossgrove`);
+  };
+  const stump = wide(99, 55, 'elder_stump');
+  m.prop(107, 34, 'singing_stone');
+  const warren = wide(75, 43, 'warren_entrance');
+  const hollow = wide(123, 30, 'hollow_entrance');
+  if (m.get(147, 24) === '~') m.obj(147, 24, 'woodland_waterfall');
+  m.landmark(stump.x, stump.y, 'woodcutting', 'Elder Stump');
+  m.landmark(107, 34, 'forage', 'Singing stone');
+  m.landmark(warren.x, warren.y, 'combat', 'Warren entrance · blocked');
+  m.landmark(hollow.x, hollow.y, 'combat', 'Hollow entrance · blocked');
+  m.landmark(112, 20, 'combat', 'Wolf ridge');
+  m.landmark(113, 53, 'combat', 'Spider glade');
+  for (const [x, y] of [[88, 46], [104, 45], [104, 39]] as const) m.prop(x, y, 'willow_tree');
+  m.prop(106, 49, 'woodland_herbs');
+  m.prop(102, 52, 'woodland_mushrooms');
+  m.prop(109, 57, 'woodland_mushrooms');
+  for (let y = 44; y <= 49; y++) {
+    let placed = false;
+    for (let x = 89; x <= 104; x++) {
+      if (m.get(x, y) !== '~' || m.hasObj(x, y)) continue;
+      if (![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => soft.includes(m.get(x + dx, y + dy)))) continue;
+      m.obj(x, y, 'river_spot'); placed = true; break;
+    }
+    if (placed) break;
+  }
+
+  const group = (id: string, points: [number, number][], area: { x: number; y: number; w: number; h: number }) => {
+    for (const [x, y] of points) m.spawn(x, y, id, 1, 0, 0, { packId: `mossgrove:${id}`, wanderArea: area });
+  };
+  group('goblin', [[78, 51], [81, 50], [83, 52]], { x: 74, y: 46, w: 13, h: 11 });
+  group('forest_spider', [[111, 53], [114, 55], [117, 52]], { x: 107, y: 48, w: 14, h: 12 });
+  group('wolf', [[111, 20], [114, 22], [117, 20]], { x: 107, y: 16, w: 15, h: 11 });
+  group('thornling', [[124, 37], [127, 40]], { x: 120, y: 33, w: 12, h: 12 });
 }
 
 /**

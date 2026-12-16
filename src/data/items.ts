@@ -17,7 +17,7 @@ export interface ArmourLook {
 
 export type ToolKind = 'axe' | 'pickaxe' | 'net' | 'rod' | 'flyrod' | 'pot';
 /** Specialist trades: a shop that lists one buys every item marked with it. */
-export type ItemTrade = 'fish' | 'craft' | 'metal' | 'bakery' | 'silk' | 'gems' | 'spice';
+export type ItemTrade = 'fish' | 'craft' | 'metal' | 'bakery' | 'silk' | 'gems' | 'spice' | 'wood';
 
 export interface ItemDef {
   id: string;
@@ -69,8 +69,12 @@ const defs: ItemDef[] = [
   { id: 'feather', name: 'Feather', examine: 'Light as one.', icon: 'feather', value: 2, stackable: true },
   { id: 'rat_tail', name: 'Rat tail', examine: 'Long, pink and unpleasant. Nobody has found a use for one yet, but a shop will give you a coin for it.', icon: 'tail', value: 1 },
 
-  { id: 'logs', name: 'Logs', examine: 'Freshly cut wood.', icon: 'logs:normal', value: 4 },
-  { id: 'oak_logs', name: 'Oak logs', examine: 'Sturdy oak.', icon: 'logs:oak', value: 15 },
+  { id: 'logs', name: 'Logs', examine: 'Freshly cut wood.', icon: 'logs:normal', value: 4, trade: 'wood' },
+  { id: 'oak_logs', name: 'Oak logs', examine: 'Sturdy oak.', icon: 'logs:oak', value: 15, trade: 'wood' },
+  { id: 'willow_logs', name: 'Willow logs', examine: 'Supple willow, good for cutting into arrow shafts.', icon: 'logs:willow', value: 25, trade: 'wood' },
+  { id: 'plank', name: 'Plank', examine: 'A sawn board. Use a hammer on it to make a wooden shield.', icon: 'plank', value: 9, trade: 'wood' },
+  { id: 'spider_silk', name: 'Spider silk', examine: 'Strong forest silk. A knife can tease it into thread.', icon: 'spider_silk', value: 6, trade: 'silk' },
+  { id: 'woodland_mushroom', name: 'Woodland mushroom', examine: 'A mild edible mushroom found in the woods.', icon: 'woodland_mushroom', value: 4, food: { heals: 2 } },
   { id: 'copper_ore', name: 'Copper ore', examine: 'A lump of copper.', icon: 'ore:copper', value: 4 },
   { id: 'tin_ore', name: 'Tin ore', examine: 'A lump of tin.', icon: 'ore:tin', value: 4 },
 
@@ -107,6 +111,10 @@ const defs: ItemDef[] = [
 
   { id: 'bronze_axe', name: 'Bronze axe', examine: 'For chopping trees.', icon: 'axe:bronze', value: 16,
     tool: { kind: 'axe', power: 1 }, equip: { slot: 'weapon', bonuses: { atk: 2, str: 3 }, speed: 5 } },
+  { id: 'iron_axe', name: 'Iron axe', examine: 'A sturdy axe that cuts more readily than bronze.', icon: 'axe:iron', value: 40, trade: 'metal',
+    tool: { kind: 'axe', power: 2 }, equip: { slot: 'weapon', reqs: { attack: 10 }, bonuses: { atk: 5, str: 6 }, speed: 5 } },
+  { id: 'steel_axe', name: 'Steel axe', examine: 'A sharp steel axe for a working woodcutter.', icon: 'axe:steel', value: 90, trade: 'metal',
+    tool: { kind: 'axe', power: 3 }, equip: { slot: 'weapon', reqs: { attack: 20 }, bonuses: { atk: 8, str: 10 }, speed: 5 } },
   { id: 'bronze_pickaxe', name: 'Bronze pickaxe', examine: 'For mining rocks.', icon: 'pickaxe:bronze', value: 16,
     tool: { kind: 'pickaxe', power: 1 }, equip: { slot: 'weapon', bonuses: { atk: 3, str: 2 }, speed: 5 } },
   { id: 'small_net', name: 'Small fishing net', examine: 'For catching small fish.', icon: 'net', value: 5, tool: { kind: 'net', power: 1 } },
@@ -334,7 +342,7 @@ export function itemCategory(d: ItemDef): ItemCategory {
   if (d.equip?.slot === 'ammo' || d.id.includes('arrow') || d.id.endsWith('_glyph') || d.id === 'sling_stones') return 'ammo';
   if (d.equip) return 'gear';
   if (d.food || d.id.startsWith('raw_') || d.id === 'burnt_food') return 'food';
-  if (/_ore$|logs$|_bar$|hide$|^leather$|^marrowleaf$|^sweet_cicely$|^hemlock$|^feverfew$|^chamomile$|^comfrey$|^foxglove$|^tallow$|^beeswax$|wick$|^linen$|^red_ribbon$|^feather$|^bones$|^silk$|^spice$|^grain$|^sapphire$|^emerald$|^flour$/.test(d.id)) return 'materials';
+  if (/_ore$|logs$|_bar$|hide$|^plank$|^spider_silk$|^leather$|^marrowleaf$|^sweet_cicely$|^hemlock$|^feverfew$|^chamomile$|^comfrey$|^foxglove$|^tallow$|^beeswax$|wick$|^linen$|^red_ribbon$|^feather$|^bones$|^silk$|^spice$|^grain$|^sapphire$|^emerald$|^flour$/.test(d.id)) return 'materials';
   return 'misc';
 }
 

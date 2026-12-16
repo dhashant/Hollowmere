@@ -23,6 +23,10 @@ export interface ShopDef {
 }
 
 export const SHOPS: Record<string, ShopDef> = {
+  camp_axes: {
+    id: 'camp_axes', name: "Woodcutters' camp", owner: 'camp_sawyer', buys: ['wood'], buyRate: 0.6, sellRate: 1.2,
+    stock: [{ item: 'bronze_axe', qty: 4 }, { item: 'iron_axe', qty: 3 }, { item: 'steel_axe', qty: 2 }, { item: 'hammer', qty: 3 }],
+  },
   juno: {
     id: 'juno', name: "Juno's Pedlar Cart", owner: 'juno', buys: 'all', buyRate: 0.4, sellRate: 1.3,
     stock: [

@@ -36,6 +36,25 @@ const toSaltmarrow = (g: Game) => sail(g, 'saltmarrow', FERRY_LANDING.saltmarrow
 const fareText = (g: Game, to: string) => (firstCrossing(g) ? 'free, Wren paid' : freeCrossing(g, to) ? 'free, for your gravestone' : `${FERRY_FARE} coins`);
 
 export const DIALOGUES: Record<string, DialogueDef> = {
+  camp_sawyer: {
+    start: () => 'a',
+    nodes: {
+      a: { speaker: 'npc', text: 'Need an axe, or a log sawn? One plank costs a log and five coins.',
+        options: [
+          { text: 'Saw one plank.', next: 'a', action: (g) => g.sawPlank() },
+          { text: 'Show me your tools.', next: null, action: (g) => g.openShop('camp_axes') },
+          { text: 'Goodbye.', next: null },
+        ] },
+    },
+  },
+  ranger_ilsa: {
+    start: () => 'a',
+    nodes: { a: { speaker: 'npc', text: 'Mind the woods. Goblins fear a heavy blow, spiders a sharp edge, and the thornlings burn readily. Keep your distance from a pack.' } },
+  },
+  camp_cook: {
+    start: () => 'a',
+    nodes: { a: { speaker: 'npc', text: 'The stream has trout and salmon. Bring a rod and bait, or a fly rod and feathers.' } },
+  },
   juno: {
     start: (g) => (g.player.flags.met_juno ? 'again' : 'intro'),
     nodes: {
@@ -1095,7 +1114,7 @@ export const DIALOGUES: Record<string, DialogueDef> = {
     start: (_g, npc) => (npc.y > 200 ? 'south' : npc.x > 120 ? 'east' : 'north'),
     nodes: {
       south: { speaker: 'npc', text: "The Sunscar road. The caravans aren't running this season, and nobody crosses the border till they do." },
-      north: { speaker: 'npc', text: "Mossgrove Woods, beyond this gate. Wolves have been bold, and the Ranger's asked us to keep folk out for now. Sergeant's orders." },
+      north: { speaker: 'npc', text: "Mossgrove Woods is open again, but the wolves are bold. Stick to the road and speak to the ranger if you're unsure." },
       east: { speaker: 'npc', text: "East road to Copperhill and Fenwick. Bandits on it, bold as you like. Nobody through until the Sergeant says." },
     },
   },

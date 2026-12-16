@@ -144,7 +144,7 @@ Each phase ends with something playable from a fresh save.
 - Smithable gear to 60 (Verdite, Orichalcum, Duskiron), drop tiers Gravewrought (45), Tidecarved (55)
   and Frostbound (65) from 9 style dungeons, milestone bosses at 60 and 70 (6), Shard sets II–IV,
   weapon arts (special attacks)
-- 7 dungeons, 6 bosses, **Raid I: Crypt of the Sunken Crown**
+- 9 style dungeons, 6 milestone bosses, **Raid I: Crypt of the Sunken Crown**
 - Main chapters 6–9, skill-tree tiers 4–5, Slaying contracts, fast travel network
 
 ### Phase 3: Late game
@@ -158,7 +158,8 @@ Each phase ends with something playable from a fresh save.
 ### Phase 4: Endgame and polish
 - Hard-mode raids and bosses, collection log, achievement diaries per region
 - Construction / Homestead skill, pets, cosmetic capes for 99s
-- Hardcore mode, audio pass, balancing, accessibility, desktop packaging
+- Hardcore mode, audio pass, balancing, accessibility; expand desktop packaging beyond the early
+  Windows playtest build as needed
 
 ---
 
@@ -169,8 +170,8 @@ Each phase ends with something playable from a fresh save.
 | Regions | 17 |
 | Skills | 22 (+1 in Phase 4) |
 | Quests | ~130: 12 main chapters, 112 skill-tree quests (14 trees × 8), and side quests |
-| Dungeons | 17 |
-| Bosses | 13 + raid bosses |
+| Dungeons | 27 planned style dungeons (9 per phase, early through late); the older 17-location outline is historical, not an additional count |
+| Bosses | 15 milestone bosses plus dungeon and raid bosses ([04 §0](04-mobs-dungeons-bosses-raids.md#0-content-matrix-a-dungeon-per-style-a-boss-per-milestone-decided-2026-12-13)) |
 | Raids | 2 (+ hard modes) |
 | Monsters | ~120 types |
 | Items | ~900 |

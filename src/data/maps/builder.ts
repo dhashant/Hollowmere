@@ -22,7 +22,7 @@ export type BuildingStyle = 'terracotta' | 'slate' | 'thatch' | 'moss' | 'lighth
  */
 export type BuildingKind = 'cottage' | 'chapel' | 'bank' | 'inn' | 'shop' | 'guard' | 'tower';
 /** The picture on a hanging sign. */
-export type SignKind = 'mug' | 'fish' | 'sword' | 'candle' | 'pot' | 'sack' | 'map' | 'herb';
+export type SignKind = 'mug' | 'fish' | 'sword' | 'axe' | 'candle' | 'pot' | 'sack' | 'map' | 'herb';
 
 /** A walled house: footprint in tiles, its (south-wall) door, and how it looks from outside. */
 export interface Building {
@@ -39,7 +39,7 @@ export type LandmarkKind =
   | 'bank' | 'cooking' | 'shrine' | 'lighthouse' | 'fishing' | 'mining' | 'woodcutting'
   | 'chickens' | 'combat' | 'agility' | 'wreck' | 'forage' | 'dock' | 'smithing' | 'crafting' | 'goats' | 'archery' | 'shop'
   // shops by what they trade (S11 polish), so the right merchant can be found from the map
-  | 'general' | 'arms' | 'fishmonger' | 'gems' | 'silk' | 'spice' | 'bakery' | 'chandler' | 'farm' | 'tavern' | 'glyphs' | 'herbs' | 'pottery' | 'maps';
+  | 'general' | 'arms' | 'woodshop' | 'fishmonger' | 'gems' | 'silk' | 'spice' | 'bakery' | 'chandler' | 'farm' | 'tavern' | 'glyphs' | 'herbs' | 'pottery' | 'maps';
 export interface Landmark { x: number; y: number; kind: LandmarkKind; label: string }
 
 /**

@@ -337,6 +337,18 @@ export class Game {
 
   takeItem(id: string, qty = 1) { remove(this.player.inventory, id, qty); this.touch(); }
 
+  /** The camp sawyer turns one log into one plank, using the slot freed by the log. */
+  sawPlank() {
+    if (count(this.player.inventory, 'logs') < 1) { this.message('Bring a log to be sawn.', 'warn'); return; }
+    if (count(this.player.inventory, 'coins') < 5) { this.message('Sawing a plank costs 5 coins.', 'warn'); return; }
+    this.takeItem('logs');
+    this.takeItem('coins', 5);
+    this.markItemUsed('logs');
+    this.giveItem('plank');
+    this.recordItemSource('plank', 'Sawn at the woodcutters’ camp');
+    this.message('The sawyer turns your log into a plank.');
+  }
+
   /** How many the player owns anywhere: bag, bank and worn (including the ammo stack). */
   owned(id: string): number {
     const p = this.player;

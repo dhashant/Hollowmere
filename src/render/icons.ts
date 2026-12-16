@@ -141,8 +141,8 @@ function draw(key: string): HiCanvas {
       p.line(3.2, 4, 6, 8.6, '#f4c8c8', 0.5);
       break;
     case 'logs': {
-      const bark = a === 'oak' ? '#7a5a2e' : '#8a6444';
-      const wood = a === 'oak' ? '#e0b47a' : '#e8c48c';
+      const bark = a === 'oak' ? '#7a5a2e' : a === 'willow' ? '#85816a' : '#8a6444';
+      const wood = a === 'oak' ? '#e0b47a' : a === 'willow' ? '#e0d4ac' : '#e8c48c';
       const log = (x: number, y: number) => {
         p.rect(x - 3.5, y - 2, 7, 4, bark);
         p.rect(x - 3.5, y - 2, 7, 1, shade(bark, 0.3));
@@ -155,6 +155,25 @@ function draw(key: string): HiCanvas {
       log(4.5, 12); log(11, 12.5); log(8, 8);
       break;
     }
+    case 'plank':
+      p.rect(3, 5, 10, 7, '#aa794b');
+      p.rect(3, 5, 10, 1, '#d6aa73');
+      p.rect(3, 11, 10, 1, '#785336');
+      p.line(4, 7, 12, 7, '#8a603e', 0.5);
+      p.line(5, 9.5, 11, 9.5, '#d6aa73', 0.5);
+      break;
+    case 'spider_silk':
+      for (const [x, y] of [[5, 6], [8, 4], [11, 6], [5, 10], [8, 12], [11, 10]]) p.ellipse(x, y, 2.7, 2, '#ddd6c4');
+      p.ellipse(8, 8, 4, 3.5, '#f4eee0');
+      p.line(5, 7, 11, 9, '#c6bda8', 0.5);
+      p.line(6, 10, 10, 6, '#c6bda8', 0.5);
+      break;
+    case 'woodland_mushroom':
+      p.rect(6.5, 8, 3, 5, '#e8d8ba');
+      p.ellipse(8, 7, 5, 3.4, '#a58462');
+      p.ellipse(6.5, 5.8, 2, 0.8, '#d7bd98');
+      p.line(4, 8.5, 12, 8.5, '#e8d8ba', 0.6);
+      break;
     case 'ore': {
       const ore = C.ore[a] ?? '#888';
       p.ellipse(8, 9.5, 6.4, 5.2, (x, y, nx, ny) => {
@@ -1070,13 +1089,13 @@ function mapIcon(kind: string): HiCanvas {
     mining: 'skill:mining', woodcutting: 'skill:woodcutting', chickens: 'feather', combat: 'skill:attack',
     agility: 'skill:agility', forage: 'skill:foraging',
     smithing: 'skill:smithing', crafting: 'skill:crafting', goats: 'hide', archery: 'skill:ranged', shop: 'tab:bag',
-    general: 'tab:bag', arms: 'sword:iron', fishmonger: 'fish:herring:raw', gems: 'gem:sapphire', silk: 'silk', spice: 'spice',
+    general: 'tab:bag', arms: 'sword:iron', woodshop: 'axe:iron', fishmonger: 'fish:herring:raw', gems: 'gem:sapphire', silk: 'silk', spice: 'spice',
     bakery: 'bread', chandler: 'candle:white', farm: 'egg', tavern: 'ale', glyphs: 'glyph:gale', herbs: 'herb:green', pottery: 'pot', maps: 'letter',
   };
   const SHOP = '#d8a040'; // shops wear a gold ring, services (bank, inn range, altar) blue
   const ring: Record<string, string> = {
     bank: '#5aa0cc', cooking: '#5aa0cc', shrine: '#5aa0cc', lighthouse: '#5aa0cc', tavern: '#5aa0cc',
-    shop: SHOP, general: SHOP, arms: SHOP, fishmonger: SHOP, gems: SHOP, silk: SHOP, spice: SHOP, bakery: SHOP,
+    shop: SHOP, general: SHOP, arms: SHOP, woodshop: SHOP, fishmonger: SHOP, gems: SHOP, silk: SHOP, spice: SHOP, bakery: SHOP,
     chandler: SHOP, farm: SHOP, glyphs: SHOP, herbs: SHOP, pottery: SHOP, maps: SHOP,
     combat: '#c8503a', quest: '#c8962a', quest_new: '#c8962a', wreck: '#8a6440',
   };

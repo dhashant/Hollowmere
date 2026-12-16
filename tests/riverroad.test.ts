@@ -39,7 +39,7 @@ describe('S11a: the River Road', () => {
   it('reaches every gate from the bank', () => {
     const bank = world.nearestFree(town(47, 57).x, town(47, 57).y);
     const guards = map.spawns.filter((s) => s.npc === 'gate_guard');
-    expect(guards.length).toBe(3);
+    expect(guards.length).toBe(4);
     for (const gd of guards) expect(path(bank, gd), `guard at ${gd.x},${gd.y}`).not.toBeNull();
   });
 
@@ -98,7 +98,7 @@ describe('S11a: the River Road', () => {
     expect(path(world.nearestFree(town(30, 62).x, town(30, 62).y), bank)!.length).toBeLessThan(30);
     expect(path(bank, world.nearestFree(town(56, 39).x, town(56, 39).y))!.length).toBeLessThan(40);
     // The outer ring is hedgerow now, not fence, and every wall, fence and hedge is drawn along a smooth line.
-    expect(map.tiles.filter((t) => t === 'h').length).toBeGreaterThan(300);
+    expect(map.tiles.filter((t) => t === 'h').length).toBeGreaterThan(200);
     expect(map.boundaries!.map((b) => b.kind)).toEqual(expect.arrayContaining(['stone', 'fence', 'hedge']));
     for (const b of map.boundaries!) {
       for (let i = 4; i < b.pts.length; i += 4) expect(Math.hypot(b.pts[i] - b.pts[i - 4], b.pts[i + 1] - b.pts[i - 3])).toBeLessThan(1.5);

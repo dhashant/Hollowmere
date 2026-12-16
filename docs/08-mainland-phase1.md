@@ -529,21 +529,24 @@ Each milestone is playable from a fresh save.
 
 ## 10. Development sessions
 
-The milestones split into **23 sessions**. Each one is about one sitting and ends with something you
-can play.
+The original milestones split into **23 sessions**, with follow-up sittings added as needed. Each
+one is about one sitting and ends with something you can play. S12c is built; the Windows playtest
+build and playtest review come next, before S12d and later content expansion.
 
 **Every session ends with:**
-- type-check, tests and build all passing
-- screenshots on phone and desktop
+- `npm run check` passing (type-check, lint, tests and build)
+- screenshots on phone and desktop when the change is visual
 - an entry in the [Phase 1 devlog](../devlog/phase-1/devlog.md)
-- an audit of only what changed (`npm run audit:scope`), written up as `devlog/phase-1/audit-s<N>.md`
-- a suggested commit point
+- an audit at the end of the phase, or when requested, not after every build
 
 The economy and the new tabs come first, so they can be played on Saltmarrow before any mainland
 work starts.
 
 | Session | Milestone | Theme |
 |---|---|---|
+| **Built: S12c** | M4 | Mossgrove, its creatures and the woodcutters' camp |
+| **Next: S12c playtest build** | Playtest preparation | Shareable offline Windows `.exe`; see [below](#s12c-playtest-build-after-s12c) |
+| **Then: external playtest review** | Early-game validation | Observe first-time players, review the first two hours and prioritise fixes before expansion |
 | S1–S2 | M0 (Saltmarrow) | Economy core, new tabs |
 | S3–S5 | M1 | Several maps, chunked rendering, Gullwind |
 | S6–S7 | M2 | Brindlewick |
@@ -556,6 +559,51 @@ work starts.
 | S17 | M7 | Gnarlroot and Shard I |
 | S18–S19 | M8 | Fenwick Bog |
 | S20–S23 | M9 | Remaining tier quests, the four new style dungeons, balance, music |
+
+### S12c playtest build (after S12c)
+
+- Package the existing game as a shareable Windows `.exe` for other players, without requiring them
+  to install development tools. Choose and document the packaging approach during the session;
+  include any required companion files if the executable is not standalone.
+- Preserve offline single-player play and persistent saves across restarts. Explain where desktop
+  saves live, how to back them up, and whether browser saves can be transferred; do not silently
+  overwrite existing saves. Keep the existing browser and iPhone versions working.
+- Provide concise installation, launch, save-backup and feedback instructions, including any
+  unsigned-build warnings or platform prerequisites. Do not promise signing or a single-file
+  build unless it is actually delivered.
+- **Done when:** `npm run check` passes; a fresh Windows environment without the project's
+  development dependencies can launch the shared package offline, start a game, save, close and
+  reopen it with progress intact. Record the environment and any packaging or distribution
+  limitations. If a separate clean machine is unavailable, report that verification as pending.
+
+### Following work: first-time playtest and feedback
+
+The 2026-12-16 external project review recommends validating the current early game before another
+large content expansion. It is a source review, not evidence that the game has already been
+independently played or that its balance has been verified.
+
+1. Recruit independent players and observe a fresh Saltmarrow start without coaching. Record where
+   they are confused, bored, frustrated or delighted, and ask questions afterwards without leading
+   them. Review the first two hours through the initial mainland experience; compare observations
+   before deciding what to change.
+2. Check whether players discover interaction, right-click/long-press, skills and XP, navigation
+   without constant tracker use, equipment value and the next objective. Assess whether complexity
+   is introduced gradually and whether gathering, crafting and gear feel worthwhile without
+   requiring hours of grinding to continue the story.
+3. Test on a real landscape iPhone: inventory selection, context menus, combat, dialogue, quest
+   tracker, banking and equipment. Measure touch targets against the documented 44-point target,
+   and check readability and panel navigation; record and prioritise actual failures.
+4. Review the reported shallow save-import validation and define a save-version migration policy
+   before major format changes. Add corruption, import and old-save tests when hardening it;
+   preserve existing saves and surface invalid imports rather than losing progress.
+5. Prioritise fixes supported by playtest evidence, keep journeys dense and interesting rather than
+   merely larger, and resume S12d and later expansion after reviewing the findings. Refactor
+   large files incrementally when a feature provides a clear boundary, not as a risky wholesale
+   rewrite. Preserve offline play without daily rewards or penalties for time away.
+
+The [overview](00-overview.md#6-content-targets-full-game) now distinguishes the 27 planned style
+dungeons from the older 17-location outline. Both are design material, not implemented counts;
+the authoritative style matrix is [04 §0](04-mobs-dungeons-bosses-raids.md#0-content-matrix-a-dungeon-per-style-a-boss-per-milestone-decided-2026-12-13).
 
 ### S1 · Economy core + Saltmarrow pedlar
 - **Data and logic:**
@@ -807,14 +855,17 @@ three, each one playable and committed before the next.
 
 ### S12 · Smarter monsters (system 5) + Mossgrove map
 
-Split into three sittings:
+Split into sittings:
 - **S12a (built):** attack types, defence per type, weaknesses and elements, the triangle in
   armour, the weapon families, drawn from the British Isles' own arms (bronze and iron falchion, flail
   and bill, an ash and an iron-shod quarterstaff, a shepherd's sling and stones, a rowan rod), Stone and Ember Bolt, examine hints, styles per weapon in the Combat tab, and the
   simulator's loadouts naming a style. See [03 §1.2–1.3](03-combat-and-gear.md#12-attack-types-and-weaknesses-built-in-s12a).
 - **S12b (built):** ranged and magic attackers, wander areas, packs, the Commonplace Book (bestiary with
   tells in the fight and hints from people, 03 §1.2; item catalogue, 06 §4), boss types, honest boss setups.
-- **S12c:** the Mossgrove map, its monsters, and the woodcutters' camp.
+- **S12c (built):** opened Mossgrove with the camp, lodge, landmarks, woodland resources and
+  bounded goblin, spider, wolf and thornling groups. The camp sells axes and saws logs into planks,
+  which can be made into wooden shields. The planned dungeon entrances stay sealed, and the
+  region's quests and Ilsa's bow shop remain for later sessions.
 - **S12d:** a wider mainland ([10 §6](10-living-mainland.md#6-a-wider-mainland-asked-for-2026-12-15-planned-for-s12d)):
   the towns a realistic journey apart, a bigger Brindlewick, a world map with town names and a
   symbol key, and the new land kept for the quests that will fill it.
@@ -847,7 +898,7 @@ Split into three sittings:
   - every boss still passes the simulator
 
 ### S13 · Mossgrove quests, tool tiers (system 4) and main chapter 3 → **M4**
-- Iron and steel axes and pickaxes speed up gathering. Oak and willow trees.
+- Iron and steel axes, oak and willow trees arrived in S12c; iron and steel pickaxes are still to come.
 - Oak and willow shortbows, iron and steel arrows.
 - *The Woodcutters' Camp*, *Lost in the Woods* (opens Ilsa's shop), *Tracks in the Moss*, *Take
   What's Given*, *Scratch and Catch*, *Wolf at the Door* (T3).

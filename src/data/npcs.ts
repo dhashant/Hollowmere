@@ -4,7 +4,7 @@ import type { Affinity, Bonuses, DamageType, Element } from '../game/combat';
 export type CreatureKind = 'rat' | 'chicken' | 'goat' | 'gull' | 'cow' | 'rat_king' | 'frog' | 'dummy' | 'dog' | 'cat' | 'cat_black' | 'horse' | 'horse_grey'
   // critters (docs/10 §4.1)
   | 'rabbit' | 'butterfly' | 'bee' | 'sheep' | 'pig' | 'deer' | 'squirrel' | 'robin' | 'pigeon' | 'duck' | 'duckling' | 'heron' | 'dragonfly'
-  | 'crab' | 'oystercatcher' | 'seal';
+  | 'crab' | 'oystercatcher' | 'seal' | 'forest_spider' | 'wolf' | 'thornling';
 
 /**
  * A boss's special attack (docs/08 system 6). Every special is telegraphed: the boss winds up for
@@ -197,6 +197,34 @@ const defs: NpcDef[] = [
         ],
         rare: [{ chance: 64, drop: { item: 'iron_sword' } }],
       } },
+  },
+  {
+    id: 'forest_spider', name: 'Forest spider', examine: 'A dark, armoured spider with a silvery spinneret.', sprite: 'forest_spider', wander: 3,
+    combat: { level: 8, hp: 11, atk: 7, str: 6, def: 6, bonuses: { atk: 2, str: 2, def: 3, defT: { blunt: 6, point: 2 } }, speed: 4, type: 'point', weakness: 'edge', resist: 'blunt', hint: 'Its shell turns a heavy blow, but a blade can cut its joints.', respawnTicks: 45,
+      drops: { main: [{ weight: 4, drop: { item: 'spider_silk' } }, { weight: 1, drop: null }] } },
+  },
+  {
+    id: 'wolf', name: 'Wolf', examine: 'A lean grey wolf, watching for movement.', sprite: 'wolf', wander: 4,
+    combat: { level: 12, hp: 16, atk: 10, str: 9, def: 8, bonuses: { atk: 3, str: 3, def: 3 }, speed: 4, type: 'point', hint: 'Quick teeth, but no armour.', aggressive: true, aggroRange: 3, respawnTicks: 55,
+      drops: { always: [{ item: 'bones' }] } },
+  },
+  {
+    id: 'thornling', name: 'Thornling', examine: 'A bramble tangle walking on two roots.', sprite: 'thornling', wander: 3,
+    combat: { level: 14, hp: 19, atk: 11, str: 10, def: 10, bonuses: { atk: 4, str: 4, def: 5 }, speed: 5, type: 'point', weakness: 'ember', hint: 'Dry thorns catch readily in a flame.', respawnTicks: 60,
+      drops: { main: [{ weight: 3, drop: { item: 'logs' } }, { weight: 1, drop: { item: 'marrowleaf' } }, { weight: 2, drop: null }] } },
+  },
+  {
+    id: 'camp_sawyer', name: 'Merrit', examine: 'The camp sawyer, dusted with pale wood shavings.', sprite: 'humanoid',
+    look: { skin: SKIN.rose, hair: '#6a4028', hairStyle: 'bun', eyes: '#3a4a32', shirt: '#6a8050', legs: '#5a4636', boots: '#3a2a1a', outfit: { apron: '#a88a64' } },
+    dialogue: 'camp_sawyer', shop: 'camp_axes',
+  },
+  {
+    id: 'ranger_ilsa', name: 'Ranger Ilsa', examine: 'A watchful ranger in a weathered green coat.', sprite: 'humanoid',
+    look: { skin: SKIN.tan, hair: '#3a2a20', hairStyle: 'ponytail', eyes: '#5a6a42', shirt: '#526a42', legs: '#4a4634', boots: '#3a2a1a' }, dialogue: 'ranger_ilsa',
+  },
+  {
+    id: 'camp_cook', name: 'Camp cook', examine: 'A cook keeping the woodcutters fed.', sprite: 'humanoid',
+    look: { skin: SKIN.fair, hair: '#8a6040', hairStyle: 'short', eyes: '#4a3a22', shirt: '#a86a48', legs: '#5a4636', boots: '#3a2a1a', outfit: { apron: '#d8c8a8' } }, dialogue: 'camp_cook',
   },
   {
     id: 'wren', name: 'Wren', examine: 'The lighthouse keeper. Keen-eyed and salt-weathered.', sprite: 'humanoid',

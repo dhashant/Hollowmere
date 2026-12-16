@@ -1872,6 +1872,68 @@ function oldStumpSprite(seed: number): HTMLCanvasElement {
   return p.done();
 }
 
+function elderStumpSprite(): HTMLCanvasElement {
+  const p = new Px(30, 25, K);
+  p.rect(5, 10, 20, 12, '#765439');
+  p.rect(20, 10, 5, 12, '#533e30');
+  p.tri(5, 17, 1, 24, 9, 22, '#765439');
+  p.tri(24, 17, 29, 24, 21, 22, '#533e30');
+  p.ellipse(15, 10, 10, 4, '#a28150');
+  p.ellipse(15, 10, 7, 2.5, '#bca16c');
+  p.ellipse(15, 10, 3.5, 1.2, '#8e704b');
+  for (const [x, y] of [[5, 9], [9, 7], [21, 8], [25, 10], [4, 21], [24, 21]]) p.ellipse(x, y, 2.2, 1.2, '#789b50');
+  for (const [x, y] of [[8, 15], [20, 18], [7, 19]]) p.ellipse(x, y, 2, 0.8, '#e0bf80');
+  p.softOutline(0.55);
+  return p.done();
+}
+
+function singingStoneSprite(): HTMLCanvasElement {
+  const p = new Px(16, 24, K);
+  p.tri(2, 22, 4, 3, 10, 1, '#8d9482');
+  p.tri(2, 22, 10, 1, 14, 22, '#747f70');
+  p.line(8, 4, 7, 12, '#4e6058', 1);
+  p.line(7, 12, 9, 18, '#4e6058', 0.8);
+  p.ellipse(4, 21, 3, 1.2, '#6d9650');
+  p.softOutline(0.55);
+  return p.done();
+}
+
+function blockedCaveSprite(roots: boolean): HTMLCanvasElement {
+  const p = new Px(32, 24, K);
+  p.ellipse(16, 15, 15, 9, '#777c6b');
+  p.ellipse(16, 16, 9, 7, '#30362e');
+  if (roots) {
+    for (const [x, lean] of [[8, 3], [13, -2], [19, 3], [24, -2]]) p.line(x, 6, x + lean, 22, '#765439', 1.8);
+  } else {
+    for (const [x, y, r] of [[10, 19, 3], [16, 18, 4], [22, 19, 3], [13, 14, 3], [19, 13, 3]]) p.ellipse(x, y, r, r * 0.8, '#a09f87');
+  }
+  for (const x of [3, 27]) p.ellipse(x, 20, 3, 1.5, '#789b50');
+  p.softOutline(0.55);
+  return p.done();
+}
+
+function woodlandWaterfallSprite(): HTMLCanvasElement {
+  const p = new Px(16, 20, K);
+  p.ellipse(8, 5, 8, 4, '#7b8d78');
+  p.rect(5, 4, 6, 12, '#a9d8d0');
+  p.line(6, 5, 6, 14, '#e8f4dc', 0.8);
+  p.line(9, 7, 9, 15, '#d6f0e2', 0.6);
+  p.ellipse(8, 16, 6, 2, '#d4ece0');
+  p.softOutline(0.5);
+  return p.done();
+}
+
+function woodlandMushroomsSprite(): HTMLCanvasElement {
+  const p = new Px(16, 13, K);
+  for (const [x, y, r] of [[4, 8, 2.5], [9, 6, 3.5], [12, 9, 2]]) {
+    p.rect(x - 0.6, y, 1.2, 3, '#e8d8ba');
+    p.ellipse(x, y, r, r * 0.55, '#a58462');
+    p.ellipse(x - 0.6, y - 0.4, r * 0.4, 0.4, '#d7bd98');
+  }
+  p.softOutline(0.5);
+  return p.done();
+}
+
 /** A vegetable bed in rows, two tiles long: cabbages, carrot tops or bean rows in dark soil. */
 function vegBedSprite(seed: number): HTMLCanvasElement {
   const p = new Px(30, 14, K);
@@ -1936,6 +1998,10 @@ function bulrushSprite(seed: number): HTMLCanvasElement {
 }
 
 const SCENERY: Record<string, () => HTMLCanvasElement> = {
+  elder_stump: elderStumpSprite, singing_stone: singingStoneSprite,
+  blocked_cave: () => blockedCaveSprite(false), rooted_cave: () => blockedCaveSprite(true),
+  woodland_waterfall: woodlandWaterfallSprite,
+  woodland_mushrooms: woodlandMushroomsSprite,
   candle_bench: candleBenchSprite,
   signal_post: () => signalPostSprite(null),
   signal_red: () => signalPostSprite('#ff6a4a'),

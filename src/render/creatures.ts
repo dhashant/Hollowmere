@@ -269,6 +269,48 @@ function drawDog(p: Px, f: 0 | 1) {
   eye(p, 12.4, 6.4);
 }
 
+function drawWolf(p: Px, f: 0 | 1) {
+  const fur = '#807f78', light = '#c4beb0', dark = '#54544f';
+  legs4(p, 4, 9, 12, 2.8, 1.8, fur, dark, f);
+  p.tri(3, 10, 0, 7 + (f ? 1 : 0), 2, 12, dark);
+  p.ellipse(6.5, 10.5, 4.5, 3, (_x, _y, nx, ny) => ny > 0.4 ? light : nx + ny < -0.5 ? '#a9a69a' : fur);
+  p.tri(8.5, 5.2, 9.5, 1.8, 11.2, 4.5, dark);
+  p.tri(11.5, 4.2, 13.2, 2, 13.8, 5.8, fur);
+  p.ellipse(11.2, 7, 3.4, 3.2, fur);
+  p.ellipse(13.7, 8.6, 2, 1.3, light);
+  p.dot(15.1, 8.1, '#252321');
+  eye(p, 12.1, 6.4);
+}
+
+function drawForestSpider(p: Px, f: 0 | 1) {
+  const leg = '#56443b', shell = '#80634c', pale = '#d8c6a4';
+  const tips = [2, 6, 11, 15];
+  for (let i = 0; i < 4; i++) {
+    const y = 6 + i * 1.5, tip = tips[i] + (f ? (i % 2 ? 0.8 : -0.8) : 0);
+    p.line(6, y, 2.5, tip + (i < 2 ? 1 : -1), leg, 0.9);
+    p.line(2.5, tip + (i < 2 ? 1 : -1), 0.5, tip, leg, 0.8);
+    p.line(10, y, 13.5, tip + (i < 2 ? 1 : -1), leg, 0.9);
+    p.line(13.5, tip + (i < 2 ? 1 : -1), 15.5, tip, leg, 0.8);
+  }
+  p.ellipse(8, 6.5, 4, 4, shell);
+  p.ellipse(8, 10.2, 3.1, 2.7, leg);
+  p.ellipse(7, 5, 1.5, 0.8, pale);
+  p.dot(6.8, 10.4, '#f4e3ba'); p.dot(9.2, 10.4, '#f4e3ba');
+}
+
+function drawThornling(p: Px, f: 0 | 1) {
+  const bark = '#70543c', leaves = '#6e8050', light = '#a6ad70';
+  for (const [x, lean] of (f ? [[5, -0.8], [10, 0.8]] : [[5, 0], [10, 0]]) as [number, number][]) {
+    p.line(x, 11, x + lean, 15, bark, 1.5);
+  }
+  p.line(4, 8, 1, 5, bark, 1); p.line(11, 8, 14, 4, bark, 1);
+  p.tri(1, 5, 0, 3, 3, 4, light); p.tri(14, 4, 15, 2, 12, 3, light);
+  p.ellipse(7.5, 9, 5, 4, leaves);
+  p.ellipse(7.5, 5.5, 3.8, 3.2, light);
+  p.dot(6.4, 5.4, '#28291d'); p.dot(9, 5.4, '#28291d');
+  p.line(6.8, 7, 8.4, 7, bark, 0.5);
+}
+
 /** A cat: tabby or black, sitting up with its tail curled round. */
 function drawCat(fur: string, stripe: string, eye: string) {
   return (p: Px, f: 0 | 1) => {
@@ -574,7 +616,8 @@ function drawSeal(p: Px, f: 0 | 1) {
 /** Each creature's drawing; a boss's also takes a pose (its attacks' `anim`, plus `melee`, `call` and `dazed`). */
 const CREATURES: Record<CreatureKind, (p: Px, f: 0 | 1, pose?: string) => void> = {
   rat: drawRat, chicken: drawChicken, goat: drawGoat, gull: drawGull, cow: drawCow, rat_king: drawRatKing, frog: drawFrog, dummy: drawDummy,
-  dog: drawDog, cat: drawCat('#d88a44', '#a85a28', '#6aa84a'), cat_black: drawCat('#3a3438', '#2a2428', '#e8c040'),
+  dog: drawDog, wolf: drawWolf, forest_spider: drawForestSpider, thornling: drawThornling,
+  cat: drawCat('#d88a44', '#a85a28', '#6aa84a'), cat_black: drawCat('#3a3438', '#2a2428', '#e8c040'),
   horse: drawHorse('#8a5232', '#2e2420', '#3a5a8a'), horse_grey: drawHorse('#c8c4bc', '#f0ece4', '#8a3a3a'),
   rabbit: drawRabbit, butterfly: drawButterfly, bee: drawBee, sheep: drawSheep, pig: drawPig, deer: drawDeer, squirrel: drawSquirrel,
   robin: drawRobin, pigeon: drawPigeon, duck: drawDuck, duckling: drawDuckling, heron: drawHeron, dragonfly: drawDragonfly,
@@ -601,7 +644,7 @@ export function creature(kind: CreatureKind, facing: 'down' | 'up' | 'left' | 'r
     const [w, h] = CREATURE_SIZE[kind] ?? [16, 16];
     const p = new Px(w, h, K);
     CREATURES[kind](p, frame, pose);
-    p.light(0.14, 0.14);
+    if (kind !== 'wolf' && kind !== 'forest_spider' && kind !== 'thornling') p.light(0.14, 0.14);
     p.softOutline(0.62);
     const c = p.done();
     return left ? mirror(c) : c;
