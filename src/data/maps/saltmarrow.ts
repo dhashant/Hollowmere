@@ -106,7 +106,7 @@ export function buildSaltmarrow(): MapData {
   m.scatter(44, 9, 10, 8, 'tree', 9, 103);
   m.obj(46, 12, 'crates');
   m.obj(50, 13, 'barrel');
-  m.spawn(48, 14, 'goblin', 4, 2, 9);
+  m.spawn(48, 14, 'goblin', 4, 2, 9, { solo: true }); // no pack calls on the tutorial island
 
   // Road east to the dock. Walk until the coast, then lay planks over the water.
   let x = 41;
@@ -152,7 +152,7 @@ export function buildSaltmarrow(): MapData {
   while (sx < 30 && m.get(sx, 31) !== '=' && m.get(sx, 29) !== '=') sx++;
   m.obj(sx, 30, 'stepping_stones');
   m.set(sx, 29, '='); m.set(sx, 31, '=');
-  m.spawn(19, 39, 'giant_rat', 5, 3, 3);
+  m.spawn(19, 39, 'giant_rat', 5, 3, 3, { solo: true });
 
   // Lived-in ground and coastal habitats, without moving the tutorial's existing paths or objects.
   m.wearArea(19, 12, 29, 22, 0.8);

@@ -470,9 +470,9 @@ export class MapBuilder {
   critter(x: number, y: number, id: string) { this.critters.push({ x: x + this.ox, y: y + this.oy, id }); }
 
   spawn(x: number, y: number, npc: string, count = 1, spread = 0, seed = 0,
-    opts: { packId?: string; wanderArea?: TileArea } = {}) {
+    opts: { packId?: string; solo?: boolean; wanderArea?: TileArea } = {}) {
     const rng = mulberry32(seed + x * 31 + y);
-    const packId = opts.packId ?? (count > 1 ? `${npc}:${x + this.ox},${y + this.oy}` : undefined);
+    const packId = opts.solo ? undefined : opts.packId ?? (count > 1 ? `${npc}:${x + this.ox},${y + this.oy}` : undefined);
     const wanderArea = opts.wanderArea
       ? { ...opts.wanderArea, x: opts.wanderArea.x + this.ox, y: opts.wanderArea.y + this.oy }
       : undefined;

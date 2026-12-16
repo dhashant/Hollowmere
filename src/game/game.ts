@@ -33,6 +33,9 @@ export interface XpDrop { skill: Skill; amount: number }
 
 const GROUND_ITEM_TICKS = 300;
 const NPC_LEASH = 12;
+/** A struck creature calls at most this many packmates, from within this many tiles of it. */
+const PACK_CALL_MAX = 2;
+const PACK_CALL_RANGE = 6;
 const MAX_MESSAGES = 100;
 /** Sales worth at least this many coins ask for confirmation first. */
 export const SELL_CONFIRM_COINS = 500;
@@ -2319,10 +2322,11 @@ export class Game {
 
   private alertPack(n: Npc) {
     if (!n.packId) return;
-    for (const ally of this.npcs) {
-      if (ally === n || ally.dead || ally.target || ally.packId !== n.packId || chebyshev(ally, this.player) > 8) continue;
-      if (this.lineOfSight(ally, this.player)) ally.target = this.player;
-    }
+    // Only the nearest couple of packmates close by answer the call, so a field of rats isn't one big fight.
+    const near = this.npcs
+      .filter((a) => a !== n && !a.dead && !a.target && a.packId === n.packId && chebyshev(a, n) <= PACK_CALL_RANGE && this.lineOfSight(a, this.player))
+      .sort((a, b) => chebyshev(a, n) - chebyshev(b, n));
+    for (const ally of near.slice(0, PACK_CALL_MAX)) ally.target = this.player;
   }
 
   /**
