@@ -224,6 +224,9 @@ const defs: ItemDef[] = [
     equip: { slot: 'weapon', reqs: { ranged: 10 }, bonuses: { rng: 12 }, speed: 4, range: 7, twoHanded: true } },
   { id: 'willow_shortbow', name: 'Willow shortbow', examine: 'A supple willow bow, held in both hands.', icon: 'bow:willow', value: 130, trade: 'ranged',
     equip: { slot: 'weapon', reqs: { ranged: 20 }, bonuses: { rng: 16 }, speed: 4, range: 7, twoHanded: true } },
+  ...longbows(),
+  ...crossbows(),
+  ...bolts(),
   { id: 'driftwood_staff', name: 'Driftwood staff', examine: 'Sea-smoothed and humming faintly. Helps you aim spells.', icon: 'staff:wood', value: 15,
     equip: { slot: 'weapon', bonuses: { mag: 6, atk: 1, str: 1 }, speed: 5 } },
   { id: 'gale_glyph', name: 'Gale glyph', examine: 'A chip of slate carved with the sign of wind. Spells use it up.', icon: 'glyph:gale', value: 2, stackable: true },
@@ -285,6 +288,10 @@ const defs: ItemDef[] = [
   ...metalWeapons('iron', 10, 4, 3, ['dagger']),
   ...metalWeapons('steel', 20, 8, 8, ['dagger', 'sword', 'falchion', 'flail', 'bill']),
   ...metalWeapons('cobalt', 30, 12, 20, ['dagger', 'sword', 'falchion', 'flail', 'bill']),
+  ...metalWeapons('bronze', 1, 0, 1, ['warhammer', 'poleaxe']),
+  ...metalWeapons('iron', 10, 4, 3, ['warhammer', 'poleaxe']),
+  ...metalWeapons('steel', 20, 8, 8, ['warhammer', 'poleaxe']),
+  ...metalWeapons('cobalt', 30, 12, 20, ['warhammer', 'poleaxe']),
 
   // Boss uniques: each boss drops what it fights with (docs/04 §3). Grisk's sceptre, a bent drain fork.
   { id: 'grisk_fork', name: "Grisk's drain-fork", examine: 'The Rat-King\'s sceptre: an iron fork from a drain, bent and polished with love. Rats know it, and fear it. Reaches two tiles; needs both hands.', icon: 'fork:grisk', value: 400, unique: true, uniqueSource: 'Rat-King Grisk',
@@ -303,12 +310,43 @@ function metalWeapons(mat: string, level: number, bonus: number, price: number, 
     falchion: { atk: 5, str: 8, value: 30, speed: 4 },
     flail: { atk: 5, str: 6, value: 24, speed: 4 },
     bill: { atk: 7, str: 8, value: 30, speed: 5, twoHanded: true },
+    warhammer: { atk: 6, str: 14, value: 55, speed: 6, twoHanded: true },
+    poleaxe: { atk: 8, str: 12, value: 55, speed: 6, twoHanded: true },
   };
   return kinds.map((kind) => {
     const b = bases[kind], name = `${mat[0].toUpperCase()}${mat.slice(1)} ${kind}`;
-    return { id: `${mat}_${kind}`, name, examine: `A ${mat} ${kind}.`, icon: `${kind}:${mat}`, trade: 'metal',
+    const examine = kind === 'warhammer' ? `A heavy ${mat} warhammer. Damaging blows can stagger a foe; needs both hands.`
+      : kind === 'poleaxe' ? `A ${mat} poleaxe with spike, axe and hammer. Needs both hands.` : `A ${mat} ${kind}.`;
+    return { id: `${mat}_${kind}`, name, examine, icon: `${kind}:${mat}`, trade: 'metal',
       value: b.value * price, equip: { slot: 'weapon', reqs: { attack: level }, bonuses: { atk: b.atk + bonus, str: b.str + bonus }, speed: b.speed, twoHanded: b.twoHanded } };
   });
+}
+
+function longbows(): ItemDef[] {
+  return ([['longbow', 'wood', 1, 70, 9], ['oak_longbow', 'oak', 10, 110, 13],
+    ['willow_longbow', 'willow', 20, 170, 17]] as const).map(([id, mat, level, value, rng]) => ({
+    id, name: `${mat === 'wood' ? '' : `${mat[0].toUpperCase()}${mat.slice(1)} `}longbow`,
+    examine: 'A long-reaching war bow. Slow, powerful and held in both hands.', icon: `longbow:${mat}`,
+    value, trade: 'ranged', equip: { slot: 'weapon', reqs: { ranged: level }, bonuses: { rng, rngStr: 4 }, speed: 6, range: 10, twoHanded: true },
+  }));
+}
+
+function crossbows(): ItemDef[] {
+  return ([['bronze', 1, 60, 14], ['iron', 10, 100, 19], ['steel', 20, 180, 24], ['cobalt', 30, 350, 29]] as const)
+    .map(([mat, level, value, rng]) => ({
+      id: `${mat}_crossbow`, name: `${mat[0].toUpperCase()}${mat.slice(1)} crossbow`,
+      examine: 'A crossbow that fires bolts. It can be used with a shield.', icon: `crossbow:${mat}`,
+      value, trade: 'ranged', equip: { slot: 'weapon', reqs: { ranged: level }, bonuses: { rng }, speed: 5, range: 7 },
+    }));
+}
+
+function bolts(): ItemDef[] {
+  return ([['bronze', 1, 2, 7], ['iron', 10, 2, 10], ['steel', 20, 3, 13], ['cobalt', 30, 7, 16]] as const)
+    .map(([mat, level, value, rngStr]) => ({
+      id: `${mat}_bolt`, name: `${mat[0].toUpperCase()}${mat.slice(1)} bolts`,
+      examine: 'Short bolts for a crossbow.', icon: `bolt:${mat}`, value, stackable: true, trade: 'ranged',
+      equip: { slot: 'ammo', reqs: { ranged: level }, bonuses: { rngStr } },
+    }));
 }
 
 /**

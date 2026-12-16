@@ -67,6 +67,8 @@ export class Npc extends Mob {
   boss: BossState | null = null;
   /** Held still (a binding glyph) until this tick. */
   heldUntil = 0;
+  /** A warhammer stagger delays ordinary attacks and movement until this tick. */
+  staggeredUntil = 0;
   /** Spawned by a quest (QuestDef.npcs): removed again when the quest no longer wants it. */
   questNpc = false;
   /** A routine (docs/10 §4.3): the stops, the one it's headed for, and when it moves on from there. */

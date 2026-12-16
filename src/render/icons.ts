@@ -487,6 +487,20 @@ function draw(key: string): HiCanvas {
       grip(p, 4, 12, 2.2, 13.8);
       p.ellipse(1.6, 14.4, 1.3, 1.3, (_x, _y, nx, ny) => (nx + ny < 0 ? '#e8c060' : '#a87a28'));
       break;
+    case 'warhammer':
+      handle(p, 2, 14.5, 10, 4, 1.5);
+      p.line(7.5, 3.2, 11.6, 6.4, metal, 2.8);
+      p.line(7.5, 2.6, 10.6, 5, mL, 0.6);
+      p.tri(10.8, 4.7, 12.2, 5.9, 15, 5.5, metal);
+      p.rect(6.6, 2.3, 2, 2, mD);
+      break;
+    case 'poleaxe':
+      handle(p, 1, 15, 10, 4, 1.3);
+      p.tri(9, 4.7, 12.8, 3.1, 13, 7.8, mL);
+      p.tri(9, 4.7, 13, 7.8, 9.2, 7.4, metal);
+      p.tri(9.4, 4.2, 10.5, 3.7, 12, 0.5, mL);
+      p.line(8, 5.8, 6.5, 4.6, mD, 1.3);
+      break;
     case 'flail': { // a threshing flail: a handstaff, a short chain, and a studded swingle hanging from it
       handle(p, 2, 14.5, 7.5, 6, 1.5);
       p.ellipse(7.6, 5.6, 0.9, 0.9, shade(metal, -0.2)); // the cap the chain hangs from
@@ -701,6 +715,30 @@ function draw(key: string): HiCanvas {
         if (a !== 'headless') { p.tri(10.5, 3 + dy, 14.5, 1.5 + dy, 12.5, 5.5 + dy, metal); p.dot(13.5, 2 + dy, shade(metal, 0.6)); }
       }
       break;
+    case 'bolt':
+      for (const dy of [0, 4.5]) {
+        p.line(3, 10 + dy, 10.5, 5 + dy, '#9a6a42', 1.2);
+        p.tri(2, 9 + dy, 4.5, 8 + dy, 3.5, 11 + dy, '#e8e0c8');
+        p.tri(10, 4 + dy, 14, 3 + dy, 11.5, 7 + dy, metal);
+      }
+      break;
+    case 'crossbow':
+      handle(p, 2, 14, 12.5, 3.5, 2.1);
+      p.line(4, 4, 7.5, 6.4, metal, 1.2); p.line(7.5, 6.4, 10, 10.5, metal, 1.2);
+      p.line(4, 4, 10, 10.5, '#f0ecdc', 0.5);
+      p.line(6, 10, 11, 5, '#c8ccd4', 0.7);
+      p.rect(3, 12, 2, 2, '#5a3a1e');
+      break;
+    case 'longbow': {
+      const wood = a === 'oak' ? '#805438' : a === 'willow' ? '#969056' : WOOD;
+      for (let y = 0.8; y <= 15; y += 0.25) {
+        const t = (y - 7.9) / 7.1, x = 3 + 4.5 * (1 - t * t);
+        p.dot(x, y, shade(wood, -0.25)); p.dot(x + 0.5, y, wood);
+      }
+      p.line(3, 1, 3, 14.8, '#f4f0e0', 0.5);
+      p.line(7, 6.5, 7, 9.2, '#5a3a1e', 1.6);
+      break;
+    }
     case 'bow': {
       const bowDark = a === 'oak' ? '#4a3022' : a === 'willow' ? '#6a6a38' : WOOD_D;
       const bowMid = a === 'oak' ? '#805438' : a === 'willow' ? '#969056' : WOOD;
@@ -1119,13 +1157,13 @@ function mapIcon(kind: string): HiCanvas {
     mining: 'skill:mining', woodcutting: 'skill:woodcutting', chickens: 'feather', combat: 'skill:attack',
     agility: 'skill:agility', forage: 'skill:foraging',
     smithing: 'skill:smithing', crafting: 'skill:crafting', goats: 'hide', archery: 'skill:ranged', shop: 'tab:bag',
-    general: 'tab:bag', arms: 'sword:iron', woodshop: 'axe:iron', fishmonger: 'fish:herring:raw', gems: 'gem:sapphire', silk: 'silk', spice: 'spice',
+    general: 'tab:bag', arms: 'sword:iron', woodshop: 'axe:iron', ore: 'ore:iron', fishmonger: 'fish:herring:raw', gems: 'gem:sapphire', silk: 'silk', spice: 'spice',
     bakery: 'bread', chandler: 'candle:white', farm: 'egg', tavern: 'ale', glyphs: 'glyph:gale', herbs: 'herb:green', pottery: 'pot', maps: 'letter',
   };
   const SHOP = '#d8a040'; // shops wear a gold ring, services (bank, inn range, altar) blue
   const ring: Record<string, string> = {
     bank: '#5aa0cc', cooking: '#5aa0cc', shrine: '#5aa0cc', lighthouse: '#5aa0cc', tavern: '#5aa0cc',
-    shop: SHOP, general: SHOP, arms: SHOP, woodshop: SHOP, fishmonger: SHOP, gems: SHOP, silk: SHOP, spice: SHOP, bakery: SHOP,
+    shop: SHOP, general: SHOP, arms: SHOP, woodshop: SHOP, ore: SHOP, fishmonger: SHOP, gems: SHOP, silk: SHOP, spice: SHOP, bakery: SHOP,
     chandler: SHOP, farm: SHOP, glyphs: SHOP, herbs: SHOP, pottery: SHOP, maps: SHOP,
     combat: '#c8503a', quest: '#c8962a', quest_new: '#c8962a', wreck: '#8a6440',
   };
@@ -1186,5 +1224,6 @@ export function armourLook(def: ItemDef): ArmourLook {
 /** Colour + kind for drawing a held weapon on the character. */
 export function weaponLook(icon: string): { color: string; kind: string } {
   const [kind, mat] = icon.split(':');
+  if (kind === 'longbow') return { color: mat === 'oak' ? '#805438' : mat === 'willow' ? '#969056' : WOOD, kind };
   return { color: C.metal[mat] ?? C.metal.bronze, kind };
 }

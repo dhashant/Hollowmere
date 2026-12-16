@@ -124,8 +124,10 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
     Combat tab calls the family (the `wand` family is the rowan rod).
   - Quirks: flails ignore 25% of positive defence; bills reach two tiles in a straight line
     (`inAttackRange`) with both hands; quarterstaves take both hands and halve one melee hit in
-    five against you; slings fire `sling_stones` (blunt for weaknesses), bows only arrows; rods
-    cast at speed 4 for 80% of the max hit. Spells carry an `element`.
+    five against you; warhammers can stagger ordinary NPC movement and attacks for two ticks
+    without bypassing boss wind-up rules. Slings fire `sling_stones` (blunt for weaknesses),
+    bows and longbows fire arrows, and crossbows fire bolts and allow all shields. Longbows also
+    support Straight Shot. Rods cast at speed 4 for 80% of the max hit. Spells carry an `element`.
   - A new weapon kind needs an icon (`icons.ts`) and an overlay (`weaponOverlay`, `sprites.ts`).
 - **NPC combat and movement.** `combat.mode` selects melee, ranged or magic. Ranged and magic
   attacks check range and line of sight, then land as projectiles on the next tick. Map spawns may
@@ -260,7 +262,8 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
   - **Copperhill** is built by `buildCopperhill` in that same frame. Its surface mine supplies
     iron, coal, silver, clay and gems; the quarry entrance stays blocked for S15. Iron smelting
     can fail below Smithing 30; the miner's hand-lamp boosts Mining XP while carried. A mainland
-    save on a new wall or hedge is moved to nearby walkable ground.
+    save on a new blocking object, wall or hedge is moved to nearby walkable ground. The ore shop
+    uses its own ore landmark; the inn and working mine have people and grouped work props.
   - Scenery sprites have variants: `sceneryAt(id, x, y)` (`sprites.ts`) picks one per tile.
   - Buildings take a `kind` (cottage, chapel, bank, inn, shop, guard, tower) and a shop `sign`;
     `buildings.ts` gives each kind its own walls, windows, roof and details.

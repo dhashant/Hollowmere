@@ -35,6 +35,18 @@ describe('S14 Copperhill', () => {
       expect(objects.length, id).toBeGreaterThanOrEqual(min);
       for (const o of objects) expect(reachable(o), `${id} at ${o.x},${o.y}`).not.toBeNull();
     }
+    const inn = map.spawns.filter((s) => ['patron', 'patron2'].includes(s.npc) && s.x > EAST_OX + 210 && s.y < 70);
+    expect(inn).toHaveLength(2);
+    for (const s of inn) {
+      expect(world.walkable(s.x, s.y)).toBe(true);
+      expect(map.spawns.filter((other) => other.x === s.x && other.y === s.y)).toHaveLength(1);
+      expect(reachable(s)).not.toBeNull();
+    }
+    for (const [x, y, id] of [[216, 65, 'fireplace'], [221, 65, 'table'], [217, 67, 'stool'], [221, 67, 'bed'],
+      [231, 65, 'barrels'], [241, 67, 'bed']] as const) {
+      expect(map.objects.some((o) => o.x === EAST_OX + x && o.y === y && o.id === id), id).toBe(true);
+    }
+    expect(map.landmarks.some((l) => l.kind === 'ore' && l.label.includes('buys ore'))).toBe(true);
   });
 
   it('requires training and the previous tier, and preserves seam progress and lamp replacement', () => {
@@ -81,6 +93,19 @@ describe('S14 Copperhill', () => {
     expect(payPrice(shop, ITEMS.steel_bar, 0, 0)).toBeGreaterThan(
       payPrice(shop, ITEMS.iron_ore, 0, 0) + payTotal(shop, ITEMS.coal, 2, 20, 20));
     expect(payPrice(shop, ITEMS.iron_bar, 0, 0) * 0.5).toBeGreaterThan(payPrice(shop, ITEMS.iron_ore, 0, 0));
+  });
+
+  it('makes each new weapon family and its ammunition', () => {
+    const g = new Game(buildSaltmarrow(), 42);
+    g.player.xp.smithing = xpForLevel(99); g.player.xp.fletching = xpForLevel(99); g.recalcLevels();
+    g.giveItem('hammer'); g.giveItem('knife');
+    for (const id of ['bronze_warhammer', 'iron_poleaxe', 'steel_bolt', 'longbow', 'bronze_crossbow']) {
+      const recipe = RECIPE[id];
+      for (const [ingredient, qty] of Object.entries(recipe.inputs)) g.giveItem(ingredient, qty);
+      g.startMake(id);
+      for (let i = 0; i < recipe.ticks + 1; i++) g.tick();
+      expect(count(g.player.inventory, id), id).toBe(recipe.qty);
+    }
   });
 
   it('only risks losing iron ore before smithing level 30', () => {

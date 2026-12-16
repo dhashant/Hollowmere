@@ -142,10 +142,13 @@ skill trained: Accurate (Attack), Aggressive (Strength), Defensive (Defence).
 | Shepherd's sling | – | Ranged, lands blunt | 4 | 1 | Cheap stones, range 5; finds a blunt weakness | S12a |
 | Staff | Knock · Thump · Ward | Blunt | 5 | 1 | Aims spells | ✓ |
 | Rowan rod | Tap · Swat · Ward | Blunt | 4 | 1 | Spells a tick quicker, at 80% of the max hit | S12a |
-| Longbow | – | Ranged | 6 | 2 | The English war bow: slow, range 10, hits harder | Later |
-| Crossbow | – | Ranged | 5 | 2 | Bolts, high accuracy, can be used with a buckler | Later |
-| Warhammer | – | Blunt, point | 6 | 2 | Slow and heavy; a hit can stagger (an interrupt hit) | Later |
-| Poleaxe | – | Blunt, edge, point | 6 | 2 | The knight's foot-combat weapon: hammer, axe and spike, one per style | Later |
+| Longbow | – | Ranged | 6 | 2 | Slow, range 10, hits harder; uses arrows and Straight Shot | S14 |
+| Crossbow | – | Ranged | 5 | 1 | Bolts, high accuracy; works with every shield | S14 |
+| Warhammer | Pierce · Hammer · Cover | Point, blunt | 6 | 2 | Damaging hits have a 25% chance to stagger for two ticks | S14 |
+| Poleaxe | Point · Cleaver · Poll | Point, edge, blunt | 6 | 2 | Hammer, axe and spike, one per style | S14 |
+
+Warhammer stagger delays ordinary attacks and movement; boss wind-ups retain their own interrupt
+rules. Longbows and crossbows are fletched, while hammers, poleaxes and bolts are smithed.
 
 - **As built in S12a:**
   - Daggers and flails stay at speed 4 (a speed 5 blunt weapon lost to the sword even on

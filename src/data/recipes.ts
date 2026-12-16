@@ -58,6 +58,8 @@ export const RECIPES: Recipe[] = [
     tool: 'hammer', station: 'anvil', ticks: 4, verb: 'You draw two bars out into a broad, heavy blade.' },
   { id: 'bronze_bill', label: 'Bronze bill', skill: 'smithing', level: 6, xp: 25, inputs: { bronze_bar: 2, logs: 1 }, output: 'bronze_bill', qty: 1,
     tool: 'hammer', station: 'anvil', ticks: 4, verb: 'You forge a hooked bill with a spike and fit it to a long haft.' },
+  ...heavyWeapons('bronze', 1, 12),
+  ...boltRecipe('bronze', 1, 12),
   { id: 'bronze_platelegs', label: 'Bronze platelegs', skill: 'smithing', level: 8, xp: 37, inputs: { bronze_bar: 3 }, output: 'bronze_platelegs', qty: 1,
     tool: 'hammer', station: 'anvil', ticks: 5, verb: 'You hammer three bars into platelegs.' },
   { id: 'bronze_platebody', label: 'Bronze platebody', skill: 'smithing', level: 12, xp: 62, inputs: { bronze_bar: 5 }, output: 'bronze_platebody', qty: 1,
@@ -76,6 +78,8 @@ export const RECIPES: Recipe[] = [
     tool: 'knife', ticks: 3, verb: 'You carve and string an oak shortbow.' },
   { id: 'willow_shortbow', label: 'Willow shortbow', skill: 'fletching', level: 30, xp: 55, inputs: { willow_logs: 1 }, output: 'willow_shortbow', qty: 1,
     tool: 'knife', ticks: 3, verb: 'You carve and string a willow shortbow.' },
+  ...longbowRecipes(),
+  ...crossbowRecipes(),
   { id: 'rowan_rod', label: 'Rowan rod', skill: 'fletching', level: 3, xp: 12, inputs: { logs: 1, redberries: 1 }, output: 'rowan_rod', qty: 1,
     tool: 'knife', ticks: 3, verb: 'You whittle a straight rod and bind a bead of berries to its tip, for luck.' },
   { id: 'ash_quarterstaff', label: 'Ash quarterstaff', skill: 'fletching', level: 5, xp: 16, inputs: { logs: 2 }, output: 'ash_quarterstaff', qty: 1,
@@ -150,12 +154,45 @@ function smithingTier(mat: 'iron' | 'steel' | 'cobalt', level: number, xp: numbe
     output: `${mat}_${kind}`, qty: 1, tool: 'hammer', station: 'anvil', ticks: bars > 2 ? 5 : 4,
     verb: `You forge a ${mat} ${kind}.`,
   }));
+  recipes.push(...heavyWeapons(mat, level, xp), ...boltRecipe(mat, level, xp));
   if (mat !== 'cobalt') recipes.push({
     id: `${mat}_arrowtips`, label: `${mat[0].toUpperCase()}${mat.slice(1)} arrowtips (15)`,
     skill: 'smithing', level, xp, inputs: { [bar]: 1 }, output: `${mat}_arrowtips`, qty: 15,
     tool: 'hammer', station: 'anvil', ticks: 4, verb: `You hammer out ${mat} arrowtips.`,
   });
   return recipes;
+}
+
+function heavyWeapons(mat: 'bronze' | 'iron' | 'steel' | 'cobalt', level: number, xp: number): Recipe[] {
+  return (['warhammer', 'poleaxe'] as const).map((kind, i) => ({
+    id: `${mat}_${kind}`, label: `${mat[0].toUpperCase()}${mat.slice(1)} ${kind}`, skill: 'smithing',
+    level: level + 6 + i, xp: xp * 3, inputs: { [`${mat}_bar`]: 3, logs: 1 },
+    output: `${mat}_${kind}`, qty: 1, tool: 'hammer', station: 'anvil', ticks: 5,
+    verb: `You forge a ${mat} ${kind} and fit its haft.`,
+  }));
+}
+
+function boltRecipe(mat: 'bronze' | 'iron' | 'steel' | 'cobalt', level: number, xp: number): Recipe[] {
+  return [{ id: `${mat}_bolt`, label: `${mat[0].toUpperCase()}${mat.slice(1)} bolts (15)`,
+    skill: 'smithing', level, xp, inputs: { [`${mat}_bar`]: 1 }, output: `${mat}_bolt`, qty: 15,
+    tool: 'hammer', station: 'anvil', ticks: 4, verb: `You forge a handful of ${mat} bolts.` }];
+}
+
+function longbowRecipes(): Recipe[] {
+  return ([['longbow', 'logs', 10, 20], ['oak_longbow', 'oak_logs', 20, 45],
+    ['willow_longbow', 'willow_logs', 35, 75]] as const).map(([id, wood, level, xp]) => ({
+    id, label: id.replaceAll('_', ' '), skill: 'fletching', level, xp, inputs: { [wood]: 2 },
+    output: id, qty: 1, tool: 'knife', ticks: 4, verb: 'You carve and string a longbow.',
+  }));
+}
+
+function crossbowRecipes(): Recipe[] {
+  return ([['bronze', 5, 20], ['iron', 15, 35], ['steel', 25, 55], ['cobalt', 35, 80]] as const)
+    .map(([mat, level, xp]) => ({
+      id: `${mat}_crossbow`, label: `${mat[0].toUpperCase()}${mat.slice(1)} crossbow`, skill: 'fletching',
+      level, xp, inputs: { logs: 1, [`${mat}_bar`]: 1 }, output: `${mat}_crossbow`, qty: 1,
+      tool: 'knife', ticks: 4, verb: `You fit a ${mat} bow to a carved stock.`,
+    }));
 }
 
 function candle(output: string, label: string, wax: string, wick: string, verb: string): Recipe[] {

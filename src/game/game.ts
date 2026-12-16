@@ -13,7 +13,7 @@ import { QUESTS } from '../data/quests';
 import { RECIPE, recipesAt, recipesForPair, type Recipe } from '../data/recipes';
 import { SHOPS } from '../data/shops';
 import { ZERO_BONUSES, addBonuses, affinity, meleeXp, rollMagic, rollMelee, rollRanged, type Affinity, type AttackMode, type Bonuses, type Combatant, type DamageType, type Shot } from './combat';
-import { AMMO_FOR, BILL_REACH, REACHES, FLAIL_PIERCE, ROD_POWER, ROD_SPEED, STAFF_PARRY, TYPE_NAMES, familyOfIcon, hitType, type WeaponFamily } from '../data/weapons';
+import { AMMO_FOR, BILL_REACH, REACHES, FLAIL_PIERCE, HAMMER_STAGGER, ROD_POWER, ROD_SPEED, STAFF_PARRY, TYPE_NAMES, familyOfIcon, hitType, type WeaponFamily } from '../data/weapons';
 import type { SoundCue } from './sound';
 import type { ActiveDialogue, DialogueNode, DialogueOption, QuestDef, QuestEvent, QuestPlace, QuestTask } from './dialogue';
 import { Npc, Player, type BestiaryEntry, type GroundItem, type Mob, type PlayerAction, type Projectile, type WorldObject } from './entities';
@@ -666,7 +666,7 @@ export class Game {
   get attackMode(): AttackMode {
     if (this.player.spell) return 'magic';
     const f = this.weaponFamily;
-    return f === 'bow' || f === 'sling' ? 'ranged' : 'melee';
+    return f === 'bow' || f === 'longbow' || f === 'crossbow' || f === 'sling' ? 'ranged' : 'melee';
   }
 
   /** The type of hit the player deals now: the weapon's style for melee, ranged or magic otherwise. */
@@ -2123,6 +2123,10 @@ export class Game {
       this.hit(n, dmg, quality);
       if (dmg > 0) this.recordCombatAttempt(n, this.playerHitTypes(), quality, quality ? this.discoveredAffinityType(n, quality) : undefined);
       this.hitBoss(n, dmg);
+      if (dmg > 0 && n.curHp > 0 && this.weaponFamily === 'warhammer' && this.rng() < HAMMER_STAGGER) {
+        n.staggeredUntil = Math.max(n.staggeredUntil, this.tickCount + 2);
+        this.message(`${n.def.name} staggers under the blow.`);
+      }
       const xp = meleeXp(p.style, dmg);
       for (const [s, v] of Object.entries(xp) as [Skill, number][]) this.addXp(s, v);
     }
@@ -2138,7 +2142,7 @@ export class Game {
   /** Fire one arrow. It lands next tick; about half the arrows can be picked up again. */
   toggleStraightShot() {
     if (this.questStage('wolf_at_the_door') < 10) { this.message('You have not learned the Straight Shot yet.', 'warn'); return; }
-    if (this.weaponFamily !== 'bow') { this.message('The Straight Shot needs a bow.', 'warn'); return; }
+    if (this.weaponFamily !== 'bow' && this.weaponFamily !== 'longbow') { this.message('The Straight Shot needs a bow.', 'warn'); return; }
     this.straightShot = !this.straightShot;
     this.message(this.straightShot ? 'Your next arrow will be a Straight Shot.' : 'You put the Straight Shot aside.');
     this.touch();
@@ -2148,16 +2152,18 @@ export class Game {
     const p = this.player;
     const ammo = p.equipment.ammo;
     const sling = this.weaponFamily === 'sling';
-    const what = sling ? 'sling stones' : 'arrows';
+    const crossbow = this.weaponFamily === 'crossbow';
+    const weapon = sling ? 'sling' : crossbow ? 'crossbow' : 'bow';
+    const what = sling ? 'sling stones' : crossbow ? 'bolts' : 'arrows';
     const fits = AMMO_FOR[this.weaponFamily];
     if (!ammo || p.ammoQty <= 0 || !item(ammo).equip?.bonuses.rngStr || (fits && !fits(ammo))) {
       this.message(ammo && fits && !fits(ammo)
-        ? `Your ${sling ? 'sling' : 'bow'} can't fire ${item(ammo).name.toLowerCase()}. Equip ${what} instead.`
-        : `You have no ${what} in your ammo slot. Equip some to use your ${sling ? 'sling' : 'bow'}.`, 'warn');
+        ? `Your ${weapon} can't fire ${item(ammo).name.toLowerCase()}. Equip ${what} instead.`
+        : `You have no ${what} in your ammo slot. Equip some to use your ${weapon}.`, 'warn');
       p.combatTarget = null;
       return false;
     }
-    const straight = this.straightShot && this.weaponFamily === 'bow';
+    const straight = this.straightShot && (this.weaponFamily === 'bow' || this.weaponFamily === 'longbow');
     if (straight && p.ammoQty < 2) {
       this.straightShot = false;
       this.message('A Straight Shot needs two arrows. Equip more arrows and try again.', 'warn');
@@ -2167,7 +2173,7 @@ export class Game {
     }
     this.straightShot = false;
     p.ammoQty -= straight ? 2 : 1;
-    if (p.ammoQty <= 0) { delete p.equipment.ammo; this.message(`That was your last ${sling ? 'stone' : 'arrow'}!`, 'warn'); }
+    if (p.ammoQty <= 0) { delete p.equipment.ammo; this.message(`That was your last ${sling ? 'stone' : crossbow ? 'bolt' : 'arrow'}!`, 'warn'); }
     // A sling stone is a ranged hit that also counts as blunt for weaknesses.
     const shot: Shot = sling ? { type: 'ranged', also: 'blunt' } : { type: 'ranged' };
     const rolled = rollRanged(p.levels.ranged, this.bonuses, this.npcCombatant(n), this.rng, shot);
@@ -2394,6 +2400,7 @@ export class Game {
       this.recordCreatureSeen(n);
       if (chebyshev(n, n.spawn) > NPC_LEASH || p.curHp <= 0) { n.target = null; if (n.boss) this.resetBoss(n); return; }
       if (n.def.boss && this.bossTick(n)) return;
+      if (n.staggeredUntil > this.tickCount) return;
       const mode = c.mode ?? 'melee';
       const range = mode === 'melee' ? 1 : Math.max(1, c.range ?? 5);
       const distance = chebyshev(n, p);

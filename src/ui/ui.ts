@@ -907,7 +907,7 @@ export class UI {
     const p = g.player;
     const w = p.equipment.weapon ? item(p.equipment.weapon).name : 'Unarmed';
     const fam = g.weaponFamily;
-    const ammo = fam === 'sling' ? 'stones' : 'arrows';
+    const ammo = fam === 'sling' ? 'stones' : fam === 'crossbow' ? 'bolts' : 'arrows';
     const label = g.attackMode === 'magic' && p.spell ? `${SPELL[p.spell].name} <span class="small">· ${TYPE_NAMES[SPELL[p.spell].element]}</span>`
       : g.attackMode === 'ranged' ? `${w} <span class="small">· ${fmt(p.ammoQty)} ${ammo}</span>`
       : FAMILY_NAMES[fam].length > 8 ? TYPE_NAMES[g.hitType] // a long name (quarterstaff) won't fit beside Retaliate; the weapon shows in the grid
@@ -926,7 +926,7 @@ export class UI {
       }
       style.append(row);
     }
-    if (g.questStage('wolf_at_the_door') >= 10 && fam === 'bow') {
+    if (g.questStage('wolf_at_the_door') >= 10 && (fam === 'bow' || fam === 'longbow')) {
       const shot = h('button', `toggle${g.straightShot ? ' on' : ''}`, `<span>Straight Shot</span><i>${g.straightShot ? 'Ready' : 'Off'}</i>`);
       shot.title = 'Next shot deals 25% more damage and uses two arrows.';
       shot.addEventListener('click', () => g.toggleStraightShot());

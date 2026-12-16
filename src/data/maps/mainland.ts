@@ -279,17 +279,21 @@ export function buildMainland(): MapData {
 function buildCopperhill(m: MapBuilder, soft: TileCode[]) {
   m.boundary('stone', [[211, 61], [250, 61], [250, 91], [211, 91], [211, 61]], { roadRun: 4 });
   m.house(215, 64, 9, 6, 219, 'slate', true, { kind: 'inn', sign: 'mug' });
-  place(m, [[216, 65, 'fireplace'], [221, 65, 'table'], [217, 67, 'stool'], [221, 67, 'bed']]);
+  for (const [x, y, id] of [[216, 65, 'fireplace'], [221, 65, 'table'], [217, 67, 'stool'], [221, 67, 'bed'],
+    [222, 65, 'barrels'], [219, 67, 'stool']] as const) m.obj(x, y, id);
   m.house(230, 64, 8, 6, 234, 'slate', true, { kind: 'shop', sign: 'axe' });
-  place(m, [[231, 65, 'barrels'], [236, 65, 'crates'], [235, 67, 'table']]);
+  for (const [x, y, id] of [[231, 65, 'barrels'], [236, 65, 'crates'], [235, 67, 'table']] as const) m.obj(x, y, id);
   m.house(240, 66, 7, 5, 243, 'slate', true);
-  place(m, [[241, 67, 'bed'], [245, 67, 'fireplace'], [243, 68, 'table']]);
+  for (const [x, y, id] of [[241, 67, 'bed'], [245, 67, 'fireplace'], [243, 68, 'table']] as const) m.obj(x, y, id);
   m.line(219, 70, 225, 75, '=', 1, soft);
   m.line(234, 70, 232, 76, '=', 1, soft);
   m.line(243, 71, 238, 78, '=', 1, soft);
   place(m, [[234, 79, 'furnace'], [236, 79, 'furnace'], [233, 82, 'anvil'],
     [235, 82, 'anvil'], [237, 82, 'anvil'], [238, 80, 'copper_seam'],
-    [230, 82, 'crates'], [231, 84, 'barrels']]);
+    [230, 82, 'crates'], [231, 84, 'barrels'], [218, 72, 'hitching_rail'],
+    [224, 71, 'trough'], [220, 74, 'straw'], [223, 74, 'straw'],
+    [228, 74, 'street_lamp'], [229, 85, 'cart_goods'], [227, 85, 'sacks']]);
+  m.spawn(216, 68, 'patron'); m.spawn(222, 68, 'patron2');
   m.spawn(225, 73, 'stablemaster_copperhill');
   m.spawn(222, 73, 'horse'); m.spawn(220, 73, 'horse_grey');
   m.spawn(233, 67, 'deryn'); m.spawn(240, 79, 'granna');
@@ -297,7 +301,11 @@ function buildCopperhill(m: MapBuilder, soft: TileCode[]) {
   m.spawnNear(211, 78, 'watchman'); m.spawnNear(232, 90, 'watchman');
   m.wearArea(211, 61, 40, 31, 1.1);
   m.landmark(234, 78, 'smithing', 'Copperhill forge');
-  m.landmark(234, 69, 'shop', 'Ore and tools');
+  m.landmark(234, 69, 'ore', 'Ore and tools · buys ore');
+  m.blob(258, 79, 10, 11, 's', 0.18, 87, soft);
+  m.wearArea(251, 69, 17, 20, 1.2);
+  place(m, [[253, 72, 'cart_goods'], [251, 74, 'crates'], [264, 74, 'firewood'],
+    [264, 86, 'barrels'], [191, 110, 'firewood'], [189, 111, 'crates'], [190, 109, 'range']]);
   for (const [x, y, id] of [
     [255, 75, 'iron_rock'], [258, 76, 'iron_rock'], [255, 79, 'iron_rock'],
     [260, 80, 'coal_rock'], [262, 77, 'coal_rock'], [259, 83, 'silver_rock'],

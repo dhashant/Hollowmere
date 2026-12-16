@@ -947,12 +947,15 @@ Split into sittings:
 - **Done when:** you can smith steel gear, selling bars beats selling ore, and you can ride between
   the three stables (but never with *Lamp Roads*' parcel).
 
-  In progress: Copperhill's surface village and mine, forge, merchant, ore, quest and third
-  stable are playable. Rides connect all three discovered stables; combat or the parcel in the
-  pack or bank prevents a ride. Fares are 40 coins Gullwind–Brindlewick, 64 Brindlewick–Copperhill,
-  and 89 Gullwind–Copperhill, each way. The longbow, crossbow, warhammer and poleaxe planned in
-  [03 §1.3](03-combat-and-gear.md#13-weapon-families-asked-for-2026-12-14-first-pieces-built-in-s12a),
-  and the fuller quarry and village presentation remain unfinished, so S14 is not yet complete.
+  In progress: Copperhill's surface village and mine, forge, merchant, ore, quest and third stable
+  are playable.
+  Rides connect all three discovered stables; combat or the parcel in the pack or bank prevents a
+  ride. Fares are 40 coins Gullwind–Brindlewick, 64 Brindlewick–Copperhill, and 89
+  Gullwind–Copperhill, each way. Longbows, crossbows, warhammers and poleaxes are craftable
+  ([03 §1.3](03-combat-and-gear.md#13-weapon-families-asked-for-2026-12-14-first-pieces-built-in-s12a)).
+  Crossbows work with all shields. The mine and village still need the planned terraced setting,
+  distinctive kobold mine, quarry rim and bandit camp presentation before S14 is complete. The
+  quarry depths remain sealed until S15.
 
 ### S15 · Old Quarry Depths, the first branch and main chapter 4 → **M5**
 - The quarry dungeon with its collapse puzzle and the sealed Deepforge gate.

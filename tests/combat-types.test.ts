@@ -207,6 +207,91 @@ describe('weapon families', () => {
     expect(g.attackSpeed).toBe(4);
     expect(g.player.equipment.weapon).toBe('rowan_rod');
   });
+
+  it('lets a crossbow and any shield be equipped in either order, but not a longbow', () => {
+    for (const shield of Object.values(ITEMS).filter((d) => d.equip?.slot === 'shield')) {
+      for (const order of [[shield.id, 'bronze_crossbow'], ['bronze_crossbow', shield.id]]) {
+        const g = newGame();
+        for (const skill of ['attack', 'defence', 'ranged'] as const) g.player.xp[skill] = xpForLevel(99);
+        g.recalcLevels();
+        wield(g, ...order);
+        expect(g.player.equipment.weapon, shield.id).toBe('bronze_crossbow');
+        expect(g.player.equipment.shield, shield.id).toBe(shield.id);
+      }
+    }
+    const g = newGame();
+    wield(g, 'wooden_shield', 'longbow');
+    expect(g.player.equipment.shield).toBeUndefined();
+    expect(g.attackRange).toBe(10);
+    expect(g.attackSpeed).toBe(6);
+  });
+
+  it('fires only the right ammunition and supports Straight Shot with a longbow', () => {
+    const g = newGame();
+    wield(g, 'bronze_crossbow', 'bronze_arrow');
+    const chicken = g.npcs.find((n) => n.def.id === 'chicken')!;
+    g.teleport(chicken.spawn.x + 3, chicken.spawn.y);
+    g.interact({ type: 'npc', npc: chicken, option: 'Attack' });
+    for (let i = 0; i < 5; i++) g.tick();
+    expect(g.messages.some((m) => m.text.includes("crossbow can't fire bronze arrows"))).toBe(true);
+    wield(g, 'bronze_bolt');
+    g.interact({ type: 'npc', npc: chicken, option: 'Attack' });
+    for (let i = 0; i < 10 && g.player.ammoQty === 50; i++) g.tick();
+    expect(g.player.ammoQty).toBe(49);
+
+    wield(g, 'longbow', 'bronze_arrow');
+    g.player.quests.wolf_at_the_door = 10;
+    g.toggleStraightShot();
+    const before = g.player.ammoQty;
+    g.interact({ type: 'npc', npc: chicken, option: 'Attack' });
+    for (let i = 0; i < 10 && g.player.ammoQty === before; i++) g.tick();
+    expect(g.player.ammoQty).toBe(before - 2);
+    expect(g.straightShot).toBe(false);
+  });
+
+  it('a warhammer stagger delays ordinary attacks for two ticks and poleaxe styles vary their hit', () => {
+    const g = newGame();
+    wield(g, 'bronze_warhammer');
+    const chicken = g.npcs.find((n) => n.def.id === 'chicken')!;
+    const spot = g.world.nearestFree(chicken.x + 1, chicken.y);
+    g.teleport(spot.x, spot.y);
+    chicken.curHp = 100;
+    const rolls = [0, 0.9, 0];
+    g.rng = () => rolls.shift() ?? 0;
+    g.interact({ type: 'npc', npc: chicken, option: 'Attack' });
+    g.tick();
+    expect(chicken.staggeredUntil).toBe(g.tickCount + 2);
+    expect(chicken.lastAttackTick).not.toBe(g.tickCount);
+    g.tick();
+    expect(chicken.lastAttackTick).not.toBe(g.tickCount);
+    g.tick();
+    expect(chicken.lastAttackTick).toBe(g.tickCount);
+    expect(stylesOf('poleaxe')!.map((s) => s.type)).toEqual(['point', 'edge', 'blunt']);
+  });
+
+  it('preserves the boss wind-up rules when a warhammer staggers', () => {
+    for (const id of ['slam', 'gnash']) {
+      const g = newGame();
+      wield(g, 'bronze_warhammer');
+      const boss = new Npc(NPCS.grisk, g.world.nearestFree(g.player.x + 1, g.player.y));
+      g.teleport(boss.x - 1, boss.y);
+      g.npcs.push(boss);
+      boss.target = g.player;
+      const atk = boss.def.boss!.attacks.find((a) => a.id === id)!;
+      boss.boss = { phase: 0, cast: { atk, release: 1, tiles: [{ x: g.player.x, y: g.player.y }] }, nextSpecial: 10, turn: 0, stunnedUntil: 0 };
+      const rolls = [0, 0.9, 0];
+      g.rng = () => rolls.shift() ?? 0;
+      g.interact({ type: 'npc', npc: boss, option: 'Attack' });
+      g.tick();
+      expect(boss.staggeredUntil).toBe(g.tickCount + 2);
+      if (id === 'gnash') {
+        expect(boss.boss.stunnedUntil).toBeGreaterThan(g.tickCount);
+        expect(boss.boss.struck).toBeUndefined();
+      } else {
+        expect(boss.boss.struck?.atk.id).toBe('slam');
+      }
+    }
+  });
 });
 
 describe('arms of the countryside', () => {

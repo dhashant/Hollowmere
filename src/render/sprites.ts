@@ -2277,9 +2277,17 @@ export function weaponOverlay(color: string, kind: string, flip = false, forward
     if (forward) {
       // Held out in front (side views), 13x9: grip at (1.5, 7), head pointing forward and a little up.
       p = new Px(13, 9, K);
-      if (kind === 'bow') {
+      if (kind === 'bow' || kind === 'longbow') {
         for (let y = 1; y <= 8; y += 0.25) { const t = (y - 4.5) / 3.5; p.dot(3.2 + 2.2 * (1 - t * t), y, color); p.dot(3.7 + 2.2 * (1 - t * t), y, shade(color, 0.2)); }
         p.line(3.2, 1, 3.2, 8, '#f0ecdc', 0.5);
+      } else if (kind === 'crossbow') {
+        p.line(1, 8, 10, 2, '#9a6a42', 1.3);
+        p.line(4, 1, 6, 4, color, 0.8); p.line(6, 4, 7, 7, color, 0.8);
+        p.line(4, 1, 7, 7, '#f0ecdc', 0.5);
+      } else if (kind === 'warhammer' || kind === 'poleaxe') {
+        p.line(1, 8, 9, 2.5, '#a87850', 1);
+        if (kind === 'warhammer') p.line(7.8, 1.1, 10.3, 3.8, color, 2);
+        else { p.tri(8.4, 2.8, 11, 1, 11.5, 4.3, color); p.line(9.3, 1.8, 10.8, 0.4, color, 0.8); }
       } else if (kind === 'staff') {
         p.line(1, 8, 9, 2, color, 1);
         p.ellipse(10, 1.8, 1.4, 1.4, (_x, _y, nx, ny) => (nx + ny < -0.3 ? '#ffffff' : '#9ad0f0'));
@@ -2327,9 +2335,17 @@ export function weaponOverlay(color: string, kind: string, flip = false, forward
       }
     } else {
       p = new Px(9, 11, K);
-      if (kind === 'bow') {
+      if (kind === 'bow' || kind === 'longbow') {
         for (let y = 1; y <= 10; y += 0.25) { const t = (y - 5.5) / 4.5; p.dot(2.2 + 3 * (1 - t * t), y, color); p.dot(2.7 + 3 * (1 - t * t), y, shade(color, 0.2)); }
         p.line(2.2, 1, 2.2, 10, '#f0ecdc', 0.5);
+      } else if (kind === 'crossbow') {
+        p.line(1.5, 10, 6.8, 2, '#9a6a42', 1.3);
+        p.line(2.2, 3.2, 4.8, 4.5, color, 0.8); p.line(4.8, 4.5, 7.2, 6.2, color, 0.8);
+        p.line(2.2, 3.2, 7.2, 6.2, '#f0ecdc', 0.5);
+      } else if (kind === 'warhammer' || kind === 'poleaxe') {
+        p.line(1.5, 10, 5.3, 2.5, '#a87850', 0.9);
+        if (kind === 'warhammer') p.line(3.5, 1.9, 7, 3.1, color, 1.8);
+        else { p.tri(4.5, 2.8, 7, 1.2, 7.3, 4.5, color); p.line(5.1, 1.9, 5.8, 0.3, color, 0.8); }
       } else if (kind === 'staff') {
         p.line(1.5, 10, 5.5, 2.5, color, 1);
         p.ellipse(6, 2, 1.4, 1.4, (_x, _y, nx, ny) => (nx + ny < -0.3 ? '#ffffff' : '#9ad0f0'));
