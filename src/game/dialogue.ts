@@ -36,6 +36,8 @@ export interface ActiveDialogue {
 export interface QuestMarker {
   npc?: string; x?: number; y?: number; map?: string; label: string;
   done?: (g: Game) => boolean;
+  /** Shows a running count after the label in the tracker: quest var `key` out of `need`. */
+  count?: { key: string; need: number };
 }
 
 export interface QuestDef {
@@ -59,6 +61,8 @@ export interface QuestDef {
    * finished, before the stage moves on.
    */
   markers?: Record<number, QuestMarker | QuestMarker[]>;
+  /** A short tracker line for a stage, when its marker label doesn't read as one (else the labels, else the journal's first sentence). */
+  objective?: Record<number, string>;
   /**
    * Quest helpers: the task to finish at a stage, worked out by the game (visits and talks) or handed
    * in through dialogue (`g.handIn`). The tracker and journal show its progress.

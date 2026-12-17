@@ -35,7 +35,7 @@ export const QUESTS: Record<string, QuestDef> = {
     markers: {
       0: { npc: 'wren', label: 'Talk to Wren' },
       10: { npc: 'wren', label: 'Bring Wren 3 logs and a cooked shrimp' },
-      20: { x: 19, y: 39, label: 'Kill 3 giant rats' },
+      20: { x: 19, y: 39, label: 'Kill 3 giant rats', count: { key: 'rats', need: 3 } },
       30: { npc: 'wren', label: 'Report back to Wren' },
     },
     onEvent: (g, ev) => {
@@ -97,7 +97,7 @@ export const QUESTS: Record<string, QuestDef> = {
       0: { npc: 'ash', label: 'Talk to Ash the Bowyer' },
       10: { x: 16, y: 11, label: 'Make 15 bronze arrows' },
       20: { x: 16, y: 11, label: 'Fletch a shortbow' },
-      30: { x: 15, y: 20, label: 'Shoot 2 chickens' },
+      30: { x: 15, y: 20, label: 'Shoot 2 chickens', count: { key: 'chickens', need: 2 } },
       40: { npc: 'ash', label: 'Report to Ash' },
     },
     onEvent: (g, ev) => {
@@ -138,7 +138,7 @@ export const QUESTS: Record<string, QuestDef> = {
     },
     markers: {
       0: { npc: 'maren', label: 'Talk to Sister Maren' },
-      10: { x: 34, y: 25, label: 'Offer 2 bones at the shrine' },
+      10: { x: 34, y: 25, label: 'Offer 2 bones at the shrine', count: { key: 'bones', need: 2 } },
       20: { npc: 'maren', label: 'Turn on Thick Skin (Devotion tab)' },
       25: { npc: 'maren', label: 'Talk to Sister Maren' },
       30: { x: 15, y: 20, label: 'Defeat a chicken with Gale Bolt' },
@@ -401,7 +401,7 @@ export const QUESTS: Record<string, QuestDef> = {
     },
     markers: {
       0: { npc: 'pell', map: 'mainland', label: 'Talk to Innkeeper Pell' },
-      10: { ...town(54, 47), map: 'mainland', label: 'Climb down to the cellar: kill 4 giant rats' },
+      10: { ...town(54, 47), map: 'mainland', label: 'Climb down to the cellar: kill 4 giant rats', count: { key: 'rats', need: 4 } },
       30: { x: 37, y: 28, map: 'sewers', label: 'Defeat Rat-King Grisk' },
       40: { npc: 'pell', map: 'mainland', label: 'Tell Pell' },
     },

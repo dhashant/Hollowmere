@@ -239,3 +239,19 @@ describe('shops and item values', () => {
     }
   });
 });
+
+describe('quest tracker objectives', () => {
+  it('has a short, sensible objective source for every started stage', () => {
+    for (const q of Object.values(QUESTS)) {
+      for (const [stage, text] of Object.entries(q.journal)) {
+        if (Number(stage) === 0 || Number(stage) >= q.completeStage) continue;
+        const marks = Object.keys(q.markers ?? {}).map(Number).filter((k) => k <= Number(stage));
+        const first = text.split(/(?<=[.!?])\s/)[0];
+        expect(marks.length > 0 || first.length > 0, `${q.id} stage ${stage}`).toBe(true);
+      }
+      for (const m of Object.values(q.markers ?? {}).flat()) {
+        if (m.count) expect(m.count.need, `${q.id} count`).toBeGreaterThan(0);
+      }
+    }
+  });
+});

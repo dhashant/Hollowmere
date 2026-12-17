@@ -1036,6 +1036,20 @@ export class UI {
     return k === undefined ? q.start : q.journal[k];
   }
 
+  /** The tracker's short objective: the stage's marker labels (with running counts), else the journal's first sentence. */
+  private questObjective(id: string): string {
+    const g = this.game, q = QUESTS[id], stage = g.questStage(id);
+    const pick = <T,>(rec?: Record<number, T>) => {
+      const k = rec && Object.keys(rec).map(Number).filter((n) => n <= stage).sort((a, b) => b - a)[0];
+      return k === undefined || !rec ? undefined : rec[k];
+    };
+    const own = pick(q.objective);
+    if (own) return own;
+    const ms = [pick(q.markers) ?? []].flat().filter((m) => !m.done?.(g)).slice(0, 3);
+    if (ms.length) return ms.map((m) => (m.count ? `${m.label} (${Math.min(g.questVar(id, m.count.key), m.count.need)}/${m.count.need})` : m.label)).join('<br>');
+    return this.questStep(id).split(/(?<=[.!?])\s/)[0];
+  }
+
   /** One line of progress for a quest's current task ("Grain 3/6", "Places 5/8"), or ''. */
   private taskLine(id: string): string {
     const t = this.game.questTask(id);
@@ -1050,7 +1064,7 @@ export class UI {
   private renderTracker() {
     const g = this.game;
     const ids = g.player.trackedQuests.filter((id) => QUESTS[id]);
-    const key = `${this.trackerFolded}|${ids.map((id) => `${id}:${g.questStage(id)}:${this.taskLine(id)}`).join(',')}`;
+    const key = `${this.trackerFolded}|${ids.map((id) => `${id}:${g.questStage(id)}:${this.taskLine(id)}:${this.questObjective(id)}`).join(',')}`;
     if (key === this.trackerKey) return;
     this.trackerKey = key;
     const t = this.tracker;
@@ -1068,7 +1082,7 @@ export class UI {
     if (this.trackerFolded) return;
     for (const id of ids) {
       const prog = this.taskLine(id);
-      const row = h('div', 'tq', `<div class="tn">${QUESTS[id].name}</div>${prog ? `<div class="tp">${prog}</div>` : ''}<div class="ts">${this.questStep(id)}</div>`);
+      const row = h('div', 'tq', `<div class="tn">${QUESTS[id].name}</div>${prog ? `<div class="tp">${prog}</div>` : ''}<div class="ts">${this.questObjective(id)}</div>`);
       row.title = 'Open the journal';
       row.addEventListener('click', () => this.openJournal(id));
       t.append(row);
