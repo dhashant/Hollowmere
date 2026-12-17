@@ -153,6 +153,8 @@ export interface NpcDef {
     element?: Element;
     aggressive?: boolean;
     aggroRange?: number;
+    /** A creature that has you in its sights gives up once you are further than this many tiles away (default 8; 12 for bosses). */
+    chaseRange?: number;
     respawnTicks: number;
     drops: DropTable;
   };
@@ -196,12 +198,12 @@ const defs: NpcDef[] = [
     { skin: SKIN.brown, hair: '#3a3026', hairStyle: 'short', eyes: '#3a3026', shirt: '#7a6a50', legs: '#4a463c', boots: '#3a3026' }, { wander: 1 }),
   {
     id: 'chicken', name: 'Chicken', examine: 'Yep, definitely a chicken.', sprite: 'chicken', wander: 3,
-    combat: { level: 1, hp: 3, atk: 1, str: 1, def: 1, bonuses: { atk: -40, str: -40, def: -40 }, speed: 5, type: 'point', weakness: 'edge', hint: 'All fluff. A blade goes through feathers easily.', respawnTicks: 25,
+    combat: { level: 1, hp: 3, atk: 1, str: 1, def: 1, bonuses: { atk: -40, str: -40, def: -40 }, speed: 5, type: 'point', weakness: 'edge', hint: 'All fluff. A blade goes through feathers easily.', chaseRange: 4, respawnTicks: 25,
       drops: { always: [{ item: 'bones' }, { item: 'raw_chicken' }], main: [{ weight: 1, drop: { item: 'feather', min: 3, max: 10 } }, { weight: 1, drop: null }] } },
   },
   {
     id: 'giant_rat', name: 'Giant rat', examine: 'Overgrown and overconfident.', sprite: 'rat', wander: 4,
-    combat: { level: 3, hp: 5, atk: 2, str: 3, def: 2, bonuses: { atk: 0, str: 0, def: 0 }, speed: 4, type: 'point', hint: 'Soft all over: any weapon will do.', respawnTicks: 30,
+    combat: { level: 3, hp: 5, atk: 2, str: 3, def: 2, bonuses: { atk: 0, str: 0, def: 0 }, speed: 4, type: 'point', hint: 'Soft all over: any weapon will do.', chaseRange: 6, respawnTicks: 30,
       drops: { always: [{ item: 'bones' }], main: [{ weight: 6, drop: null }, { weight: 3, drop: { item: 'coins', min: 1, max: 8 } }, { weight: 1, drop: { item: 'rat_tail' } }] } },
   },
   {
@@ -233,7 +235,7 @@ const defs: NpcDef[] = [
   },
   {
     id: 'wolf', name: 'Wolf', examine: 'A lean grey wolf, watching for movement.', sprite: 'wolf', wander: 4,
-    combat: { level: 12, hp: 16, atk: 10, str: 9, def: 8, bonuses: { atk: 3, str: 3, def: 3 }, speed: 4, type: 'point', hint: 'Quick teeth, but no armour.', aggressive: true, aggroRange: 3, respawnTicks: 55,
+    combat: { level: 12, hp: 16, atk: 10, str: 9, def: 8, bonuses: { atk: 3, str: 3, def: 3 }, speed: 4, type: 'point', hint: 'Quick teeth, but no armour.', aggressive: true, aggroRange: 3, chaseRange: 12, respawnTicks: 55,
       drops: { always: [{ item: 'bones' }] } },
   },
   {

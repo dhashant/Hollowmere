@@ -33,6 +33,9 @@ export interface XpDrop { skill: Skill; amount: number }
 
 const GROUND_ITEM_TICKS = 300;
 const NPC_LEASH = 12;
+/** How far away you can get before a creature gives up the chase (see `chaseRange`). */
+const CHASE_RANGE = 8;
+const BOSS_CHASE_RANGE = 12;
 /** A struck creature calls at most this many packmates, from within this many tiles of it. */
 const PACK_CALL_MAX = 2;
 const PACK_CALL_RANGE = 6;
@@ -2402,7 +2405,8 @@ export class Game {
 
     if (c && n.target) {
       this.recordCreatureSeen(n);
-      if (chebyshev(n, n.spawn) > NPC_LEASH || p.curHp <= 0) { n.target = null; if (n.boss) this.resetBoss(n); return; }
+      const chase = c.chaseRange ?? (n.def.boss ? BOSS_CHASE_RANGE : CHASE_RANGE);
+      if (chebyshev(n, n.spawn) > NPC_LEASH || chebyshev(n, p) > chase || p.curHp <= 0) { n.target = null; if (n.boss) this.resetBoss(n); return; }
       if (n.def.boss && this.bossTick(n)) return;
       if (n.staggeredUntil > this.tickCount) return;
       const mode = c.mode ?? 'melee';

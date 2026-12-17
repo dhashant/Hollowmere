@@ -89,7 +89,7 @@ export function buildSaltmarrow(): MapData {
   // Chicken pen (west of the village), gate on the east side
   m.fence(12, 17, 8, 7, [{ x: 19, y: 20 }]);
   m.line(20, 20, 23, 21, '=', 1, ['.', ',']);
-  m.spawn(15, 20, 'chicken', 4, 2, 5);
+  m.spawn(15, 20, 'chicken', 4, 2, 5, { solo: true });
   // Ash the bowyer whittles by the pen, with a straw target to show off at
   m.spawn(21, 21, 'ash');
   m.obj(21, 23, 'archery_target');
@@ -136,7 +136,7 @@ export function buildSaltmarrow(): MapData {
 
   // Cliff goats graze the south-east meadow
   m.blob(51, 31, 3.5, 2.5, ',', 0.3, 33, ['.']);
-  m.spawn(51, 31, 'goat', 4, 2, 7);
+  m.spawn(51, 31, 'goat', 4, 2, 7, { solo: true });
 
   // South-west: shipwreck beach and rat burrows
   m.obj(9, 35, 'wreck');
