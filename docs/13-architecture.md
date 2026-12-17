@@ -195,7 +195,7 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
     connected with fares based on estimated road distances.
   - Quest markers name their map (`markers[stage].map`, Saltmarrow when left out); a marker shows
     only on its own map. `g.questMarkers()` gives them: tracked quests only, plus a quieter badge
-    (world map only) where a quest you could start now begins. A stage with several parts lists
+    (world map and minimap) where a quest you could start now begins. A stage with several parts lists
     one marker each, with `done(g)` to hide a part once it's finished. On the round minimap, a tracked
     objective past the edge sits on the rim with a gold pointer toward it (nearest wins on overlap).
   - Maps with `fog` (the mainland) fog the world map where the player hasn't been

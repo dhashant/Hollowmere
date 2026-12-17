@@ -228,7 +228,7 @@ Some older side quests became skill-tree tiers:
   spawn NPCs or teleport.
 - **Quest journal.** In-character text that updates by stage. A tree view shows each tree's tiers
   and what each tier needs.
-- **Tracker and markers** show the next step on the map (built). Only tracked quests are marked; quests you could start now get a quieter badge on the world map; each part of a stage hides once done.
+- **Tracker and markers** show the next step on the map (built). Only tracked quests are marked; quests you could start now get a quieter badge on the world map and the minimap; each part of a stage hides once done.
 - **Flags are global**, so NPCs can comment on what you did in other quests.
 - **Tests:** the tree web has no cycles; every tier can be reached; each tier's label is at least
   that of the tier before it and of every tier it needs.

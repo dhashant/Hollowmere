@@ -1416,16 +1416,19 @@ export class Renderer {
     if (gs) dot(gs.x, gs.y, '#ffffff', 2.4);
     // landmark and quest badges
     const bs = Math.round((22 * size) / 240), hb = bs / 2; // badge size, in step with the canvas
-    const badge = (x: number, y: number, key: string) => {
+    const badge = (x: number, y: number, key: string, scale = 1) => {
       const bx = (x + 0.5 - cx + span / 2) * k, by = (y + 0.5 - cy + span / 2) * k;
       if (bx < -hb || by < -hb || bx > size + hb || by > size + hb) return;
+      const bsz = Math.round(bs * scale);
       ctx.imageSmoothingEnabled = true;
-      ctx.drawImage(iconCanvas(key), Math.round(bx - hb), Math.round(by - hb), bs, bs);
+      ctx.drawImage(iconCanvas(key), Math.round(bx - bsz / 2), Math.round(by - bsz / 2), bsz, bsz);
       ctx.imageSmoothingEnabled = false;
     };
     for (const l of this.game.map.landmarks ?? []) if (this.game.seen(l.x, l.y)) badge(l.x, l.y, `map:${l.kind}`);
-    // Tracked quests only (quests you could start are on the world map). An objective past the
-    // round edge sits on the rim instead, with a gold pointer showing which way it lies.
+    // Quests you could start: a smaller, amber "!" on cream, only where they fit inside the circle.
+    for (const q of this.game.questMarkers()) if (q.start && Math.hypot((q.x + 0.5 - cx) * k, (q.y + 0.5 - cy) * k) <= size / 2 - hb) badge(q.x, q.y, 'map:quest_new', 0.8);
+    // Tracked quests: the current objective, a gold "!" on navy. (Quests you could start are drawn
+    // just above.) An objective past the round edge sits on the rim instead, with a gold pointer showing which way it lies.
     // Pointers that would overlap on the rim show only the nearest objective.
     const R = size / 2, rimSpacing = (bs * 0.9) / R;
     const rim: number[] = [];
