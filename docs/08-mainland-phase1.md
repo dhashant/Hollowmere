@@ -26,6 +26,7 @@ with what is already built:
 | *The Unfinished Map* | Unlocks the world map | The world map already exists. The mainland's world map is **fogged** where you haven't been (8-tile cells, saved). The quest sends you to **8 places you can reach now** (Gullwind and Brindlewick), and Fen then charts the whole mainland: no fog, and the badges of the regions beyond the gates | Keeps the quest worth doing; the other hubs don't exist yet |
 | Skills in Phase 1 | 14 | All 22 already exist, and **all 22 get a real training loop in Phase 1** (levelled content to about 40; S20–S21). Foraging, Agility, Thieving, Hunting, Farming, Alchemy, Inscription and Slaying move in from the old Phase 2 | Asked for 2026-12-17: Phase 1 builds systems, skills and gameplay |
 | Phase 1's purpose | An 8–12 hour early game, content included | **The core game, 80–90% built, balanced and tested** ([00 §5](00-overview.md#5-development-phases)): systems, all 22 skills and gameplay, up to the Bogmother and Shard I. Content volume (the remaining tier quests, the four extra style dungeons, the Trading Post) moves to Phase 2's backfill, and each later phase is one area plus its content | Asked for 2026-12-17 |
+| Scale of the game | 17 regions, 130 quests, 2 raids | **18 regions** (the mainland is region 1; each later region is 2–5 times bigger), **400 quests** (150 main, 250 side), **75 bosses** (50 mini, 25 main) plus at least 10 Moons-style dungeons and 10 raids, solo with optional companions ([00 §6](00-overview.md#6-content-targets-full-game)) | Asked for 2026-12-17 |
 | Gear tiers | 8 smithable tiers up to Emberforged at 70, plus boss uniques | **9 smithable tiers** worn at 1, 10, 20 … 80 (Smithing bands end at 99) and **9 drop-only tiers** at 15, 25 … 95. Every dungeon and boss can be beaten with the tier below the one it drops. Combat favours technique over gear ([03 · 1.1 and 3](03-combat-and-gear.md#3-gear-tiers)). Phase 1 adds Warbone, Rootwoven and Mirewrought | Asked for 2026-12-13 |
 | Dungeons and bosses | 5 dungeons and 3 bosses in Phase 1; one list of dungeons and bosses for the whole game | **A dungeon per style per drop tier** (27 in all) and **a boss per style per milestone** (60, 70, 80, 90, 99: 15 in all) ([04 · 0](04-mobs-dungeons-bosses-raids.md#0-content-matrix-a-dungeon-per-style-a-boss-per-milestone-decided-2026-12-13)). Phase 1 has 9 dungeons: Goblin Warren, Sewers and *Lighthouse Undercroft* (tier 1); Old Quarry Depths, Gnarlroot Hollow and *Wisp Hollows* (tier 2); *Kobold Warrens*, *Smugglers' Tunnel* and the Mire (tier 3). This adds S21 and S22 | Asked for 2026-12-13 |
 | Shard sets | Not planned | **7 Shard sets**, one per Shard boss, very rare (1/64–1/96 per kill, from pieces you don't have yet), 4 pieces each, dropping in the Path variant chosen at that Shard ([03 · 3](03-combat-and-gear.md#shard-sets-7-very-rare-from-the-shard-bosses)). Phase 1 adds **Thornheart** (Shard I, Old Gnarl) | Asked for 2026-12-13 |
@@ -1045,6 +1046,16 @@ Split into sittings:
 - The Journal hub tab with its sub-tabs: Collection log, Music, Slaying task.
 - **Done when:** every weapon family has a working art that passes the simulator, and the
   Collection log records drops and kills.
+
+### S23a · Scaling foundation
+*(Added 2026-12-17; the full list and reasons are in [15](15-scaling-infrastructure.md).)*
+- Measure the mainland's build time and memory. Add the region content-pack format and move the
+  mainland into it, with lazy loading per region.
+- Per-region layout versions and IndexedDB saves (with the file backup kept).
+- Active-area NPC simulation with a spatial index; chunked minimap and world-map chart drawing.
+- Split `game.ts` by system; add the `content:count` script against the full-game targets.
+- **Done when:** a second region could be added as a data pack alone, `npm run check` passes with
+  no behaviour change, and the mainland loads and plays as before on a phone.
 
 ### S23 · Music, balance and the full playthrough → **M9**
 - Region name banners and procedurally generated music, one calm track per region, with dungeon

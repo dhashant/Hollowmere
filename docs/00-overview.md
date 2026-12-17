@@ -23,6 +23,7 @@
 | [12-art-and-animation.md](12-art-and-animation.md) | Rules every sprite and fight follows: chibi proportions for people and animals, big detailed bosses, animated attacks |
 | [13-architecture.md](13-architecture.md) | How the code works: layout, every system's notes, the art pipeline, UI conventions, console and URL parameters (moved out of CLAUDE.md) |
 | [14-player-creation.md](14-player-creation.md) | Overarching vision and staged plan for safe, AI-assisted player-created content |
+| [15-scaling-infrastructure.md](15-scaling-infrastructure.md) | What must change in the engine, data and tooling to support 18 big regions, 400 quests and about 100 bosses |
 | [lore/](lore/README.md) | **Spoilers.** The full history, lore, peoples and quest trees |
 
 ---
@@ -155,32 +156,38 @@ boss (the Bogmother) and the first Shard, so the whole loop can be played from a
 system, the headless tests and simulator cover them, and a later phase can add a region by data
 alone, with no engine work.
 
-### Later phases: one area and its content each
+### Later phases: one region and its content each
 
-From Phase 2 on, each phase is **one area and everything that belongs to it**: its map, monsters,
+From Phase 2 on, each phase is **one region and everything that belongs to it**: its map, monsters,
 quests, shops, dungeons, bosses, gear tier, music and lore, added as data to the Phase 1 systems.
 Each phase ends with a light balance pass of its own band and, from Phase 2, a **meta balance**
 check across the whole ladder.
 
-| Phase | Area and its content |
+**What a region is (decided 2026-12-17).** The whole mainland built in Phase 1 counts as **one
+region**. Every later region is **2 to 5 times bigger than the mainland**, in the way a big
+classic-MMO region is: several towns and wilds, its own travel network, and a long walk from one end
+to the other. There are **17 more**, so 18 in all.
+
+| Phase | Region and its content |
 |---|---|
-| 2 | Highmoor (capital of Aldmere), plus the early-game backfill: the remaining tier 1–3 quests, *Ghosts of Brindlewick*, *The Lighthouse Keeper*, the four extra early style dungeons (Lighthouse Undercroft, Smugglers' Tunnel, Wisp Hollows, Kobold Warrens), and the Trading Post |
+| 2 | Highmoor (capital of Aldmere), plus the early-game backfill: the remaining tier 1–3 quests, *Ghosts of Brindlewick*, *The Lighthouse Keeper*, the extra early dungeons, and the Trading Post |
 | 3 | Greywater Lakes |
 | 4 | Deepforge Halls |
 | 5 | Sunscar Desert |
 | 6 | Frostspine Mountains |
-| 7 | Thornwild Jungle, and **Raid I: Crypt of the Sunken Crown** (ends the mid game: main chapters 6–9) |
-| 8 | The Greying |
-| 9 | The Drowned Archipelago, with **The Crucible** |
-| 10 | Cinderpeak |
-| 11 | Lumenwood and **Raid II: Auren Below** (main chapters 10–12, the ending) |
-| 12 | Endgame and polish: hard-mode raids and bosses, achievement diaries, Construction / Homestead, pets, capes, Hardcore mode, accessibility, wider desktop packaging |
+| 7 | Thornwild Jungle |
+| 8–11 | The Greying, the Drowned Archipelago (with **The Crucible**), Cinderpeak, Lumenwood |
+| 12–17 | Six more regions, to be designed (their themes, level bands and places in the order are set when each is planned) |
+| 18 | Auren Below, the final region and finale raid |
+| 19 | Endgame and polish: hard-mode raids and bosses, achievement diaries, Construction / Homestead, pets, capes, Hardcore mode, accessibility, wider desktop packaging |
 
-Mid-game gear (Verdite, Orichalcum, Duskiron; Gravewrought, Tidecarved, Frostbound), Shard sets
-II–IV, tree tiers 4–5 and the 60/70 milestone bosses arrive across phases 2–7 with the areas that
-hold them; the late tiers and Shards V–VII across phases 8–11. The area order above is a first
-draft, to be fixed when each phase is planned. "Phase 4" in older docs (Construction, hard modes,
-diaries) means the final endgame phase (12).
+The region order is a first draft, to be fixed when each phase is planned; the level bands, the gear
+tiers and the Shard sets (II–VII) are spread across the regions by their level band. "Phase 4" in
+older docs (Construction, hard modes, diaries) means the final endgame phase (19).
+
+Because a region is 2–5 times the mainland, each one needs its own **travel network** (post-horses,
+teleports and shortcuts earned by quests), maps that **load one region at a time**, and a
+fog-of-war map that stays readable at that size.
 
 ---
 
@@ -189,10 +196,9 @@ diaries) means the final endgame phase (12).
 ### Where the hours come from (decided 2026-12-17)
 
 The game should run to hundreds of hours, split three ways:
-- **Quests: at least 100 hours.** Hand-written, never filler ([quests are fun](05-quests.md)). At
-  about 40–50 minutes a quest, the ~130 planned quests give roughly 90–100 hours, so the quest
-  count may need to grow (more side quests per area) to clear 100 comfortably. Each later area
-  phase carries its share.
+- **Quests: at least 100 hours.** Hand-written, never filler ([quests are fun](05-quests.md)). The
+  target is **400 quests: 150 main and 250 side** (the side quests include the skill-tree quests), at
+  about 40 minutes each, so roughly 250 quest hours: well past the 100-hour minimum.
 - **Gear grind: hundreds of hours.** Boss and monster uniques, Shard set pieces and pets drop at
   rates around **1/100 and rarer** (the current 1/40–1/256 and 1/64–1/96 rates are first guesses to
   be raised in the balance passes), with bad-luck protection so no run is endless. Gear power
@@ -203,12 +209,14 @@ The game should run to hundreds of hours, split three ways:
 
 | Content | Target |
 |---|---|
-| Regions | 17 |
+| Regions | **18**: the mainland as built is region 1; 17 more, each 2–5 times its size |
 | Skills | 22 (+1 in the endgame phase) |
-| Quests | ~130: 12 main chapters, 112 skill-tree quests (14 trees × 8), and side quests |
-| Dungeons | 27 planned style dungeons (9 per phase, early through late); the older 17-location outline is historical, not an additional count |
-| Bosses | 15 milestone bosses plus dungeon and raid bosses ([04 §0](04-mobs-dungeons-bosses-raids.md#0-content-matrix-a-dungeon-per-style-a-boss-per-milestone-decided-2026-12-13)) |
-| Raids | 2 (+ hard modes) |
-| Monsters | ~120 types |
-| Items | ~900 |
+| Quests | **400**: 150 main and 250 side (including the skill-tree quests) |
+| Mini bosses | **50**, scattered through the world's wilds like Rat-King Grisk, found by exploring (not dungeon bosses) |
+| Main bosses | **25**, the milestone fights of the story and the Shard bosses |
+| Dungeons | **At least 10 Moons-style dungeons**: a multi-boss dungeon with its own mechanics and gear, **added to** the 27 planned style dungeons (the older 17-location outline is historical) |
+| Raids | **At least 10**, in the style of a story raid with learn-by-repeating rooms and a final boss. They are built for solo play, with **optional companions** recruited through quests and games |
+| Companions | Optional helpers you recruit; never required |
+| Monsters | ~120 types, likely more (to be sized per region) |
+| Items | ~900, likely more |
 | Music tracks | ~40 (one per region/dungeon) |
