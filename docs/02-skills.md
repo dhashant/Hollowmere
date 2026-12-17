@@ -1,6 +1,6 @@
 # Skills
 
-22 skills at release (+ Construction in Phase 4). Max level **99**.
+22 skills at release (+ Construction in the endgame phase). Max level **99**.
 
 ## 1. XP curve
 
@@ -77,7 +77,7 @@ where `Melee = Attack + Strength`. Range 3–126.
 | **Slaying** | Kill contracts from Slaying masters. Some monsters can only be harmed by Slayers (e.g. wraiths need level 55) |
 | **Farming** | Allotments, herbs, trees and fruit trees in patches. **Grows by play time, not real time**, so it's offline-friendly |
 
-### Phase 4
+### Endgame phase
 
 | **Construction** | Build your Homestead: bank chest, altar, teleport portals, trophy room, workshop |
 

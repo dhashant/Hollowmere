@@ -127,53 +127,84 @@ Each phase ends with something playable from a fresh save.
 
 **Done when:** you can walk a test map, chop a tree, get XP, fight a rat, die, respawn, save and reload.
 
-### Phase 1: Early game (vertical slice)
-- Regions: Saltmarrow Isle (tutorial), Brindlewick, Mossgrove Woods, Copperhill, Gullwind Port, Fenwick Bog
-- 14 skills: Attack, Strength, Defence, Vitality, Ranged, Magic, Devotion, Mining, Smithing,
-  Fishing, Cooking, Woodcutting, Fletching, Crafting (Devotion unlocks in main ch.3, ahead of the
-  Bogmother, who teaches protection blessings)
-- Gear tiers: smithable Bronze → Iron → Steel → Cobalt (1–30), and drop-only Warbone (15), Rootwoven (25)
-  and Mirewrought (35), each from three style dungeons (melee, ranged, magic); the first Shard set,
-  Thornheart, from Old Gnarl
-- 9 style dungeons (3 tiers × melee, ranged, magic) with their dungeon bosses, including Skarg, Old
-  Gnarl and the Bogmother
-- Quests: main story chapters 1–5, tiers 1–3 of every skill tree (where its region exists), 6 side
-  quests ([lore/04 §8](lore/04-quests.md#8-what-phase-1-builds))
-- Banking, shops, death and gravestones, music system
+### Phase 1: The core game (re-planned 2026-12-17)
 
-**Done when:** a new player has 8–12 hours of content and a first boss kill that feels earned.
+Phase 1 builds **the game's systems, not its content**. By its end the core game is 80–90% built,
+balanced and tested, and every later phase only plugs content into it. It climbs to the first main
+boss (the Bogmother) and the first Shard, so the whole loop can be played from a fresh save.
+- **Systems:** combat styles, attack types, weapon families and weapon arts (special attacks), magic
+  and Devotion, ranged, shields, packs and smarter monsters, the boss framework and fight
+  simulator, dungeons, Slaying contracts, shops and economy, banking, gravestones, post-horse
+  travel, quests, quest trees and branching choices, the Path choice and Shard sets, the Journal
+  hub and Collection log, music and ambience, saves, desktop and phone play.
+- **All 22 skills** have a real training loop with levelled content up to about level 40, so the
+  higher tiers only need more of the same (Foraging, Alchemy, Inscription, Agility, Thieving,
+  Hunting, Slaying and Farming move here from the old Phase 2).
+- **Regions:** Saltmarrow Isle, Brindlewick, Gullwind Port, Mossgrove Woods, Copperhill and Fenwick
+  Bog: enough ground to teach every system.
+- **Gear and dungeons:** the whole tier ladder defined (smithable and drop tiers, every tier checked
+  against the one below by the simulator); the dungeons and bosses that teach each style: Goblin
+  Warren (Skarg), Old Quarry Depths, Gnarlroot Hollow (Old Gnarl, Shard I) and the Mire (the
+  Bogmother).
+- **Story and quests:** main chapters 1–5, one tree per skill taught through its early tiers, and the
+  side quests the systems need.
+- **Balance and testing:** the XP curve to 99, the economy, the combat tier gaps and every boss
+  checked by the simulator, plus a full fresh-save playthrough.
 
-### Phase 2: Mid game
-- Regions: Highmoor, Greywater Lakes, Deepforge Halls, Sunscar Desert, Frostspine, Thornwild
-- New skills: Foraging, Alchemy, Inscription, Agility, Thieving, Hunting, Slaying, Farming
-- Smithable gear to 60 (Verdite, Orichalcum, Duskiron), drop tiers Gravewrought (45), Tidecarved (55)
-  and Frostbound (65) from 9 style dungeons, milestone bosses at 60 and 70 (6), Shard sets II–IV,
-  weapon arts (special attacks)
-- 9 style dungeons, 6 milestone bosses, **Raid I: Crypt of the Sunken Crown**
-- Main chapters 6–9, skill-tree tiers 4–5, Slaying contracts, fast travel network
+**Done when:** a fresh character can play from Saltmarrow to the Bogmother using every skill and
+system, the headless tests and simulator cover them, and a later phase can add a region by data
+alone, with no engine work.
 
-### Phase 3: Late game
-- Regions: the Greying, Drowned Archipelago, Cinderpeak, Lumenwood
-- Smithable Rimesteel (70) and Emberforged (80); drop tiers Thornscale (75), Greyward (85) and
-  Starfallen (95) from 9 style dungeons; milestone bosses at 80, 90 and 99 (9), ending with the
-  Awakened Heartwell gear; Shard sets V–VII
-- **The Crucible** (wave arena), **Raid II: Auren Below** (finale)
-- Main chapters 10–12 (the ending), skill-tree tiers 6–7 and the Mastery quests
+### Later phases: one area and its content each
 
-### Phase 4: Endgame and polish
-- Hard-mode raids and bosses, collection log, achievement diaries per region
-- Construction / Homestead skill, pets, cosmetic capes for 99s
-- Hardcore mode, audio pass, balancing, accessibility; expand desktop packaging beyond the early
-  Windows playtest build as needed
+From Phase 2 on, each phase is **one area and everything that belongs to it**: its map, monsters,
+quests, shops, dungeons, bosses, gear tier, music and lore, added as data to the Phase 1 systems.
+Each phase ends with a light balance pass of its own band and, from Phase 2, a **meta balance**
+check across the whole ladder.
+
+| Phase | Area and its content |
+|---|---|
+| 2 | Highmoor (capital of Aldmere), plus the early-game backfill: the remaining tier 1–3 quests, *Ghosts of Brindlewick*, *The Lighthouse Keeper*, the four extra early style dungeons (Lighthouse Undercroft, Smugglers' Tunnel, Wisp Hollows, Kobold Warrens), and the Trading Post |
+| 3 | Greywater Lakes |
+| 4 | Deepforge Halls |
+| 5 | Sunscar Desert |
+| 6 | Frostspine Mountains |
+| 7 | Thornwild Jungle, and **Raid I: Crypt of the Sunken Crown** (ends the mid game: main chapters 6–9) |
+| 8 | The Greying |
+| 9 | The Drowned Archipelago, with **The Crucible** |
+| 10 | Cinderpeak |
+| 11 | Lumenwood and **Raid II: Auren Below** (main chapters 10–12, the ending) |
+| 12 | Endgame and polish: hard-mode raids and bosses, achievement diaries, Construction / Homestead, pets, capes, Hardcore mode, accessibility, wider desktop packaging |
+
+Mid-game gear (Verdite, Orichalcum, Duskiron; Gravewrought, Tidecarved, Frostbound), Shard sets
+II–IV, tree tiers 4–5 and the 60/70 milestone bosses arrive across phases 2–7 with the areas that
+hold them; the late tiers and Shards V–VII across phases 8–11. The area order above is a first
+draft, to be fixed when each phase is planned. "Phase 4" in older docs (Construction, hard modes,
+diaries) means the final endgame phase (12).
 
 ---
 
 ## 6. Content targets (full game)
 
+### Where the hours come from (decided 2026-12-17)
+
+The game should run to hundreds of hours, split three ways:
+- **Quests: at least 100 hours.** Hand-written, never filler ([quests are fun](05-quests.md)). At
+  about 40–50 minutes a quest, the ~130 planned quests give roughly 90–100 hours, so the quest
+  count may need to grow (more side quests per area) to clear 100 comfortably. Each later area
+  phase carries its share.
+- **Gear grind: hundreds of hours.** Boss and monster uniques, Shard set pieces and pets drop at
+  rates around **1/100 and rarer** (the current 1/40–1/256 and 1/64–1/96 rates are first guesses to
+  be raised in the balance passes), with bad-luck protection so no run is endless. Gear power
+  stays technique-first ([03](03-combat-and-gear.md)), so the grind is for upgrades and
+  collection, not to get past a wall.
+- **Skilling: about 30 hours to 99** in one skill, as already set in [02](02-skills.md). It stays
+  short on purpose; skilling does not stretch the game.
+
 | Content | Target |
 |---|---|
 | Regions | 17 |
-| Skills | 22 (+1 in Phase 4) |
+| Skills | 22 (+1 in the endgame phase) |
 | Quests | ~130: 12 main chapters, 112 skill-tree quests (14 trees × 8), and side quests |
 | Dungeons | 27 planned style dungeons (9 per phase, early through late); the older 17-location outline is historical, not an additional count |
 | Bosses | 15 milestone bosses plus dungeon and raid bosses ([04 §0](04-mobs-dungeons-bosses-raids.md#0-content-matrix-a-dungeon-per-style-a-boss-per-milestone-decided-2026-12-13)) |

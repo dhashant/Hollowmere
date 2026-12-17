@@ -123,7 +123,7 @@ Quest choices move both. Some factions are **rivals**: helping one costs standin
 
 - A choice never locks a tree. It changes how the next tier begins.
 - **Mutually exclusive content.** Some items come only from certain branches. A second save slot,
-  or New Game+ (Phase 4), lets you see the others. Each save shows "Paths not taken" in the
+  or New Game+ (endgame phase), lets you see the others. Each save shows "Paths not taken" in the
   collection log as greyed-out silhouettes.
 
 ## 4. Endings (main chapter 12)

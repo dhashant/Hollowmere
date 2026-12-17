@@ -365,6 +365,6 @@ each Shard set into the remade Choirglass.
 **Uniques:** the Heartwell blade, the Gale-strung bow and the Lament staff, awakened, Auren armour sets (3 styles × 3 pieces),
 the *Heartsong* blessing scroll, *Shardling* pet, cosmetic *Mere-light circlet* (the Hard Mode finale).
 
-### Hard modes (Phase 4)
+### Hard modes (endgame phase)
 - **Crypt — Penitent Mode** and **Auren — Deep Mode**: more mechanics, timers and better drop
   weighting. Cosmetic recolours of uniques.

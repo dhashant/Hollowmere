@@ -62,6 +62,37 @@ Hall needs 100.
      - choices with weight
    - The full checklist is in [lore/04 §9](lore/04-quests.md#9-rules-for-writing-a-quest).
 
+8. **No filler, in quests or any content** (asked for 2026-12-17). Side quests follow every rule
+   above, and so does every dungeon, boss, shop, NPC and item. Each must pay the player in at
+   least one of these ways, and the quest or its design notes name which:
+   - **Lore:** it reveals something about the world or its history.
+   - **Gear:** it leads to a weapon, armour piece or tool, or a way to earn one.
+   - **XP:** meaningful XP, not a token lamp.
+   - **Automation:** it saves effort for good (an ore box, a shortcut, a bank or travel route,
+     "make X" amounts, a helper).
+   - **Perks:** a permanent bonus, unlock or ability.
+   **Coins count only as a vast amount** (a payout that really moves your wealth, sized once the
+   economy is balanced, see [06 §3](06-systems-and-economy.md)). A small coin reward alone, or one
+   thin reward, is cut or merged into another quest.
+
+9. **Side quests pay in things worth the detour** (asked for 2026-12-17). Most give just **one** of
+   these; no quest needs to give them all, and none is required. Use the list as inspiration, not
+   a checklist:
+   - **Faster XP for slow skills:** a tool, method or teacher that speeds up a skill that is slow to
+     train.
+   - **Unique gear** that beats the best creatable item of its tier (still not a step past the tier
+     above; see [03](03-combat-and-gear.md)).
+   - **Unique gear add-ons** that interlock with a skill: a rune, binding, whetstone, lining or
+     enchantment that only that skill can fit to a piece of gear.
+   - **Automation and fast tracks:** ore boxes, "make X" amounts, helpers that work while you are
+     away, shortcuts, teleports, travel routes and useful locations that stay open.
+   - **Help with the main story:** a tool, key, ally, piece of lore or fight advantage that a main
+     quest or boss can use (the Reed charm shortens the Bogmother fight by a phase). The main story
+     stays finishable without any side quest, so this help is a convenience, a shortcut or a
+     better branch, never a lock.
+   The journal or the giver hints at what the quest will give. Rule 8 still applies: coins alone
+   only count when the sum is vast.
+
 ### The difficulty ladder
 
 A quest is harder in five ways at once: it is longer, its fights are tougher, its puzzles are
@@ -172,7 +203,7 @@ gear is ever needed to beat a boss.
 | Band | Quests |
 |---|---|
 | Early (Phase 1) | *A Hen's Tale* (built), *Hammer Time*, *Ghosts of Brindlewick*, *Warchief's Toll*, *The Lighthouse Keeper*, *The Bogmother* |
-| Mid and late | Designed with each region |
+| Mid and late | Designed with each region. Each side quest passes rule 8: it pays in lore, gear, XP, automation or a perk, never filler |
 
 Some older side quests became skill-tree tiers:
 

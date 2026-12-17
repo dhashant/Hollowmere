@@ -264,7 +264,7 @@ There are seven sets, one per Shard, and they are the rarest drops outside the r
     you don't have yet, so a full set takes about 256 kills early, and about 384 late.
   - Bad-luck protection applies as for other uniques. Duplicates (after re-attuning) turn into
     Shard Dust.
-  - The rates are first guesses, to be tuned in the Phase 1 balance pass (S23).
+  - The rates are first guesses, to be tuned in the Phase 1 balance pass (S23) and rechecked in each later phase's meta balance.
 - **Difficulty rule.** Unchanged: each Shard boss is beaten with the tier below its own drops. A
   Shard set is a reward for mastering a boss, never a requirement.
 

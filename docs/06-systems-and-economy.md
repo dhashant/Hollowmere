@@ -29,6 +29,11 @@ There are no players, so the economy must be simulated.
 - **Trading Post (Highmoor):** a simulated market. Each item has a base value and a price that
   drifts slowly (±15%). You can buy and sell most non-quest items in bulk. This helps players
   who don't want to gather everything themselves.
+- **Buying instead of making (asked for 2026-12-17):** at higher tiers a player who doesn't want
+  to grind Smithing, Crafting or Fletching for creatable gear can **buy it** (from shops and the
+  Trading Post), at a price that costs more than the materials are worth, so making stays the
+  efficient path but buying is a real choice. Drop-only gear and uniques stay out of the shops.
+  Shop stock, prices and the coin-per-hour targets are tuned together in the balance passes.
 - **Coin sinks:** death fees, Mercenary wages, Construction, charter ships, untradeable gear
   repair (raid armour degrades slowly), Waystone attunement, cosmetic shops.
 - **Coin sources:** monster drops, selling goods, Thieving, quest rewards, alchemy Transmute.
@@ -52,7 +57,7 @@ There are no players, so the economy must be simulated.
   - The collection log is a view of the catalogue: its uniques, with a count of each.
   - All of it derives from the data files; discovery flags, first-use notes, known sources and
     collection counts are optional save fields and default empty for older saves.
-- **Region diaries (Phase 4):** Easy/Medium/Hard/Elite task lists per region, rewarding region perks
+- **Region diaries (endgame phase):** Easy/Medium/Hard/Elite task lists per region, rewarding region perks
   (e.g. Gullwind Hard: noted lobsters at the docks).
 - **Skill capes at 99** with a perk; max cape for all 99s.
 - **Pets:** rare drops from bosses and skilling (1/1000–1/5000) that follow you around.

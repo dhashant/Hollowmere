@@ -24,7 +24,8 @@ with what is already built:
 | Tabs | Spells and blessings in Combat | Separate Magic and Devotion tabs, Settings moved to a cog ([section 8](#8-interface-growth-more-tabs)) | Room for Phase 1 spells and blessings |
 | Hedge wizard "Pip" (*Spellbound*) | Pip in Gullwind | Rename him **Tobiah**; Pip is now Saltmarrow's banker | Avoids two Pips |
 | *The Unfinished Map* | Unlocks the world map | The world map already exists. The mainland's world map is **fogged** where you haven't been (8-tile cells, saved). The quest sends you to **8 places you can reach now** (Gullwind and Brindlewick), and Fen then charts the whole mainland: no fog, and the badges of the regions beyond the gates | Keeps the quest worth doing; the other hubs don't exist yet |
-| Skills in Phase 1 | 14 | All 22 already exist. Foraging, Agility and Thieving get light mainland content; Alchemy, Inscription, Hunting, Slaying and Farming wait for Phase 2 (their guides already say so) | Matches the game |
+| Skills in Phase 1 | 14 | All 22 already exist, and **all 22 get a real training loop in Phase 1** (levelled content to about 40; S20–S21). Foraging, Agility, Thieving, Hunting, Farming, Alchemy, Inscription and Slaying move in from the old Phase 2 | Asked for 2026-12-17: Phase 1 builds systems, skills and gameplay |
+| Phase 1's purpose | An 8–12 hour early game, content included | **The core game, 80–90% built, balanced and tested** ([00 §5](00-overview.md#5-development-phases)): systems, all 22 skills and gameplay, up to the Bogmother and Shard I. Content volume (the remaining tier quests, the four extra style dungeons, the Trading Post) moves to Phase 2's backfill, and each later phase is one area plus its content | Asked for 2026-12-17 |
 | Gear tiers | 8 smithable tiers up to Emberforged at 70, plus boss uniques | **9 smithable tiers** worn at 1, 10, 20 … 80 (Smithing bands end at 99) and **9 drop-only tiers** at 15, 25 … 95. Every dungeon and boss can be beaten with the tier below the one it drops. Combat favours technique over gear ([03 · 1.1 and 3](03-combat-and-gear.md#3-gear-tiers)). Phase 1 adds Warbone, Rootwoven and Mirewrought | Asked for 2026-12-13 |
 | Dungeons and bosses | 5 dungeons and 3 bosses in Phase 1; one list of dungeons and bosses for the whole game | **A dungeon per style per drop tier** (27 in all) and **a boss per style per milestone** (60, 70, 80, 90, 99: 15 in all) ([04 · 0](04-mobs-dungeons-bosses-raids.md#0-content-matrix-a-dungeon-per-style-a-boss-per-milestone-decided-2026-12-13)). Phase 1 has 9 dungeons: Goblin Warren, Sewers and *Lighthouse Undercroft* (tier 1); Old Quarry Depths, Gnarlroot Hollow and *Wisp Hollows* (tier 2); *Kobold Warrens*, *Smugglers' Tunnel* and the Mire (tier 3). This adds S21 and S22 | Asked for 2026-12-13 |
 | Shard sets | Not planned | **7 Shard sets**, one per Shard boss, very rare (1/64–1/96 per kill, from pieces you don't have yet), 4 pieces each, dropping in the Path variant chosen at that Shard ([03 · 3](03-combat-and-gear.md#shard-sets-7-very-rare-from-the-shard-bosses)). Phase 1 adds **Thornheart** (Shard I, Old Gnarl) | Asked for 2026-12-13 |
@@ -36,7 +37,7 @@ with what is already built:
 | Lore and quests | The *Starfall Chronicle* backstory; ~19 Phase 1 quests | **New lore** ([lore/](lore/README.md), spoilers): magic went quiet in the Hush, 412 years ago. **14 skill trees** of 8 quests each, chained by difficulty ([05](05-quests.md)), main chapters gated by tree tiers, and best-in-slot gear in some slots from quests. Phase 1 builds main chapters 3–5, tiers 1–3 and 6 side quests ([section 4](#4-quests)) | Asked for 2026-12-14: deeper quest trees, every skill with a tree, harder as they go |
 | Map size | One 176 × 128 map | **288 × 240**: the towns are a small part of it. Gullwind and Brindlewick keep their layout, 64 rows further south (`TOWN_OY`, `data/maps/layout.ts`; old saves are moved on load). Brindlewick is ringed by **outskirts** (meadows, copses, a stream, south meadows to the Sunscar border) inside its fence, with gates north, east and south. Beyond them the regions are wild ground, with trees, rocks and water from noise, until their sessions. **S11a:** 344 × 240, with Gullwind on the west coast and everything east of Gull Water 56 columns further east (`EAST_OX`), so the River Road country lies between the towns (layout 3) | Playtest 2026-12-14: the towns were most of the map and the land looked laid out by hand; then, the two towns stood ten seconds apart |
 | Towns' distance | Gullwind and Brindlewick about 40 seconds apart | **S11 (planned):** the map grows 56 columns west to **344 × 240** and Gullwind moves with the new coast; the **River Road** (about 75 tiles, past the Saltings, the Old Weir and Thistledown Farm) joins the towns. Plants and animals by habitat, townsfolk routines ([10](10-living-mainland.md)) | Playtest 2026-12-14: the towns stood side by side with two banks ten seconds apart, and the land felt empty |
-| Glyphs | From Inscription (Phase 2) | Sold in Gullwind once *Spellbound* is done; Sister Maren stays the free fallback | Magic needs a supply before Inscription exists |
+| Glyphs | From Inscription (now S21) | Sold in Gullwind once *Spellbound* is done; Sister Maren stays the free fallback | Magic needs a supply before Inscription exists |
 | World-building | Per-area notes | **One rulebook for every area**, [11-world-building.md](11-world-building.md): relief, natural borders, close town walls, believable temporary barriers, no dead content, lived-in towns, shop icons by trade | Asked 2026-12-14: feedback should never have to be repeated for new areas |
 | Landmarks and set pieces | Scenery can be just scenery | **No dead content.** Every named place, landmark or one-off object on the map (a cairn, a cliff, a weir, a milestone) is meant for a quest, a lore piece or both. If its use isn't built yet, it goes on the list in [10 §1b](10-living-mainland.md#1b-no-dead-content) until a session gives it one. Plain ground cover (trees, flowers, rocks, hedges) doesn't count | Asked 2026-12-14: the world should feel meant, so what stands out on the map should pay off |
 
@@ -486,14 +487,14 @@ adds 3 new spells and more blessings, so Combat would overflow.
 
 | Order | Tab | Contents |
 |---|---|---|
-| F1 | Combat | Styles, auto-retaliate, the Weapon Art (special) bar (Phase 2) |
+| F1 | Combat | Styles, auto-retaliate, the Weapon Art (special) bar (S22) |
 | F2 | Skills | (unchanged) |
 | F3 | Quests | (unchanged) |
 | F4 | Inventory | (unchanged) |
 | F5 | Equipment | (unchanged) |
 | F6 | **Magic** (new) | A spell grid: icon, level, glyph cost and how many casts your glyphs allow. Locked spells are faded and show their level. Tap to autocast. Teleports go here too (home teleport in S8) |
 | F7 | **Devotion** (new) | A blessing grid: drain rate and level. A points bar along the top. Quick-toggle favourites. The Devotion orb opens this tab |
-| F8 | **Journal** (new, later) | A hub with sub-tabs for content that's used less often: Collection log, Music, region diaries (Phase 4), Slaying task (Phase 2) |
+| F8 | **Journal** (new, later) | A hub with sub-tabs for content that's used less often: Collection log, Music, region diaries (endgame phase), Slaying task (S21–S22) |
 
 - **Settings** moves off the bar to a small cog button by the minimap, which frees a slot.
 - **A cap of 8 tabs on the bar.** Anything new after that goes into the Journal hub.
@@ -533,7 +534,7 @@ Each milestone is playable from a fresh save.
 | **M6: Goblin Warren** | Warren dungeon, Skarg, alarm gongs; *Warchief's Toll* (both branches); *The Old Forms*, *The Hill Fort* | First real boss and gear branch |
 | **M7: Gnarlroot & Shard I** | Main chapter 5, Old Gnarl, the Path choice, Shard I; *The Sleeping Grove* | The story's first big payoff |
 | **M8: Fenwick Bog** | Bog, poison, mist, wisps, Mire, the Bogmother; *Toil and Trouble*, *Fever in Fenwick*, *The Bogmother* | The Phase 1 story arc complete |
-| **M9: Polish** | The remaining tier-3 quests, *Ghosts*, *The Lighthouse Keeper*, the four new style dungeons; balance pass, music | Phase 1 complete: 10–14 hours |
+| **M9: Systems complete** | The other skills' loops, Slaying, weapon arts, Journal and Collection log, music; balance and test pass | Phase 1 complete: the core game balanced and tested |
 ---
 
 ## 10. Development sessions
@@ -569,7 +570,7 @@ work starts.
 | S16 | M6 | Goblin Warren |
 | S17 | M7 | Gnarlroot and Shard I |
 | S18–S19 | M8 | Fenwick Bog |
-| S20–S23 | M9 | Remaining tier quests, the four new style dungeons, balance, music |
+| S20–S23 | M9 | The other skills, Slaying, weapon arts, Journal, music, balance and a full playthrough (content backfill moves to Phase 2) |
 
 ### S12c playtest build (after S12c)
 
@@ -958,6 +959,18 @@ Split into sittings:
   quarry depths remain sealed until S15.
 
 ### S15 · Old Quarry Depths, the first branch and main chapter 4 → **M5**
+- **Review first (asked for 2026-12-17): multi-tile objects.** Several objects are drawn on a
+  single tile and look wrong for their size. Tables are the clearest case: they should span two or
+  more tiles. Audit `data/objects.ts` and the object sprites for furniture and props that are
+  bigger than a tile (tables, beds, counters, benches, carts, long crates, wagons), give them
+  footprints (blocking, interaction and drawing across every tile), then update the maps that place
+  them. Check the world-building rulebook ([11](11-world-building.md)) for furnishing rules.
+- **World map style (asked for 2026-12-17).** The full-screen world map should use the same clean
+  chart as the minimap (`minimapChart` and the outlined buildings in `renderer.ts`), not the
+  painted ground image, which looks blurry when scaled. Share the building drawing between both,
+  drop the painted map overlay, and stop the ground painter filling `mapImage` for it (check
+  `ground.ts` and the benchmark stats). Update docs/10 §4.4, which says the world map keeps the
+  painted image.
 - The quarry dungeon with its collapse puzzle and the sealed Deepforge gate.
 - *The Company Way* (The Deep T3), with both branches. The Company side gives the discount at
   Hobb's and opens the Kobold Warrens; the Burrowen side gives kobold trade. The ore box (first
@@ -1002,37 +1015,48 @@ Split into sittings:
 - **Done when:** the Phase 1 story arc can be completed from start to finish, and the Bogmother
   passes the simulator in cobalt gear.
 
-### S20 · Remaining tier quests and branch shops
-- Tier 3: *First One Back*, *Clear as Glass* (pottery and glassblowing), *Seeds Through the
-  Dark*, *Dark-Winter Runners*, *The Unreadable Stones*, *The Bold Beasts*, *The Cache*.
-- Tier 2: *Cargo of Secrets* (black market), *Dark-Winter Remedies*.
-- Side: *Ghosts of Brindlewick*.
-- The Journal hub tab, with the Collection log.
-- **Done when:** every Phase 1 tier quest is in, and every shop in section 7.3 exists.
+### S20 · Skills I: Foraging, Hunting, Farming, Agility, Thieving
+*(Re-planned 2026-12-17: the old S20–S22 content moves to Phase 2.)*
+- A real training loop for each, levelled to about 40 in the existing regions: foraging patches and
+  herb lore, tracking and snares to traps and pelts, farm patches with growth timers, shortcuts
+  and obstacle courses, pickpocketing and locks. Each feeds the shops and quests that need it.
+- Their guides in [02](02-skills.md) are brought in line, and each skill gets its tests.
+- **Done when:** all five train from level 1 to about 40 with sensible XP rates, and no skill is
+  idle.
 
-### S21 · Lighthouse Undercroft and Smugglers' Tunnel (style dungeons)
-- *Lighthouse Undercroft*: the tier 1 **magic** dungeon, under Gullwind's lighthouse, with the
-  Gullwind cliffs zone. Comes with *The Lighthouse Keeper*.
-- *Smugglers' Tunnel*: the tier 3 **ranged** dungeon, with the Gullwind coves zone (after *Cargo of
-  Secrets*).
-- Each gets a dungeon boss, and its style's Warbone or Mirewrought pieces.
-- **Done when:** both dungeons pass the fight simulator with the tier below, and drop only their
-  own style's pieces.
+### S21 · Skills II: Alchemy, Inscription and Slaying contracts
+- Alchemy (potions from Foraging and Farming herbs) and Inscription (glyphs, replacing the
+  Gullwind glyph shop as the main supply), with their recipes, shops and tests.
+- Slaying: a contract master, task rules, rewards, and the Slaying tab in the Journal hub.
+- **Done when:** all 22 skills train, the glyph and potion supply loops close, and a Slaying task
+  can be taken and finished.
 
-### S22 · Wisp Hollows and Kobold Warrens (style dungeons)
-- *Wisp Hollows*: the tier 2 **magic** dungeon, on the edge of Fenwick.
-- *Kobold Warrens*: the tier 3 **melee** dungeon, behind the Copperhill mine (the Company side of
-  *The Company Way* opens it; the Burrowen side opens it by the kobolds' invitation).
-- Old Quarry Depths gets its dungeon boss, *Foreman Brask*, as the tier 2 melee dungeon.
-- **Done when:** all 9 Phase 1 style dungeons exist, and each passes the simulator.
+### S22 · Weapon arts, the Journal hub and the Collection log
+- Weapon arts: the special-attack bar in the Combat tab, one art per weapon family, with
+  wind-ups and simulator coverage.
+- The Journal hub tab with its sub-tabs: Collection log, Music, Slaying task.
+- **Done when:** every weapon family has a working art that passes the simulator, and the
+  Collection log records drops and kills.
 
-### S23 · Balance, ambience, full playthrough → **M9**
-- Region name banners. Procedurally generated music, one calm track per region, with dungeon and
-  boss tracks and world ambience ([09 §3](09-sound.md#3-music)).
-- An economy and XP balance pass against the coin-per-hour targets, and a combat pass: tier gaps of
-  about 8–10%, and every Phase 1 boss and quest fight rechecked with the simulator.
+### S23 · Music, balance and the full playthrough → **M9**
+- Region name banners and procedurally generated music, one calm track per region, with dungeon
+  and boss tracks and world ambience ([09 §3](09-sound.md#3-music)).
+- A balance pass over the core: the XP curve to 99, the economy against the coin-per-hour targets,
+  gear tier gaps of about 8–10% across the **whole** ladder (checked with synthetic fights where
+  the content doesn't exist yet), and every Phase 1 boss and quest fight on the simulator.
 - A full fresh-save playthrough using the console speed-ups, then fixes.
-- **Done when:** Phase 1 is complete (10–14 hours), and the docs and devlog are updated.
+- **Done when:** Phase 1 is complete: the core game is balanced and tested, a region can be added by
+  data alone, and the docs and devlog are updated.
+
+### Moved to Phase 2 (content backfill)
+The remaining tier quests (*First One Back*, *Clear as Glass*, *Seeds Through the Dark*,
+*Dark-Winter Runners*, *The Unreadable Stones*, *The Bold Beasts*, *The Cache*, *Cargo of Secrets*,
+*Dark-Winter Remedies*), *Ghosts of Brindlewick*, the remaining shops of section 7.3, and the four
+extra style dungeons (*Lighthouse Undercroft*, *Smugglers' Tunnel*, *Wisp Hollows*, *Kobold
+Warrens*, with *The Lighthouse Keeper* and Old Quarry Depths' boss *Foreman Brask*) are content, not
+systems. They join Phase 2 with Highmoor, and the dungeon framework built in S8, S15 and S16
+already supports them. Their "(S20)", "(S21)" and "(S22)" tags elsewhere in this file now mean
+"Phase 2".
 
 ---
 
