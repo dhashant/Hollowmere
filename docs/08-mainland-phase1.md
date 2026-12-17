@@ -971,6 +971,14 @@ Split into sittings:
   drop the painted map overlay, and stop the ground painter filling `mapImage` for it (check
   `ground.ts` and the benchmark stats). Update docs/10 §4.4, which says the world map keeps the
   painted image.
+- **Review: the north guard and the old wall (noted 2026-12-17).** North of the Gilded Goose, the
+  old north gate (`NORTH_GATE`, `data/maps/layout.ts`, y 86) is left over from before Brindlewick
+  got its town wall. Two things still use it: a lone `gate_guard` spawned two tiles south of it
+  (`data/maps/mainland.ts`), which now stands in the open, and the "North gate" place in *The
+  Unfinished Map* (`data/quests.ts`), which sends the player to where the old wall used to be.
+  Move the quest place to the real north gate in today's town wall, and move the guard there
+  with a post and a role (or remove him). Check that the north road's own comment ("a barred gate
+  until S9") is still true (docs/11: walled towns with guarded gates).
 - The quarry dungeon with its collapse puzzle and the sealed Deepforge gate.
 - *The Company Way* (The Deep T3), with both branches. The Company side gives the discount at
   Hobb's and opens the Kobold Warrens; the Burrowen side gives kobold trade. The ore box (first
