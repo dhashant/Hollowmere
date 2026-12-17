@@ -980,6 +980,34 @@ Split into sittings:
   Move the quest place to the real north gate in today's town wall, and move the guard there
   with a post and a role (or remove him). Check that the north road's own comment ("a barred gate
   until S9") is still true (docs/11: walled towns with guarded gates).
+- **Bestiary as a picture grid (asked for 2026-12-17).** Today the Bestiary tab of the Commonplace
+  Book is a list. Make it a grid of creature pictures (seen creatures in colour, unmet ones as
+  silhouettes or hidden), and tapping a seen creature loads its page: affinities tried, kills,
+  drops, where it lives. The Items catalogue already works this way (icon grid, discovered items in
+  colour, a detail page), so **mirror that to the other codexes** too: the Uniques log, the Lore
+  journal and the quest-tree lists, each as a picture grid that opens a detail page.
+  **Rename the Uniques tab to Bosses:** a grid of boss portraits (mini bosses, main bosses, dungeon
+  and raid bosses), each page listing that boss's uniques and your drop counts. Uniques that come
+  from quests (side-quest gear, [05 rule 9](05-quests.md)) get a "Quests" entry in the same grid,
+  so nothing is homeless. Share one grid and detail-page component between them (`renderCompendium` in `ui.ts`), keep the one fixed panel
+  size and the storybook styles (docs/13 UI conventions), and give each entry a tooltip.
+  **Sorting and filtering (asked for 2026-12-17):** every codex grid must stay tidy as content
+  grows to 18 regions and hundreds of entries. Each one gets the same controls, in the shared
+  component: group and filter by **region**, and by the kind that fits it (Bosses: mini boss, main
+  boss, dungeon boss, raid boss, quest; Bestiary: creature family, combat style and level band;
+  Items: category, tier and skill; Lore: region and theme; Trees: skill). Add a sort (region
+  order, level, name, or recently found), a "found / not yet found" filter, a count such as
+  "12 / 40", and a search box once a grid passes about 50 entries. The choice is remembered per
+  codex. Collapsible region headings keep long grids short, and the controls follow the panel
+  rules (one fixed size, `.jsec` groups, storybook styles). Each entry declares its region and
+  kind in its data, and a data test fails if one is missing.
+- **Fix: the open Bestiary entry folds shut while you are attacked (noted 2026-12-17).** Every hit
+  bumps `uiVersion`, which makes `renderPanel` (`ui.ts`) rebuild the whole panel, so an opened
+  Bestiary `<details>` entry closes and the scroll position jumps back. Keep the panel's state
+  across refreshes: remember which entry is open (it becomes the selected creature in the picture
+  grid), and keep the scroll position when the page (tab, codex view, item page) is unchanged.
+  The same applies to every codex and panel, so build it into the shared grid and detail
+  component, and add a test that a refresh keeps the selection.
 - The quarry dungeon with its collapse puzzle and the sealed Deepforge gate.
 - *The Company Way* (The Deep T3), with both branches. The Company side gives the discount at
   Hobb's and opens the Kobold Warrens; the Burrowen side gives kobold trade. The ore box (first
