@@ -1660,8 +1660,10 @@ export class Game {
       case 'range': {
         // "Cook:<raw>" from the range's long-press menu cooks that food
         if (option.startsWith('Cook:')) { this.cook(o, option.slice(5)); return; }
-        const have = COOKING.filter((c) => count(p.inventory, c.raw) > 0);
-        if (!have.length) { this.message('You have nothing to cook.'); return; }
+        const stock = COOKING.filter((c) => count(p.inventory, c.raw) > 0);
+        if (!stock.length) { this.message('You have nothing to cook.'); return; }
+        const have = stock.filter((c) => p.levels.cooking >= c.level);
+        if (!have.length) { this.message(`You need Cooking level ${Math.min(...stock.map((c) => c.level))} to cook what you have.`, 'warn'); return; }
         // one kind: cook it; several: the last one chosen if you still have it, else ask
         const last = have.find((c) => c.raw === this.lastCook);
         if (have.length === 1 || last) { this.cook(o, (last ?? have[0]).raw); return; }
@@ -1788,6 +1790,9 @@ export class Game {
     return n === Infinity ? 0 : n;
   }
 
+  /** Can the player make this now: the level, the tool and the materials all in hand? */
+  craftable(r: Recipe): boolean { return this.player.levels[r.skill] >= r.level && this.canMake(r) > 0; }
+
   /**
    * The recipes the player knows: a quest's recipes once it's done, and recipes that need a quest
    * tool (Hesper's mould) only while they have it.
@@ -1800,7 +1805,9 @@ export class Game {
   private openStation(o: WorldObject) {
     const rs = this.known(recipesAt(o.def.id as Recipe['station']));
     if (o.def.id === 'anvil' && count(this.player.inventory, 'hammer') === 0) { this.message('You need a hammer to work the metal. Brann the Smith can lend you one.', 'warn'); return; }
-    if (!rs.some((r) => this.canMake(r) > 0)) {
+    if (!rs.some((r) => this.craftable(r))) {
+      const lowLevel = rs.find((r) => this.canMake(r) > 0);
+      if (lowLevel) { this.message(`You need ${SKILL_NAMES[lowLevel.skill]} level ${Math.min(...rs.filter((r) => this.canMake(r) > 0).map((r) => r.level))} to make anything from what you have.`, 'warn'); return; }
       const need = { furnace: 'You need suitable ore and fuel to smelt a bar.', anvil: 'You need some metal bars to smith.', tanning_rack: 'You have no hides to tan.', windmill: 'You need grain to grind. Pick some in the wheat field.', candle_bench: 'You need wax and a wick. Corra sells both.' }[o.def.id];
       this.message(need ?? 'You have nothing to make here.', 'warn');
       return;
@@ -1816,16 +1823,20 @@ export class Game {
     if (this.questHook((q) => q.onUseItem?.(this, ia, { item: ib }) || q.onUseItem?.(this, ib, { item: ia }))) return;
     const rs = this.known(recipesForPair(ia, ib));
     if (!rs.length) { this.message('Nothing interesting happens.'); return; }
+    if (!rs.some((r) => this.craftable(r))) {
+      const lvl = rs.filter((r) => this.canMake(r) > 0);
+      this.message(lvl.length ? `You need ${SKILL_NAMES[lvl[0].skill]} level ${Math.min(...lvl.map((r) => r.level))} to make that.` : 'You are missing something to make that.', 'warn');
+      return;
+    }
     this.offerRecipes('What would you like to make?', rs);
   }
 
   /** Start straight away if there is only one thing to make, otherwise ask. */
   private offerRecipes(title: string, rs: Recipe[], obj?: WorldObject) {
-    const makeable = rs.filter((r) => this.canMake(r) > 0);
-    // Offer available hides; a furnace with one possible bar starts it directly.
-    if ((obj?.def.id === 'tanning_rack' && makeable.length) || (obj?.def.id === 'furnace' && makeable.length === 1)) rs = makeable;
-    if (makeable.length === 1 && rs.length === 1) { this.startMake(makeable[0].id, obj); return; }
-    this.choice = { title, recipes: rs, obj };
+    // Only what you can make right now: the level, tool and materials are all in hand.
+    const makeable = rs.filter((r) => this.craftable(r));
+    if (makeable.length === 1 && (rs.length === 1 || obj?.def.id === 'furnace' || obj?.def.id === 'tanning_rack')) { this.startMake(makeable[0].id, obj); return; }
+    this.choice = { title, recipes: makeable, obj };
     this.touch();
   }
 
