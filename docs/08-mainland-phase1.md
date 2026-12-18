@@ -959,6 +959,16 @@ Split into sittings:
   distinctive kobold mine, quarry rim and bandit camp presentation before S14 is complete. The
   quarry depths remain sealed until S15.
 
+### Pre-S15: making parallel work possible (S14b–S14f)
+*(Added 2026-12-18; full plan in [16](16-parallel-development.md).)* Five behaviour-preserving
+sessions before S15: **S14b** guard rails (line-count test, auto-discovered registries, content
+counter, region pack format); **S14c** split `game.ts` into `src/game/systems/`; **S14d** split `ui.ts`
+into panels and `renderer.ts` into layers, keeping panel state across refreshes; **S14e** move the
+mainland data into region packs, split `sprites.ts` and `icons.ts`, write the agent briefs and
+tools; **S14f** rehearse the agent pipeline on a tiny test region.
+- **Done when:** no file is over the hard limit except the shrinking allowlist, `npm run check`
+  passes with the same tests, and the rehearsal region merges with every agent's work.
+
 ### S15 · Old Quarry Depths, the first branch and main chapter 4 → **M5**
 - **Review first (asked for 2026-12-17): multi-tile objects.** Several objects are drawn on a
   single tile and look wrong for their size. Tables are the clearest case: they should span two or

@@ -110,6 +110,8 @@ size, and what to change. Nothing here is built yet.
 
 ## 3. Order of work
 
+*(2026-12-18: the code split and pack format now come first, as the pre-S15 sessions in [16](16-parallel-development.md). The list below is otherwise unchanged.)*
+
 1. **In Phase 1, as session S23a** (before the balance pass): measure map build time and memory;
    the pack format with the mainland moved into it; lazy loading; per-region layout versions;
    IndexedDB saves; active-area NPC simulation and the spatial index; chunked chart drawing; the

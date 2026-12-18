@@ -24,6 +24,7 @@
 | [13-architecture.md](13-architecture.md) | How the code works: layout, every system's notes, the art pipeline, UI conventions, console and URL parameters (moved out of CLAUDE.md) |
 | [14-player-creation.md](14-player-creation.md) | Overarching vision and staged plan for safe, AI-assisted player-created content |
 | [15-scaling-infrastructure.md](15-scaling-infrastructure.md) | What must change in the engine, data and tooling to support 18 big regions, 400 quests and about 100 bosses |
+| [16-parallel-development.md](16-parallel-development.md) | The agent team (World, Story, Bosses, Creatures, Items, Art, Audio, Engine, Balance, Integrator, Auditor), the region pipeline and the pre-S15 refactor sessions |
 | [lore/](lore/README.md) | **Spoilers.** The full history, lore, peoples and quest trees |
 
 ---
