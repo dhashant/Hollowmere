@@ -983,7 +983,7 @@ tools; **S14f** rehearse the agent pipeline on a tiny test region.
   drop the painted map overlay, and stop the ground painter filling `mapImage` for it (check
   `ground.ts` and the benchmark stats). Update docs/10 §4.4, which says the world map keeps the
   painted image.
-- **Review: the north guard and the old wall (noted 2026-12-17).** North of the Gilded Goose, the
+- **Review: the north guard and the old wall (noted 2026-12-17; done in S15c).** North of the Gilded Goose, the
   old north gate (`NORTH_GATE`, `data/maps/layout.ts`, y 86) is left over from before Brindlewick
   got its town wall. Two things still use it: a lone `gate_guard` spawned two tiles south of it
   (`data/maps/mainland.ts`), which now stands in the open, and the "North gate" place in *The

@@ -56,6 +56,16 @@ describe('the Brindlewick map', () => {
     expect(reach(BRINDLEWICK_RESPAWN.x, BRINDLEWICK_RESPAWN.y), 'chapel steps').toBe(true);
   });
 
+  it('has the north gate in the town wall: a watchman in it, a militia guard just outside, none in the open fields', () => {
+    const near = (id: string) => map.spawns.filter((sp) => sp.npc === id && Math.abs(sp.x - NORTH_GATE.x) <= 4 && Math.abs(sp.y - NORTH_GATE.y) <= 4);
+    expect(map.tiles[NORTH_GATE.y * map.width + NORTH_GATE.x], 'the gateway is a road').toBe('=');
+    expect(near('watchman').length, 'watchman').toBeGreaterThan(0);
+    expect(near('gate_guard').length, 'guard').toBe(1);
+    // Every guard stands at a gate or a hedge: none out in the northern fields (the old gate was at y 86).
+    expect(map.spawns.filter((sp) => sp.npc === 'gate_guard' && sp.x > 100 && sp.x < 140 && sp.y < 100)).toEqual([]);
+    expect(reach(NORTH_GATE.x, NORTH_GATE.y)).toBe(true);
+  });
+
   it('keeps the unbuilt regions behind barred gates', () => {
     // Flood-fill everything you can walk to from the ferry.
     const seen = new Uint8Array(map.width * map.height);

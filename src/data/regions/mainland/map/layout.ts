@@ -30,5 +30,5 @@ export const town = (x: number, y: number) => ({ x: x + EAST_OX, y: y + TOWN_OY 
 /** A Gullwind coordinate (as Gullwind's code writes it) on the mainland: the port never moved west or east. */
 export const port = (x: number, y: number) => ({ x, y: y + TOWN_OY });
 
-/** Where the north road leaves Brindlewick's outskirts for Mossgrove: a barred gate until S9. */
-export const NORTH_GATE = { x: 64 + EAST_OX, y: 86 };
+/** The north gateway in Brindlewick's town wall, where the road to Mossgrove leaves the town (a watchman stands here, and a militia guard just outside). */
+export const NORTH_GATE = { x: 64 + EAST_OX, y: 105 };

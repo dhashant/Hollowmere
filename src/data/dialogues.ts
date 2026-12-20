@@ -1174,7 +1174,7 @@ export const DIALOGUES: Record<string, DialogueDef> = {
   },
 
   gate_guard: {
-    start: (_g, npc) => (npc.y > 200 ? 'south' : npc.x > 120 ? 'east' : 'north'),
+    start: (_g, npc) => (npc.y > 200 ? 'south' : npc.x > 140 ? 'east' : 'north'),
     nodes: {
       south: { speaker: 'npc', text: "The Sunscar road. The caravans aren't running this season, and nobody crosses the border till they do." },
       north: { speaker: 'npc', text: "Mossgrove Woods is open again, but the wolves are bold. Stick to the road and speak to the ranger if you're unsure." },

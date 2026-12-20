@@ -205,7 +205,7 @@ export function buildMainland(): MapData {
     const road = (pts: [number, number][], seed: number) => m.curve(pts, '=', 2, { only: SOFT, bridge: true, wander: 1.4, seed });
     const T = (x: number, y: number): [number, number] => [x, y + TOWN_OY];
     const gate = { x: NORTH_GATE.x - E, y: NORTH_GATE.y };
-    road([T(64, 62), T(64, 44), [64, 96], [gate.x, gate.y], [66, 74], [74, 58], [86, 40], [100, 32], [112, 30]], 3); // north into Mossgrove
+    road([T(64, 62), T(64, 44), [64, 96], [64, 86], [66, 74], [74, 58], [86, 40], [100, 32], [112, 30]], 3); // north into Mossgrove
     road([T(64, 62), T(96, 63), [118, 126], [136, 124], [149, 127], [172, 121], [198, 118], [222, 100], [232, 76]], 4); // east to Copperhill
     road([[198, 118], [204, 138], [212, 158], [222, 178]], 5); // down to Fenwick
     road([[112, 30], [140, 32], [170, 38], [204, 52], [232, 76]], 6); // through the woods to the hills
@@ -234,7 +234,7 @@ export function buildMainland(): MapData {
     };
     const woodlandGate = gates.find((g) => g.x > 140 && g.y < 90);
     const eastGate = gates.find((g) => g.x > 140 && g.y >= 90 && g.y < 200), southGate = gates.find((g) => g.y > 220);
-    m.spawn(gate.x, gate.y + 2, 'gate_guard');
+    m.spawnNear(gate.x + 1, gate.y - 2, 'gate_guard'); // the militia post just outside the town wall's north gateway
     if (woodlandGate) { m.spawn(woodlandGate.x - 2, woodlandGate.y, 'gate_guard'); sign(woodlandGate.x - 3, woodlandGate.y - 2); }
     if (eastGate) { m.spawnNear(eastGate.x, eastGate.y - 2, 'gate_guard'); sign(eastGate.x - 3, eastGate.y - 2); }
     if (southGate) { m.spawn(southGate.x, southGate.y - 2, 'gate_guard'); sign(southGate.x - 2, southGate.y - 3); }
