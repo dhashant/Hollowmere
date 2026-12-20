@@ -5,7 +5,6 @@ import { NPCS } from '../src/data/npcs';
 import { DIALOGUES } from '../src/data/dialogues';
 import { QUESTS } from '../src/data/quests';
 import { Game } from '../src/game/game';
-import { buildSaltmarrow } from '../src/data/maps/saltmarrow';
 import { REHEARSAL_QUESTS } from '../src/data/regions/rehearsal/quests/quests-rehearsal';
 import { extendRehearsalDialogues } from '../src/data/regions/rehearsal/dialogues/dialogues-rehearsal';
 
@@ -26,7 +25,7 @@ describe('rehearsal quest (in isolation)', () => {
 
   it.skipIf(!ready)('runs the errand end to end', () => {
     expect(QUESTS.meadow_errand).toBeDefined();
-    const g = new Game(MAP_BUILDERS.rehearsal_meadow ? buildSaltmarrow() : buildSaltmarrow(), 7);
+    const g = new Game(MAP_BUILDERS.rehearsal_meadow(), 7);
     const d = DIALOGUES.warden_pim;
     expect(d.start(g, {} as never)).toBe('hello');
     d.nodes.accept.action!(g);
