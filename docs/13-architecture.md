@@ -42,8 +42,10 @@ src/
   render/    procedural art and the canvas renderer:
              px.ts (pixel canvas helper), palette, tiles (ground painter, chunk by chunk),
              ground (chunk cache and map image), buildings, characters, sprites (scenery and
-             weapon overlays), creatures (animals, critters, bosses), icons, renderer.ts, bench (`?bench=1`)
-  ui/        HTML/CSS overlay: ui.ts (panels, bank, dialogue, map, tracker, XP bar), theme.ts
+             weapon overlays), creatures (animals, critters, bosses), icons, renderer.ts (camera, frame loop,
+             facade), layers/ (scenery, entities, effects, markers, minimap, worldmap), bench (`?bench=1`)
+  ui/        HTML/CSS overlay: ui.ts (shell, tabs, menus, facade), panels/ (one file per panel: inventory, skills, abilities,
+             quests, journal, book, settings, dialogue, bank, shop, tracker, hud), theme.ts
              (the paper and wood grain textures, painted in code and handed to CSS),
              dom.ts (element helpers, escaping, tap / long-press / drag), controls (joystick,
              keys), input (canvas taps → game actions), style.css
