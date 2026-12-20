@@ -78,8 +78,9 @@ export class Sound {
       magic: [440, 700, 0.14], hit: [180, 90, 0.085], miss: [280, 190, 0.055],
       offer: [540, 700, 0.17], coins: [900, 1200, 0.08], defeat: [290, 150, 0.18], rare: [950, 1500, 0.3],
       xp: [660, 750, 0.035], level: [440, 880, 0.25], quest: [520, 1040, 0.35],
+      meadow_chime: [880, 1320, 0.22],
     };
-    const [start, end, duration] = notes[cue];
+    const [start, end, duration] = notes[cue] ?? notes.ui;
     const now = context.currentTime;
     const oscillator = context.createOscillator();
     const gain = context.createGain();

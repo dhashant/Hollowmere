@@ -3,6 +3,7 @@ import type { QuestDef } from '../../../../game/dialogue';
 /** Order among the auto-discovered content files (data/registry.ts). */
 export const PACK_ORDER = 40;
 
+
 export const REHEARSAL_QUESTS: Record<string, QuestDef> = {
   meadow_errand: {
     id: 'meadow_errand', name: 'A Warden’s Errand', difficulty: 'Novice', renown: 1, completeStage: 100,

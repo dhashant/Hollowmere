@@ -5,7 +5,7 @@
 **Rulebooks:** docs/04, docs/10 §4, docs/12
 
 ## Checklist
-Every monster has a level, drops, a weakness or resistance with a `hint`, a `chaseRange`, and a bestiary region and kind. Ambient behaviour uses `ambientRng`. Pack rules off where the brief says solo.
+Every monster has a level, drops, a weakness or resistance with a `hint`, a `chaseRange`,. Ambient behaviour uses `ambientRng`. Pack rules off where the brief says solo.
 
 ## Before you start
 - Read `CLAUDE.md`, the region's `src/data/regions/<id>/BRIEF.md` (your reserved IDs are there) and the sections named under *Rulebooks*. You start with no memory of earlier work.

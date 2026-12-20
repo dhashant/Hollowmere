@@ -29,8 +29,8 @@ export function buildRehearsalMeadow(): MapData {
   m.landmark(23, 18, 'general', "Warden Pim's hut");
 
   // The mossy waymarker beside the path (boulder until the meadow_stone object exists).
-  m.obj(16, 19, 'boulder');
-  m.scatter(3, 3, 30, 17, ['shrub', 'tall_grass', 'pebbles'], 14, 7);
+  m.obj(16, 19, 'meadow_stone');
+  m.scatter(3, 3, 22, 17, ['shrub', 'tall_grass', 'pebbles'], 14, 7);
 
   // Hares on the meadow floor, solo.
   for (const [x, y] of [[8, 9], [13, 6], [20, 11], [27, 13], [5, 18], [16, 4]] as const) {

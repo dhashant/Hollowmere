@@ -16,3 +16,6 @@ Hex colours only; `Px` k = 2 for icons, characters and sprites, k = 1 for tiles 
 ## Before you hand back
 - `npm run check:region -- <id>` and `npm run check` pass in your worktree.
 - Return a short summary (what was added, counts, anything on a placeholder, open requests). Keep it under 15 lines.
+
+## Where files go
+The pack's `art/` folder holds notes only. Code goes in `src/render/sprites/<region>.ts` and `src/render/icons/<region>.ts` (self-registering). Vitest has no DOM: copy the stub canvas in `tests/rehearsal-art.test.ts`. To see art in the game, build and use `?cmd=give <item>` / `goto <map>` with the screenshot recipe in CLAUDE.md.

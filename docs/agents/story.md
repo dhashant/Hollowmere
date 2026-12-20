@@ -16,3 +16,6 @@ Every quest gives lore, gear, XP, automation or perks (rule 8), and each side qu
 ## Before you hand back
 - `npm run check:region -- <id>` and `npm run check` pass in your worktree.
 - Return a short summary (what was added, counts, anything on a placeholder, open requests). Keep it under 15 lines.
+
+## Example: a hand-in
+In a dialogue option: `action: (g) => { if (g.handIn('quest_id')) g.completeQuest('quest_id', () => g.giveItem('reward', 3)); }`. List the quest in the journal by exporting `*_SIDE_QUESTS` from a data-only `quests/side-<region>.ts`. Python is not installed on the dev machine: edit with the Edit tool or sed.

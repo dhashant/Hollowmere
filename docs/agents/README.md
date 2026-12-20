@@ -25,3 +25,5 @@ Commands: `npm run region:new -- <id> "<Name>"`, `npm run agent:worktree -- <rol
 `*_RECIPES` · `quests/quests-*.ts` export `*_QUESTS` · `dialogues/dialogues-*.ts` export `extend*Dialogues`.
 Art self-registers from `src/render/sprites/<region>.ts` and `src/render/icons/<region>.ts`. Anything
 else that is shared (`objects.ts`, `sound.ts`, creature sprite kinds) needs an engine request.
+`map/objects-*.ts` exports `*_OBJECTS` · `quests/side-*.ts` (data only, no imports) exports `*_SIDE_QUESTS`.
+**Registry rule:** a file found by a glob must not import (directly or not) the module that globs it; a cycle works in tests but leaves `undefined` in the production build.

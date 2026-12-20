@@ -30,7 +30,7 @@ export function checkRegion(id: string): string[] {
   }
   for (const [p] of mine) {
     const rel = p.slice(base.length);
-    if (/^quests\/.+\.ts$/.test(rel) && !/^quests\/quests-[\w-]+\.ts$/.test(rel)) out.push(`${rel}: quest files must be named quests-*.ts`);
+    if (/^quests\/.+\.ts$/.test(rel) && !/^quests\/(quests|side)-[\w-]+\.ts$/.test(rel)) out.push(`${rel}: quest files must be named quests-*.ts (or side-*.ts for the side-quest list)`);
     if (/^dialogues\/.+\.ts$/.test(rel) && !/^dialogues\/dialogues-[\w-]+\.ts$/.test(rel)) out.push(`${rel}: dialogue files must be named dialogues-*.ts`);
   }
   return out;

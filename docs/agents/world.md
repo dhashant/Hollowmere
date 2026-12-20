@@ -16,3 +16,6 @@ Walled towns with guarded gates, relief and natural borders, believable barriers
 ## Before you hand back
 - `npm run check:region -- <id>` and `npm run check` pass in your worktree.
 - Return a short summary (what was added, counts, anything on a placeholder, open requests). Keep it under 15 lines.
+
+## Notes
+Objects the map needs go in `map/objects-*.ts` exporting `*_OBJECTS`. The shared map tests (`tests/maps.test.ts`) run on every registered map: no single pieces side by side, and so on. Always take one screenshot of your map (`?cmd=goto <map>;tele x y&zoom=3`).

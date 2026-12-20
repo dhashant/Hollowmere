@@ -1,5 +1,6 @@
 import type { Skill } from '../game/skills';
 import type { ToolKind } from './items';
+import { discoverLists } from './registry';
 import type { DropTable } from './npcs';
 
 export interface ResourceDef {
@@ -386,6 +387,9 @@ for (const base of ['pew', 'back_bar', 'shelf_goods']) {
   const b = defs.find((d) => d.id === base)!;
   defs.push({ ...b, id: `${base}_long`, sprite: `${base}_long`, wide: 2 }, { ...b, id: `${base}_long_part`, sprite: '' });
 }
+
+// Objects added by region packs (`regions/<id>/map/objects-*.ts` exporting `*_OBJECTS`).
+defs.push(...discoverLists<ObjectDef>(import.meta.glob('./regions/*/map/objects-*.ts', { eager: true }), '_OBJECTS'));
 
 export const OBJECTS: Record<string, ObjectDef> = Object.fromEntries(defs.map((d) => [d.id, d]));
 

@@ -36,7 +36,7 @@ export function extendRehearsalDialogues(all: Record<string, DialogueDef>) {
       tufts: {
         speaker: 'npc', text: 'Oh, lovely and fluffy. My cushions will be the envy of the hedgerow. Have these tonics, with my thanks.',
         action: (g) => {
-          if (g.handIn('meadow_errand')) g.completeQuest('meadow_errand', () => g.giveItem('meadow_tonic', 3));
+          if (g.handIn('meadow_errand')) g.completeQuest('meadow_errand', () => { g.giveItem('meadow_tonic', 3); g.sound('meadow_chime'); });
         },
         next: 'ram',
       },

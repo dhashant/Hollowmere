@@ -1,4 +1,5 @@
 import type { Skill } from '../game/skills';
+import { discoverRecords } from './registry';
 
 /*
  * The quest trees and the main story (docs/05-quests.md; full stories in docs/lore/04-quests.md).
@@ -234,6 +235,8 @@ export const CHAPTERS: ChapterDef[] = [
 export const SIDE_QUESTS: Record<string, 'Tutorial' | 'Side quest'> = {
   safe_keeping: 'Tutorial',
   hens_tale: 'Side quest',
+  // Packs list theirs in `regions/<id>/quests/side-*.ts` (data only) as an exported `*_SIDE_QUESTS` record.
+  ...discoverRecords<'Tutorial' | 'Side quest'>(import.meta.glob('./regions/*/quests/side-*.ts', { eager: true }), '_SIDE_QUESTS'),
 };
 
 /** Where a quest sits: the tree tiers it plays (a quest can count in two trees), or its chapter. */

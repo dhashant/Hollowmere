@@ -123,3 +123,31 @@ Then S15 begins, and from then on each content session is a region pipeline.
   sections instead of pasting them, use one or two agents for small changes and the full team only for
   a new region, have agents return short summaries, and **record tokens per role in the S14f
   rehearsal** to adjust the roster.
+
+## 8. Rehearsal findings (S14f, 2026-12-20)
+
+Seven content agents (World, Story, Bosses, Creatures, Items, Art, Audio) built the tiny **Testing
+Meadow** pack (`src/data/regions/rehearsal/`) in parallel worktrees; I merged them in the planned
+order as Engine and Integrator. Each agent used 4 to 24 tool calls (about 45 to 70 thousand tokens
+each, 390 thousand in all). Balance and Auditor were not run as agents (the simulator and the shared
+tests covered the tiny region); run them on the first real region.
+
+**It worked:** no merge conflicts; the pack passes `check:region` and all 364 tests; the real-map boss
+simulator run passes; the map, item icons and stone render in the game.
+
+**Gaps found, and fixed in S14f:** items, creatures, bosses, shops, recipes, objects and side-quest
+placement had no pack hooks (added `*_ITEMS`, `*_NPCS`, `*_SHOPS`, `*_RECIPES`, `*_OBJECTS`,
+`*_SIDE_QUESTS`); a new sound cue needed two shared edits, and an unknown cue threw (added a silent
+fallback; **a new cue still needs an engine request**); worktrees had no `node_modules` (now linked);
+the first side-quest hook made an import cycle that only broke the production build (rule added to
+`docs/agents/README.md`).
+
+**Gaps still open (for S15 or later):**
+- No travel link into a region from a shared map: needs an engine hook for pack links.
+- `person()` and the `DRESS`/`CHATTER` tables in `npcs.ts` are not pack-friendly; item category is
+  guessed from the id by regex (`itemCategory`), so a new material lands in "Other".
+- Tests run without a DOM, and no test builds the production bundle: add a headless smoke test.
+- No viewer for icons and scenery (`?sprites=` covers only the player and creatures).
+- The brief should give boss spawn and simulator start tiles and the tier-1 stat budget; quest
+  counters for "bring N" tasks are not shown; `boss.test.ts` is not parameterised.
+- Mini and main bosses, and main and side quests, are not yet told apart in data (the counter).
