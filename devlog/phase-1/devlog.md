@@ -34,6 +34,7 @@ phase.
 | [s13.md](s13.md) | S13 · Mossgrove quests, equipment and sound | 2026-12-16 |
 | [s14.md](s14.md) | S14 · Copperhill and the smithing climb (in progress) | 2026-12-17 |
 | [s15.md](s15.md) | S15 · Codex, Old Quarry Depths, The Company Way, Hammer Time, chapter 4 (done; audited in [audit.md](audit.md)) | 2026-12-20 |
+| [s16.md](s16.md) | S16 · Goblin Warren and Skarg (in progress) | 2026-12-21 |
 
 ## Before S1
 - Commit the Phase 0.5 audit and the devlog split.

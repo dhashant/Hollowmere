@@ -1,3 +1,4 @@
+import { muffleGong } from './warren';
 import { COLLAPSE_FLAG } from '../../data/regions/mainland/map/quarry';
 import { SHORTCUT_FLAG } from '../../data/regions/mainland/map/sewers';
 import { COOKING, OBJECTS } from '../../data/objects';
@@ -145,6 +146,9 @@ export function objectOption(game: Game, o: WorldObject, option: string) {
       game.message('You heave the wheel round. Somewhere a chain rattles, and the sluice gates grind upward.');
       return;
     }
+    case 'alarm_gong': // the Goblin Warren: stop it ringing
+      muffleGong(game, o);
+      return;
     case 'timber_prop': { // Old Quarry Depths: knock out all three props and the roof sheds a fall
       p.face(o);
       o.def = OBJECTS.timber_prop_down;

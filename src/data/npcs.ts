@@ -225,9 +225,27 @@ const defs: NpcDef[] = [
       drops: { always: [{ item: 'bones' }, { item: 'goat_hide' }] } },
   },
   {
+    id: 'goblin_archer', region: 'mossgrove', family: 'goblinkin', name: 'Goblin archer', examine: 'A wiry goblin with a short horn bow and a quiver of ragged arrows.', sprite: 'humanoid', wander: 2,
+    look: { skin: SKIN.goblin, hair: '#3a2a20', hairStyle: 'none', eyes: '#d84a2a', shirt: '#5a6a3a', legs: '#4a4a30', boots: '#3a2a1a', monster: true, outfit: { hat: { style: 'hood', color: '#4a5a30' }, belt: '#3a2a1a' } },
+    combat: { level: 10, hp: 12, atk: 6, str: 6, def: 4, bonuses: { atk: 2, str: 2, def: 2, rng: 6, rngStr: 4, defT: { point: 3, edge: 2, ranged: 6 } }, speed: 5, type: 'ranged', mode: 'ranged', range: 6, weakness: 'blunt', hint: 'Thin and hunched, and slow to bring a blade round. Get close and hit hard.', chaseRange: 14, aggressive: true, aggroRange: 6, respawnTicks: 50,
+      drops: { always: [{ item: 'bones' }], main: [{ weight: 6, drop: { item: 'iron_arrow', min: 3, max: 9 } }, { weight: 5, drop: { item: 'coins', min: 6, max: 30 } }, { weight: 2, drop: { item: 'bronze_arrow', min: 5, max: 12 } }, { weight: 4, drop: null }] } },
+  },
+  {
+    id: 'goblin_brute', region: 'mossgrove', family: 'goblinkin', name: 'Goblin brute', examine: 'A broad goblin in a hide jerkin studded with bone. One of Skarg’s war-band.', sprite: 'humanoid', wander: 2,
+    look: { skin: '#7a9a4a', hair: '#2a2018', hairStyle: 'none', eyes: '#e8402a', shirt: '#6a4a30', legs: '#4a3826', boots: '#2e2218', monster: true, outfit: { vest: '#8a7a5a', belt: '#2a1e16' } },
+    combat: { level: 16, hp: 28, atk: 12, str: 13, def: 9, bonuses: { atk: 5, str: 7, def: 6, defT: { point: 6, edge: 8, ranged: 3 } }, speed: 5, type: 'blunt', weakness: 'point', hint: 'Bone plates over the ribs, but the straps leave gaps. A point finds them.', chaseRange: 14, aggressive: true, aggroRange: 4, respawnTicks: 70,
+      drops: { always: [{ item: 'bones' }], main: [{ weight: 6, drop: { item: 'coins', min: 20, max: 60 } }, { weight: 3, drop: { item: 'iron_flail' } }, { weight: 2, drop: { item: 'iron_helm' } }, { weight: 3, drop: null }] } },
+  },
+  {
+    id: 'goblin_shaman', region: 'mossgrove', family: 'goblinkin', name: 'Goblin shaman', examine: 'A goblin hung with feathers and finger-bones, muttering to a skull on a stick.', sprite: 'humanoid', wander: 1,
+    look: { skin: '#9aae6a', hair: '#5a4a3a', hairStyle: 'spiky', eyes: '#f0d840', shirt: '#6a3a6a', legs: '#4a3a4a', boots: '#2e2218', monster: true, outfit: { robe: true, hat: { style: 'pointed', color: '#5a2e5a' }, belt: '#c8a040' } },
+    combat: { level: 22, hp: 34, atk: 14, str: 15, def: 8, bonuses: { atk: 6, str: 8, def: 5, defT: { point: 3, edge: 3, ranged: 2 } }, speed: 5, type: 'blunt', weakness: 'ranged', hint: 'Flimsy under the feathers and slow to turn. Hit it from range before it gets going.', chaseRange: 14, aggressive: true, aggroRange: 4, respawnTicks: 90,
+      drops: { always: [{ item: 'bones' }], main: [{ weight: 6, drop: { item: 'coins', min: 30, max: 90 } }, { weight: 3, drop: { item: 'steel_arrow', min: 3, max: 8 } }, { weight: 3, drop: null }] } },
+  },
+  {
     id: 'goblin', region: 'mossgrove', family: 'goblinkin', name: 'Goblin', examine: 'An ugly green creature.', sprite: 'humanoid', wander: 4,
     look: { skin: SKIN.goblin, hair: '#3a2a20', hairStyle: 'none', eyes: '#d84a2a', shirt: '#7a5a38', legs: '#5a4630', boots: '#3a2a1a', monster: true },
-    combat: { level: 5, hp: 7, atk: 4, str: 5, def: 3, bonuses: { atk: 2, str: 2, def: 2, defT: { point: 8, edge: 6, ranged: 2 } }, speed: 4, type: 'edge', weakness: 'blunt', hint: 'A dented pot for a helmet, over a thick skull. Something heavy would ring both.', aggressive: true, aggroRange: 3, respawnTicks: 40,
+    combat: { level: 5, hp: 7, atk: 4, str: 5, def: 3, bonuses: { atk: 2, str: 2, def: 2, defT: { point: 8, edge: 6, ranged: 2 } }, speed: 4, type: 'edge', weakness: 'blunt', hint: 'A dented pot for a helmet, over a thick skull. Something heavy would ring both.', chaseRange: 14, aggressive: true, aggroRange: 3, respawnTicks: 40,
       drops: {
         always: [{ item: 'bones' }],
         main: [

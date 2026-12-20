@@ -293,6 +293,9 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
     and his shop to the quarry mouth). Quest var `side` is 1 or 2. Standing (`Player.standing`, −1000..1000,
     saved) is set but has no screen yet. `systems/delving.ts` also holds the **ore box**: with one in the pack,
     mined ore goes into `Player.oreBox` (28 of each kind) and the item's Empty action tips it into the pack.
+  - **The Goblin Warren** (S16a, `map/warren.ts`, `systems/warren.ts`): entered from the Mossgrove cave mouth. Alarm gongs ring when a
+    goblin fighting you is within 6 tiles and call goblins within 14 (war-band `chaseRange` is 14); `Muffle` stops one. Skarg's
+    hall is built but empty until S16b.
   - **Tap Twice** (S15j, main chapter 4, `quests-copperhill.ts`; `CHAPTERS[3].quest`): Granna sends you to the
     Deepforge gate (Listen, then Tap twice), then the Company survey post beyond the rubble (lore piece
     `charter_1`), then back to Granna. It needs chapter 3 and The Deep T2 and works on either Company Way branch.

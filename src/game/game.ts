@@ -27,6 +27,7 @@ import * as inventory from './systems/inventory';
 import * as bank from './systems/bank';
 import * as shops from './systems/shops';
 import * as delving from './systems/delving';
+import * as warren from './systems/warren';
 import * as talk from './systems/talk';
 import * as movement from './systems/movement';
 import * as objects from './systems/objects';
@@ -523,6 +524,7 @@ export class Game {
     }
 
     for (const n of this.npcs) this.processNpc(n);
+    warren.tickGongs(this);
     tickCritters(this.critters, this.world, p, this.tickCount, this.ambientRng);
     this.chatter();
     this.processTimers();

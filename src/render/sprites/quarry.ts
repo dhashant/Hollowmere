@@ -97,7 +97,24 @@ export function surveyPostSprite(): HTMLCanvasElement {
   return p.done();
 }
 
+/** A goblin alarm gong: a bronze disc hung on a frame of lashed bones. */
+export function alarmGongSprite(muffled: boolean): HTMLCanvasElement {
+  const p = new Px(16, 24, K);
+  p.ellipse(8, 22, 6, 1.8, '#2c2824');
+  for (const x of [2.5, 12.5]) { p.rect(x, 4, 1.2, 18, '#d8cfb4'); p.rect(x, 4, 0.4, 18, '#f0e8d0'); }
+  p.rect(2, 3.4, 12, 1.4, '#c8bea0');
+  p.line(8, 4.6, 8, 7, '#7a6a52', 0.5);
+  const r = muffled ? 4 : 5;
+  if (muffled) p.ellipse(8, 11.5, 5.6, 5.6, '#b8a888'); // rag packed round the rim
+  p.ellipse(8, 11.5, r, r, (_x, _y, nx, ny) => (nx * -0.5 - ny * 0.6 > 0.3 ? '#e8c060' : ny > 0.4 ? '#8a6a28' : '#c89a3c'));
+  p.ellipse(8, 11.5, 1.6, 1.6, '#8a6a28');
+    p.softOutline(0.4);
+  return p.done();
+}
+
 registerScenery({
+  alarm_gong: () => alarmGongSprite(false),
+  alarm_gong_muffled: () => alarmGongSprite(true),
   survey_post: surveyPostSprite,
   clan_stone: clanStoneSprite,
   cave_mouth: caveMouthSprite,

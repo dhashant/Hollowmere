@@ -110,6 +110,8 @@ export interface WorldObject {
   /** Gravestone contents. */
   items?: Stack[];
   expiresAt?: number;
+  /** The tick an alarm gong last rang. */
+  rungAt?: number;
 }
 
 export interface GroundItem { x: number; y: number; id: string; qty: number; expiresAt: number; uid: number }
