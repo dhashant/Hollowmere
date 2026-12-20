@@ -1,4 +1,4 @@
-import { ITEM_CATEGORIES, item, type ItemCategory, type ItemDef } from '../data/items';
+import { ITEM_CATEGORIES, item, type ItemCategory } from '../data/items';
 import { runCommand } from '../game/debug';
 import type { Game } from '../game/game';
 import type { TierState } from '../game/trees';
@@ -8,7 +8,7 @@ import type { Renderer } from '../render/renderer';
 import { Controls } from './controls';
 import { bindPress, h, isDragging, qtyLabel } from './dom';
 import { joystickEnabled, saveJoystick } from './options';
-import { type Tab, type MenuOption, type UICallbacks, TRACKER_KEY, BANK_VIEW_KEY, BANK_BUNDLE_KEY, HIDE_DONE_KEY, QUEST_VIEW_KEY, BOOK_VIEW_KEY, BOOK_CATEGORY_KEY, QUEST_VIEWS, type QuestView, BOOK_VIEWS, type BookView, type BookCategory, BANK_SORTS, type BankSort, isBookCategory } from './panels/shared';
+import { type Tab, type MenuOption, type UICallbacks, TRACKER_KEY, BANK_VIEW_KEY, BANK_BUNDLE_KEY, HIDE_DONE_KEY, QUEST_VIEW_KEY, BOOK_VIEW_KEY, QUEST_VIEWS, type QuestView, BOOK_VIEWS, type BookView, BANK_SORTS, type BankSort } from './panels/shared';
 import * as hud from './panels/hud';
 import * as tracker from './panels/tracker';
 import * as inventory from './panels/inventory';
@@ -72,17 +72,16 @@ export class UI {
   trackerFolded = localStorage.getItem(TRACKER_KEY) === '1';
   hideDoneQuests = localStorage.getItem(HIDE_DONE_KEY) === '1';
   questView: QuestView = (QUEST_VIEWS as readonly string[]).includes(localStorage.getItem(QUEST_VIEW_KEY) ?? '') ? localStorage.getItem(QUEST_VIEW_KEY) as QuestView : 'list';
-  bookView: BookView = (BOOK_VIEWS as readonly string[]).includes(localStorage.getItem(BOOK_VIEW_KEY) ?? '') ? localStorage.getItem(BOOK_VIEW_KEY) as BookView : 'bestiary';
-  bookCategory: BookCategory = (() => {
-    const saved = localStorage.getItem(BOOK_CATEGORY_KEY);
-    return isBookCategory(saved) ? saved : saved === 'gear' ? 'all-gear' : 'melee-weapons';
+  /** The Compendium tab showing (older saves of the choice used 'catalogue' and 'collection'). */
+  bookView: BookView = (() => {
+    const saved = localStorage.getItem(BOOK_VIEW_KEY) ?? '';
+    const view = saved === 'catalogue' ? 'items' : saved === 'collection' ? 'bosses' : saved;
+    return (BOOK_VIEWS as readonly string[]).includes(view) ? view as BookView : 'bestiary';
   })();
-  bookItem: string | null = null;
   /** The entry open in a Compendium codex grid (kept here, not in the DOM, so panel refreshes keep it). */
   codexOpen: { key: string; id: string } | null = null;
   /** The choices made in each codex grid (region, filters, sort, folded regions). */
   codexStates: Record<string, CodexState> = {};
-  bookItemReturn: BookView = 'catalogue';
 
   seenVersion = -1;
   seenMsgSeq = -1;
@@ -460,7 +459,7 @@ export class UI {
 
   /** Which page of the panel is showing: the tab, and the view or entry open inside it. */
   private panelPage(): string {
-    return [this.tab, this.questView, this.bookView, this.bookItem, this.bookCategory, this.codexOpen?.key, this.codexOpen?.id].join('|');
+    return [this.tab, this.questView, this.bookView, this.codexOpen?.key, this.codexOpen?.id].join('|');
   }
 
   private lastPage = '';
@@ -528,7 +527,6 @@ export class UI {
     const [view, id] = spec.split('/');
     if (!(BOOK_VIEWS as readonly string[]).includes(view)) return;
     this.bookView = view as BookView;
-    this.bookItem = null;
     this.codexOpen = id ? { key: view, id } : null;
     this.selectTab('compendium', true);
     this.renderPanel();
@@ -594,20 +592,6 @@ export class UI {
   renderQuests(root: HTMLElement) { return quests.renderQuests(this, root); }
 
   renderCompendium(root: HTMLElement) { return book.renderCompendium(this, root); }
-
-  renderBestiary(root: HTMLElement) { return book.renderBestiary(this, root); }
-
-  renderItemCatalogue(root: HTMLElement) { return book.renderItemCatalogue(this, root); }
-
-  renderBookItemGrid(root: HTMLElement, defs: ItemDef[], showCollectionCount = false) { return book.renderBookItemGrid(this, root, defs, showCollectionCount); }
-
-  renderBookItemPage(root: HTMLElement, id: string) { return book.renderBookItemPage(this, root, id); }
-
-  renderKnownUses(id: string): string { return book.renderKnownUses(this, id); }
-
-  renderWornDetails(id: string): string { return book.renderWornDetails(this, id); }
-
-  renderCollectionLog(root: HTMLElement) { return book.renderCollectionLog(this, root); }
 
   renderQuestList(root: HTMLElement) { return quests.renderQuestList(this, root); }
 

@@ -1,3 +1,6 @@
+import type { DropTable } from './npcs';
+import { NPCS } from './npcs';
+import type { ItemDef } from './items';
 import { REGIONS } from './regions';
 import type { CodexAreaDef } from './regions/types';
 
@@ -35,4 +38,50 @@ export const LEVEL_BANDS: { id: string; name: string; max: number }[] = [
 
 export function levelBand(level: number): string {
   return LEVEL_BANDS.find((b) => level <= b.max)!.id;
+}
+
+/** Items nobody drops or declares are filed under the mainland's hub area. */
+export const DEFAULT_AREA = REGIONS.find((r) => r.id === 'mainland')?.hub ?? '';
+
+/** Boss uniques whose encounter is planned for a later phase (docs/03, docs/04): no boss in the world yet. */
+export const PLANNED_SOURCES = ['Kragmaw the Rock Wyrm', 'The Crucible (wave 30)'];
+
+/** A source name that files a unique under the Bosses codex's "Quests" entry. */
+export const QUEST_SOURCE = 'Quests';
+
+let dropAreas: Map<string, string> | null = null;
+function dropsOf(t: DropTable | undefined): string[] {
+  if (!t) return [];
+  return [...(t.always ?? []), ...(t.main ?? []).flatMap((m) => (m.drop ? [m.drop] : [])), ...(t.rare ?? []).map((r) => r.drop)].map((d) => d.item);
+}
+
+/** The area an item is filed under: its own `region`, else where a creature drops it, else the default area. */
+export function itemArea(def: ItemDef): string {
+  if (def.region) return def.region;
+  if (!dropAreas) {
+    dropAreas = new Map();
+    for (const n of Object.values(NPCS)) {
+      if (!n.combat || !n.region) continue;
+      for (const id of dropsOf(n.combat.drops)) if (!dropAreas.has(id)) dropAreas.set(id, n.region);
+    }
+  }
+  const src = def.uniqueSource ? Object.values(NPCS).find((n) => n.name === def.uniqueSource) : undefined;
+  return src?.region ?? dropAreas.get(def.id) ?? DEFAULT_AREA;
+}
+
+/** Gear tier from the highest skill level it asks for (1 to 9); 'none' for what can't be worn. */
+export function itemTier(def: ItemDef): string {
+  if (!def.equip) return 'none';
+  const top = Math.max(0, ...Object.values(def.equip.reqs ?? {}));
+  return `t${Math.min(9, Math.floor(top / 10) + 1)}`;
+}
+
+/** The skill a piece of gear asks for ('none' if it asks for none). */
+export function itemSkill(def: ItemDef): string {
+  return Object.keys(def.equip?.reqs ?? {})[0] ?? 'none';
+}
+
+/** The highest level an item asks for, for sorting. */
+export function itemLevel(def: ItemDef): number {
+  return Math.max(0, ...Object.values(def.equip?.reqs ?? {}));
 }

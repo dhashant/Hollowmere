@@ -35,6 +35,8 @@ export interface ItemDef {
   tradeable?: boolean;
   /** Boss and raid uniques: shops pay only 10% of value, so the chase stays personal. */
   unique?: boolean;
+  /** The Compendium area it is filed under; default: where a creature drops it (`itemArea`, data/codex.ts). */
+  region?: string;
   /** Boss or encounter that drops this unique, used to group the Compendium collection. */
   uniqueSource?: string;
   equip?: {

@@ -11,6 +11,8 @@ export interface CodexEntry {
   img: string;
   /** Met, found or read: drawn in colour and openable. Others are silhouettes with no name. */
   seen: boolean;
+  /** Only rumoured: drawn as a silhouette, but it can be opened for its teaser page. */
+  teased?: boolean;
   /** An area id (`CODEX_AREAS`). */
   region: string;
   /** The facet values this entry has, by facet id (a family, a combat style, a level band...). */

@@ -53,7 +53,11 @@ export interface BossSetup {
   foodHeals: number;
 }
 
+/** How the Compendium sorts a boss: a mini boss, a main (story) boss, a dungeon boss or a raid boss. */
+export type BossKind = 'mini' | 'main' | 'dungeon' | 'raid';
+
 export interface BossDef {
+  kind: BossKind;
   /** Said when the fight starts and when the boss falls. */
   intro: string;
   defeat: string;
@@ -407,6 +411,7 @@ const defs: NpcDef[] = [
         rare: [{ chance: 12, drop: { item: 'iron_sword' } }, { chance: 40, drop: { item: 'grisk_fork' } }, { chance: 64, drop: { item: 'grisk_crown' } }],
       } },
     boss: {
+      kind: 'dungeon',
       type: 'damage',
       secondaryType: 'technical',
       setup: { levels: { attack: 12, strength: 12, defence: 12, vitality: 15 }, foodHeals: 50 },

@@ -15,6 +15,7 @@ export const REHEARSAL_BOSS_NPCS: NpcDef[] = [
         rare: [{ chance: 100, drop: { item: 'brackenstaff' } }],
       } },
     boss: {
+      kind: 'mini',
       type: 'technical',
       secondaryType: 'damage',
       setup: { levels: { attack: 10, strength: 10, defence: 10, vitality: 12 }, foodHeals: 40 },

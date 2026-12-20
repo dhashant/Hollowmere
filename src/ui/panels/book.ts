@@ -1,7 +1,7 @@
-import { ITEMS, item, itemCategory, type ItemDef } from '../../data/items';
+import { ITEMS, item } from '../../data/items';
 import { FAMILY_NAMES, TYPE_NAMES, familyOfIcon, hitType, stylesOf } from '../../data/weapons';
 import { usedIn } from '../../game/guide';
-import { areaName, levelBand, LEVEL_BANDS } from '../../data/codex';
+import { areaName, DEFAULT_AREA, itemArea, itemLevel, itemSkill, itemTier, levelBand, LEVEL_BANDS, QUEST_SOURCE } from '../../data/codex';
 import { NPCS } from '../../data/npcs';
 import { npcPictureUrl } from '../../render/npcPicture';
 import { renderCodex, type CodexSpec } from './codex';
@@ -9,21 +9,22 @@ import type { CodexEntry } from './codexModel';
 import { SKILL_NAMES, type Skill } from '../../game/skills';
 import { iconUrl } from '../../render/icons';
 import { escapeHtml, h } from '../dom';
-import { BOOK_VIEW_KEY, BOOK_CATEGORY_KEY, BOOK_CATEGORIES, BOOK_CATEGORY_LABELS, isBookCategory, bookCategoryForItem } from './shared';
+import { BOOK_VIEW_KEY, BOOK_CATEGORIES, BOOK_CATEGORY_LABELS, BOOK_VIEWS, bookCategoryForItem } from './shared';
 import type { UI } from '../ui';
 
 const FAMILY_LABELS: Record<string, string> = {
   bird: 'Birds', vermin: 'Vermin', beast: 'Beasts', goblinkin: 'Goblin-kin', crawler: 'Crawlers', plant: 'Plants', outlaw: 'Outlaws',
 };
 
+const VIEW_LABELS: Record<(typeof BOOK_VIEWS)[number], string> = { bestiary: 'Bestiary', items: 'Items', bosses: 'Bosses' };
+
 export function renderCompendium(ui: UI, root: HTMLElement) {
   ui.panelHead(root, 'Compendium', 'tab:compendium');
   const tabs = h('div', 'pills c3 book-tabs');
-  for (const [view, label] of [['bestiary', 'Bestiary'], ['catalogue', 'Items'], ['collection', 'Uniques']] as const) {
-    const button = h('button', ui.bookView === view ? 'on' : '', label);
+  for (const view of BOOK_VIEWS) {
+    const button = h('button', ui.bookView === view ? 'on' : '', VIEW_LABELS[view]);
     button.addEventListener('click', () => {
       ui.bookView = view;
-      ui.bookItem = null;
       ui.codexOpen = null;
       localStorage.setItem(BOOK_VIEW_KEY, view);
       ui.renderPanel();
@@ -31,10 +32,8 @@ export function renderCompendium(ui: UI, root: HTMLElement) {
     tabs.append(button);
   }
   root.append(tabs);
-  if (ui.bookItem) ui.renderBookItemPage(root, ui.bookItem);
-  else if (ui.bookView === 'bestiary') ui.renderBestiary(root);
-  else if (ui.bookView === 'catalogue') ui.renderItemCatalogue(root);
-  else ui.renderCollectionLog(root);
+  const spec = ui.bookView === 'bestiary' ? BESTIARY : ui.bookView === 'items' ? ITEM_CODEX : BOSS_CODEX;
+  renderCodex(ui, root, spec);
 }
 
 /** The Bestiary as a picture grid: every combat creature, met ones in colour, the rest as silhouettes. */
@@ -80,79 +79,85 @@ const BESTIARY: CodexSpec = {
   },
 };
 
-export function renderBestiary(ui: UI, root: HTMLElement) {
-  renderCodex(ui, root, BESTIARY);
-}
+const TIER_NAMES = (id: string) => (id === 'none' ? 'Not worn' : `Tier ${id.slice(1)}`);
 
-export function renderItemCatalogue(ui: UI, root: HTMLElement) {
-  const filter = h('label', 'book-filter');
-  filter.append(h('span', '', 'Category'));
-  const select = document.createElement('select');
-  select.setAttribute('aria-label', 'Item category');
-  for (const category of BOOK_CATEGORIES) {
-    const option = document.createElement('option');
-    option.value = category;
-    option.textContent = BOOK_CATEGORY_LABELS[category];
-    option.selected = ui.bookCategory === category;
-    select.append(option);
-  }
-  select.addEventListener('change', () => {
-    if (!isBookCategory(select.value)) return;
-    ui.bookCategory = select.value;
-    ui.bookItem = null;
-    localStorage.setItem(BOOK_CATEGORY_KEY, ui.bookCategory);
-    ui.renderPanel();
-  });
-  filter.append(select);
-  root.append(filter);
-  const defs = Object.values(ITEMS)
-    .filter((def) => ui.bookCategory === 'all-gear' ? itemCategory(def) === 'gear' : bookCategoryForItem(def) === ui.bookCategory)
-    .sort((a, b) => a.name.localeCompare(b.name));
-  ui.renderBookItemGrid(root, defs);
-}
+/** The Items catalogue: every item, found ones in colour, with a page for each (and rumoured ones as teasers). */
+const ITEM_CODEX: CodexSpec = {
+  key: 'items',
+  noun: 'items',
+  facets: [
+    { id: 'category', label: 'Category', all: 'All categories', names: BOOK_CATEGORY_LABELS, order: [...BOOK_CATEGORIES] },
+    { id: 'tier', label: 'Tier', all: 'All tiers', names: Object.fromEntries(['none', ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `t${n}`)].map((id) => [id, TIER_NAMES(id)])), order: ['t1', 't2', 't3', 't4', 't5', 't6', 't7', 't8', 't9', 'none'] },
+    { id: 'skill', label: 'Skill', all: 'All skills', names: { ...SKILL_NAMES, none: 'No skill' } },
+  ],
+  entries(ui) {
+    const p = ui.game.player;
+    return Object.values(ITEMS).filter((d) => !d.bundleOf).map((d, order): CodexEntry => {
+      const seen = p.seenItems.includes(d.id), teased = !seen && p.toldItems.includes(d.id);
+      return {
+        id: d.id, name: d.name, img: iconUrl(d.icon), seen, teased, region: itemArea(d), level: itemLevel(d), order,
+        facets: { category: bookCategoryForItem(d), tier: itemTier(d), skill: itemSkill(d) },
+        foundAt: seen ? p.seenItems.indexOf(d.id) + 1 : 0,
+        tip: seen ? d.name : teased ? 'Someone has mentioned this item' : 'An item you have not found yet',
+      };
+    });
+  },
+  detail: (ui, root, id) => renderBookItemPage(ui, root, id),
+};
 
-export function renderBookItemGrid(ui: UI, root: HTMLElement, defs: ItemDef[], showCollectionCount = false) {
-  const p = ui.game.player;
-  const known = defs.filter((def) => p.seenItems.includes(def.id)).length;
-  root.append(h('div', 'book-unseen', `${known} known · ${defs.length - known} undiscovered`));
-  const grid = h('div', 'book-item-grid');
-  for (const def of defs) {
-    const seen = p.seenItems.includes(def.id);
-    const told = p.toldItems.includes(def.id);
-    const qty = showCollectionCount ? p.collectionLog[def.id] ?? 0 : 0;
-    const image = `<img src="${iconUrl(def.icon)}" alt=""${seen ? '' : ' class="book-shadow"'}>`;
-    if (seen || told) {
-      const tile = h('button', 'book-item-tile', `${image}${qty ? `<small class="book-item-qty">${qty}</small>` : ''}`) as HTMLButtonElement;
-      tile.type = 'button';
-      tile.title = seen ? def.name : 'Someone has mentioned this item';
-      tile.setAttribute('aria-label', tile.title);
-      tile.addEventListener('click', () => {
-        ui.bookItem = def.id;
-        ui.bookItemReturn = ui.bookView;
-        ui.renderPanel();
-      });
-      grid.append(tile);
-    } else {
-      grid.append(h('span', 'book-item-tile book-item-unknown', image));
+/** The Bosses codex: every boss (and a Quests entry for uniques that come from quests), each with the uniques it drops. */
+const BOSS_CODEX: CodexSpec = {
+  key: 'bosses',
+  noun: 'bosses',
+  facets: [{ id: 'kind', label: 'Kind', all: 'All kinds', names: { mini: 'Mini boss', main: 'Main boss', dungeon: 'Dungeon boss', raid: 'Raid boss', quest: 'Quest' }, order: ['mini', 'main', 'dungeon', 'raid', 'quest'] }],
+  entries(ui) {
+    const p = ui.game.player, met = Object.keys(p.bestiary);
+    const list = Object.values(NPCS).filter((n) => n.boss).map((n, order): CodexEntry => {
+      const seen = n.id in p.bestiary;
+      return {
+        id: n.id, name: n.name, img: npcPictureUrl(n), seen, region: n.region ?? '', level: n.combat?.level ?? 0, order,
+        facets: { kind: n.boss!.kind }, foundAt: seen ? met.indexOf(n.id) + 1 : 0, badge: seen ? String(n.combat?.level ?? '') : undefined,
+        tip: seen ? `${n.name} · ${n.boss!.kind} boss` : 'A boss you have not met yet',
+      };
+    });
+    if (Object.values(ITEMS).some((d) => d.uniqueSource === QUEST_SOURCE)) {
+      list.push({ id: QUEST_SOURCE, name: 'Quests', img: iconUrl('tab:quests'), seen: true, region: DEFAULT_AREA, level: 0, order: list.length, facets: { kind: 'quest' }, foundAt: 0, tip: 'Unique rewards from quests' });
     }
-  }
-  root.append(grid);
-}
+    return list;
+  },
+  detail(ui, root, id) {
+    const npc = NPCS[id];
+    const source = npc ? npc.name : id === QUEST_SOURCE ? QUEST_SOURCE : null;
+    if (!source) { ui.codexOpen = null; return; }
+    const entry = ui.game.player.bestiary[id];
+    const page = h('article', 'book-item-page');
+    page.append(h('div', 'book-item-page-head', npc
+      ? `<img src="${npcPictureUrl(npc)}" alt=""><span><b>${escapeHtml(npc.name)}</b><small>Level ${npc.combat?.level ?? '?'} · ${escapeHtml(npc.boss!.kind)} boss · ${escapeHtml(areaName(npc.region ?? ''))}${entry ? ` · ${entry.kills} defeated` : ''}</small></span>`
+      : `<img src="${iconUrl('tab:quests')}" alt=""><span><b>Quests</b><small>Unique rewards</small></span>`));
+    if (npc) page.append(h('p', 'book-item-description', escapeHtml(npc.examine)));
+    const uniques = Object.values(ITEMS).filter((d) => d.unique && !d.bundleOf && d.uniqueSource === source);
+    const log = ui.game.player.collectionLog;
+    page.append(h('h4', 'codex-sub', uniques.length ? `Uniques: ${uniques.filter((d) => (log[d.id] ?? 0) > 0).length} / ${uniques.length}` : 'No uniques'));
+    const grid = h('div', 'book-item-grid');
+    for (const d of uniques) {
+      const got = (log[d.id] ?? 0) > 0, qty = log[d.id] ?? 0;
+      const img = `<img src="${iconUrl(d.icon)}" alt=""${got ? '' : ' class="book-shadow"'}>`;
+      const t = h(got ? 'button' : 'span', got ? 'book-item-tile' : 'book-item-tile book-item-unknown', `${img}${qty ? `<small class="book-item-qty">${qty}</small>` : ''}`);
+      t.title = got ? `${d.name} (dropped ${qty})` : 'A unique not yet found';
+      if (got) t.addEventListener('click', () => { ui.bookView = 'items'; ui.codexOpen = { key: 'items', id: d.id }; ui.renderPanel(); });
+      grid.append(t);
+    }
+    page.append(grid);
+    root.append(page);
+  },
+};
 
 export function renderBookItemPage(ui: UI, root: HTMLElement, id: string) {
   const def = ITEMS[id];
   if (!def) {
-    ui.bookItem = null;
+    ui.codexOpen = null;
     return;
   }
-  const returnLabel = ui.bookItemReturn === 'collection' ? 'Back to uniques' : 'Back to items';
-  const back = h('button', 'book-back', `‹ ${returnLabel}`);
-  back.addEventListener('click', () => {
-    ui.bookItem = null;
-    ui.renderPanel();
-  });
-  root.append(back);
-
   const page = h('article', 'book-item-page');
   const seen = ui.game.player.seenItems.includes(id);
   const head = h('div', 'book-item-page-head',
@@ -169,10 +174,10 @@ export function renderBookItemPage(ui: UI, root: HTMLElement, id: string) {
     `<span><b>Value</b>${def.value} coin${def.value === 1 ? '' : 's'}</span>`,
     ...(ui.game.player.itemSources[id]?.length ? [`<span><b>Found</b>${ui.game.player.itemSources[id].map((source) => escapeHtml(source)).join(', ')}</span>`] : []),
   ];
-  const uses = ui.renderKnownUses(id);
+  const uses = renderKnownUses(ui, id);
   if (uses) facts.push(uses);
   page.append(h('div', 'book-facts', facts.join('')));
-  const worn = ui.renderWornDetails(id);
+  const worn = renderWornDetails(ui, id);
   if (worn) page.append(h('div', '', worn));
   root.append(page);
 }
@@ -206,25 +211,4 @@ export function renderWornDetails(_ui: UI, id: string): string {
   const reqs = Object.entries(equip.reqs ?? {}).map(([skill, level]) => `${SKILL_NAMES[skill as Skill]} ${level}`);
   if (reqs.length) parts.push(`<span><b>Requires</b>${reqs.map(escapeHtml).join(', ')}</span>`);
   return parts.length ? `<section class="book-worn"><h4>Equipment</h4><div class="book-facts">${parts.join('')}</div></section>` : '';
-}
-
-export function renderCollectionLog(ui: UI, root: HTMLElement) {
-  const uniques = Object.values(ITEMS)
-    .filter((d) => d.unique && !d.bundleOf)
-    .sort((a, b) => (a.uniqueSource ?? '').localeCompare(b.uniqueSource ?? '') || a.name.localeCompare(b.name));
-  const found = uniques.filter((d) => (ui.game.player.collectionLog[d.id] ?? 0) > 0).length;
-  root.append(h('div', 'qprog', `<i style="width:${Math.round((found / Math.max(1, uniques.length)) * 100)}%"></i><span>${found} / ${uniques.length} unique items collected</span>`));
-  const groups = new Map<string, ItemDef[]>();
-  for (const def of uniques) {
-    if (!def.uniqueSource) throw new Error(`Unique item ${def.id} has no source`);
-    const group = groups.get(def.uniqueSource) ?? [];
-    group.push(def);
-    groups.set(def.uniqueSource, group);
-  }
-  for (const [source, drops] of groups) {
-    const section = h('section', 'book-boss-group');
-    section.append(h('h3', 'book-boss-heading', escapeHtml(source)));
-    ui.renderBookItemGrid(section, drops, true);
-    root.append(section);
-  }
 }

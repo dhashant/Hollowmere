@@ -138,7 +138,7 @@ function drawBody(ui: UI, body: HTMLElement, spec: CodexSpec, entries: CodexEntr
 
 function tile(ui: UI, spec: CodexSpec, e: CodexEntry): HTMLElement {
   const img = `<img src="${e.img}" alt=""${e.seen ? '' : ' class="book-shadow"'}>`;
-  if (!e.seen) {
+  if (!e.seen && !e.teased) {
     const t = h('span', 'book-item-tile book-item-unknown', img);
     t.title = e.tip;
     return t;
@@ -146,7 +146,7 @@ function tile(ui: UI, spec: CodexSpec, e: CodexEntry): HTMLElement {
   const t = h('button', 'book-item-tile', `${img}${e.badge ? `<small class="book-item-qty">${escapeHtml(e.badge)}</small>` : ''}`) as HTMLButtonElement;
   t.type = 'button';
   t.title = e.tip;
-  t.setAttribute('aria-label', e.name);
+  t.setAttribute('aria-label', e.seen ? e.name : 'A rumoured entry');
   t.addEventListener('click', () => { ui.codexOpen = { key: spec.key, id: e.id }; ui.renderPanel(); });
   return t;
 }

@@ -731,3 +731,4 @@ ul.tasks.needs { display: flex; flex-wrap: wrap; gap: 0 10px; font-size: 11px; m
 .codex-fold small { color: var(--muted); }
 .codex-head span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .codex-head small { flex: none; padding-left: 6px; }
+.codex-sub { margin: 8px 0 4px; color: var(--wood); font-family: var(--title-font); }

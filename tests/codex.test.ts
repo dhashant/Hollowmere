@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CODEX_AREAS, areaAt, areaOrder, levelBand } from '../src/data/codex';
+import { CODEX_AREAS, PLANNED_SOURCES, QUEST_SOURCE, areaAt, areaOrder, itemArea, itemLevel, itemSkill, itemTier, levelBand } from '../src/data/codex';
+import { ITEMS } from '../src/data/items';
 import { NPCS } from '../src/data/npcs';
 import { applyCodex, cleanCodexState, defaultCodexState, loadCodexState, saveCodexState, type CodexEntry } from '../src/ui/panels/codexModel';
 
@@ -31,6 +32,33 @@ describe('codex data', () => {
     expect(areaOrder('saltmarrow')).toBeLessThan(areaOrder('copperhill'));
     expect(areaOrder('nowhere')).toBe(CODEX_AREAS.length);
     expect([1, 5, 6, 20, 21].map(levelBand)).toEqual(['b1', 'b1', 'b2', 'b3', 'b4']);
+  });
+});
+
+describe('items and bosses in the codex', () => {
+  const areas = new Set(CODEX_AREAS.map((a) => a.id));
+  it('files every item under a known area', () => {
+    for (const d of Object.values(ITEMS)) expect(areas.has(itemArea(d)), `${d.id} -> ${itemArea(d)}`).toBe(true);
+    expect(itemArea(ITEMS.spider_silk)).toBe('mossgrove'); // where spiders drop it
+    expect(itemArea(ITEMS.brackenstaff)).toBe('meadow');
+  });
+  it('gives every boss a kind and a region, and every unique a source the Bosses codex can show', () => {
+    const bosses = Object.values(NPCS).filter((n) => n.boss);
+    expect(bosses.length).toBeGreaterThan(0);
+    for (const b of bosses) {
+      expect(b.boss!.kind, `${b.id} kind`).toBeTruthy();
+      expect(areas.has(b.region ?? ''), `${b.id} region`).toBe(true);
+    }
+    const names = new Set([...bosses.map((b) => b.name), ...PLANNED_SOURCES, QUEST_SOURCE]);
+    for (const d of Object.values(ITEMS)) if (d.unique && !d.bundleOf) expect(names.has(d.uniqueSource ?? ''), `${d.id} source ${d.uniqueSource}`).toBe(true);
+  });
+  it('derives tier and skill from what an item asks for', () => {
+    expect(itemTier(ITEMS.logs)).toBe('none');
+    expect(itemSkill(ITEMS.logs)).toBe('none');
+    const gear = Object.values(ITEMS).find((d) => d.equip?.reqs && Object.keys(d.equip.reqs).length)!;
+    expect(itemTier(gear)).toMatch(/^t[1-9]$/);
+    expect(itemSkill(gear)).not.toBe('none');
+    expect(itemLevel(gear)).toBeGreaterThan(0);
   });
 });
 

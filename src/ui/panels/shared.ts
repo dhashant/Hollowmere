@@ -25,10 +25,9 @@ export const BANK_BUNDLE_KEY = 'hollowmere.bank.bundle';
 export const HIDE_DONE_KEY = 'hollowmere.quests.hidedone';
 export const QUEST_VIEW_KEY = 'hollowmere.quests.view';
 export const BOOK_VIEW_KEY = 'hollowmere.book.view';
-export const BOOK_CATEGORY_KEY = 'hollowmere.book.category';
 export const QUEST_VIEWS = ['list', 'trees', 'lore'] as const;
 export type QuestView = (typeof QUEST_VIEWS)[number];
-export const BOOK_VIEWS = ['bestiary', 'catalogue', 'collection'] as const;
+export const BOOK_VIEWS = ['bestiary', 'items', 'bosses'] as const;
 export type BookView = (typeof BOOK_VIEWS)[number];
 export const BOOK_CATEGORIES = ['all-gear', 'melee-weapons', 'ranged-weapons', 'magic-weapons', 'armour', 'ammo', 'food', 'materials', 'tools', 'misc'] as const;
 export type BookCategory = (typeof BOOK_CATEGORIES)[number];
@@ -46,10 +45,6 @@ export const BOOK_CATEGORY_LABELS: Record<BookCategory, string> = {
 };
 export const BANK_SORTS = ['custom', 'value', 'qty', 'name', 'type'] as const;
 export type BankSort = (typeof BANK_SORTS)[number];
-
-export function isBookCategory(category: string | null): category is BookCategory {
-  return BOOK_CATEGORIES.some((value) => value === category);
-}
 
 export function bookCategoryForItem(def: ItemDef): BookCategory {
   if (def.bundleOf) {
