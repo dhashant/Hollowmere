@@ -10,7 +10,6 @@ const HARD = 800;
 
 /** Today's big files and their line counts at S14b. Lower the number when a file shrinks; delete the entry when it is under the hard limit. */
 const ALLOWLIST: Record<string, number> = {
-  'src/game/game.ts': 2700,
   'src/render/sprites.ts': 2420,
   'src/ui/ui.ts': 1870,
   'src/render/renderer.ts': 1520,

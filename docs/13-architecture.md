@@ -30,7 +30,9 @@ src/
              layout = mainland size and the towns' offset, sewers = the first dungeon,
              testfield = a 176×128 dev map for the ground benchmark)
   game/      simulation with no DOM, so tests can run it headless:
-             game.ts (tick loop and every action), entities, combat, skills (XP curve),
+             game.ts (state, tick loop and thin facade methods), systems/ (the actions by area: maps,
+             quests, equipment, inventory, bank, shops, talk, movement, objects, crafting, fighting, npcai,
+             bosses, death, discovery; each function takes the Game first; shared.ts = constants and types), entities, combat, skills (XP curve),
              inventory, pathfinding, dialogue, world, save, shop (pricing), gear (comparing
              items with what's worn), debug (console commands), bossSim (fight simulator),
              slaying (contract kills and the board), guide (the skill guides' list of
