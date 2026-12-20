@@ -22,6 +22,7 @@
 ```sh
 npm run dev        # Vite on :5173, also on the LAN (phone testing)
 npm run check      # typecheck, lint (Biome), tests (vitest), build: must pass before "done"
+npm run save:playtest            # writes playtest/hollowmere-playtest.json (Settings, Import): a character past the early content
 npm run audit:scope              # files changed since last audited
 npm run audit:stamp -- <report>  # record an audit
 ```

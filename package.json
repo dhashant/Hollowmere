@@ -19,6 +19,7 @@
     "lint:fix": "biome lint --write",
     "check": "npm run typecheck && npm run lint && npm test && vite build",
     "icons": "node scripts/make-icons.mjs",
+    "save:playtest": "node scripts/make-playtest-save.mjs",
     "audit:scope": "node scripts/audit-scope.mjs",
     "audit:stamp": "node scripts/audit-scope.mjs --stamp",
     "content:count": "node scripts/content-count.mjs",
