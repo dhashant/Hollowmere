@@ -1,6 +1,6 @@
 import type { CreatureKind, NpcDef } from '../data/npcs';
 import { charSprite } from './characters';
-import { CREATURE_KINDS, creature } from './creatures';
+import { creature } from './creatures';
 
 const urls = new Map<string, string>();
 
@@ -13,9 +13,4 @@ export function npcPictureUrl(def: NpcDef): string {
     urls.set(def.id, u);
   }
   return u;
-}
-
-/** True when `npcPictureUrl` can draw this NPC. */
-export function hasNpcPicture(def: NpcDef): boolean {
-  return def.sprite === 'humanoid' ? !!def.look : (CREATURE_KINDS as string[]).includes(def.sprite);
 }

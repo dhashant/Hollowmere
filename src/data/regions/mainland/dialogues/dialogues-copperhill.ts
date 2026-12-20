@@ -108,5 +108,6 @@ export function extendCopperhillDialogues(all: Record<string, DialogueDef>) {
 
   const hobb = all.hobb;
   const hobbNode = hobb.nodes.a;
-  hobbNode.text = (g) => `${typeof hobbNode.text === 'function' ? hobbNode.text(g) : hobbNode.text}${g.player.flags[COMPANY_DISCOUNT_FLAG] ? ' And for a Company man, fifteen off the lot.' : ''}`;
+  const hobbText = hobbNode.text;
+  hobbNode.text = (g) => `${typeof hobbText === 'function' ? hobbText(g) : hobbText}${g.player.flags[COMPANY_DISCOUNT_FLAG] ? ' And for a Company man, fifteen off the lot.' : ''}`;
 }

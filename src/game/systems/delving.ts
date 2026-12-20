@@ -1,5 +1,4 @@
-import { item } from '../../data/items';
-import { add, count, freeSlots } from '../inventory';
+import { add, count } from '../inventory';
 import type { Game } from '../game';
 
 /** Flags *The Company Way* sets (docs/07): the branch taken, and what it opened. */
@@ -41,15 +40,9 @@ export function emptyOreBox(game: Game) {
   if (!held.length) { game.message(`The ore box is empty. It holds up to ${BOX_CAP} of each ore you mine.`); return; }
   let moved = 0;
   for (const id of held) {
-    while ((p.oreBox[id] ?? 0) > 0 && (freeSlots(p.inventory) > 0 || count(p.inventory, id) > 0) && add(p.inventory, id, 1) === 1) { p.oreBox[id]--; moved++; }
+    while ((p.oreBox[id] ?? 0) > 0 && add(p.inventory, id, 1) === 1) { p.oreBox[id]--; moved++; }
   }
   const left = held.reduce((n, id) => n + (p.oreBox[id] ?? 0), 0);
   game.message(`You tip ${moved} ore into your pack.${left ? ` ${left} left in the box (your pack is full).` : ''}`);
   game.touch();
-}
-
-/** What the box holds, for its tooltip and examine text. */
-export function oreBoxContents(game: Game): string {
-  const parts = BOX_ORES.filter((id) => (game.player.oreBox[id] ?? 0) > 0).map((id) => `${game.player.oreBox[id]} ${item(id).name.toLowerCase()}`);
-  return parts.length ? parts.join(', ') : 'nothing';
 }

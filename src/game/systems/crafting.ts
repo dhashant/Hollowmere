@@ -115,7 +115,7 @@ export function startGather(game: Game, o: WorldObject, r: ResourceDef) {
   }
   if (r.bait) game.markItemUsed(r.bait);
   if (r.bait && count(p.inventory, r.bait) === 0) { game.message(`You don't have any ${item(r.bait).name.toLowerCase()}.`, 'warn'); return; }
-  if (freeSlots(p.inventory) === 0) { game.message('Your inventory is too full.', 'warn'); return; }
+  if (freeSlots(p.inventory) === 0 && count(p.inventory, 'ore_box') === 0) { game.message('Your inventory is too full.', 'warn'); return; }
   game.message(r.verb);
   p.activity = { type: 'gather', obj: o, res: r, timer: r.interval };
 }
@@ -177,9 +177,12 @@ export function processActivity(game: Game) {
       const t = Math.min(1, (lvl - y.level) / Math.max(1, 99 - y.level));
       const chance = (r.successLow + (r.successHigh - r.successLow) * t) * (0.9 + 0.1 * game.bestTool(r.tool));
       if (game.rng() < chance) {
+        // a full pack (and no room in the ore box) ends the work: nothing is lost, nothing is paid for
+        if (!game.stowOre(y.item) && add(p.inventory, y.item, 1) === 0) {
+          game.message('Your inventory is too full.', 'warn'); p.activity = null; return;
+        }
         if (r.bait) remove(p.inventory, r.bait, 1);
         if (act.giveBack) remove(p.inventory, 'redberries', 1);
-        if (!game.stowOre(y.item)) add(p.inventory, y.item, 1);
         if (act.giveBack) {
           add(p.inventory, y.item, 1);
           game.emit({ type: 'give_back', item: y.item });

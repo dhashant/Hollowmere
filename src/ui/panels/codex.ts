@@ -91,10 +91,13 @@ export function renderCodex(ui: UI, root: HTMLElement, spec: CodexSpec) {
     ...areas.filter((a) => a.id !== here).map((a) => [a.id, a.name] as [string, string]),
     ['all', 'Everywhere'],
   ];
+  // choices saved from older content (an area or value that no longer exists) must not hide everything
+  if (!regionOptions.some(([v]) => v === st.region)) st.region = 'here';
   if (!spec.regionless) controls.append(select('Region', regionOptions, st.region, (v) => { st.region = v; save(); redraw(); }));
   const fold = h('div', 'codex-row');
   for (const f of spec.facets) {
     const vals = facetValues(entries, f.id, f.order);
+    if (st.facets[f.id] && !vals.includes(st.facets[f.id])) delete st.facets[f.id];
     if (vals.length < 2) continue;
     fold.append(select(f.label, [['all', f.all], ...vals.map((v) => [v, f.names?.[v] ?? v] as [string, string])], st.facets[f.id] ?? 'all', (v) => { st.facets[f.id] = v; save(); redraw(); }));
   }

@@ -62,6 +62,9 @@ describe('The Company Way', () => {
     expect(g.standing('delving_company')).toBeGreaterThan(0);
     expect(g.standing('burrowen')).toBeLessThan(0);
     expect(shopShelf(g, 'hobb')[0].price).toBeLessThan(before);
+    g.enterMap('mainland', EAST_OX + 237, 74);
+    g.startDialogue(g.npcs.find((n) => n.def.id === 'hobb')!);
+    expect(g.dialogueText()).toContain('fifteen off');
   });
 
   it('the Burrowen side: Snik appears and trades, and Hobb stays full price', () => {
@@ -108,5 +111,22 @@ describe('the ore box', () => {
   it('does nothing without the box', () => {
     const g = ready();
     expect(g.stowOre('iron_ore')).toBe(false);
+  });
+});
+
+describe('mining with a full pack', () => {
+  it('stops without paying XP for ore that did not fit', () => {
+    const g = ready();
+    g.enterMap('quarry', 12, 6);
+    g.giveItem('iron_pickaxe');
+    while (g.player.inventory.filter((s) => !s).length > 1) g.giveItem('logs'); // one slot left
+    const xp0 = g.player.xp.mining;
+    const rock = objOf(g, 'iron_rock');
+    g.teleport(rock.x, rock.y + 1);
+    act(g).objectOption(rock, 'Mine');
+    for (let i = 0; i < 400 && g.player.activity; i++) g.tick();
+    expect(g.player.activity).toBeNull();
+    expect(count(g.player.inventory, 'iron_ore')).toBe(1);
+    expect(g.player.xp.mining - xp0).toBeLessThan(40); // one iron ore is worth 35
   });
 });
