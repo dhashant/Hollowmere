@@ -74,7 +74,20 @@ export function deepforgeGateSprite(): HTMLCanvasElement {
   return p.done();
 }
 
+/** A waist-high standing stone carved with a clan's marks and a little hearth-glyph. */
+export function clanStoneSprite(): HTMLCanvasElement {
+  const p = new Px(16, 24, K);
+  p.ellipse(8, 21, 6.5, 2, '#2c2824');
+  p.rect(4, 4, 8, 17, '#7a766a'); p.rect(4, 4, 3, 17, '#9a9486');
+  p.ellipse(8, 4, 4, 2, '#a8a294');
+  for (const [x, y, w] of [[5.6, 8, 4.8], [5.6, 11, 3], [5.6, 14, 4.8]] as const) p.rect(x, y, w, 0.7, '#4a463e');
+  p.ellipse(8, 17.4, 1.2, 1, '#c8803a'); // the hearth-glyph
+  p.softOutline(0.4);
+  return p.done();
+}
+
 registerScenery({
+  clan_stone: clanStoneSprite,
   cave_mouth: caveMouthSprite,
   cracked_floor: crackedFloorSprite,
   timber_prop: () => timberPropSprite(false),

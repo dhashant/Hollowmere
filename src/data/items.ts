@@ -85,6 +85,7 @@ const defs: ItemDef[] = [
   { id: 'silver_ore', name: 'Silver ore', examine: 'A pale vein runs through the stone.', icon: 'ore:silver', value: 22, trade: 'ore' },
   { id: 'cobalt_ore', name: 'Cobalt ore', examine: 'A blue-flecked ore from deep rock.', icon: 'ore:cobalt', value: 45, trade: 'ore' },
   { id: 'clay', name: 'Clay', examine: 'A lump of workable clay.', icon: 'ore:clay', value: 5, trade: 'ore' },
+  { id: 'ore_box', name: 'Ore box', examine: 'A stout, iron-bound box on a strap. Mined ore drops in of its own accord, up to 28 of each kind. Empty it into your pack.', icon: 'ore_box', value: 0, tradeable: false, use: 'Empty' },
   { id: 'miners_lamp', name: 'Miner’s hand-lamp', examine: 'Granna’s lamp. Carry it for a tenth more Mining experience.', icon: 'miners_lamp', value: 0, tradeable: false },
   { id: 'slate_chip', name: 'Slate chip', examine: 'A small piece of slate. Use a knife to inscribe a gale glyph.', icon: 'ore:iron', value: 2 },
   { id: 'herbal_infusion', name: 'Herbal infusion', examine: 'A simple infusion of marrowleaf.', icon: 'herb:green', value: 12, food: { heals: 3 } },

@@ -39,9 +39,9 @@ export function payPrice(shop: ShopDef, d: ItemDef, held: number, base: number):
 }
 
 /** Coins the shop charges for one copy, while it holds `held` of them. */
-export function chargePrice(shop: ShopDef, d: ItemDef, held: number, base: number): number {
+export function chargePrice(shop: ShopDef, d: ItemDef, held: number, base: number, mult = 1): number {
   const under = Math.max(0, base - held);
-  return Math.max(1, Math.ceil(d.value * shop.sellRate * (1 + SCARCITY * under)));
+  return Math.max(1, Math.ceil(d.value * shop.sellRate * (1 + SCARCITY * under) * mult));
 }
 
 /** Total for selling `qty` copies one after another (each one saturates the next). */

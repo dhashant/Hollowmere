@@ -1,6 +1,7 @@
 import { item } from '../../data/items';
 import type { Npc } from '../entities';
 import { add, count } from '../inventory';
+import { emptyOreBox } from './delving';
 import { UNIQUE_RATE, sellable } from '../shop';
 import { GROUND_ITEM_TICKS, SELL_CONFIRM_COINS } from './shared';
 import type { Game } from '../game';
@@ -49,6 +50,7 @@ export function dropGround(game: Game, x: number, y: number, id: string, qty: nu
 export function useItem(game: Game, slot: number) {
   const s = game.player.inventory[slot];
   if (!s) return;
+  if (s.id === 'ore_box') { emptyOreBox(game); return; }
   if (!game.questHook((q) => q.onItem?.(game, s.id, slot))) game.message('Nothing interesting happens.');
 }
 

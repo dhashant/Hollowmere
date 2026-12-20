@@ -287,6 +287,12 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
     the `rubble_wall` tiles become `rubble_clear` and the flag `quarry_collapsed` keeps it so (re-applied by
     `enterMap`). Cobalt rock (Mining 40) is in the west run, deep gem veins (Mining 60) and the sealed
     `deepforge_gate` are behind the rubble. Foreman Brask is Phase 2, so there is no boss.
+  - **The Company Way** (S15h, `quests-copperhill.ts`, `dialogues-copperhill.ts`): read the clan stone in the
+    depths' west run, then tell Foreman Duggan (Company: flags `company_discount` = 15% off at Hobb's via
+    `shopMult`, and `warrens_open` for S16) or Granna (Burrowen: flag `kobold_trade` brings the quest NPC Snik
+    and his shop to the quarry mouth). Quest var `side` is 1 or 2. Standing (`Player.standing`, −1000..1000,
+    saved) is set but has no screen yet. `systems/delving.ts` also holds the **ore box**: with one in the pack,
+    mined ore goes into `Player.oreBox` (28 of each kind) and the item's Empty action tips it into the pack.
   - **Copperhill** is built by `buildCopperhill` in that same frame. Its surface mine supplies
     iron, coal, silver, clay and gems; its quarry mouth opens into Old Quarry Depths (`map/quarry.ts`: the galleries `quarry` and the depths
     `quarry_depths`, below). Iron smelting

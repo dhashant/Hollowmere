@@ -172,6 +172,10 @@ export class Player extends Mob {
   trackedQuests: string[] = [];
   questVars: Record<string, Record<string, number>> = {};
   flags: Record<string, boolean> = {};
+  /** Standing with factions and peoples, −1000 to +1000 (docs/07 §2). */
+  standing: Record<string, number> = {};
+  /** Ore kept in the ore box, by item id. */
+  oreBox: Record<string, number> = {};
   /** Lore journal: ids of the old-text pieces found (data/lore.ts). */
   lore: string[] = [];
   /** World-map fog: per map id, one byte per FOG_CELL square, 1 once seen. */

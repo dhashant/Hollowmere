@@ -274,6 +274,7 @@ const defs: ObjectDef[] = [
   { id: 'warren_entrance_part', name: 'Warren entrance', examine: 'A rockfall blocks the way into the warren.', sprite: '', blocks: true, actions: [] },
   { id: 'quarry_entrance', name: 'Old Quarry Depths', examine: 'The old quarry mouth, timbered long ago. Cold air breathes out of it.', sprite: 'cave_mouth', blocks: true, actions: ['Enter'], wide: 2 },
   { id: 'quarry_entrance_part', name: 'Old Quarry Depths', examine: 'The old quarry mouth, timbered long ago. Cold air breathes out of it.', sprite: '', blocks: true, actions: ['Enter'] },
+  { id: 'clan_stone', name: 'Carved stone', examine: 'A smooth, standing stone, scratched all over with marks.', sprite: 'clan_stone', blocks: true, actions: ['Read'] },
   { id: 'cracked_floor', name: 'Cracked floor', examine: 'The stone sounds hollow under it. It may give way.', sprite: 'cracked_floor', blocks: false, flat: true, actions: ['Jump down'] },
   { id: 'quarry_rope', name: 'Rope ladder', examine: 'A knotted rope ladder, hung from the gallery above.', sprite: 'ladder', blocks: true, actions: ['Climb-up'] },
   { id: 'timber_prop', name: 'Pit prop', examine: 'A rotting post, holding up the roof. It is the only thing between you and the fall.', sprite: 'timber_prop', blocks: true, actions: ['Knock out'] },

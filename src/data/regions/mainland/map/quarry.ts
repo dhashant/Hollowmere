@@ -69,6 +69,7 @@ export function buildQuarryDepths(): MapData {
   m.rect(5, 10, 3, 3, 's');
   m.rect(3, 13, 10, 12, 's');
   for (const [x, y] of [[4, 14], [11, 14], [4, 22], [12, 19]] as const) m.obj(x, y, 'cobalt_rock');
+  m.obj(3, 18, 'clan_stone');
   for (const [x, y] of [[7, 16], [9, 20], [6, 23]] as const) m.spawn(x, y, 'rock_beetle');
   m.spawn(10, 15, 'kobold');
 

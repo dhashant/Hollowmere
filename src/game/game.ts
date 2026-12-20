@@ -26,6 +26,7 @@ import * as equipment from './systems/equipment';
 import * as inventory from './systems/inventory';
 import * as bank from './systems/bank';
 import * as shops from './systems/shops';
+import * as delving from './systems/delving';
 import * as talk from './systems/talk';
 import * as movement from './systems/movement';
 import * as objects from './systems/objects';
@@ -198,6 +199,9 @@ export class Game {
   teleport(x: number, y: number) { return maps.teleport(this, x, y); }
 
   giveItem(id: string, qty = 1) { return inventory.giveItem(this, id, qty); }
+  standing(id: string) { return delving.standing(this, id); }
+  addStanding(id: string, n: number) { return delving.addStanding(this, id, n); }
+  stowOre(id: string) { return delving.stowOre(this, id); }
 
   takeItem(id: string, qty = 1) { remove(this.player.inventory, id, qty); this.touch(); }
 

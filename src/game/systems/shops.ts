@@ -2,6 +2,7 @@ import { item } from '../../data/items';
 import { SHOPS } from '../../data/shops';
 import { add, count, hasRoomFor, remove } from '../inventory';
 import { chargePrice, payTotal, sellable, shopBuys } from '../shop';
+import { shopMult } from './delving';
 import type { Game } from '../game';
 
 /** A shop's normal stock as a lookup. */
@@ -20,7 +21,7 @@ export function shopShelf(game: Game, id: string): { id: string; qty: number; pr
   const shop = SHOPS[id];
   const held = game.shopHeld(id), base = game.shopBase(id);
   const ids = [...shop.stock.map((s) => s.item), ...Object.keys(held).filter((k) => !(k in base))];
-  return ids.map((i) => ({ id: i, qty: held[i] ?? 0, price: chargePrice(shop, item(i), held[i] ?? 0, base[i] ?? 0) }));
+  return ids.map((i) => ({ id: i, qty: held[i] ?? 0, price: chargePrice(shop, item(i), held[i] ?? 0, base[i] ?? 0, shopMult(game, id)) }));
 }
 
 export function openShop(game: Game, id: string) {
@@ -59,7 +60,7 @@ export function buy(game: Game, itemId: string, qty: number): number {
   let stop = '';
   while (bought < qty) {
     if ((held[itemId] ?? 0) <= 0) { stop = 'The shop has run out of that.'; break; }
-    const price = chargePrice(shop, d, held[itemId], base);
+    const price = chargePrice(shop, d, held[itemId], base, shopMult(game, shop.id));
     if (count(p.inventory, 'coins') < price) { stop = "You don't have enough coins."; break; }
     if (!hasRoomFor(p.inventory, itemId)) { stop = "You don't have enough inventory space."; break; }
     remove(p.inventory, 'coins', price);

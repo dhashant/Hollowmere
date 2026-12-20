@@ -231,6 +231,12 @@ export function drawBasics(c: IconCtx): boolean {
       for (let x = 4; x <= 12; x += 2) p.rect(x, 11.4, 0.7, 1.8, '#5a5a54'); // the drain slots
       p.ellipse(8, 12.4, 1, 0.8, '#c84a3a');
       break;
+    case 'ore_box':
+      p.rect(2.5, 5, 11, 8, '#7a5a3a'); p.rect(2.5, 5, 11, 1.6, '#a07a4c'); p.rect(2.5, 11.6, 11, 1.4, '#5a3e26');
+      p.rect(2.5, 8, 11, 1, '#4a4a48'); p.rect(7, 7, 2, 3, '#c8a040'); p.dot(8, 8.5, '#2c2a28');
+      p.line(4, 5, 5, 2.5, '#6a5a46', 0.7); p.line(5, 2.5, 11, 2.5, '#6a5a46', 0.7); p.line(11, 2.5, 12, 5, '#6a5a46', 0.7);
+      p.ellipse(5, 6.2, 1, 0.6, '#b8643e'); p.ellipse(10.5, 6.2, 1, 0.6, '#4a74c4'); // a little ore showing
+      break;
     case 'miners_lamp':
       p.line(5, 5, 5, 2.5, '#6a5a46', 0.8); p.line(5, 2.5, 11, 2.5, '#6a5a46', 0.8); p.line(11, 2.5, 11, 5, '#6a5a46', 0.8);
       p.rect(4, 5, 8, 8, '#806b4e'); p.rect(5, 6, 6, 6, '#f4d57a'); p.rect(7.5, 7, 1, 4, '#e8903a');

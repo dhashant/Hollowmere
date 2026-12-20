@@ -176,7 +176,7 @@ export function processActivity(game: Game) {
       if (game.rng() < chance) {
         if (r.bait) remove(p.inventory, r.bait, 1);
         if (act.giveBack) remove(p.inventory, 'redberries', 1);
-        add(p.inventory, y.item, 1);
+        if (!game.stowOre(y.item)) add(p.inventory, y.item, 1);
         if (act.giveBack) {
           add(p.inventory, y.item, 1);
           game.emit({ type: 'give_back', item: y.item });

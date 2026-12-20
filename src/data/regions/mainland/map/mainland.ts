@@ -296,7 +296,7 @@ function buildCopperhill(m: MapBuilder, soft: TileCode[]) {
   m.spawn(216, 68, 'patron'); m.spawn(222, 68, 'patron2');
   m.spawn(225, 73, 'stablemaster_copperhill');
   m.spawn(222, 73, 'horse'); m.spawn(220, 73, 'horse_grey');
-  m.spawn(233, 67, 'deryn'); m.spawn(240, 79, 'granna');
+  m.spawn(233, 67, 'deryn'); m.spawn(240, 79, 'granna'); m.spawn(236, 72, 'duggan');
   for (const [x, y] of [[228, 77], [231, 80], [241, 84], [244, 79], [244, 69]] as const) m.spawnNear(x, y, 'copperhill_miner');
   m.spawnNear(211, 78, 'watchman'); m.spawnNear(232, 90, 'watchman');
   m.wearArea(211, 61, 40, 31, 1.1);

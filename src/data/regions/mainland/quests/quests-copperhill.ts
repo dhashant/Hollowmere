@@ -1,4 +1,5 @@
 import type { QuestDef } from '../../../../game/dialogue';
+import { KOBOLD_TRADE_FLAG } from '../../../../game/systems/delving';
 import { EAST_OX } from '../map/layout';
 
 /** Order among the auto-discovered content files (data/registry.ts). */
@@ -43,5 +44,33 @@ export const COPPERHILL_QUESTS: Record<string, QuestDef> = {
       }
       return false;
     },
+  },
+  company_way: {
+    id: 'company_way', name: 'The Company Way', difficulty: 'Adept', renown: 2, completeStage: 100,
+    start: 'Ask Foreman Duggan of the Delving Company in Copperhill if there is work.',
+    requirements: [], rewards: ['2 Renown', 'Mining and Smithing XP', 'Ore box', 'Your side: a Hobb discount and the Kobold Warrens, or kobold trade'],
+    journal: {
+      0: 'Foreman Duggan of the Delving Company may have work in Copperhill.',
+      10: 'Duggan wants to know what the old marks in the Old Quarry Depths say. I should read the carved stone in the west run, below the quarry.',
+      20: 'The stone is a Burrowen clan-marker: the quarry was a clan hall before it was a working. <b>Duggan</b> of the Company and <b>Granna Tump</b> of the Burrowen both want to hear. I must choose whom to tell.',
+      100: 'I made my choice about the Old Quarry Depths. It shows in who will trade with me.',
+    },
+    markers: {
+      0: { npc: 'duggan', map: 'mainland', label: 'Talk to Duggan' },
+      10: { x: 3, y: 18, map: 'quarry_depths', label: 'Read the carved stone' },
+      20: [{ npc: 'duggan', map: 'mainland', label: 'Tell Duggan' }, { npc: 'granna', map: 'mainland', label: 'Tell Granna' }],
+    },
+    onObject: (g, o, option) => {
+      if (o.def.id !== 'clan_stone') return false;
+      const stage = g.questStage('company_way');
+      if (stage === 10 && option === 'Read') {
+        g.setQuestStage('company_way', 20);
+        g.message('The marks are a clan-count and a hearth-glyph: the Burrowen cut them. This was no mine at first, but a hall, and the kobolds have kept a lamp lit before it. Tell Duggan or Granna.', 'quest');
+        return true;
+      }
+      g.message(stage >= 20 ? 'A Burrowen clan-count and a hearth-glyph. Someone has kept a lamp lit here.' : 'Clan marks, scratched deep. You cannot read them yet.');
+      return true;
+    },
+    npcs: [{ npc: 'snik', map: 'mainland', x: EAST_OX + 261, y: 71, when: (g) => !!g.player.flags[KOBOLD_TRADE_FLAG] }],
   },
 };
