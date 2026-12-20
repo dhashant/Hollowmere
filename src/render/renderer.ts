@@ -42,16 +42,12 @@ export class Renderer {
   loadedMap: MapData | null = null;
   /**
    * Ground per map id, most recent last. Only the current map keeps painted chunks; the others
-   * keep just their map image, and only the last few maps are remembered.
+   * keep nothing painted, and only the last few maps are remembered.
    */
   layers = new Map<string, GroundLayer>();
   static readonly REMEMBERED_MAPS = 3;
   /** Milliseconds per frame for painting ground ahead of time. */
   static readonly GROUND_WORK_MS = 3;
-  /** Milliseconds per frame for filling the map image while the world map is open. */
-  static readonly MAP_WORK_MS = 12;
-  /** When the world map was last drawn (it's open while this is recent). */
-  worldMapAt = -Infinity;
 
   constructor(public canvas: HTMLCanvasElement, public game: Game) {
     this.ctx = canvas.getContext('2d', { alpha: false })!;
@@ -59,7 +55,7 @@ export class Renderer {
     this.resize();
   }
 
-  /** Build (or fetch) the art for the game's current map: ground, houses, doors, and the minimap image. */
+  /** Build (or fetch) the art for the game's current map: ground, houses, doors, and the chart. */
   loadMap() {
     const { map, world: w } = this.game;
     this.loadedMap = map;
@@ -75,8 +71,6 @@ export class Renderer {
       if (w.tile(x, y) !== 'D') continue;
       this.doors.push({ x, y, orient: w.tile(x - 1, y) === '#' || w.tile(x + 1, y) === '#' ? 'h' : 'v' });
     }
-    this.mapArt = null;
-    this.mapFlat = null;
     this.chartArt = null;
   }
 
@@ -268,16 +262,14 @@ export class Renderer {
 
     this.drawMarker(now);
 
-    // Paint ground ahead of the player (and for the map image) in this frame's spare time. While
-    // the world map is open the game view is hidden, so the map image gets a bigger share.
-    const map = now - this.worldMapAt < 500 ? { x: this.wm.cx, y: this.wm.cy, ms: Renderer.MAP_WORK_MS } : undefined;
-    this.ground.work(gx0, gy0, gx1, gy1, Renderer.GROUND_WORK_MS, map);
+    // Paint ground ahead of the player in this frame's spare time.
+    this.ground.work(gx0, gy0, gx1, gy1, Renderer.GROUND_WORK_MS);
   }
 
   /** Ground cache figures, for the benchmark and the console. */
-  groundStats(): GroundStats & { overlayBytes: number } {
-    const o = this.mapArt;
-    return { ...this.ground.stats(), overlayBytes: o ? o.width * o.height * 4 : 0 };
+  groundStats(): GroundStats & { chartBytes: number } {
+    const o = this.chartArt;
+    return { ...this.ground.stats(), chartBytes: o ? o.width * o.height * 4 : 0 };
   }
 
   drawBuilding(bd: { art: BuildingArt; alpha: number }, open: boolean, now: number) { return scenery.drawBuilding(this, bd, open, now); }
@@ -400,8 +392,6 @@ export class Renderer {
 
   // ───────────────────────────── maps ─────────────────────────────
 
-  mapArt: HTMLCanvasElement | null = null;
-  mapFlat: HTMLCanvasElement | null = null;
   chartArt: HTMLCanvasElement | null = null;
 
   /**
@@ -410,18 +400,6 @@ export class Renderer {
    * dots and none of the small scenery. Buildings are drawn over it each frame (`drawMinimap`).
    */
   minimapChart(): HTMLCanvasElement { return minimap.minimapChart(this); }
-
-  /**
-   * One flat colour per tile, drawn under the map image so the parts the ground painter hasn't
-   * reached yet show their land and water at once instead of the bare backdrop.
-   */
-  mapBase(): HTMLCanvasElement { return worldmap.mapBase(this); }
-
-  /**
-   * Scenery and houses (from outside) painted small and transparent, at the ground map image's
-   * scale; the minimap and world map draw it over `ground.mapImage`.
-   */
-  mapOverlay(): HTMLCanvasElement { return worldmap.mapOverlay(this); }
 
   worldMapView = { s: 1, ox: 0, oy: 0, dpr: 1, W: 0, H: 0, fit: 1 };
   /** World map zoom (1 = the whole map fits) and the world pixel at the screen's centre. */

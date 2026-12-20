@@ -345,7 +345,7 @@ Added at the player's request. The minimap shows where things are, not the paint
   notch.
 - **Left out:** small scenery and the ground painting's detail.
 
-It's drawn by `minimapChart` (`renderer.ts`). The full-screen world map keeps the painted image.
+It's drawn by `minimapChart` (`layers/minimap.ts`). The full-screen world map uses the same chart and the same outlined buildings (`drawChartBuildings`), crisp when zoomed in, smoothed when shrunk; since S15 there is no painted map image.
 
 ## 5. Fixes and conveniences in this session
 

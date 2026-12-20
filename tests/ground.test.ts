@@ -66,11 +66,9 @@ describe('chunked ground', () => {
 
 // ── the chunk cache, with a fake surface instead of canvases ──
 
-interface FakeImg { width: number; height: number; draws?: { x: number; y: number; w: number; h: number }[] }
+interface FakeImg { width: number; height: number }
 const fakeSurface: GroundSurface<FakeImg> = {
   image: (_data, w, h) => ({ width: w, height: h }),
-  blank: (w, h) => ({ width: w, height: h, draws: [] }),
-  drawInto: (target, _img, x, y, w, h) => { target.draws?.push({ x, y, w, h }); },
 };
 const SPAN = CHUNK * TILE;
 
@@ -107,48 +105,18 @@ describe('ground chunk cache', () => {
       g.work(100, 100, 500, 300, 50);
     }
     const s = g.stats();
-    expect(s.mapped).toBeGreaterThan(s.chunks); // map-only chunks were painted, then dropped
     expect(s.chunks).toBeGreaterThan(0); // the ones near the view stayed
     const before = s.syncPaints;
     g.draw(100, 100, 500, 300, 0, () => {});
     expect(g.stats().syncPaints).toBe(before);
   }, 60_000);
 
-  it('fills the map image with every chunk, once each', () => {
+  it('paints only near the view: no work is left once those chunks are done', () => {
     const g = new GroundLayer(world, fakeSurface);
-    g.draw(0, 0, 400, 200, 0, () => {});
+    g.draw(8, 8, 24, 24, 0, () => {});
     let more = true;
-    for (let i = 0; i < 400 && more; i++) more = g.work(0, 0, 400, 200, 50);
+    for (let i = 0; i < 400 && more; i++) more = g.work(8, 8, 24, 24, 50);
     expect(more).toBe(false);
-    expect(g.stats().mapped).toBe(g.cols * g.rows);
-    expect(g.mapImage.draws).toHaveLength(g.cols * g.rows);
+    expect(g.stats().chunks).toBeLessThan(g.cols * g.rows); // the far chunks were never painted
   }, 60_000);
-
-  it('with the world map open, fills the map image out from the map\'s centre first', () => {
-    const g = new GroundLayer(world, fakeSurface);
-    g.draw(8, 8, 24, 24, 0, () => {});
-    // a generous slice, so the chunks near the view are done and the map image is next
-    for (let i = 0; i < 20 && g.stats().mapped < 9; i++) g.work(8, 8, 24, 24, 50);
-    const far = { x: (g.cols - 0.5) * SPAN, y: (g.rows - 0.5) * SPAN, ms: 50 };
-    // the chunk under way is finished first; the next one is the far corner, not one near the view
-    const corner = () => g.pending === g.cols * g.rows - 1
-      || !!g.mapImage.draws?.some((d) => d.x === (g.cols - 1) * SPAN * g.mapK && d.y === (g.rows - 1) * SPAN * g.mapK);
-    for (let i = 0; i < 6 && !corner(); i++) g.work(8, 8, 24, 24, 0.01, far);
-    expect(corner()).toBe(true);
-  }, 60_000);
-
-  it('drops a map-image job as soon as a chunk near the view is missing', () => {
-    const g = new GroundLayer(world, fakeSurface);
-    // a small view in the top-left chunk: nothing else is near, so the painter starts on the map image
-    g.draw(8, 8, 24, 24, 0, () => {});
-    g.work(8, 8, 24, 24, 0.01);
-    const mapJob = g.pending;
-    expect(mapJob).toBeGreaterThanOrEqual(0);
-    // step to the chunk edge on the side the map job isn't on: that neighbour is now near
-    const right = mapJob !== 1;
-    const v: [number, number, number, number] = right ? [SPAN - 40, 8, SPAN - 24, 24] : [8, SPAN - 40, 24, SPAN - 24];
-    g.draw(...v, 0, () => {});
-    g.work(...v, 0.01);
-    expect(g.pending).toBe(right ? 1 : g.cols);
-  });
 });

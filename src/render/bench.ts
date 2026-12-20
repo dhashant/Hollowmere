@@ -70,7 +70,7 @@ export function runGroundBench(renderer: Renderer, game: Game): BenchResult {
     avgMs: r1(times.reduce((a, b) => a + b, 0) / times.length), p95Ms: r1(sorted[Math.floor(sorted.length * 0.95)]),
     maxMs: r1(sorted[sorted.length - 1]), maxAt: times.indexOf(sorted[sorted.length - 1]), slowFrames: times.filter((t) => t > 1000 / FPS).length,
     stalls: s.syncPaints - stallsAtLoad,
-    chunksCached: s.chunks, chunksTotal: s.total, chunkMB: mb(s.bytes), mapMB: mb(s.mapBytes + s.overlayBytes),
-    totalMB: mb(s.bytes + s.mapBytes + s.overlayBytes), painted: s.painted, msPerChunk: r1(s.paintMs / Math.max(1, s.painted)), maxWorkMs: r1(s.maxWorkMs),
+    chunksCached: s.chunks, chunksTotal: s.total, chunkMB: mb(s.bytes), mapMB: mb(s.chartBytes),
+    totalMB: mb(s.bytes + s.chartBytes), painted: s.painted, msPerChunk: r1(s.paintMs / Math.max(1, s.painted)), maxWorkMs: r1(s.maxWorkMs),
   };
 }

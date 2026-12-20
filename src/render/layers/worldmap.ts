@@ -1,69 +1,10 @@
 import type { Renderer } from '../renderer';
 import { TILE } from '../../core/constants';
 import { FOG_CELL } from '../../game/game';
-import { doorLeaf } from '../buildings';
 import { iconCanvas } from '../icons';
 import { C } from '../palette';
-import { lh, lw } from '../px';
-import { sceneryAt } from '../sprites';
-import { FOG_RES, WM_MAX_ZOOM } from './shared';
-
-/**
- * One flat colour per tile, drawn under the map image so the parts the ground painter hasn't
- * reached yet show their land and water at once instead of the bare backdrop.
- */
-export function mapBase(rv: Renderer): HTMLCanvasElement {
-  if (rv.mapFlat) return rv.mapFlat;
-  const w = rv.game.world;
-  const col: Record<string, string> = {
-    '~': C.water[1], '.': C.grass[0], ',': C.grass[0], ':': C.sand[0], '=': C.path[0], s: C.stone[0],
-    '#': C.wallDark, _: C.plank[1], x: C.grass[0], D: C.plank[1], c: C.stone[3], w: C.stone[2], h: C.grass[3],
-  };
-  const rgb = Object.fromEntries(Object.entries(col).map(([k, h]) => [k, [1, 3, 5].map((i) => Number.parseInt(h.slice(i, i + 2), 16))]));
-  const c = document.createElement('canvas');
-  c.width = w.width; c.height = w.height;
-  const ctx = c.getContext('2d')!;
-  const img = ctx.createImageData(w.width, w.height);
-  for (let y = 0; y < w.height; y++) for (let x = 0; x < w.width; x++) {
-    const v = rgb[w.tile(x, y)] ?? rgb['.'], i = (y * w.width + x) * 4;
-    img.data[i] = v[0]; img.data[i + 1] = v[1]; img.data[i + 2] = v[2]; img.data[i + 3] = 255;
-  }
-  ctx.putImageData(img, 0, 0);
-  rv.mapFlat = c;
-  return c;
-}
-
-/**
- * Scenery and houses (from outside) painted small and transparent, at the ground map image's
- * scale; the minimap and world map draw it over `ground.mapImage`.
- */
-export function mapOverlay(rv: Renderer): HTMLCanvasElement {
-  if (rv.mapArt) return rv.mapArt;
-  const k = rv.ground.mapK;
-  const g = rv.ground.mapImage;
-  const c = document.createElement('canvas');
-  c.width = g.width; c.height = g.height;
-  const ctx = c.getContext('2d')!;
-  ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = 'high';
-  const items: { y: number; draw: () => void }[] = [];
-  for (const o of rv.game.world.objects.values()) {
-    const img = o.def.sprite === 'fishing_spot' ? null : sceneryAt(o.def.sprite, o.x, o.y);
-    if (!img) continue;
-    const wx = o.x * TILE + ((o.def.wide ?? 1) * TILE) / 2 - lw(img) / 2, wy = o.y * TILE + TILE - lh(img);
-    items.push({ y: o.y, draw: () => ctx.drawImage(img, wx * k, wy * k, lw(img) * k, lh(img) * k) });
-  }
-  for (const { b, art: a } of rv.buildings) {
-    items.push({ y: b.y + b.h - 1, draw: () => {
-      ctx.drawImage(a.canvas, a.ox * k, a.oy * k, lw(a.canvas) * k, lh(a.canvas) * k);
-      const leaf = doorLeaf();
-      ctx.drawImage(leaf, a.doorX * k, a.doorY * k, lw(leaf) * k, lh(leaf) * k);
-    } });
-  }
-  for (const i of items.sort((p, q) => p.y - q.y)) i.draw();
-  rv.mapArt = c;
-  return c;
-}
+import { drawChartBuildings } from './minimap';
+import { CHART_K, FOG_RES, WM_MAX_ZOOM } from './shared';
 
 /** Opens the world map zoomed in on the player. */
 export function worldMapReset(rv: Renderer, zoom = 2.5) {
@@ -153,12 +94,11 @@ export function drawWorldMap(rv: Renderer, cv: HTMLCanvasElement, now: number) {
   rv.worldMapView = { s, ox, oy, dpr, W, H, fit };
   ctx.fillStyle = rv.game.map.backdrop ?? C.waterDeep;
   ctx.fillRect(0, 0, W, H);
-  ctx.imageSmoothingEnabled = true;
+  // The same clean chart as the minimap, crisp when zoomed in and smoothed when shrunk below it.
+  ctx.imageSmoothingEnabled = (TILE * s) / CHART_K < 1.5;
   ctx.imageSmoothingQuality = 'high';
-  rv.worldMapAt = now;
-  ctx.drawImage(rv.mapBase(), ox, oy, ww * s, wh * s);
-  ctx.drawImage(rv.ground.mapImage, ox, oy, ww * s, wh * s);
-  ctx.drawImage(rv.mapOverlay(), ox, oy, ww * s, wh * s);
+  ctx.drawImage(rv.minimapChart(), ox, oy, ww * s, wh * s);
+  drawChartBuildings(rv, ctx, (x) => ox + x * TILE * s, (y) => oy + y * TILE * s, TILE * s, Math.max(1, Math.round(dpr)), W, H);
   if (!rv.game.charted()) ctx.drawImage(rv.fogImage(), ox, oy, ww * s, wh * s);
   ctx.imageSmoothingEnabled = false;
   // blend the painted sea into the plain background at the map's edges

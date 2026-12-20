@@ -43,7 +43,7 @@ src/
              critters (critters' behaviours and ticking), sound (transient sound cue types)
   render/    procedural art and the canvas renderer:
              px.ts (pixel canvas helper), palette, tiles (ground painter, chunk by chunk),
-             ground (chunk cache and map image), buildings, characters, sprites (scenery and
+             ground (chunk cache), buildings, characters, sprites (scenery and
              weapon overlays), creatures (animals, critters, bosses), icons, renderer.ts (camera, frame loop,
              facade), layers/ (scenery, entities, effects, markers, minimap, worldmap), bench (`?bench=1`)
   ui/        HTML/CSS overlay: ui.ts (shell, tabs, menus, facade), panels/ (one file per panel: inventory, skills, abilities,
@@ -342,16 +342,14 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
   *Trade*. Getting caught bans that shop for `STALL_BAN_TICKS` (`stallBans`, not saved).
 - **Ground rendering.** `render/ground.ts` paints the ground in 32 × 32-tile chunks as they're needed.
   - Chunks in view are painted at once (on arrival, while the screen is faded). Chunks within 12 tiles
-    of the view (20 ahead in the direction of travel), and then the rest of the map, are painted in
+    of the view (20 ahead in the direction of travel), are painted in
     the background: `paintGroundChunk` (`tiles.ts`) is a generator, and each frame spends about 3 ms
     on it, three times that while a chunk near the view is missing.
   - Chunks are kept in an LRU cache capped at 40 MB, but chunks near the view are never dropped.
-  - Each chunk is also copied into a small map image used by the world map
-    (up to 1280 px on a side). The world map zooms (buttons, pinch, wheel) and pans by dragging.
+  - The world map draws the minimap's flat chart (`minimapChart`) and the outlined buildings
+    (`drawChartBuildings`), not the painted ground, so no map image is kept. It zooms (buttons,
+    pinch, wheel) and pans by dragging.
   - Zoomed in, any point of the world map can be dragged to the middle of the screen.
-  - Under the map image the renderer draws one flat colour per tile (`mapBase`), so unpainted
-    parts show land and water. While the world map is open, the map image gets 12 ms a frame
-    (`MAP_WORK_MS`) and fills out from the map's centre.
   - A chunk's terrain field reaches 3 tiles past its edges, so chunks match a whole-map paint exactly
     (`tests/ground.test.ts`). Keep every ground effect a function of world pixel coordinates, and
     keep any distance or neighbour lookup within that margin.

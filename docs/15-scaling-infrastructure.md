@@ -15,8 +15,8 @@ size, and what to change. Nothing here is built yet.
 | World | One `tiles` array of tile codes plus a map of objects, all held at once | Fine in memory, but whole-map work does not scale |
 | NPC simulation | `processNpc` runs for **every** NPC on the map every tick | Thousands of NPCs in a big region would slow the tick |
 | Pathfinding | A* with a 4,000-node cap, keyed `x * 65536 + y` | The cap suits short walks; long cross-region clicks need waypoints or a travel route |
-| Ground art | Painted in chunks as needed; the whole-map image is capped at 1,280 px (2 px per tile at least) | Chunking scales; the map image gets coarse |
-| Minimap and world map | The minimap chart is one canvas at 4 px per tile; the world map draws the painted image | At 5× the chart is about 11 million pixels: near the iPhone canvas limit |
+| Ground art | Painted in chunks near the view as needed; no whole-map image since S15 | Chunking scales |
+| Minimap and world map | The minimap chart is one canvas at 4 px per tile; the world map draws the same chart, scaled | At 5× the chart is about 11 million pixels: near the iPhone canvas limit |
 | Fog | 8-tile cells, saved as hex per map | Scales well |
 | Saves | JSON in `localStorage`, three slots | Roughly 5 MB shared by everything; 400 quests, 18 fog maps and a Collection log add up |
 | Layout versions | One `MAINLAND_LAYOUT` number with `moveMainland` steps | One map can be migrated; 18 cannot share one number |
@@ -61,7 +61,7 @@ size, and what to change. Nothing here is built yet.
 - **Minimap and world map in tiles of chart:** draw the chart in chunks (on demand, cached),
   not one canvas, to stay under the iPhone limit. A 16-million-pixel ceiling is the budget.
 - **World map layers:** region map, then a world atlas of the 18 regions; both fog-aware.
-- **Painted map image:** decided separately (S15: use the clean chart on the world map too).
+- **Painted map image:** removed in S15 (the world map uses the clean chart).
 - **Memory budget for the ground painter** per region, with eviction already in place (the
   last three maps are remembered).
 

@@ -6,12 +6,12 @@ import { CHUNK, type GroundChunk, paintGroundChunk, paintGroundChunkNow } from '
  * The ground of one map, painted in CHUNK × CHUNK-tile pieces as they're needed.
  *
  * - Chunks in view are painted at once (only on arrival or a teleport, while the screen is faded).
- * - Chunks just outside the view, and then every chunk of the map, are painted a few rows at a
- *   time in each frame's spare time budget, so walking never waits for a chunk.
+ * - Chunks just outside the view (further ahead in the direction of travel) are painted a few rows
+ *   at a time in each frame's spare time budget, so walking never waits for a chunk.
  * - Painted chunks live in a least-recently-used cache capped at a byte budget. A chunk without
  *   water keeps one canvas; one with water keeps two animation frames.
- * - Each chunk is also copied, small, into the map image used by the minimap and the world map.
- *   Parts not painted yet are transparent: the renderer draws a flat colour per tile under it.
+ * - The minimap and the world map don't use the painted ground: they draw the flat chart
+ *   (`layers/minimap.ts`), so no map image is kept.
  */
 
 interface Entry<I> { frames: I[]; bytes: number; used: number }
@@ -20,10 +20,6 @@ interface Entry<I> { frames: I[]; bytes: number; used: number }
 export interface GroundSurface<I extends { width: number; height: number }> {
   /** An image holding a chunk's RGBA pixels. */
   image(data: Uint8ClampedArray<ArrayBuffer>, w: number, h: number): I;
-  /** An empty (transparent) image for the map. */
-  blank(w: number, h: number): I;
-  /** Draws `img` scaled into the rectangle (x, y, w, h) of `target`. */
-  drawInto(target: I, img: I, x: number, y: number, w: number, h: number): void;
 }
 
 /** The browser's surface: canvases. */
@@ -33,17 +29,6 @@ export const canvasSurface: GroundSurface<HTMLCanvasElement> = {
     c.width = w; c.height = h;
     c.getContext('2d')!.putImageData(new ImageData(data, w, h), 0, 0);
     return c;
-  },
-  blank(w, h) {
-    const c = document.createElement('canvas');
-    c.width = w; c.height = h;
-    return c;
-  },
-  drawInto(target, img, x, y, w, h) {
-    const ctx = target.getContext('2d')!;
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(img, x, y, w, h);
   },
 };
 
@@ -66,11 +51,9 @@ const URGENT = 3;
  * while the screen is still faded, so the first steps don't outrun the background painter.
  */
 const ARRIVAL_MARGIN = 4;
-/** Largest side of the map image, in pixels. */
-const MAP_IMAGE_MAX = 1280;
 
 export interface GroundStats {
-  chunks: number; total: number; bytes: number; mapBytes: number; painted: number; paintMs: number; mapped: number;
+  chunks: number; total: number; bytes: number; painted: number; paintMs: number;
   /** Chunks that had to be painted at once to draw a frame (a stall, unless the screen was faded). */
   syncPaints: number;
   /** Longest single `work` call so far, in ms. */
@@ -80,12 +63,7 @@ export interface GroundStats {
 export class GroundLayer<I extends { width: number; height: number } = HTMLCanvasElement> {
   readonly cols: number;
   readonly rows: number;
-  /** Map image scale: map-image pixels per world pixel. */
-  readonly mapK: number;
-  /** Small image of the whole ground for the minimap and world map. */
-  readonly mapImage: I;
   private cache = new Map<number, Entry<I>>();
-  private mapped = new Set<number>();
   private job: { key: number; gen: Generator<void, GroundChunk> } | null = null;
   private frame = 0;
   /** Chunks in or near the view (from the last `draw`): never evicted. */
@@ -103,10 +81,6 @@ export class GroundLayer<I extends { width: number; height: number } = HTMLCanva
   constructor(readonly world: World, readonly surface: GroundSurface<I>, readonly budget = GROUND_BUDGET) {
     this.cols = Math.ceil(world.width / CHUNK);
     this.rows = Math.ceil(world.height / CHUNK);
-    // whole map-image pixels per tile, so chunk edges land on whole pixels
-    const perTile = Math.max(2, Math.min(8, Math.floor(MAP_IMAGE_MAX / Math.max(world.width, world.height))));
-    this.mapK = perTile / TILE;
-    this.mapImage = surface.blank(world.width * perTile, world.height * perTile);
   }
 
   private key(cx: number, cy: number) { return cy * this.cols + cx; }
@@ -188,11 +162,6 @@ export class GroundLayer<I extends { width: number; height: number } = HTMLCanva
     this.cache.set(k, e);
     this.bytes += e.bytes;
     this.painted++;
-    if (!this.mapped.has(k)) {
-      this.mapped.add(k);
-      const m = this.mapK;
-      this.surface.drawInto(this.mapImage, frames[0], chunk.x0 * m, chunk.y0 * m, chunk.w * m, chunk.h * m);
-    }
     return e;
   }
 
@@ -212,7 +181,7 @@ export class GroundLayer<I extends { width: number; height: number } = HTMLCanva
     }
   }
 
-  /** Drops every cached chunk (when leaving the map); the map image stays. */
+  /** Drops every cached chunk (when leaving the map). */
   trim() {
     this.cache.clear();
     this.bytes = 0;
@@ -220,31 +189,26 @@ export class GroundLayer<I extends { width: number; height: number } = HTMLCanva
   }
 
   /**
-   * Paints ahead in this frame's spare time: first chunks near the view (with `ms` milliseconds),
-   * then any chunk the map image still lacks (with a third of that, as it's never urgent). The
-   * view decides both which chunks are near and where the map image fills out from. While the
-   * world map is open, `map` gives the world pixel at its centre and a bigger budget: the map
-   * image then fills out from there. Returns true while there's more to do.
+   * Paints ahead in this frame's spare time: the chunks near the view (with `ms` milliseconds; a
+   * missing one gets URGENT times that). Returns true while there's more to do.
    */
-  work(x0: number, y0: number, x1: number, y1: number, ms: number, map?: { x: number; y: number; ms: number }): boolean {
+  work(x0: number, y0: number, x1: number, y1: number, ms: number): boolean {
     const start = performance.now();
     try {
-      return this.paintAhead(x0, y0, x1, y1, ms, map);
+      return this.paintAhead(x0, y0, x1, y1, ms);
     } finally {
       this.maxWorkMs = Math.max(this.maxWorkMs, performance.now() - start);
     }
   }
 
-  private paintAhead(x0: number, y0: number, x1: number, y1: number, ms: number, map?: { x: number; y: number; ms: number }): boolean {
-    // A map-image chunk gives way as soon as a chunk near the view is missing (it restarts later).
-    if (this.job && !this.kept(this.job.key) && this.nearMissing(x0, y0, x1, y1) >= 0) this.job = null;
-    const next = this.job ? this.job.key : this.nextJob(x0, y0, x1, y1, map);
+  private paintAhead(x0: number, y0: number, x1: number, y1: number, ms: number): boolean {
+    const next = this.job ? this.job.key : this.nearMissing(x0, y0, x1, y1);
     if (next < 0) return false;
-    const end = performance.now() + (this.kept(next) ? ms * URGENT : map ? map.ms : ms / 3);
+    const end = performance.now() + ms * URGENT;
     // Always at least one pass, so even a frame with no time to spare starts (or nudges) a chunk.
     do {
       if (!this.job) {
-        const k = this.nextJob(x0, y0, x1, y1, map);
+        const k = this.nearMissing(x0, y0, x1, y1);
         if (k < 0) return false;
         this.job = { key: k, gen: paintGroundChunk(this.world, (k % this.cols) * CHUNK, Math.floor(k / this.cols) * CHUNK) };
       }
@@ -280,20 +244,10 @@ export class GroundLayer<I extends { width: number; height: number } = HTMLCanva
     return this.nearest((x0 + x1) / 2, (y0 + y1) / 2, (k) => !this.kept(k) || this.cache.has(k));
   }
 
-  /**
-   * The next chunk to paint ahead: the nearest missing one near the view, else the one the map
-   * image lacks nearest the view (or the open world map's centre).
-   */
-  private nextJob(x0: number, y0: number, x1: number, y1: number, map?: { x: number; y: number }): number {
-    const near = this.nearMissing(x0, y0, x1, y1);
-    if (near >= 0) return near;
-    return this.nearest(map ? map.x : (x0 + x1) / 2, map ? map.y : (y0 + y1) / 2, (k) => this.mapped.has(k));
-  }
-
   stats(): GroundStats {
     return {
       chunks: this.cache.size, total: this.cols * this.rows, bytes: this.bytes,
-      mapBytes: this.mapImage.width * this.mapImage.height * 4, painted: this.painted, paintMs: this.paintMs, mapped: this.mapped.size, syncPaints: this.syncPaints, maxWorkMs: this.maxWorkMs,
+      painted: this.painted, paintMs: this.paintMs, syncPaints: this.syncPaints, maxWorkMs: this.maxWorkMs,
     };
   }
 }
