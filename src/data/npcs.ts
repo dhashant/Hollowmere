@@ -113,6 +113,10 @@ export interface Outfit {
 export interface NpcDef {
   id: string;
   name: string;
+  /** Where the Compendium files a creature: an area id from a region manifest (`RegionManifest.areas`). Required for combat NPCs. */
+  region?: string;
+  /** Its kind in the Bestiary (bird, vermin, beast, goblinkin, crawler, plant, outlaw...). Required for combat NPCs. */
+  family?: string;
   examine: string;
   /** 'humanoid' uses `look`; otherwise a creature sprite key (rat, chicken). */
   sprite: 'humanoid' | CreatureKind;
@@ -170,20 +174,20 @@ const dockPockets = { level: 5, xp: 14, stunTicks: 5, damage: 2, loot: { main: [
 
 const defs: NpcDef[] = [
   {
-    id: 'kobold', name: 'Kobold miner', examine: 'A small, sharp-eyed miner in a battered leather cap.', sprite: 'humanoid', wander: 3,
+    id: 'kobold', region: 'copperhill', family: 'goblinkin', name: 'Kobold miner', examine: 'A small, sharp-eyed miner in a battered leather cap.', sprite: 'humanoid', wander: 3,
     look: { skin: '#9e9272', hair: '#51473b', hairStyle: 'short', eyes: '#3a3026', shirt: '#746c50', legs: '#4e493c', boots: '#3a3026', monster: true },
     combat: { level: 11, hp: 15, atk: 9, str: 8, def: 8, bonuses: { atk: 3, str: 3, def: 4 }, speed: 4, type: 'point', weakness: 'point',
       hint: 'A point can slip through the gaps in the miner’s patchwork armour.', respawnTicks: 45,
       drops: { always: [{ item: 'bones' }], main: [{ weight: 3, drop: { item: 'iron_ore' } }, { weight: 2, drop: { item: 'copper_ore' } }, { weight: 2, drop: null }], rare: [{ chance: 32, drop: { item: 'iron_pickaxe' } }] } },
   },
   {
-    id: 'rock_beetle', name: 'Rock beetle', examine: 'Its pebbled shell blends into the quarry floor.', sprite: 'rock_beetle', wander: 3,
+    id: 'rock_beetle', region: 'copperhill', family: 'crawler', name: 'Rock beetle', examine: 'Its pebbled shell blends into the quarry floor.', sprite: 'rock_beetle', wander: 3,
     combat: { level: 15, hp: 20, atk: 10, str: 10, def: 14, bonuses: { atk: 3, str: 4, def: 8, defT: { point: 6, edge: 8 } }, speed: 5, type: 'blunt',
       weakness: 'blunt', hint: 'Its shell turns blades and points. A heavy knock might crack it.', respawnTicks: 55,
       drops: { main: [{ weight: 3, drop: { item: 'coal' } }, { weight: 2, drop: { item: 'iron_ore' } }, { weight: 2, drop: null }] } },
   },
   {
-    id: 'road_bandit', name: 'Road bandit', examine: 'A road robber watching for travellers.', sprite: 'humanoid', wander: 3,
+    id: 'road_bandit', region: 'copperhill', family: 'outlaw', name: 'Road bandit', examine: 'A road robber watching for travellers.', sprite: 'humanoid', wander: 3,
     look: { skin: SKIN.tan, hair: '#4a3024', hairStyle: 'short', eyes: '#3a3026', shirt: '#77543e', legs: '#4a3e34', boots: '#3a2a1e' },
     combat: { level: 18, hp: 23, atk: 14, str: 12, def: 10, bonuses: { atk: 5, str: 5, def: 4 }, speed: 4, type: 'edge',
       hint: 'Worn leather leaves no obvious weak spot.', aggressive: true, aggroRange: 3, respawnTicks: 60,
@@ -198,22 +202,22 @@ const defs: NpcDef[] = [
   person('copperhill_miner', 'Copperhill miner', 'A miner with a leather apron and dusty boots.', 'copperhill_miner',
     { skin: SKIN.brown, hair: '#3a3026', hairStyle: 'short', eyes: '#3a3026', shirt: '#7a6a50', legs: '#4a463c', boots: '#3a3026' }, { wander: 1 }),
   {
-    id: 'chicken', name: 'Chicken', examine: 'Yep, definitely a chicken.', sprite: 'chicken', wander: 3,
+    id: 'chicken', region: 'saltmarrow', family: 'bird', name: 'Chicken', examine: 'Yep, definitely a chicken.', sprite: 'chicken', wander: 3,
     combat: { level: 1, hp: 3, atk: 1, str: 1, def: 1, bonuses: { atk: -40, str: -40, def: -40 }, speed: 5, type: 'point', weakness: 'edge', hint: 'All fluff. A blade goes through feathers easily.', chaseRange: 4, respawnTicks: 25,
       drops: { always: [{ item: 'bones' }, { item: 'raw_chicken' }], main: [{ weight: 1, drop: { item: 'feather', min: 3, max: 10 } }, { weight: 1, drop: null }] } },
   },
   {
-    id: 'giant_rat', name: 'Giant rat', examine: 'Overgrown and overconfident.', sprite: 'rat', wander: 4,
+    id: 'giant_rat', region: 'saltmarrow', family: 'vermin', name: 'Giant rat', examine: 'Overgrown and overconfident.', sprite: 'rat', wander: 4,
     combat: { level: 3, hp: 5, atk: 2, str: 3, def: 2, bonuses: { atk: 0, str: 0, def: 0 }, speed: 4, type: 'point', hint: 'Soft all over: any weapon will do.', chaseRange: 6, respawnTicks: 30,
       drops: { always: [{ item: 'bones' }], main: [{ weight: 6, drop: null }, { weight: 3, drop: { item: 'coins', min: 1, max: 8 } }, { weight: 1, drop: { item: 'rat_tail' } }] } },
   },
   {
-    id: 'goat', name: 'Cliff goat', examine: 'Stubborn, sure-footed, and wearing a perfectly good hide.', sprite: 'goat', wander: 3,
+    id: 'goat', region: 'saltmarrow', family: 'beast', name: 'Cliff goat', examine: 'Stubborn, sure-footed, and wearing a perfectly good hide.', sprite: 'goat', wander: 3,
     combat: { level: 2, hp: 5, atk: 1, str: 2, def: 1, bonuses: { atk: 0, str: 0, def: 0, defT: { edge: 3 } }, speed: 5, type: 'blunt', weakness: 'point', hint: 'Thick, matted hair turns an edge, but a point finds the gaps.', respawnTicks: 25,
       drops: { always: [{ item: 'bones' }, { item: 'goat_hide' }] } },
   },
   {
-    id: 'goblin', name: 'Goblin', examine: 'An ugly green creature.', sprite: 'humanoid', wander: 4,
+    id: 'goblin', region: 'mossgrove', family: 'goblinkin', name: 'Goblin', examine: 'An ugly green creature.', sprite: 'humanoid', wander: 4,
     look: { skin: SKIN.goblin, hair: '#3a2a20', hairStyle: 'none', eyes: '#d84a2a', shirt: '#7a5a38', legs: '#5a4630', boots: '#3a2a1a', monster: true },
     combat: { level: 5, hp: 7, atk: 4, str: 5, def: 3, bonuses: { atk: 2, str: 2, def: 2, defT: { point: 8, edge: 6, ranged: 2 } }, speed: 4, type: 'edge', weakness: 'blunt', hint: 'A dented pot for a helmet, over a thick skull. Something heavy would ring both.', aggressive: true, aggroRange: 3, respawnTicks: 40,
       drops: {
@@ -230,22 +234,22 @@ const defs: NpcDef[] = [
       } },
   },
   {
-    id: 'forest_spider', name: 'Forest spider', examine: 'A dark, armoured spider with a silvery spinneret.', sprite: 'forest_spider', wander: 3,
+    id: 'forest_spider', region: 'mossgrove', family: 'crawler', name: 'Forest spider', examine: 'A dark, armoured spider with a silvery spinneret.', sprite: 'forest_spider', wander: 3,
     combat: { level: 8, hp: 11, atk: 7, str: 6, def: 6, bonuses: { atk: 2, str: 2, def: 3, defT: { blunt: 6, point: 2 } }, speed: 4, type: 'point', weakness: 'edge', resist: 'blunt', hint: 'Its shell turns a heavy blow, but a blade can cut its joints.', respawnTicks: 45,
       drops: { main: [{ weight: 4, drop: { item: 'spider_silk' } }, { weight: 1, drop: null }] } },
   },
   {
-    id: 'wolf', name: 'Wolf', examine: 'A lean grey wolf, watching for movement.', sprite: 'wolf', wander: 4,
+    id: 'wolf', region: 'mossgrove', family: 'beast', name: 'Wolf', examine: 'A lean grey wolf, watching for movement.', sprite: 'wolf', wander: 4,
     combat: { level: 12, hp: 16, atk: 10, str: 9, def: 8, bonuses: { atk: 3, str: 3, def: 3 }, speed: 4, type: 'point', hint: 'Quick teeth, but no armour.', aggressive: true, aggroRange: 3, chaseRange: 12, respawnTicks: 55,
       drops: { always: [{ item: 'bones' }] } },
   },
   {
-    id: 'alpha_wolf', name: 'Alpha wolf', examine: 'A large wolf standing its ground near the lodge.', sprite: 'wolf', wander: 0,
+    id: 'alpha_wolf', region: 'mossgrove', family: 'beast', name: 'Alpha wolf', examine: 'A large wolf standing its ground near the lodge.', sprite: 'wolf', wander: 0,
     combat: { level: 20, hp: 28, atk: 14, str: 12, def: 10, bonuses: { atk: 4, str: 4, def: 4 }, speed: 4, type: 'point',
       hint: 'Quick teeth, but no armour. Keep your distance.', respawnTicks: 60, drops: { always: [{ item: 'bones' }] } },
   },
   {
-    id: 'thornling', name: 'Thornling', examine: 'A bramble tangle walking on two roots.', sprite: 'thornling', wander: 3,
+    id: 'thornling', region: 'mossgrove', family: 'plant', name: 'Thornling', examine: 'A bramble tangle walking on two roots.', sprite: 'thornling', wander: 3,
     combat: { level: 14, hp: 19, atk: 11, str: 10, def: 10, bonuses: { atk: 4, str: 4, def: 5 }, speed: 5, type: 'point', weakness: 'ember', hint: 'Dry thorns catch readily in a flame.', respawnTicks: 60,
       drops: { main: [{ weight: 3, drop: { item: 'logs' } }, { weight: 1, drop: { item: 'marrowleaf' } }, { weight: 2, drop: null }] } },
   },
@@ -321,12 +325,12 @@ const defs: NpcDef[] = [
   },
   // ─── Gullwind Port ───
   {
-    id: 'dock_rat', name: 'Dock rat', examine: 'Fat on fish heads and bold with it.', sprite: 'rat', wander: 4,
+    id: 'dock_rat', region: 'brindlewick', family: 'vermin', name: 'Dock rat', examine: 'Fat on fish heads and bold with it.', sprite: 'rat', wander: 4,
     combat: { level: 2, hp: 4, atk: 2, str: 2, def: 1, bonuses: { atk: 0, str: 0, def: 0 }, speed: 4, type: 'point', hint: 'Soft all over: any weapon will do.', respawnTicks: 25,
       drops: { always: [{ item: 'bones' }], main: [{ weight: 5, drop: null }, { weight: 3, drop: { item: 'coins', min: 1, max: 6 } }, { weight: 2, drop: { item: 'rat_tail' } }, { weight: 1, drop: { item: 'raw_sardine' } }] } },
   },
   {
-    id: 'gull', name: 'Seagull', examine: 'It is looking at your lunch.', sprite: 'gull', wander: 5,
+    id: 'gull', region: 'brindlewick', family: 'bird', name: 'Seagull', examine: 'It is looking at your lunch.', sprite: 'gull', wander: 5,
     combat: { level: 3, hp: 5, atk: 3, str: 2, def: 2, bonuses: { atk: 0, str: 0, def: 0, rng: 2, rngStr: 1 }, speed: 4, type: 'ranged', mode: 'ranged', range: 4, weakness: 'ranged', hint: 'Hard to catch, but easy to hit from a distance.', respawnTicks: 25,
       drops: { always: [{ item: 'bones' }], main: [{ weight: 1, drop: { item: 'feather', min: 4, max: 12 } }, { weight: 1, drop: null }] } },
   },
@@ -379,23 +383,23 @@ const defs: NpcDef[] = [
   },
   // ─── Brindlewick ───
   {
-    id: 'cow', name: 'Cow', examine: 'Chewing thoughtfully. Mostly grass, occasionally you.', sprite: 'cow', wander: 4,
+    id: 'cow', region: 'brindlewick', family: 'beast', name: 'Cow', examine: 'Chewing thoughtfully. Mostly grass, occasionally you.', sprite: 'cow', wander: 4,
     combat: { level: 2, hp: 8, atk: 1, str: 2, def: 1, bonuses: { atk: -10, str: 0, def: 0, defT: { edge: 3 } }, speed: 6, type: 'blunt', weakness: 'point', hint: 'A tough hide over a lot of cow. A point goes in where an edge slides off.', respawnTicks: 30,
       drops: { always: [{ item: 'bones' }, { item: 'cowhide' }, { item: 'raw_beef' }] } },
   },
   {
-    id: 'farm_rat', name: 'Farm rat', examine: 'Fat on stolen grain.', sprite: 'rat', wander: 4,
+    id: 'farm_rat', region: 'brindlewick', family: 'vermin', name: 'Farm rat', examine: 'Fat on stolen grain.', sprite: 'rat', wander: 4,
     combat: { level: 2, hp: 4, atk: 2, str: 2, def: 1, bonuses: { atk: 0, str: 0, def: 0 }, speed: 4, type: 'point', hint: 'Soft all over: any weapon will do.', respawnTicks: 25,
       drops: { always: [{ item: 'bones' }], main: [{ weight: 5, drop: null }, { weight: 3, drop: { item: 'coins', min: 1, max: 6 } }, { weight: 2, drop: { item: 'rat_tail' } }, { weight: 1, drop: { item: 'grain' } }] } },
   },
   // ─── the Brindlewick Sewers (Rats in the Cellar) ───
   {
-    id: 'sewer_rat', name: 'Sewer rat', examine: 'Wet, bold and bigger than a cat.', sprite: 'rat', wander: 3,
+    id: 'sewer_rat', region: 'brindlewick', family: 'vermin', name: 'Sewer rat', examine: 'Wet, bold and bigger than a cat.', sprite: 'rat', wander: 3,
     combat: { level: 6, hp: 7, atk: 5, str: 4, def: 3, bonuses: { atk: 0, str: 0, def: 0 }, speed: 4, type: 'point', hint: 'Soft all over: any weapon will do.', aggressive: true, aggroRange: 3, respawnTicks: 30,
       drops: { always: [{ item: 'bones' }], main: [{ weight: 5, drop: null }, { weight: 4, drop: { item: 'coins', min: 2, max: 12 } }, { weight: 2, drop: { item: 'rat_tail' } }] } },
   },
   {
-    id: 'grisk', name: 'Rat-King Grisk', examine: 'A rat the size of a pony, wearing a crown made from a drain cover.', sprite: 'rat_king', wander: 2,
+    id: 'grisk', region: 'brindlewick', family: 'vermin', name: 'Rat-King Grisk', examine: 'A rat the size of a pony, wearing a crown made from a drain cover.', sprite: 'rat_king', wander: 2,
     combat: { level: 18, hp: 50, atk: 12, str: 10, def: 8, bonuses: { atk: 10, str: 5, def: 5 }, speed: 4, type: 'point', weakness: 'blunt', hint: 'His crown is a bent drain cover over a hard old skull. A good knock would ring both.', aggressive: true, aggroRange: 5, respawnTicks: 100,
       drops: {
         always: [{ item: 'bones' }, { item: 'coins', min: 30, max: 80 }],
@@ -529,7 +533,7 @@ const defs: NpcDef[] = [
     { skin: SKIN.deep, hair: '#2a2420', hairStyle: 'short', eyes: '#3a2a1e', shirt: '#5a6a4a', legs: '#4a3e34', boots: '#3a2a1e' }, { wander: 0, face: 'up' }),
   {
     // What Grisk Ate: a rat that ate a sliver of the strange glass, and grew bold on it.
-    id: 'shard_rat', name: 'Glittering rat', examine: 'A farm rat with something glinting in its fur. It is far too bold.', sprite: 'rat', wander: 3,
+    id: 'shard_rat', region: 'brindlewick', family: 'vermin', name: 'Glittering rat', examine: 'A farm rat with something glinting in its fur. It is far too bold.', sprite: 'rat', wander: 3,
     combat: { level: 12, hp: 18, atk: 9, str: 8, def: 6, bonuses: { atk: 4, str: 4, def: 4, defT: { edge: 6, point: 3 } }, speed: 4, type: 'magic', mode: 'magic', range: 4, maxHit: 3, element: 'stone', weakness: 'blunt', resist: 'edge', hint: 'Glass glints all through its fur. A blade only scrapes it, but glass breaks. Its stony shimmer can reach you from afar.', aggressive: true, aggroRange: 4, respawnTicks: 999999,
       drops: { always: [{ item: 'bones' }] } },
   },

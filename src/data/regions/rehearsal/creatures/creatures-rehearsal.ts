@@ -3,7 +3,7 @@ import type { NpcDef } from '../../../npcs';
 /** Creatures and people of the Testing Meadow (S14f rehearsal). */
 export const REHEARSAL_NPCS: NpcDef[] = [
   {
-    id: 'meadow_hare', name: 'Meadow hare', examine: 'Looks timid. Bites like it has a grudge.', sprite: 'rat', wander: 4,
+    id: 'meadow_hare', region: 'meadow', family: 'beast', name: 'Meadow hare', examine: 'Looks timid. Bites like it has a grudge.', sprite: 'rat', wander: 4,
     combat: {
       level: 2, hp: 5, atk: 2, str: 2, def: 1, bonuses: { atk: 0, str: 0, def: 0 }, speed: 4, type: 'point', weakness: 'edge',
       hint: 'Long ears, thin skin: a quick blade does the job.', chaseRange: 6, respawnTicks: 30,

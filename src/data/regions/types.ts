@@ -10,6 +10,18 @@
  *
  * Each agent edits only its own folder. Registries find the files by name (data/registry.ts).
  */
+/**
+ * A named part of a region. `maps` are the maps it covers; on a shared map, `rects` (tiles, as
+ * [x, y, w, h]) say which part of it. On a map several areas share, an area with no `rects` is the
+ * fallback for anywhere no rectangle covers.
+ */
+export interface CodexAreaDef {
+  id: string;
+  name: string;
+  maps: string[];
+  rects?: [number, number, number, number][];
+}
+
 export interface RegionManifest {
   id: string;
   name: string;
@@ -23,6 +35,8 @@ export interface RegionManifest {
   hub: string;
   /** Region ids reached from here. */
   links: string[];
+  /** The named parts of the region the Compendium groups entries under, in order. */
+  areas?: CodexAreaDef[];
   /** Music mood id (docs/09). */
   music?: string;
 }

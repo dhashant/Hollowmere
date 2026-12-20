@@ -8,4 +8,10 @@ export const MANIFEST: RegionManifest = {
   maps: ['mainland', 'sewers'],
   hub: 'brindlewick',
   links: [],
+  areas: [
+    { id: 'saltmarrow', name: 'Saltmarrow Isle', maps: ['saltmarrow', 'saltmarrow_cellar'] },
+    { id: 'brindlewick', name: 'Gullwind & Brindlewick', maps: ['mainland', 'sewers'] }, // the fallback on the mainland
+    { id: 'mossgrove', name: 'Mossgrove Woods', maps: ['mainland'], rects: [[125, 0, 90, 100]] },
+    { id: 'copperhill', name: 'Copperhill', maps: ['mainland'], rects: [[215, 0, 130, 150]] },
+  ],
 };

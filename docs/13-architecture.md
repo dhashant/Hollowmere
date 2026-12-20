@@ -148,6 +148,16 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
   learned incrementally. Unique items declare a `uniqueSource` and are grouped by boss or encounter;
   drop counts come from `player.collectionLog`. These fields are optional and sanitized when
   loading older or imported saves.
+  - **Codex grids (S15d).** `ui/panels/codex.ts` draws any codex from a `CodexSpec` (entries, facets,
+    a detail page); `codexModel.ts` is the pure part (filter, sort, group, remembered state, tested in
+    `tests/codex.test.ts`). Each entry declares a `region` (an area id from a manifest's `areas`,
+    `data/codex.ts`) and its facets; a data test fails if a combat creature lacks one. The choices
+    and the open entry live on the UI (`codexStates`, `codexOpen`; the filters start folded), never in the DOM, and
+    `renderPanel` keeps the scroll position while the page is the same, so a refresh in a fight
+    changes nothing. A codex page is one area at a time: the Region chooser starts on "Here" (the
+    area the player stands in, `areaAt` from the manifests' `areas` `maps` and `rects`), with
+    every other area and "Everywhere" (which groups by area under headings). The Bestiary is the first codex on it; Items, Bosses, Lore and the tree lists
+    follow (S15e, S15f).
 - **Slaying contracts.** The board in the Gilded Goose (after *What Grisk Ate*) gives a contract
   (`player.slayTask`, saved); `slayKill` counts kills on it; `readBoard` pays out.
 - **Lore journal and XP lamps.** `g.addLore(id)` adds a `data/lore.ts` piece (saved as
@@ -438,12 +448,13 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
 - Open it with `` ` `` or from Settings.
 - Commands: `help`, `tele x y`, `give id [n]`, `setlvl skill n`, `xp skill n`, `heal`, `spawn id`,
   `talk npc`, `bank`, `shop id`, `goto map [x y]`, `wear id`, `face dir`, `use`, `walk x y`, `act x y`, `pos`, `items`, `quest`,
-  `flag name [0|1]`, `lore id|all`, `boss slam|gnash [last]|land <attack>|call|say|daze [hp%]` (put the nearest boss mid-fight, or show an attack landing, for screenshots).
+  `flag name [0|1]`, `lore id|all`, `meet id|all` (fill the Bestiary), `boss slam|gnash [last]|land <attack>|call|say|daze [hp%]` (put the nearest boss mid-fight, or show an attack landing, for screenshots).
 
 **URL parameters** (combine freely):
 
 | Param | Effect |
 |---|---|
+| `?codex=bestiary[/id]` | Open a Compendium codex (and one entry) |
 | `?cmd=a;b;c` | Run console commands at startup, e.g. `?cmd=tele 31 22;xp woodcutting 40` |
 | `?touch=1` / `0` | Force the joystick on or off |
 | `?tab=` | Open a panel tab |

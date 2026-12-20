@@ -7,7 +7,7 @@ import type { NpcDef } from '../../../npcs';
  */
 export const REHEARSAL_BOSS_NPCS: NpcDef[] = [
   {
-    id: 'old_bracken', name: 'Old Bracken', examine: 'A ram as broad as a haycart, fleece matted with a lifetime of bracken. One horn carries a shepherd\'s crook.', sprite: 'goat', wander: 2,
+    id: 'old_bracken', region: 'meadow', family: 'beast', name: 'Old Bracken', examine: 'A ram as broad as a haycart, fleece matted with a lifetime of bracken. One horn carries a shepherd\'s crook.', sprite: 'goat', wander: 2,
     combat: { level: 8, hp: 32, atk: 7, str: 6, def: 4, bonuses: { atk: 4, str: 2, def: 2 }, speed: 4, type: 'blunt', weakness: 'point', hint: 'He lowers his head before he charges: step aside. His tangled fleece takes a poke better than a swing.', aggressive: true, aggroRange: 4, respawnTicks: 80,
       drops: {
         always: [{ item: 'bones' }],

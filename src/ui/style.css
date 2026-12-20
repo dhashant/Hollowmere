@@ -714,3 +714,20 @@ ul.tasks.needs { display: flex; flex-wrap: wrap; gap: 0 10px; font-size: 11px; m
 #console { position: fixed; left: calc(6px + var(--safe-l)); top: calc(30px + var(--safe-t)); width: min(420px, 60vw); padding: 6px; z-index: 40; }
 #console input { width: 100%; font: inherit; font-size: 16px; background: rgba(255,255,255,0.7); color: var(--text); border: 1px solid var(--edge); border-radius: 6px; padding: 6px; }
 #console .out { font-size: 11px; color: var(--muted); max-height: 120px; overflow-y: auto; margin-top: 4px; white-space: pre-wrap; user-select: text; }
+
+/* Compendium codex grids: shared controls, region groups, entry grid */
+.codex-controls { padding: 4px 6px; }
+.codex-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px 6px; }
+.codex-sel { display: flex; flex-direction: column; gap: 1px; min-width: 0; color: var(--muted); font-size: 9px; }
+.codex-sel select { min-width: 0; min-height: 25px; padding: 2px 5px; border: 1px solid var(--edge); border-radius: 8px;
+  background: var(--well); color: var(--text); font-size: 10px; }
+.codex-search { width: 100%; min-height: 27px; margin-top: 4px; padding: 3px 8px; border: 1px solid var(--edge); border-radius: 8px;
+  background: var(--well); color: var(--text); font-size: 11px; box-sizing: border-box; }
+.codex-group + .codex-group { margin-top: 4px; }
+.codex-head { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 22px; margin-top: 4px; padding: 2px 4px;
+  text-align: left; font: 700 12px var(--title-font); color: var(--wood); border-bottom: 1px dashed var(--well-edge); }
+.codex-head small { color: var(--muted); font: 10px var(--body-font, inherit); }
+.codex-fold { display: flex; justify-content: space-between; width: 100%; min-height: 25px; margin-top: 4px; padding: 2px 8px; text-align: left; font-size: 10px; }
+.codex-fold small { color: var(--muted); }
+.codex-head span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.codex-head small { flex: none; padding-left: 6px; }

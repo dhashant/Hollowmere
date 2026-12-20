@@ -8,4 +8,5 @@ export const MANIFEST: RegionManifest = {
   maps: ['rehearsal_meadow'],
   hub: 'rehearsal_meadow',
   links: ['mainland'],
+  areas: [{ id: 'meadow', name: 'Testing Meadow', maps: ['rehearsal_meadow'] }],
 };

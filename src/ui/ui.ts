@@ -21,6 +21,7 @@ import * as settings from './panels/settings';
 import * as dialogue from './panels/dialogue';
 import * as bank from './panels/bank';
 import * as shop from './panels/shop';
+import type { CodexState } from './panels/codexModel';
 export * from './panels/shared';
 
 export class UI {
@@ -77,6 +78,10 @@ export class UI {
     return isBookCategory(saved) ? saved : saved === 'gear' ? 'all-gear' : 'melee-weapons';
   })();
   bookItem: string | null = null;
+  /** The entry open in a Compendium codex grid (kept here, not in the DOM, so panel refreshes keep it). */
+  codexOpen: { key: string; id: string } | null = null;
+  /** The choices made in each codex grid (region, filters, sort, folded regions). */
+  codexStates: Record<string, CodexState> = {};
   bookItemReturn: BookView = 'catalogue';
 
   seenVersion = -1;
@@ -453,9 +458,21 @@ export class UI {
     root.append(h('header', 'phead', `<img src="${iconUrl(icon)}" alt=""><span class="pt">${title}</span>${meta ? `<span class="pm">${meta}</span>` : ''}`));
   }
 
+  /** Which page of the panel is showing: the tab, and the view or entry open inside it. */
+  private panelPage(): string {
+    return [this.tab, this.questView, this.bookView, this.bookItem, this.bookCategory, this.codexOpen?.key, this.codexOpen?.id].join('|');
+  }
+
+  private lastPage = '';
+
   renderPanel() {
     if (!this.panelOpen) return;
     const p = this.panel;
+    // A refresh (every hit taken in a fight bumps uiVersion) must not move the page: keep the scroll
+    // position while the tab, view and open entry are the same.
+    const page = this.panelPage();
+    const keep = page === this.lastPage ? p.scrollTop : 0;
+    this.lastPage = page;
     p.innerHTML = '';
     switch (this.tab) {
       case 'inv': this.renderInventory(p); break;
@@ -467,6 +484,7 @@ export class UI {
       case 'devotion': this.renderDevotion(p); break;
       case 'settings': this.renderSettings(p); break;
     }
+    if (keep) p.scrollTop = keep;
   }
 
   // ─── comparing gear ───
@@ -502,6 +520,17 @@ export class UI {
   setQuestView(v: string) {
     if (!(QUEST_VIEWS as readonly string[]).includes(v)) return;
     this.questView = v as QuestView;
+    this.renderPanel();
+  }
+
+  /** Dev helper (?codex=bestiary or ?codex=bestiary/wolf): open a Compendium codex, and one of its entries. */
+  openCodex(spec: string) {
+    const [view, id] = spec.split('/');
+    if (!(BOOK_VIEWS as readonly string[]).includes(view)) return;
+    this.bookView = view as BookView;
+    this.bookItem = null;
+    this.codexOpen = id ? { key: view, id } : null;
+    this.selectTab('compendium', true);
     this.renderPanel();
   }
 

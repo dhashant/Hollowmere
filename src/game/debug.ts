@@ -127,6 +127,14 @@ export function runCommand(g: Game, line: string): string {
       if (!Object.hasOwn(LORE, args[0] ?? '')) return `Unknown lore piece. Pieces: ${Object.keys(LORE).join(', ')}`;
       g.addLore(args[0]);
       return `Lore piece ${args[0]} added.`;
+    case 'meet': { // enter a creature (or every creature) in the Bestiary, for screenshots
+      const ids = args[0] === 'all' ? Object.values(NPCS).filter((n) => n.combat).map((n) => n.id) : [args[0] ?? ''];
+      const bad = ids.find((id) => !NPCS[id]?.combat);
+      if (bad !== undefined) return 'meet creature-id | all';
+      for (const id of ids) g.player.bestiary[id] ??= { kills: 3, tried: [], drops: [] };
+      g.uiVersion++;
+      return `${ids.length} creature${ids.length === 1 ? '' : 's'} met.`;
+    }
     case 'quest':
       if (!QUESTS[args[0]]) return `Unknown quest. Quests: ${Object.keys(QUESTS).join(', ')}`;
       if (!Number.isInteger(+args[1]) || +args[1] < 0) return 'quest id stage (stage is a whole number)';

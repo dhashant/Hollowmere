@@ -1,12 +1,20 @@
 import { ITEMS, item, itemCategory, type ItemDef } from '../../data/items';
 import { FAMILY_NAMES, TYPE_NAMES, familyOfIcon, hitType, stylesOf } from '../../data/weapons';
 import { usedIn } from '../../game/guide';
+import { areaName, levelBand, LEVEL_BANDS } from '../../data/codex';
 import { NPCS } from '../../data/npcs';
+import { npcPictureUrl } from '../../render/npcPicture';
+import { renderCodex, type CodexSpec } from './codex';
+import type { CodexEntry } from './codexModel';
 import { SKILL_NAMES, type Skill } from '../../game/skills';
 import { iconUrl } from '../../render/icons';
 import { escapeHtml, h } from '../dom';
 import { BOOK_VIEW_KEY, BOOK_CATEGORY_KEY, BOOK_CATEGORIES, BOOK_CATEGORY_LABELS, isBookCategory, bookCategoryForItem } from './shared';
 import type { UI } from '../ui';
+
+const FAMILY_LABELS: Record<string, string> = {
+  bird: 'Birds', vermin: 'Vermin', beast: 'Beasts', goblinkin: 'Goblin-kin', crawler: 'Crawlers', plant: 'Plants', outlaw: 'Outlaws',
+};
 
 export function renderCompendium(ui: UI, root: HTMLElement) {
   ui.panelHead(root, 'Compendium', 'tab:compendium');
@@ -16,6 +24,7 @@ export function renderCompendium(ui: UI, root: HTMLElement) {
     button.addEventListener('click', () => {
       ui.bookView = view;
       ui.bookItem = null;
+      ui.codexOpen = null;
       localStorage.setItem(BOOK_VIEW_KEY, view);
       ui.renderPanel();
     });
@@ -28,30 +37,51 @@ export function renderCompendium(ui: UI, root: HTMLElement) {
   else ui.renderCollectionLog(root);
 }
 
-export function renderBestiary(ui: UI, root: HTMLElement) {
-  const entries = Object.entries(ui.game.player.bestiary)
-    .filter(([id]) => NPCS[id]?.combat)
-    .sort(([a], [b]) => NPCS[a].name.localeCompare(NPCS[b].name));
-  if (!entries.length) {
-    root.append(h('div', 'jsec', '<p class="dim">Creatures are entered here as you meet them. Examine one or land a blow to begin.</p>'));
-    return;
-  }
-  const list = h('div', 'book-list');
-  for (const [id, entry] of entries) {
-    const npc = NPCS[id];
-    const c = npc.combat!;
+/** The Bestiary as a picture grid: every combat creature, met ones in colour, the rest as silhouettes. */
+const BESTIARY: CodexSpec = {
+  key: 'bestiary',
+  noun: 'creatures',
+  empty: 'Creatures are entered here as you meet them. Examine one or land a blow to begin.',
+  facets: [
+    { id: 'family', label: 'Family', all: 'All families', names: FAMILY_LABELS },
+    { id: 'style', label: 'Attack', all: 'All attacks', names: TYPE_NAMES },
+    { id: 'band', label: 'Level', all: 'All levels', names: Object.fromEntries(LEVEL_BANDS.map((x) => [x.id, x.name])), order: LEVEL_BANDS.map((x) => x.id) },
+  ],
+  entries(ui) {
+    const met = Object.keys(ui.game.player.bestiary);
+    return Object.values(NPCS).filter((n) => n.combat).map((n, order): CodexEntry => {
+      const seen = n.id in ui.game.player.bestiary, c = n.combat!;
+      return {
+        id: n.id, name: n.name, img: npcPictureUrl(n), seen, region: n.region ?? '', level: c.level, order,
+        facets: { family: n.family ?? '', style: c.type ?? 'blunt', band: levelBand(c.level) },
+        foundAt: seen ? met.indexOf(n.id) + 1 : 0,
+        badge: seen ? String(c.level) : undefined,
+        tip: seen ? `${n.name} · level ${c.level}` : 'A creature you have not met yet',
+      };
+    });
+  },
+  detail(ui, root, id) {
+    const npc = NPCS[id], entry = ui.game.player.bestiary[id];
+    if (!npc?.combat || !entry) { ui.codexOpen = null; return; }
+    const c = npc.combat;
+    const page = h('article', 'book-item-page');
+    page.append(h('div', 'book-item-page-head', `<img src="${npcPictureUrl(npc)}" alt=""><span><b>${escapeHtml(npc.name)}</b><small>Level ${c.level} · ${escapeHtml(FAMILY_LABELS[npc.family ?? ''] ?? '')} · ${escapeHtml(areaName(npc.region ?? ''))} · ${entry.kills} defeated</small></span>`));
+    page.append(h('p', 'book-item-description', escapeHtml(npc.examine)));
     const facts = [
-      `<p><b>Attack:</b> ${escapeHtml(TYPE_NAMES[c.type ?? 'blunt'])}</p>`,
-      `<p><b>Clue:</b> ${escapeHtml(c.hint ?? npc.examine)}</p>`,
-      entry.weakness ? `<p><b>Weak to:</b> ${escapeHtml(TYPE_NAMES[entry.weakness as keyof typeof TYPE_NAMES])}</p>` : '',
-      entry.resist ? `<p><b>Resists:</b> ${escapeHtml(TYPE_NAMES[entry.resist as keyof typeof TYPE_NAMES])}</p>` : '',
-      entry.tried.length ? `<p><b>Tried:</b> ${entry.tried.map((type) => escapeHtml(TYPE_NAMES[type])).join(', ')}</p>` : '',
-      entry.drops.length ? `<p><b>Found on defeat:</b> ${entry.drops.map((drop) => escapeHtml(item(drop).name)).join(', ')}</p>` : '',
+      `<span><b>Attack</b>${escapeHtml(TYPE_NAMES[c.type ?? 'blunt'])}</span>`,
+      `<span><b>Clue</b>${escapeHtml(c.hint ?? npc.examine)}</span>`,
+      entry.weakness ? `<span><b>Weak to</b>${escapeHtml(TYPE_NAMES[entry.weakness as keyof typeof TYPE_NAMES])}</span>` : '',
+      entry.resist ? `<span><b>Resists</b>${escapeHtml(TYPE_NAMES[entry.resist as keyof typeof TYPE_NAMES])}</span>` : '',
+      entry.tried.length ? `<span><b>Tried</b>${entry.tried.map((type) => escapeHtml(TYPE_NAMES[type])).join(', ')}</span>` : '',
+      entry.drops.length ? `<span><b>Found on defeat</b>${entry.drops.map((drop) => escapeHtml(item(drop).name)).join(', ')}</span>` : '',
     ].filter(Boolean).join('');
-    const row = h('details', 'book-entry', `<summary><span class="book-mark">✦</span><span><b>${escapeHtml(npc.name)}</b><small>Level ${c.level} · ${entry.kills} defeated</small></span></summary><div class="book-detail"><p>${escapeHtml(npc.examine)}</p>${facts || '<p class="dim">No further observations yet.</p>'}</div>`);
-    list.append(row);
-  }
-  root.append(list);
+    page.append(h('div', 'book-facts', facts));
+    root.append(page);
+  },
+};
+
+export function renderBestiary(ui: UI, root: HTMLElement) {
+  renderCodex(ui, root, BESTIARY);
 }
 
 export function renderItemCatalogue(ui: UI, root: HTMLElement) {

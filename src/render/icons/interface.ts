@@ -22,13 +22,13 @@ export function drawInterface(c: IconCtx): boolean {
         p.rect(3, 12.4, 10, 2, '#d8c490'); p.ellipse(3, 13.4, 1, 1, '#b89a68'); p.ellipse(13, 13.4, 1, 1, '#b89a68');
         for (let y = 5; y < 11.5; y += 1.5) p.line(5.5, y, y > 9 ? 9 : 10.5, y, '#8a7a5a', 0.5);
         p.ellipse(10.5, 10.5, 1.2, 1.2, '#c8402c'); // wax seal
-      } else if (a === 'compendium') {
-        p.tri(1.5, 4, 7.5, 5, 7.5, 14, '#e8d8ae');
-        p.tri(14.5, 4, 8.5, 5, 8.5, 14, '#f5e9c9');
-        p.line(7.5, 5, 7.5, 14, '#7a5634', 0.9); p.line(8.5, 5, 8.5, 14, '#7a5634', 0.9);
-        p.line(2.5, 5.5, 6, 6, '#a78a5e', 0.5); p.line(2.5, 8, 6, 8.5, '#a78a5e', 0.5);
-        p.line(10, 6, 13.5, 5.5, '#a78a5e', 0.5); p.line(10, 8.5, 13.5, 8, '#a78a5e', 0.5);
-        p.line(1.5, 4, 1.5, 13, '#c8a060', 0.8); p.line(14.5, 4, 14.5, 13, '#c8a060', 0.8);
+      } else if (a === 'compendium') { // an open book: brown cover, two cream pages, a red ribbon
+        p.rect(0.8, 3.6, 14.4, 10.4, '#7a5634'); p.rect(0.8, 3.6, 14.4, 1, '#9a7448'); // the cover showing round the pages
+        p.rect(1.8, 2.6, 6, 10.2, '#f2e6c4'); p.rect(8.2, 2.6, 6, 10.2, '#fbf2d6'); // left and right pages
+        p.rect(1.8, 2.6, 6, 0.8, '#fffaea'); p.rect(8.2, 2.6, 6, 0.8, '#fffaea'); // lit top edges
+        p.rect(7.7, 2.2, 0.6, 11, '#8a6a42'); // the gutter
+        for (const y of [5, 7, 9, 11]) { p.line(2.8, y, 6.8, y, '#a78a5e', 0.5); p.line(9.2, y, y === 11 ? 11.5 : 13.2, y, '#a78a5e', 0.5); } // lines of writing
+        p.rect(11, 12.6, 1.2, 2.6, '#c8402c'); p.tri(11, 15.2, 12.2, 15.2, 11.6, 14.2, '#f2e6c4'); // the ribbon
       } else if (a === 'settings') {
         p.ellipse(8, 8, 5.4, 5.4, (_x, _y, nx, ny) => (nx + ny < -0.4 ? '#c8c8d0' : '#9a9aa4'));
         for (let i = 0; i < 8; i++) {

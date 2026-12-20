@@ -109,6 +109,7 @@ function startGame(slot: number, saved: SaveData | null, mode: 'new' | 'load' | 
   if (params.get('qview')) ui.setQuestView(params.get('qview')!);
   const devTab = params.get('tab');
   if (devTab && (TABS as readonly string[]).includes(devTab)) ui.selectTab(devTab as Tab, true);
+  if (params.get('codex')) ui.openCodex(params.get('codex')!);
   if (params.has('touch')) ui.setJoystick(params.get('touch') === '1');
   if (params.get('journal')) ui.openJournal(params.get('journal')!);
   if (params.get('zoom')) renderer.setZoom(+params.get('zoom')!);
@@ -210,7 +211,7 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
   navigator.serviceWorker.register('./sw.js').catch((err) => console.warn('SW registration failed', err));
 }
 const imported = sessionStorage.getItem(IMPORTED_KEY);
-const debugKeys = ['cmd', 'bankfill', 'bench', 'qview', 'tab', 'touch', 'journal', 'zoom', 'map', 'mapzoom', 'inspect', 'lamp', 'guide', 'sprites'];
+const debugKeys = ['cmd', 'bankfill', 'bench', 'qview', 'tab', 'touch', 'journal', 'zoom', 'map', 'mapzoom', 'inspect', 'lamp', 'guide', 'sprites', 'codex'];
 const debug = debugKeys.some((key) => params.has(key));
 const initialSlot = imported !== null && /^[0-2]$/.test(imported) ? Number(imported) : 0;
 const initial = readSaveSlot(initialSlot);
