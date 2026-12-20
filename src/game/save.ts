@@ -357,15 +357,6 @@ export function readSaveSlot(slot = 0): SaveSlot {
   }
 }
 
-export function loadFromStorage(slot = 0): SaveData | null {
-  const result = readSaveSlot(slot);
-  return result.status === 'saved' ? result.data : null;
-}
-
-export function clearStorage(slot = 0) {
-  localStorage.removeItem(`${SAVE_KEY}.${slot}`);
-}
-
 /** Fog cells (0 or 1 each) as hex, 4 cells to a digit. */
 export function packExplored(ex: Record<string, Uint8Array>): Record<string, string> {
   const out: Record<string, string> = {};

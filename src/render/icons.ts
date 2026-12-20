@@ -1,7 +1,9 @@
 import type { ArmourLook, ArmourStyle, ItemDef } from '../data/items';
 import { C } from './palette';
 import { Px, shade, type HiCanvas } from './px';
-import { K, WOOD, drawKind, finish, iconByPrefix } from './icons/shared';
+import { K, WOOD, drawKind, finish, iconByPrefix, iconCanvas, iconUrl, setIconPainter } from './icons/shared';
+
+export { iconCanvas, iconUrl };
 
 // Self-registration: each file in ./icons registers the icon kinds it draws.
 import.meta.glob('./icons/*.ts', { eager: true });
@@ -29,6 +31,8 @@ function bundleIcon(inner: string): HiCanvas {
   return c;
 }
 
+setIconPainter(draw);
+
 function draw(key: string): HiCanvas {
   if (key.startsWith('bundle:')) return bundleIcon(key.slice(7));
   const [kind, a, b] = key.split(':');
@@ -40,21 +44,6 @@ function draw(key: string): HiCanvas {
   const mL = shade(metal, 0.35), mD = shade(metal, -0.25);
   if (!drawKind({ p, kind, a, b, metal, trim, mL, mD })) p.rect(4, 4, 8, 8, '#ff00ff');
   return finish(p);
-}
-
-const canvasCache = new Map<string, HiCanvas>();
-const urlCache = new Map<string, string>();
-
-export function iconCanvas(key: string): HiCanvas {
-  let c = canvasCache.get(key);
-  if (!c) { c = draw(key); canvasCache.set(key, c); }
-  return c;
-}
-
-export function iconUrl(key: string): string {
-  let u = urlCache.get(key);
-  if (!u) { u = iconCanvas(key).toDataURL(); urlCache.set(key, u); }
-  return u;
 }
 
 /**

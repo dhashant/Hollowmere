@@ -20,7 +20,7 @@ export function checkRegion(id: string): string[] {
   }
   const brief = mine.find(([p]) => p === `${base}BRIEF.md`);
   if (!brief) out.push('BRIEF.md is missing');
-  else if (/^## .*\n+(?=## |$)/m.test(brief[1].trimEnd() + '\n')) out.push('BRIEF.md has empty sections: fill them in before building');
+  else if (/^## .*\n+(?=## |$)/m.test(`${brief[1].trimEnd()}\n`)) out.push('BRIEF.md has empty sections: fill them in before building');
   for (const [p, text] of mine) {
     const n = text.split('\n').length;
     const repoPath = `src/data/regions/${id}/${p.slice(base.length)}`;

@@ -1,6 +1,5 @@
 import { Px, type HiCanvas } from '../px';
-import { K, WOOD, WOOD_D, WOOD_L, finish, handle, registerIconPrefix } from './shared';
-import { iconCanvas } from '../icons';
+import { K, WOOD, WOOD_D, WOOD_L, finish, handle, registerIconPrefix, iconCanvas } from './shared';
 
 /** Blessing pictures: most reuse the skill they boost; Clear Eye gets its own. */
 function blessIcon(id: string): HiCanvas {

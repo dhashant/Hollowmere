@@ -70,3 +70,6 @@ export function bookCategoryForItem(def: ItemDef): BookCategory {
 
 export const STARS: Record<string, number> = { Novice: 1, Adept: 2, Veteran: 3, Master: 4, Legend: 5, Grandmaster: 5 };
 export const stars = (d: string) => '★'.repeat(STARS[d] ?? 1) + '☆'.repeat(5 - (STARS[d] ?? 1));
+
+/** Short stat names for the comparison chips. */
+export const SHORT: Record<string, string> = { atk: 'Atk', str: 'Str', def: 'Def', rng: 'Rng', rngStr: 'Arw', mag: 'Mag', speed: 'Spd', range: 'Reach', def_point: 'vs Point', def_edge: 'vs Edge', def_blunt: 'vs Blunt', def_ranged: 'vs Rng', def_magic: 'vs Mag' };

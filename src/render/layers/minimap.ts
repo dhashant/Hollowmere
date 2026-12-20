@@ -1,7 +1,8 @@
+import type { Renderer } from '../renderer';
 import { roofTones } from '../buildings';
 import { iconCanvas } from '../icons';
+import { CHART_K, MINIMAP_SPAN } from './shared';
 import { C } from '../palette';
-import { Renderer } from '../renderer';
 
 /**
  * The minimap's chart: a clean, flat picture of the map at `CHART_K` px a tile, so it reads at a
@@ -10,7 +11,7 @@ import { Renderer } from '../renderer';
  */
 export function minimapChart(rv: Renderer): HTMLCanvasElement {
   if (rv.chartArt) return rv.chartArt;
-  const w = rv.game.world, P = Renderer.CHART_K, W = w.width * P, H = w.height * P;
+  const w = rv.game.world, P = CHART_K, W = w.width * P, H = w.height * P;
   const hex = (h: string) => [1, 3, 5].map((i) => Number.parseInt(h.slice(i, i + 2), 16));
   const col: Record<string, number[]> = {
     '~': hex('#4f97c8'), '.': hex('#7ab656'), ',': hex('#80ba5a'), ':': hex('#ecdcae'), '=': hex('#d8b886'), s: hex('#b4b2a4'),
@@ -63,7 +64,7 @@ export function drawMinimap(rv: Renderer, mm: HTMLCanvasElement, t: number) {
   const ctx = mm.getContext('2d')!;
   ctx.imageSmoothingEnabled = false;
   const size = mm.width;
-  const span = Renderer.MINIMAP_SPAN;
+  const span = MINIMAP_SPAN;
   const k = size / span;
   const p = rv.game.player;
   const cx = p.px + (p.x - p.px) * t + 0.5, cy = p.py + (p.y - p.py) * t + 0.5;
@@ -148,7 +149,7 @@ export function drawMinimap(rv: Renderer, mm: HTMLCanvasElement, t: number) {
 
 export function minimapToTile(rv: Renderer, mm: HTMLCanvasElement, clientX: number, clientY: number) {
   const r = mm.getBoundingClientRect();
-  const span = Renderer.MINIMAP_SPAN;
+  const span = MINIMAP_SPAN;
   const p = rv.game.player;
   const fx = (clientX - r.left) / r.width, fy = (clientY - r.top) / r.height;
   return { x: Math.floor(p.x + 0.5 + (fx - 0.5) * span), y: Math.floor(p.y + 0.5 + (fy - 0.5) * span) };

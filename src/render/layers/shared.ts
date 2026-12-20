@@ -55,3 +55,10 @@ export function buildCloudTexture(): HTMLCanvasElement {
   ctx.putImageData(img, 0, 0);
   return c;
 }
+
+/** Pixels per tile in the minimap's chart. */
+export const CHART_K = 4;
+/** The world map's furthest zoom. */
+export const WM_MAX_ZOOM = 8;
+/** Tiles shown across the minimap's width. */
+export const MINIMAP_SPAN = 36;

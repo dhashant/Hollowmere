@@ -1,5 +1,5 @@
 import { QUESTS } from '../data/quests';
-import { CHAPTERS, LADDER, MASTERY, type Label, type Need, QUEST_PLACE, SIDE_QUESTS, TREE, TREES, type TierDef, type TreeDef } from '../data/trees';
+import { CHAPTERS, MASTERY, type Need, QUEST_PLACE, SIDE_QUESTS, TREE, TREES, type TierDef, type TreeDef } from '../data/trees';
 import type { Game } from './game';
 import { SKILL_NAMES } from './skills';
 
@@ -12,7 +12,6 @@ export type TierState = 'done' | 'active' | 'open' | 'locked' | 'unbuilt';
 
 const done = (g: Game, quest?: string) => !!quest && !!QUESTS[quest] && g.questStage(quest) >= QUESTS[quest].completeStage;
 
-export const tierLabel = (tier: number): Label => LADDER[tier - 1];
 export const tierName = (tier: number) => (tier === MASTERY ? '★ Mastery' : `Tier ${tier}`);
 
 export function tierDone(g: Game, tree: string, tier: number) { return done(g, TREE[tree]?.tiers[tier - 1]?.quest); }

@@ -403,8 +403,6 @@ export class Renderer {
   mapArt: HTMLCanvasElement | null = null;
   mapFlat: HTMLCanvasElement | null = null;
   chartArt: HTMLCanvasElement | null = null;
-  /** Pixels per tile in the minimap's chart. */
-  static readonly CHART_K = 4;
 
   /**
    * The minimap's chart: a clean, flat picture of the map at `CHART_K` px a tile, so it reads at a
@@ -428,7 +426,6 @@ export class Renderer {
   worldMapView = { s: 1, ox: 0, oy: 0, dpr: 1, W: 0, H: 0, fit: 1 };
   /** World map zoom (1 = the whole map fits) and the world pixel at the screen's centre. */
   wm = { zoom: 1, cx: 0, cy: 0 };
-  static readonly WM_MAX_ZOOM = 8;
 
   /** Opens the world map zoomed in on the player. */
   worldMapReset(zoom = 2.5) { return worldmap.worldMapReset(this, zoom); }
@@ -451,8 +448,6 @@ export class Renderer {
 
   worldMapToTile(cv: HTMLCanvasElement, clientX: number, clientY: number) { return worldmap.worldMapToTile(this, cv, clientX, clientY); }
 
-  /** Tiles shown across the minimap's width. */
-  static readonly MINIMAP_SPAN = 36;
 
   drawMinimap(mm: HTMLCanvasElement, t: number) { return minimap.drawMinimap(this, mm, t); }
 

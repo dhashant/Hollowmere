@@ -1,3 +1,4 @@
+import type { Renderer } from '../renderer';
 import { TILE } from '../../core/constants';
 import { FOG_CELL } from '../../game/game';
 import { doorLeaf } from '../buildings';
@@ -5,8 +6,7 @@ import { iconCanvas } from '../icons';
 import { C } from '../palette';
 import { lh, lw } from '../px';
 import { sceneryAt } from '../sprites';
-import { FOG_RES } from './shared';
-import { Renderer } from '../renderer';
+import { FOG_RES, WM_MAX_ZOOM } from './shared';
 
 /**
  * One flat colour per tile, drawn under the map image so the parts the ground painter hasn't
@@ -76,7 +76,7 @@ export function worldMapZoom(rv: Renderer, cv: HTMLCanvasElement, factor: number
   const v = rv.worldMapView, r = cv.getBoundingClientRect();
   const sx = (clientX - r.left) * v.dpr, sy = (clientY - r.top) * v.dpr;
   const wx = (sx - v.ox) / v.s, wy = (sy - v.oy) / v.s; // world pixel under the finger
-  const zoom = Math.max(1, Math.min(Renderer.WM_MAX_ZOOM, rv.wm.zoom * factor));
+  const zoom = Math.max(1, Math.min(WM_MAX_ZOOM, rv.wm.zoom * factor));
   const s = v.fit * zoom;
   rv.wm = { zoom, cx: wx - (sx - v.W / 2) / s, cy: wy - (sy - v.H / 2) / s };
 }

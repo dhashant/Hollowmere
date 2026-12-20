@@ -1,3 +1,4 @@
+import type { UI } from '../ui';
 import { item, type EquipSlot } from '../../data/items';
 import { LORE } from '../../data/lore';
 import { changeSign, compareGear } from '../../game/gear';
@@ -8,8 +9,7 @@ import { count } from '../../game/inventory';
 import { SKILLS, SKILL_NAMES } from '../../game/skills';
 import { iconUrl } from '../../render/icons';
 import { bindPress, fmt, h } from '../dom';
-import type { MenuOption } from './shared';
-import { UI } from '../ui';
+import { type MenuOption, SHORT } from './shared';
 
 export function gearChanges(ui: UI, id: string) {
   const p = ui.game.player;
@@ -31,7 +31,7 @@ export function compareHtml(ui: UI, id: string): string {
   if (!r) return '';
   if (r.worn) return '<div class="vs">You are wearing one</div>';
   const chips = r.c.changes.filter((s) => s.to !== s.from).map((s) =>
-    `<span class="${['down', 'same', 'up'][changeSign(s) + 1]}" title="${s.label}: ${s.from} → ${s.to}">${UI.SHORT[s.key]} ${r.delta(s)}</span>`);
+    `<span class="${['down', 'same', 'up'][changeSign(s) + 1]}" title="${s.label}: ${s.from} → ${s.to}">${SHORT[s.key]} ${r.delta(s)}</span>`);
   const miss = r.c.missing.map((m) => `<span class="down">Needs ${SKILL_NAMES[m.skill]} ${m.level}</span>`);
   return `<div class="vs">vs ${r.vs}</div><div class="chips">${[...chips, ...miss].join('') || '<span class="same">No change</span>'}</div>`;
 }
@@ -48,7 +48,7 @@ export function usedInHtml(ui: UI, id: string): string {
 export function compareText(ui: UI, id: string): string {
   const r = ui.gearChanges(id);
   if (!r || r.worn) return '';
-  const parts = r.c.changes.filter((s) => s.to !== s.from).map((s) => `${UI.SHORT[s.key]} ${r.delta(s)}`);
+  const parts = r.c.changes.filter((s) => s.to !== s.from).map((s) => `${SHORT[s.key]} ${r.delta(s)}`);
   const miss = r.c.missing.map((m) => `needs ${SKILL_NAMES[m.skill]} ${m.level}`);
   return ` · vs ${r.vs}: ${[...parts, ...miss].join(', ') || 'no change'}`;
 }

@@ -14,6 +14,3 @@ export const MAP_BUILDERS: Record<string, () => MapData> = {
   testfield: buildTestfield,
   ...Object.assign({}, ...Object.values(packMaps).map((m) => m.MAPS)),
 };
-
-/** The map new games start on, and where the player respawns. */
-export const HOME_MAP = 'saltmarrow';

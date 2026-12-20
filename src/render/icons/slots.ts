@@ -1,6 +1,5 @@
 import { Px, type HiCanvas } from '../px';
-import { K, registerIconPrefix } from './shared';
-import { iconCanvas } from '../icons';
+import { K, registerIconPrefix, iconCanvas } from './shared';
 
 // ───────────────────────────── empty equipment slots ─────────────────────────────
 

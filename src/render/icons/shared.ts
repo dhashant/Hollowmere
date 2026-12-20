@@ -72,3 +72,21 @@ const prefixes = new Map<string, (arg: string) => HiCanvas>();
 /** Whole-icon families picked by key prefix (`skill:`, `slot:`, `map:`, `bless:`). */
 export function registerIconPrefix(prefix: string, make: (arg: string) => HiCanvas) { prefixes.set(prefix, make); }
 export function iconByPrefix(prefix: string): ((arg: string) => HiCanvas) | undefined { return prefixes.get(prefix); }
+
+/** Painted icons are cached by key. The core file registers the painter, so families can ask for other icons without importing it. */
+const canvasCache = new Map<string, HiCanvas>();
+const urlCache = new Map<string, string>();
+let paint: (key: string) => HiCanvas = () => { throw new Error('icon painter not registered'); };
+export function setIconPainter(fn: (key: string) => HiCanvas) { paint = fn; }
+
+export function iconCanvas(key: string): HiCanvas {
+  let c = canvasCache.get(key);
+  if (!c) { c = paint(key); canvasCache.set(key, c); }
+  return c;
+}
+
+export function iconUrl(key: string): string {
+  let u = urlCache.get(key);
+  if (!u) { u = iconCanvas(key).toDataURL(); urlCache.set(key, u); }
+  return u;
+}

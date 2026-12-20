@@ -471,8 +471,6 @@ export class UI {
 
   // ─── comparing gear ───
 
-  /** Short stat names for the comparison chips. */
-  static readonly SHORT: Record<string, string> = { atk: 'Atk', str: 'Str', def: 'Def', rng: 'Rng', rngStr: 'Arw', mag: 'Mag', speed: 'Spd', range: 'Reach', def_point: 'vs Point', def_edge: 'vs Edge', def_blunt: 'vs Blunt', def_ranged: 'vs Rng', def_magic: 'vs Mag' };
 
   gearChanges(id: string) { return inventory.gearChanges(this, id); }
 

@@ -1,6 +1,5 @@
 import { Px, mix, shade, type HiCanvas } from '../px';
-import { K, registerIconPrefix } from './shared';
-import { iconCanvas } from '../icons';
+import { K, registerIconPrefix, iconCanvas } from './shared';
 
 // ───────────────────────────── map badges ─────────────────────────────
 
