@@ -151,3 +151,27 @@ the first side-quest hook made an import cycle that only broke the production bu
 - The brief should give boss spawn and simulator start tiles and the tier-1 stat budget; quest
   counters for "bring N" tasks are not shown; `boss.test.ts` is not parameterised.
 - Mini and main bosses, and main and side quests, are not yet told apart in data (the counter).
+
+### Cost comparison: agents against one session (S14f, 2026-12-20)
+
+I rebuilt an equivalent tiny region (the *Testing Orchard*: map, quest and dialogue, a hare, a boss with a
+simulator test, three items and a shop, a sprite, two icons, a sound cue) alone in this session, then
+deleted it. Token counts for my own turns are not shown to me, so this is a proxy, not a measurement.
+
+| | Seven agents | One session (me) |
+|---|---|---|
+| Tool calls | 4 to 24 each, 74 in all | about 9 in all |
+| Code written | about 28 KB (with six test files) | about 16.5 KB (one test file) |
+| Reported tokens | 45 to 70 thousand each, about 390 thousand | not shown; about 10 to 20 thousand of new text read and written |
+| Wall time | about 2 minutes for the build, plus merging and fixing | one long turn, no merging |
+
+Why the agents cost more here: each starts cold and re-reads the rules, its brief and examples; I
+already held every API in context, and had the agents' finished files as templates (a bias in my favour).
+The agents also wrote more tests and request documents, and needed me for the shared-file fixes.
+
+What this does not show: a real region has hundreds of items, quests and sprites. One session then
+fills its context window (this one needed autocompact) and does every piece in turn, while agents start
+fresh, run at the same time, and can use a cheaper model. Expect agents to win on wall time and context
+at scale, and to lose on tokens for small jobs. Rule of thumb: use one session for a slice that fits
+in one sitting; use agents when parts are independent and each is a sitting of its own.
+Measure again on the first real region, per role.
