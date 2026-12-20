@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { OBJECTS } from '../src/data/objects';
 import { buildSaltmarrow } from '../src/data/maps/saltmarrow';
-import { buildSewers, GOOSE_TRAPDOOR, GRISK_LAIR, SHORTCUT_FLAG, TOWN_GRATE } from '../src/data/maps/sewers';
+import { buildSewers, GOOSE_TRAPDOOR, GRISK_LAIR, SHORTCUT_FLAG, TOWN_GRATE } from '../src/data/regions/mainland/map/sewers';
 import { HOME_TP_COOLDOWN } from '../src/core/constants';
 import type { AttackMode } from '../src/game/combat';
 import type { Npc, WorldObject } from '../src/game/entities';

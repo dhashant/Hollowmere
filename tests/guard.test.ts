@@ -1,20 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { REGIONS } from '../src/data/regions';
+import { ALLOWLIST, HARD_LINES, SOFT_LINES } from '../src/tools/sizeLimits';
 
 /*
  * Guard rails for parallel work (docs/16 §2): a file over the hard limit must be on the allowlist,
  * and the allowlist can only shrink. A new feature gets a new file.
  */
-const SOFT = 600;
-const HARD = 800;
-
-/** Today's big files and their line counts at S14b. Lower the number when a file shrinks; delete the entry when it is under the hard limit. */
-const ALLOWLIST: Record<string, number> = {
-  'src/render/sprites.ts': 2420,
-  'src/render/icons.ts': 1240,
-  'src/data/dialogues.ts': 1200,
-  'src/data/maps/mainland.ts': 1150,
-};
+const SOFT = SOFT_LINES;
+const HARD = HARD_LINES;
 
 const sources = import.meta.glob<string>(['../src/**/*.{ts,css}', './**/*.ts'], { query: '?raw', import: 'default', eager: true });
 const sizes = new Map(Object.entries(sources).map(([p, text]) => [p.replace(/^\.\.\//, '').replace(/^\.\//, 'tests/'), text.split('\n').length]));

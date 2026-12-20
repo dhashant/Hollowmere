@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { FERRY_FARE, FERRY_LANDING } from '../src/data/dialogues';
 import { ITEMS } from '../src/data/items';
-import { MAINLAND_H, MAINLAND_W, TOWN_OY, town } from '../src/data/maps/layout';
-import { buildMainland } from '../src/data/maps/mainland';
+import { MAINLAND_H, MAINLAND_W, TOWN_OY, town } from '../src/data/regions/mainland/map/layout';
+import { buildMainland } from '../src/data/regions/mainland/map/mainland';
 import { buildSaltmarrow } from '../src/data/maps/saltmarrow';
 import { SHOPS } from '../src/data/shops';
 import { Game } from '../src/game/game';

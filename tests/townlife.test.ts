@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CRITTERS } from '../src/data/critters';
-import { town } from '../src/data/maps/layout';
-import { buildMainland } from '../src/data/maps/mainland';
+import { town } from '../src/data/regions/mainland/map/layout';
+import { buildMainland } from '../src/data/regions/mainland/map/mainland';
 import { buildSaltmarrow } from '../src/data/maps/saltmarrow';
 import { NPCS } from '../src/data/npcs';
 import { CRITTER_ACTIVE_RANGE, CRITTER_BUDGET, tickCritters } from '../src/game/critters';

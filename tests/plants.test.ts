@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildMainland, PLANT_PATCHES } from '../src/data/maps/mainland';
+import { buildMainland, PLANT_PATCHES } from '../src/data/regions/mainland/map/mainland';
 import { OBJECTS } from '../src/data/objects';
 
 // S11b: plants by habitat (docs/10 §3).

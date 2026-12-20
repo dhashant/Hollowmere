@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FERRY_LANDING } from '../src/data/dialogues';
-import { EAST_OX, TOWN_OY, port, town } from '../src/data/maps/layout';
-import { buildMainland } from '../src/data/maps/mainland';
+import { EAST_OX, TOWN_OY, port, town } from '../src/data/regions/mainland/map/layout';
+import { buildMainland } from '../src/data/regions/mainland/map/mainland';
 import { buildSaltmarrow } from '../src/data/maps/saltmarrow';
 import { QUESTS } from '../src/data/quests';
 import { Game } from '../src/game/game';

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ITEMS } from '../src/data/items';
 import { buildSaltmarrow } from '../src/data/maps/saltmarrow';
-import { buildSewers, GRISK_LAIR } from '../src/data/maps/sewers';
+import { buildSewers, GRISK_LAIR } from '../src/data/regions/mainland/map/sewers';
 import { NPCS } from '../src/data/npcs';
 import { Game } from '../src/game/game';
 import { Npc } from '../src/game/entities';

@@ -8,7 +8,7 @@ import { SHOPS } from '../data/shops';
 import { SLAY_TASK } from '../data/slaying';
 import type { Game } from './game';
 import { emptyInventory, type Stack } from './inventory';
-import { EAST_OX, MAINLAND_H, MAINLAND_LAYOUT, MAINLAND_W, OLD_EAST_FROM, TOWN_OY } from '../data/maps/layout';
+import { EAST_OX, MAINLAND_H, MAINLAND_LAYOUT, MAINLAND_W, OLD_EAST_FROM, TOWN_OY } from '../data/regions/mainland/map/layout';
 import { sellable } from './shop';
 import { SKILLS, xpForLevel, type Skill } from './skills';
 import { DAMAGE_TYPES, type Affinity } from './combat';

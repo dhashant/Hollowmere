@@ -3,10 +3,10 @@ import type { Game } from '../game/game';
 import { count } from '../game/inventory';
 import { canStartQuest, questNeeds } from '../game/trees';
 import { postFare, ridePost, stableFlag } from '../game/post';
-import { STABLES, type StableId } from './stables';
-import { port } from './maps/layout';
+import { STABLES, type StableId } from './regions/mainland/map/stables';
+import { port } from './regions/mainland/map/layout';
 import { discoverExtenders } from './registry';
-import { SHORTCUT_FLAG } from './maps/sewers';
+import { SHORTCUT_FLAG } from './regions/mainland/map/sewers';
 
 /** Owned anywhere (bag, bank or worn): teachers only replace what the player has really lost. */
 const has = (g: Game, id: string) => g.owned(id) > 0;
@@ -1183,4 +1183,4 @@ export const DIALOGUES: Record<string, DialogueDef> = {
   },
 };
 
-for (const extend of discoverExtenders<[Record<string, DialogueDef>]>(import.meta.glob('./dialogues-*.ts', { eager: true }))) extend(DIALOGUES);
+for (const extend of discoverExtenders<[Record<string, DialogueDef>]>(import.meta.glob('./regions/*/dialogues/dialogues-*.ts', { eager: true }))) extend(DIALOGUES);

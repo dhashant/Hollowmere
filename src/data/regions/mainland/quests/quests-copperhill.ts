@@ -1,5 +1,5 @@
-import type { QuestDef } from '../game/dialogue';
-import { EAST_OX } from './maps/layout';
+import type { QuestDef } from '../../../../game/dialogue';
+import { EAST_OX } from '../map/layout';
 
 /** Order among the auto-discovered content files (data/registry.ts). */
 export const PACK_ORDER = 30;

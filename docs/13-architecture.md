@@ -14,6 +14,8 @@ equipment) · [Art pipeline](#art-pipeline-srcrenderpxts) · [UI conventions](#u
 
 ## Code layout
 
+**S14e moves:** the mainland is a pack in `src/data/regions/mainland/`. Older mentions of `data/maps/{mainland,brindlewick,layout,sewers}.ts`, `data/stables.ts`, `data/quests-*.ts` and `data/dialogues-*.ts` mean the files in that pack's `map/`, `quests/` and `dialogues/`. Scenery sprites self-register from `render/sprites/*.ts` and icon kinds from `render/icons/*.ts`. Tools: `region:new`, `agent:worktree`, `check:region`, `content:count`; role briefs in `docs/agents/`.
+
 ```
 src/
   core/      constants (TILE = 16, tick = 0.6 s, SAVE_KEY), seeded RNG

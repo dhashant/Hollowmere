@@ -1,4 +1,4 @@
-import { BRINDLEWICK_COPPERHILL_ROAD, GULLWIND_BRINDLEWICK_ROAD, STABLES, type StableId } from '../data/stables';
+import { BRINDLEWICK_COPPERHILL_ROAD, GULLWIND_BRINDLEWICK_ROAD, STABLES, type StableId } from '../data/regions/mainland/map/stables';
 import { count } from './inventory';
 import type { Game } from './game';
 

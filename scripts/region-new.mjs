@@ -36,6 +36,11 @@ export const MANIFEST: RegionManifest = {
   links: ['mainland'],
 };
 `);
+write('map/maps.ts', `import type { MapData } from '../../../maps/builder';
+
+/** Map builders this region adds, by map id (found by data/maps/index.ts). */
+export const MAPS: Record<string, () => MapData> = {};
+`);
 write('BRIEF.md', `# Region brief: ${name}
 
 Written in stage 0 and approved before any agent builds (docs/16 §3-4).

@@ -1,6 +1,6 @@
 import type { QuestDef } from '../game/dialogue';
 import type { Game } from '../game/game';
-import { NORTH_GATE, TOWN_OY, town } from './maps/layout';
+import { NORTH_GATE, TOWN_OY, town } from './regions/mainland/map/layout';
 import { discoverRecords } from './registry';
 
 /** Move a quest on, with a chat message telling the player what's next. */
@@ -418,5 +418,5 @@ export const QUESTS: Record<string, QuestDef> = {
       if (s >= 10 && s <= 30 && ev.npc === 'grisk') advance(g, 'rats_in_cellar', 40, 'The Rat-King falls! Tell Innkeeper Pell.');
     },
   },
-  ...discoverRecords<QuestDef>(import.meta.glob('./quests-*.ts', { eager: true }), '_QUESTS'),
+  ...discoverRecords<QuestDef>(import.meta.glob('./regions/*/quests/quests-*.ts', { eager: true }), '_QUESTS'),
 };

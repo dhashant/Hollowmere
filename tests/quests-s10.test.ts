@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { port, town } from '../src/data/maps/layout';
-import { OLD_CROSSING, OLD_LAMPS } from '../src/data/maps/mainland';
+import { port, town } from '../src/data/regions/mainland/map/layout';
+import { OLD_CROSSING, OLD_LAMPS } from '../src/data/regions/mainland/map/mainland';
 import { buildSaltmarrow } from '../src/data/maps/saltmarrow';
 import { QUESTS } from '../src/data/quests';
-import { BOWED_WHEAT, FROG_SPAWN, FUSE_TICKS, LAMP_TICKS, PATIENT_LOG, SIGNAL_AT, SIGNAL_CODE, SLIVER_FARM, SLIVER_SEWERS, TELLS, drillAct } from '../src/data/quests-town';
+import { BOWED_WHEAT, FROG_SPAWN, FUSE_TICKS, LAMP_TICKS, PATIENT_LOG, SIGNAL_AT, SIGNAL_CODE, SLIVER_FARM, SLIVER_SEWERS, TELLS, drillAct } from '../src/data/regions/mainland/quests/quests-town';
 import { TREES } from '../src/data/trees';
 import type { Npc, WorldObject } from '../src/game/entities';
 import { Game } from '../src/game/game';

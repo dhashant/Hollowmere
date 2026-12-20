@@ -1,4 +1,4 @@
-import { SHORTCUT_FLAG } from '../../data/maps/sewers';
+import { SHORTCUT_FLAG } from '../../data/regions/mainland/map/sewers';
 import { COOKING, OBJECTS } from '../../data/objects';
 import { SHOPS } from '../../data/shops';
 import type { Npc, WorldObject } from '../entities';

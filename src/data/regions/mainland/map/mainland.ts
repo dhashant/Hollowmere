@@ -1,7 +1,7 @@
-import { hash2 } from '../../core/rng';
+import { hash2 } from '../../../../core/rng';
 import { BRINDLEWICK_AREA, BRINDLEWICK_RESPAWN, buildBrindlewick } from './brindlewick';
-import { MapBuilder, type MapData, type TileCode } from './builder';
-import { OBJECTS } from '../objects';
+import { MapBuilder, type MapData, type TileCode } from '../../../maps/builder';
+import { OBJECTS } from '../../../objects';
 import { EAST_OX as E, MAINLAND_H as H, MAINLAND_W as W, NORTH_GATE, TOWN_OY, port } from './layout';
 
 /** The old mainland's width: the land east of Gull Water is laid out in its coordinates, shifted E columns east. */

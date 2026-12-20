@@ -1,4 +1,4 @@
-import { type MapData, MapBuilder } from './builder';
+import { type MapData, MapBuilder } from '../../../maps/builder';
 import { town } from './layout';
 
 /** Where the Gilded Goose's trapdoor is, on the mainland, and where you climb out beside it (mainland coordinates). */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { EAST_OX, town } from '../src/data/maps/layout';
-import { buildMainland } from '../src/data/maps/mainland';
+import { EAST_OX, town } from '../src/data/regions/mainland/map/layout';
+import { buildMainland } from '../src/data/regions/mainland/map/mainland';
 import { buildSaltmarrow } from '../src/data/maps/saltmarrow';
 import { ITEMS } from '../src/data/items';
 import { QUESTS } from '../src/data/quests';

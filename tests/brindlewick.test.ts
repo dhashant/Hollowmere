@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { FERRY_LANDING } from '../src/data/dialogues';
 import { ITEMS } from '../src/data/items';
-import { BRINDLEWICK_AREA, BRINDLEWICK_RESPAWN } from '../src/data/maps/brindlewick';
-import { EAST_OX as E, NORTH_GATE, town } from '../src/data/maps/layout';
-import { buildMainland } from '../src/data/maps/mainland';
+import { BRINDLEWICK_AREA, BRINDLEWICK_RESPAWN } from '../src/data/regions/mainland/map/brindlewick';
+import { EAST_OX as E, NORTH_GATE, town } from '../src/data/regions/mainland/map/layout';
+import { buildMainland } from '../src/data/regions/mainland/map/mainland';
 import { buildSaltmarrow } from '../src/data/maps/saltmarrow';
 import { SHOPS } from '../src/data/shops';
 import { Game, STALL_BAN_TICKS } from '../src/game/game';

@@ -3,7 +3,7 @@ import { Sound } from './audio/sound';
 import { version } from '../package.json';
 import { TICK_MS } from './core/constants';
 import { ITEMS } from './data/items';
-import { port } from './data/maps/layout';
+import { port } from './data/regions/mainland/map/layout';
 import { buildSaltmarrow } from './data/maps/saltmarrow';
 import { runCommand } from './game/debug';
 import { Game } from './game/game';

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { FERRY_LANDING } from '../src/data/dialogues';
-import { BRINDLEWICK_AREA } from '../src/data/maps/brindlewick';
-import { EAST_OX, port, town } from '../src/data/maps/layout';
-import { buildMainland, lowerRiver } from '../src/data/maps/mainland';
+import { BRINDLEWICK_AREA } from '../src/data/regions/mainland/map/brindlewick';
+import { EAST_OX, port, town } from '../src/data/regions/mainland/map/layout';
+import { buildMainland, lowerRiver } from '../src/data/regions/mainland/map/mainland';
 import { buildSaltmarrow } from '../src/data/maps/saltmarrow';
 import { COOKING, OBJECTS } from '../src/data/objects';
 import { Game } from '../src/game/game';

@@ -1,9 +1,9 @@
-import type { DialogueDef, DialogueNode, DialogueOption } from '../game/dialogue';
-import type { Npc } from '../game/entities';
-import type { Game } from '../game/game';
-import { count } from '../game/inventory';
-import { canStartQuest, questNeeds } from '../game/trees';
-import { DRILL_RESULTS, DRILL_STRIKES, STROKES, TELLS, bandagesReset, drillAct, drillStart, giveParcel } from './quests-town';
+import type { DialogueDef, DialogueNode, DialogueOption } from '../../../../game/dialogue';
+import type { Npc } from '../../../../game/entities';
+import type { Game } from '../../../../game/game';
+import { count } from '../../../../game/inventory';
+import { canStartQuest, questNeeds } from '../../../../game/trees';
+import { DRILL_RESULTS, DRILL_STRIKES, STROKES, TELLS, bandagesReset, drillAct, drillStart, giveParcel } from '../quests/quests-town';
 
 /** Order among the auto-discovered content files (data/registry.ts). */
 export const PACK_ORDER = 10;

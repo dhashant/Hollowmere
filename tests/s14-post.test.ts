@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { buildMainland } from '../src/data/maps/mainland';
+import { buildMainland } from '../src/data/regions/mainland/map/mainland';
 import { buildSaltmarrow } from '../src/data/maps/saltmarrow';
 import { NPCS } from '../src/data/npcs';
-import { STABLES, type StableId } from '../src/data/stables';
+import { STABLES, type StableId } from '../src/data/regions/mainland/map/stables';
 import { Npc } from '../src/game/entities';
 import { Game } from '../src/game/game';
 import { count } from '../src/game/inventory';

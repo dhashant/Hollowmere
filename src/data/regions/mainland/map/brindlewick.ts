@@ -1,4 +1,4 @@
-import type { MapBuilder, TileCode } from './builder';
+import type { MapBuilder, TileCode } from '../../../maps/builder';
 import { EAST_OX, TOWN_OY, town } from './layout';
 import { GOOSE_TRAPDOOR, TOWN_GRATE } from './sewers';
 

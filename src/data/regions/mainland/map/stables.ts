@@ -1,4 +1,4 @@
-import { EAST_OX, port, town } from './maps/layout';
+import { EAST_OX, port, town } from './layout';
 
 export const STABLES = {
   gullwind: { name: 'Gullwind', npc: 'stablemaster_gullwind', landing: port(24, 62) },

@@ -1,7 +1,7 @@
-import type { QuestDef } from '../game/dialogue';
-import { canStartQuest, questNeeds } from '../game/trees';
-import { EAST_OX } from './maps/layout';
-import { count } from '../game/inventory';
+import type { QuestDef } from '../../../../game/dialogue';
+import { canStartQuest, questNeeds } from '../../../../game/trees';
+import { EAST_OX } from '../map/layout';
+import { count } from '../../../../game/inventory';
 
 /** Order among the auto-discovered content files (data/registry.ts). */
 export const PACK_ORDER = 20;

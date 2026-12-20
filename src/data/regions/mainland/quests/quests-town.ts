@@ -1,11 +1,11 @@
-import type { QuestDef } from '../game/dialogue';
-import type { WorldObject } from '../game/entities';
-import type { Game } from '../game/game';
-import { count } from '../game/inventory';
-import { readBoard } from '../game/slaying';
-import { port, town } from './maps/layout';
-import { OLD_LAMPS } from './maps/mainland';
-import { OBJECTS, SIGNAL_POSTS } from './objects';
+import type { QuestDef } from '../../../../game/dialogue';
+import type { WorldObject } from '../../../../game/entities';
+import type { Game } from '../../../../game/game';
+import { count } from '../../../../game/inventory';
+import { readBoard } from '../../../../game/slaying';
+import { port, town } from '../map/layout';
+import { OLD_LAMPS } from '../map/mainland';
+import { OBJECTS, SIGNAL_POSTS } from '../../../objects';
 
 /** Order among the auto-discovered content files (data/registry.ts). */
 export const PACK_ORDER = 10;
