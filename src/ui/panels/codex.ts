@@ -25,6 +25,8 @@ export interface CodexSpec {
   entries(ui: UI): CodexEntry[];
   /** The page for one entry (its heading, facts and so on). */
   detail(ui: UI, root: HTMLElement, id: string): void;
+  /** True for a codex with no places in it (the quest trees): no region chooser, everything on one page. */
+  regionless?: boolean;
   /** Shown instead of the grid while nothing is found yet. */
   empty?: string;
 }
@@ -89,14 +91,14 @@ export function renderCodex(ui: UI, root: HTMLElement, spec: CodexSpec) {
     ...areas.filter((a) => a.id !== here).map((a) => [a.id, a.name] as [string, string]),
     ['all', 'Everywhere'],
   ];
-  controls.append(select('Region', regionOptions, st.region, (v) => { st.region = v; save(); redraw(); }));
+  if (!spec.regionless) controls.append(select('Region', regionOptions, st.region, (v) => { st.region = v; save(); redraw(); }));
   const fold = h('div', 'codex-row');
   for (const f of spec.facets) {
     const vals = facetValues(entries, f.id, f.order);
     if (vals.length < 2) continue;
     fold.append(select(f.label, [['all', f.all], ...vals.map((v) => [v, f.names?.[v] ?? v] as [string, string])], st.facets[f.id] ?? 'all', (v) => { st.facets[f.id] = v; save(); redraw(); }));
   }
-  fold.append(select('Sort', Object.entries(SORT_NAMES) as [string, string][], st.sort, (v) => { st.sort = v as CodexSort; save(); redraw(); }));
+  fold.append(select('Sort', Object.entries({ ...SORT_NAMES, ...(spec.regionless ? { region: 'Order' } : {}) }) as [string, string][], st.sort, (v) => { st.sort = v as CodexSort; save(); redraw(); }));
   fold.append(select('Show', Object.entries(SHOW_NAMES) as [string, string][], st.show, (v) => { st.show = v as CodexShow; save(); redraw(); }));
   const active = Object.values(st.facets).filter((v) => v !== 'all').length
     + (st.show !== 'all' ? 1 : 0) + (st.sort !== 'region' ? 1 : 0) + (st.q ? 1 : 0);
@@ -119,8 +121,8 @@ export function renderCodex(ui: UI, root: HTMLElement, spec: CodexSpec) {
 
 function drawBody(ui: UI, body: HTMLElement, spec: CodexSpec, entries: CodexEntry[], st: CodexState, here: string) {
   body.innerHTML = '';
-  const view = applyCodex(entries, st, areaOrder, here);
-  const where = st.region === 'all' ? '' : ` in ${areaName(st.region === 'here' ? here : st.region)}`;
+  const view = applyCodex(entries, spec.regionless ? { ...st, region: 'all' } : st, areaOrder, here);
+  const where = spec.regionless || st.region === 'all' ? '' : ` in ${areaName(st.region === 'here' ? here : st.region)}`;
   const filtered = view.shown !== view.total;
   const shown = filtered ? view.shownFound : view.found, of = filtered ? view.shown : view.total;
   body.append(h('div', 'qprog', `<i style="width:${Math.round((shown / Math.max(1, of)) * 100)}%"></i><span>${shown} / ${of} ${escapeHtml(spec.noun)} found${escapeHtml(where)}</span>`));
@@ -128,7 +130,7 @@ function drawBody(ui: UI, body: HTMLElement, spec: CodexSpec, entries: CodexEntr
   if (!view.shown) { body.append(h('div', 'book-unseen', 'Nothing matches these choices.')); return; }
   for (const g of view.groups) {
     const section = h('section', 'codex-group');
-    if (g.region !== 'all') section.append(h('div', 'codex-head', `<span>${escapeHtml(areaName(g.region))}</span><small>${g.found} / ${g.total}</small>`));
+    if (g.region !== 'all' && !spec.regionless) section.append(h('div', 'codex-head', `<span>${escapeHtml(areaName(g.region))}</span><small>${g.found} / ${g.total}</small>`));
     const grid = h('div', 'book-item-grid');
     for (const e of g.entries) grid.append(tile(ui, spec, e));
     section.append(grid);

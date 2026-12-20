@@ -37,16 +37,17 @@ export function needList(_ui: UI, needs: { text: string; ok: boolean }[]) {
   return `<ul class="tasks needs">${needs.map((n) => `<li class="${n.ok ? 'ok' : ''}"><i>${n.ok ? '✓' : '○'}</i>${n.text}</li>`).join('')}</ul>`;
 }
 
-/** A tree's tiers (or the story's chapters): name once built, label, state and needs. */
-export function renderTreeJournal(ui: UI, key: string) {
+export interface TierRow { name: string; sub: string; state: TierState; needs: { text: string; ok: boolean }[]; quest?: string }
+
+const TIER_STATE: Record<TierState, [string, string]> = {
+  done: ['✓', 'Done'], active: ['▶', 'In progress'], open: ['○', 'Ready to start'], locked: ['·', 'Locked'], unbuilt: ['…', 'Not in the world yet'],
+};
+
+/** A tree's (or the story's) title, meta line and one row per tier (chapter). `null` if there is no such tree. */
+export function treeRows(ui: UI, key: string): { title: string; meta: string; skill: string; rows: TierRow[] } | null {
   const g = ui.game;
-  const j = ui.journal;
-  j.innerHTML = '';
-  const STATE: Record<TierState, [string, string]> = {
-    done: ['✓', 'Done'], active: ['▶', 'In progress'], open: ['○', 'Ready to start'], locked: ['·', 'Locked'], unbuilt: ['…', 'Not in the world yet'],
-  };
-  const rows: { name: string; sub: string; state: TierState; needs: { text: string; ok: boolean }[]; quest?: string }[] = [];
-  let title: string, meta: string;
+  const rows: TierRow[] = [];
+  let title: string, meta: string, skill = 'story';
   if (key === 'story') {
     title = 'The Story';
     meta = `${CHAPTERS.length} chapters`;
@@ -55,9 +56,10 @@ export function renderTreeJournal(ui: UI, key: string) {
       rows.push({ name: built ? QUESTS[c.quest!].name : '???', sub: `Chapter ${c.n} · ${stars(c.label)} ${c.label}`, state: ui.chapterState(c.n), needs: chapterNeeds(g, c.n), quest: built ? c.quest : undefined });
     }
   } else {
-    if (!Object.hasOwn(TREE, key)) { ui.closeJournal(); return; }
+    if (!Object.hasOwn(TREE, key)) return null;
     const t = TREE[key];
     title = t.name;
+    skill = t.skills[0];
     meta = t.skills.map((sk) => SKILL_NAMES[sk]).join(' · ');
     for (const tier of t.tiers) {
       const built = !!(tier.quest && QUESTS[tier.quest]);
@@ -65,23 +67,49 @@ export function renderTreeJournal(ui: UI, key: string) {
       rows.push({ name: built ? QUESTS[tier.quest!].name : '???', sub: `${tierName(tier.tier)} · ${stars(label)} ${label}`, state: tierState(g, t, tier), needs: tierNeeds(g, t, tier), quest: built ? tier.quest : undefined });
     }
   }
-  j.append(ui.journalHead(title, `${meta} · ${rows.filter((r) => r.state === 'done').length}/${rows.length} done`));
-  const body = h('div', 'jbody');
+  return { title, skill, meta: `${meta} · ${rows.filter((r) => r.state === 'done').length}/${rows.length} done`, rows };
+}
+
+/** The tier rows as a list; a built quest's row opens its journal. */
+export function tierList(ui: UI, rows: TierRow[]): HTMLElement {
   const ol = h('ol', 'steps tiers');
   for (const r of rows) {
-    const [mk, word] = STATE[r.state];
+    const [mk, word] = TIER_STATE[r.state];
     const li = h('li', `t-${r.state}${r.quest ? ' link' : ''}`,
       `<span class="mk">${mk}</span><span><b>${r.name}</b> <small>${r.sub} · ${word}</small>${r.state === 'locked' ? ui.needList(r.needs) : ''}</span>`);
     if (r.quest) { const qid = r.quest; li.title = 'Open the quest journal'; li.addEventListener('click', () => ui.openJournal(qid)); }
     ol.append(li);
   }
+  return ol;
+}
+
+/** A tree's tiers (or the story's chapters) in the journal window. */
+export function renderTreeJournal(ui: UI, key: string) {
+  const t = treeRows(ui, key);
+  if (!t) { ui.closeJournal(); return; }
+  const j = ui.journal;
+  j.innerHTML = '';
+  j.append(ui.journalHead(t.title, t.meta));
+  const body = h('div', 'jbody');
   const sec = h('div', 'jsec');
-  sec.append(ol);
+  sec.append(tierList(ui, t.rows));
   body.append(sec);
   j.append(body);
 }
 
-/** A lore set: the pieces found, in order, with gaps for the missing ones. */
+/** A lore set's pieces, in order, with gaps for the missing ones. */
+export function lorePieces(ui: UI, setId: string): HTMLElement[] {
+  const set = LORE_SET[setId];
+  const found = ui.game.player.lore.map((id) => LORE[id]).filter((pc) => pc?.set === setId);
+  const out: HTMLElement[] = [];
+  for (let n = 1; n <= set.size; n++) {
+    const pc = found.find((x) => x.n === n);
+    out.push(pc ? h('div', 'jsec lore', `<h4>${n}. ${pc.title}</h4>${pc.text}`) : h('div', 'jsec lore miss', `<h4>${n}. Missing</h4>`));
+  }
+  return out;
+}
+
+/** A lore set in the journal window. */
 export function renderLoreJournal(ui: UI, setId: string) {
   if (!Object.hasOwn(LORE_SET, setId)) { ui.closeJournal(); return; }
   const set = LORE_SET[setId];
@@ -90,10 +118,7 @@ export function renderLoreJournal(ui: UI, setId: string) {
   j.innerHTML = '';
   j.append(ui.journalHead(set.name, `${found.length} of ${set.size} found`));
   const body = h('div', 'jbody');
-  for (let n = 1; n <= set.size; n++) {
-    const pc = found.find((x) => x.n === n);
-    body.append(pc ? h('div', 'jsec lore', `<h4>${n}. ${pc.title}</h4>${pc.text}`) : h('div', 'jsec lore miss', `<h4>${n}. Missing</h4>`));
-  }
+  body.append(...lorePieces(ui, setId));
   j.append(body);
 }
 

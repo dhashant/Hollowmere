@@ -525,6 +525,13 @@ export class UI {
   /** Dev helper (?codex=bestiary or ?codex=bestiary/wolf): open a Compendium codex, and one of its entries. */
   openCodex(spec: string) {
     const [view, id] = spec.split('/');
+    if (view === 'trees' || view === 'lore') { // these two live in the Quests tab
+      this.questView = view;
+      this.codexOpen = id ? { key: view, id } : null;
+      this.selectTab('quests', true);
+      this.renderPanel();
+      return;
+    }
     if (!(BOOK_VIEWS as readonly string[]).includes(view)) return;
     this.bookView = view as BookView;
     this.codexOpen = id ? { key: view, id } : null;
@@ -595,12 +602,7 @@ export class UI {
 
   renderQuestList(root: HTMLElement) { return quests.renderQuestList(this, root); }
 
-  /** One row per tree (and one for the story): its icon, a pip per tier and how many are done. */
-  renderTreeList(root: HTMLElement) { return quests.renderTreeList(this, root); }
-
   chapterState(n: number): TierState { return quests.chapterState(this, n); }
-
-  renderLoreList(root: HTMLElement) { return quests.renderLoreList(this, root); }
 
   openJournal(id: string) { return journal.openJournal(this, id); }
 

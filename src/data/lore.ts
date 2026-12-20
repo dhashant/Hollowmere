@@ -14,16 +14,24 @@ export interface LorePiece {
   text: string;
 }
 
-export interface LoreSet { id: string; name: string; size: number }
+/** What a set is about, for the Compendium's Lore filter. */
+export type LoreTheme = 'letters' | 'verse' | 'war' | 'delving' | 'wells';
+
+export interface LoreSet {
+  id: string; name: string; size: number;
+  /** The Compendium area it belongs to (an id from a region manifest's `areas`). */
+  region: string;
+  theme: LoreTheme;
+}
 
 export const LORE_SETS: LoreSet[] = [
-  { id: 'hesper', name: "Hesper's Letters", size: 6 },
-  { id: 'rhymes', name: "Children's Rhymes", size: 9 },
-  { id: 'lament', name: 'The Lament of the Hum', size: 12 },
-  { id: 'dispatches', name: 'Glass War Dispatches', size: 10 },
-  { id: 'charter', name: 'The Delving Charter', size: 5 },
-  { id: 'ledgers', name: "The Wellwright's Ledgers", size: 8 },
-  { id: 'maelis', name: 'A Wellwright\'s Journal', size: 7 },
+  { id: 'hesper', name: "Hesper's Letters", size: 6, region: 'brindlewick', theme: 'letters' },
+  { id: 'rhymes', name: "Children's Rhymes", size: 9, region: 'brindlewick', theme: 'verse' },
+  { id: 'lament', name: 'The Lament of the Hum', size: 12, region: 'mossgrove', theme: 'verse' },
+  { id: 'dispatches', name: 'Glass War Dispatches', size: 10, region: 'mossgrove', theme: 'war' },
+  { id: 'charter', name: 'The Delving Charter', size: 5, region: 'copperhill', theme: 'delving' },
+  { id: 'ledgers', name: "The Wellwright's Ledgers", size: 8, region: 'brindlewick', theme: 'wells' },
+  { id: 'maelis', name: 'A Wellwright\'s Journal', size: 7, region: 'brindlewick', theme: 'wells' },
 ];
 
 export const LORE_SET: Record<string, LoreSet> = Object.fromEntries(LORE_SETS.map((s) => [s.id, s]));

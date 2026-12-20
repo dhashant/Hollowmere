@@ -156,8 +156,9 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
     `renderPanel` keeps the scroll position while the page is the same, so a refresh in a fight
     changes nothing. A codex page is one area at a time: the Region chooser starts on "Here" (the
     area the player stands in, `areaAt` from the manifests' `areas` `maps` and `rects`), with
-    every other area and "Everywhere" (which groups by area under headings). The Bestiary, Items and Bosses are on it (S15d, S15e); Lore and the tree lists
-    follow (S15f). Items are filed under `ItemDef.region`, else the area of the creature that drops
+    every other area and "Everywhere" (which groups by area under headings). The Bestiary, Items and Bosses are on it (S15d, S15e), and so are the Lore and Trees views of the
+    Quests tab (S15f; `codexQuests.ts`: a lore set is an entry filed under `LoreSet.region` and `theme`;
+    trees are a `regionless` codex filtered by skill, each page the tier list). Items are filed under `ItemDef.region`, else the area of the creature that drops
     them (`itemArea`), else the mainland hub's area; facets are category, tier (from the highest skill
     level worn) and skill. The Bosses tab (once "Uniques") shows each boss with its uniques and drop
     counts; `BossDef.kind` is mini, main, dungeon or raid; uniques of a planned later boss are listed in

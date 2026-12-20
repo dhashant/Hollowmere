@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CODEX_AREAS, PLANNED_SOURCES, QUEST_SOURCE, areaAt, areaOrder, itemArea, itemLevel, itemSkill, itemTier, levelBand } from '../src/data/codex';
 import { ITEMS } from '../src/data/items';
+import { LORE_SETS } from '../src/data/lore';
 import { NPCS } from '../src/data/npcs';
 import { applyCodex, cleanCodexState, defaultCodexState, loadCodexState, saveCodexState, type CodexEntry } from '../src/ui/panels/codexModel';
 
@@ -32,6 +33,16 @@ describe('codex data', () => {
     expect(areaOrder('saltmarrow')).toBeLessThan(areaOrder('copperhill'));
     expect(areaOrder('nowhere')).toBe(CODEX_AREAS.length);
     expect([1, 5, 6, 20, 21].map(levelBand)).toEqual(['b1', 'b1', 'b2', 'b3', 'b4']);
+  });
+});
+
+describe('lore in the codex', () => {
+  it('gives every lore set an area and a theme', () => {
+    const areas = new Set(CODEX_AREAS.map((a) => a.id));
+    for (const s of LORE_SETS) {
+      expect(areas.has(s.region), `${s.id} region`).toBe(true);
+      expect(s.theme, `${s.id} theme`).toBeTruthy();
+    }
   });
 });
 
