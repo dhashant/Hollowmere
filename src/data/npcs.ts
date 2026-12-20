@@ -202,6 +202,8 @@ const defs: NpcDef[] = [
     { skin: '#c4b8aa', hair: '#4e4a46', hairStyle: 'bun', eyes: '#3a3026', shirt: '#6a6250', legs: '#4a463c', boots: '#3a3026' }, { wander: 0 }),
   person('duggan', 'Foreman Duggan', 'A foreman of the Delving Company, with a ledger under one arm and chalk on his sleeves.', 'duggan',
     { skin: SKIN.tan, hair: '#5a4a3a', hairStyle: 'short', eyes: '#3a3026', shirt: '#4a5a6a', legs: '#3e3a34', boots: '#2e2420', beard: true }, { wander: 0 }),
+  person('nikk', 'Nikk', 'A scrawny goblin in a stolen militia tabard, ears notched, keeping well back from the cave mouth.', 'nikk',
+    { skin: SKIN.goblin, hair: '#2a2018', hairStyle: 'none', eyes: '#d8b030', shirt: '#7a3a3a', legs: '#4a4a30', boots: '#3a2a1a', outfit: { belt: '#2a1e16' } }, { shop: 'warren_trade', wander: 0 }),
   person('snik', 'Snik', 'A kobold envoy in a patched coat, wearing a tiny brass badge that says NEGOTIATOR.', 'snik',
     { skin: '#9e9272', hair: '#51473b', hairStyle: 'short', eyes: '#3a3026', shirt: '#7a5a44', legs: '#4e493c', boots: '#3a3026' }, { shop: 'kobold_trade', wander: 1 }),
   person('deryn', 'Deryn', 'A merchant who buys ore and bars.', 'deryn',

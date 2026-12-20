@@ -24,6 +24,10 @@ export interface ShopDef {
 }
 
 export const SHOPS: Record<string, ShopDef> = {
+  warren_trade: {
+    id: 'warren_trade', name: "Nikk's Warren Post", owner: 'nikk', buys: ['bones'], buyRate: 3, sellRate: 1.2,
+    stock: [{ item: 'trout', qty: 25 }, { item: 'iron_arrow', qty: 200 }, { item: 'steel_arrow', qty: 100 }, { item: 'iron_dagger', qty: 3 }],
+  },
   kobold_trade: {
     id: 'kobold_trade', name: "Snik's Quarry Trade", owner: 'snik', buys: ['ore'], buyRate: 0.7, sellRate: 1.1,
     stock: [{ item: 'coal', qty: 30 }, { item: 'cobalt_ore', qty: 6 }, { item: 'silver_ore', qty: 10 }, { item: 'sapphire', qty: 3 }],

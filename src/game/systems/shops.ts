@@ -28,6 +28,7 @@ export function openShop(game: Game, id: string) {
   if (!SHOPS[id]) return;
   if (id === 'glyphs' && game.questStage('spellbound') < 100) { game.message('Tobiah: "Glyphs? Not while my apprentice is a frog."'); return; }
   if (id === 'ranger' && game.questStage('lost_in_the_woods') < 100) { game.message('Ilsa: "Please help me find my apprentice first."'); return; }
+  if (id === 'warren_trade' && !game.player.flags.warren_trade) { game.message('Nikk: "Not yet. Bring me what I asked for."'); return; }
   if ((game.stallBans[id] ?? 0) > game.tickCount) {
     if (game.dialogue) game.endDialogue();
     game.message(`${SHOPS[id].name}: "Not to you, thief! Come back when I've forgotten your face."`, 'warn');

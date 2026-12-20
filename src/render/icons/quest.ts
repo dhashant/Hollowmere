@@ -11,6 +11,15 @@ export function drawQuest(c: IconCtx): boolean {
       else { p.line(5, 9, 9, 9, shade(c, -0.12), 0.5); p.dot(10, 10.5, shade(c, -0.15)); }
       break;
     }
+    case 'horn': { // a curled ram's horn banded in iron, with a cord
+      for (let t = 0; t <= 1; t += 0.02) {
+        const ang = 2.6 - t * 3.7, r = 5.2 - t * 1.6, w = 3 - t * 2.2;
+        p.ellipse(7.4 + Math.cos(ang) * r, 8.6 + Math.sin(ang) * r * 0.85, w * 0.5, w * 0.5, (_x, _y, _nx, ny) => (ny < 0 ? '#e8dcc0' : '#b8a888'));
+      }
+      p.rect(9.4, 11.5, 1.6, 2.6, '#6a6e78'); p.rect(9.4, 11.5, 1.6, 0.7, '#9a9ea8');
+      p.line(4, 4.6, 8, 2.4, '#8a5a3a', 0.5);
+      break;
+    }
     case 'wick': { // a coil of wick, white or brine-grey with salt crystals
       const c = a === 'salted' ? '#b8c4c8' : '#f0ead8';
       for (let t = 0; t <= 1; t += 0.008) { const r = 1 + t * 4.6, ang = t * Math.PI * 6; p.dot(8 + Math.cos(ang) * r, 8.5 + Math.sin(ang) * r * 0.8, t > 0.5 ? c : shade(c, -0.15)); }

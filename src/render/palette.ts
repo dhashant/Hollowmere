@@ -52,6 +52,7 @@ export const C = {
     crucible: '#c43c2c',
     warbone: '#d8ccb0',
     skarg: '#8e9096',
+    nikk: '#9aa89a',
   } as Record<string, string>,
   /** Trim colour per material: higher tiers get brighter edging, plumes and emblems. */
   trim: {
@@ -64,6 +65,7 @@ export const C = {
     kragmaw: '#d8c8a0',
     warbone: '#8a6a44',
     skarg: '#c8402e',
+    nikk: '#5a7a3a',
     crucible: '#ffc440',
   } as Record<string, string>,
   /** Materials that shimmer with little sparkles when worn. */

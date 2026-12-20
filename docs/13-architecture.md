@@ -295,7 +295,10 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
     mined ore goes into `Player.oreBox` (28 of each kind) and the item's Empty action tips it into the pack.
   - **The Goblin Warren** (S16a, `map/warren.ts`, `systems/warren.ts`): entered from the Mossgrove cave mouth. Alarm gongs ring when a
     goblin fighting you is within 6 tiles and call goblins within 14 (war-band `chaseRange` is 14); `Muffle` stops one. Skarg's
-    hall is built but empty until S16b.
+    hall holds Skarg (S16b: the horn calls two archers to the far side, `summon.from: 'edge'`).
+  - **Warchief's Toll** (S16c, side quest, `quests-warren.ts`, `dialogues-warren.ts`): Cord → 5 goblins → Nikk at the cave mouth →
+    beat Skarg, take his war-horn (re-given if lost) → give it to Cord (Skarg's Cleaver, militia standing) or Nikk (Nikk's Shiv, flag
+    `warren_trade`, the `warren_trade` shop buying bones at 3×, Warren standing). Nikk is a quest NPC while the quest runs, then his post.
   - **Tap Twice** (S15j, main chapter 4, `quests-copperhill.ts`; `CHAPTERS[3].quest`): Granna sends you to the
     Deepforge gate (Listen, then Tap twice), then the Company survey post beyond the rubble (lore piece
     `charter_1`), then back to Granna. It needs chapter 3 and The Deep T2 and works on either Company Way branch.

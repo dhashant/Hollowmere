@@ -10,6 +10,7 @@ import { COOKING, OBJECTS } from '../src/data/objects';
 import { QUESTS } from '../src/data/quests';
 import { RECIPES } from '../src/data/recipes';
 import { SHOPS } from '../src/data/shops';
+import { shopBuys } from '../src/game/shop';
 import { SKILL_UNLOCKS } from '../src/data/unlocks';
 import { SKILLS } from '../src/game/skills';
 import dialoguesSrc from '../src/data/dialogues.ts?raw';
@@ -217,7 +218,9 @@ describe('shops and item values', () => {
         expect(ITEMS[s.item].tradeable, `${id} stocks untradeable ${s.item}`).not.toBe(false);
         expect(s.qty).toBeGreaterThan(0);
       }
-      expect(shop.buyRate).toBeLessThan(shop.sellRate);
+      // A shop may pay a premium for what it never sells (the Warren post buys bones), but never loses on a loop.
+      const loops = shop.stock.some((s) => shopBuys(shop, ITEMS[s.item]));
+      if (loops) expect(shop.buyRate).toBeLessThan(shop.sellRate);
     }
     for (const n of Object.values(NPCS)) if (n.shop) expect(SHOPS[n.shop], `${n.id}.shop`).toBeTruthy();
   });

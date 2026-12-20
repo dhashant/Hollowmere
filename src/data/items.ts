@@ -18,7 +18,7 @@ export interface ArmourLook {
 
 export type ToolKind = 'axe' | 'pickaxe' | 'net' | 'rod' | 'flyrod' | 'pot' | 'snare';
 /** Specialist trades: a shop that lists one buys every item marked with it. */
-export type ItemTrade = 'fish' | 'craft' | 'metal' | 'ore' | 'bakery' | 'silk' | 'gems' | 'spice' | 'wood' | 'ranged';
+export type ItemTrade = 'fish' | 'craft' | 'metal' | 'ore' | 'bakery' | 'silk' | 'gems' | 'spice' | 'wood' | 'ranged' | 'bones';
 
 export interface ItemDef {
   id: string;
@@ -68,7 +68,7 @@ export interface ItemDef {
 
 const defs: ItemDef[] = [
   { id: 'coins', name: 'Coins', examine: 'Shiny and round.', icon: 'coins', value: 1, stackable: true, tradeable: false },
-  { id: 'bones', name: 'Bones', examine: 'Someone had a bad day.', icon: 'bones', value: 2, offerXp: 5 },
+  { id: 'bones', name: 'Bones', examine: 'Someone had a bad day.', icon: 'bones', value: 2, offerXp: 5, trade: 'bones' },
   { id: 'feather', name: 'Feather', examine: 'Light as one.', icon: 'feather', value: 2, stackable: true, trade: 'ranged' },
   { id: 'rat_tail', name: 'Rat tail', examine: 'Long, pink and unpleasant. Nobody has found a use for one yet, but a shop will give you a coin for it.', icon: 'tail', value: 1 },
 
@@ -304,6 +304,9 @@ const defs: ItemDef[] = [
   // Skarg's cleaver: the Warchief's own blade (docs/04 §3, docs/03 §4). Edge: the cleave strikes true against goblinkin.
   { id: 'skarg_cleaver', name: "Skarg's Cleaver", examine: "The Warchief's own blade: a slab of iron on a bound haft, notched by a hundred fights. Heavy, with a bite that goblins know too well. Needs both hands.", icon: 'axe:skarg', value: 900, unique: true, uniqueSource: 'Skarg the Warchief',
     equip: { slot: 'weapon', reqs: { attack: 20 }, bonuses: { atk: 17, str: 22 }, speed: 5, twoHanded: true } },
+  { id: 'skarg_horn', name: "Skarg's war-horn", examine: 'A ram’s horn banded in iron, still warm from a goblin’s breath. Whoever holds it, the war-band follows. Quest item.', icon: 'horn', value: 0, tradeable: false },
+  { id: 'nikks_shiv', name: "Nikk's Shiv", examine: 'A long dagger ground from a cleaver’s broken end and wrapped in goblin cord. Fast, mean, and made by someone who runs.', icon: 'dagger:nikk', value: 700, unique: true, uniqueSource: 'Quests',
+    equip: { slot: 'weapon', reqs: { attack: 20 }, bonuses: { atk: 16, str: 14 }, speed: 3 } },
   // Boss uniques (their bosses arrive in later phases; obtainable with the dev console for now)
   { id: 'kragmaw_plate', name: 'Kragmaw Plate', examine: 'Hammered from the hide-plates of a beast that should not exist.', icon: 'body:kragmaw', value: 60000, unique: true, uniqueSource: 'Kragmaw the Rock Wyrm',
     equip: { slot: 'body', reqs: { defence: 65 }, bonuses: { def: 78, str: 2 } } },
