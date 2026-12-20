@@ -1,6 +1,9 @@
 import type { QuestDef } from '../game/dialogue';
 import { EAST_OX } from './maps/layout';
 
+/** Order among the auto-discovered content files (data/registry.ts). */
+export const PACK_ORDER = 30;
+
 export const COPPERHILL_QUESTS: Record<string, QuestDef> = {
   copper_seam: {
     id: 'copper_seam', name: 'The Copper Seam', difficulty: 'Novice', renown: 1, completeStage: 100,

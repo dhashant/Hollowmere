@@ -5,6 +5,9 @@ import { count } from '../game/inventory';
 import { canStartQuest, questNeeds } from '../game/trees';
 import { DRILL_RESULTS, DRILL_STRIKES, STROKES, TELLS, bandagesReset, drillAct, drillStart, giveParcel } from './quests-town';
 
+/** Order among the auto-discovered content files (data/registry.ts). */
+export const PACK_ORDER = 10;
+
 /*
  * Dialogue for the S10 town quests (data/quests-town.ts): the new NPCs, and the quest lines added
  * to people who already had something to say (`extendDialogues`, applied by dialogues.ts).

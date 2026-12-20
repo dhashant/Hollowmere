@@ -18,7 +18,8 @@ equipment) · [Art pipeline](#art-pipeline-srcrenderpxts) · [UI conventions](#u
 src/
   core/      constants (TILE = 16, tick = 0.6 s, SAVE_KEY), seeded RNG
   audio/     sound settings and procedural Web Audio playback (music and ambience are future work)
-  data/      content as data: items, npcs, objects, quests, dialogues, recipes, magic,
+  data/      registry.ts (auto-discovers `quests-*.ts` and `dialogues-*.ts`; `PACK_ORDER` sets the order),
+             regions/ (region pack format and manifests, docs/16), content as data: items, npcs, objects, quests, dialogues, recipes, magic,
              quests-town / dialogues-town (the S10 town tier quests), slaying (contracts),
              quests-mossgrove / dialogues-mossgrove (S13 quests), quests-copperhill (S14 quest),
              trees (quest trees and story chapters), lore (lore-journal texts),
@@ -63,7 +64,8 @@ docs/        design docs 00–12 (09 is sound, 10 the S11 world update, 11 the w
              12 the art and animation rules)
 devlog/      developer log per phase, audit reports, audit-ledger.json
 public/      manifest, service worker (sw.js), app icons
-scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the last audit)
+scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the last audit),
+             content-count.mjs (`npm run content:count`), region-new.mjs (`npm run region:new -- <id> "<Name>"`)
 ```
 
 ## Architecture notes

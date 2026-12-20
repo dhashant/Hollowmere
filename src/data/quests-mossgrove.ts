@@ -3,6 +3,9 @@ import { canStartQuest, questNeeds } from '../game/trees';
 import { EAST_OX } from './maps/layout';
 import { count } from '../game/inventory';
 
+/** Order among the auto-discovered content files (data/registry.ts). */
+export const PACK_ORDER = 20;
+
 export const WEEPING_OAK = { x: EAST_OX + 97, y: 58 };
 export const APPRENTICE = { x: EAST_OX + 100, y: 32 };
 

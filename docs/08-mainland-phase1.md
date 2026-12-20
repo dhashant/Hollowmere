@@ -960,6 +960,7 @@ Split into sittings:
   quarry depths remain sealed until S15.
 
 ### Pre-S15: making parallel work possible (S14b–S14f)
+**S14b built 2026-12-20** (size guard, auto-discovered registries, region pack format and `region:new`, content counter).
 *(Added 2026-12-18; full plan in [16](16-parallel-development.md).)* Five behaviour-preserving
 sessions before S15: **S14b** guard rails (line-count test, auto-discovered registries, content
 counter, region pack format); **S14c** split `game.ts` into `src/game/systems/`; **S14d** split `ui.ts`

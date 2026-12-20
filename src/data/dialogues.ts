@@ -5,8 +5,7 @@ import { canStartQuest, questNeeds } from '../game/trees';
 import { postFare, ridePost, stableFlag } from '../game/post';
 import { STABLES, type StableId } from './stables';
 import { port } from './maps/layout';
-import { extendDialogues } from './dialogues-town';
-import { extendMossgroveDialogues } from './dialogues-mossgrove';
+import { discoverExtenders } from './registry';
 import { SHORTCUT_FLAG } from './maps/sewers';
 
 /** Owned anywhere (bag, bank or worn): teachers only replace what the player has really lost. */
@@ -1184,5 +1183,4 @@ export const DIALOGUES: Record<string, DialogueDef> = {
   },
 };
 
-extendDialogues(DIALOGUES);
-extendMossgroveDialogues(DIALOGUES);
+for (const extend of discoverExtenders<[Record<string, DialogueDef>]>(import.meta.glob('./dialogues-*.ts', { eager: true }))) extend(DIALOGUES);

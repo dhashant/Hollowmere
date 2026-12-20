@@ -7,6 +7,9 @@ import { port, town } from './maps/layout';
 import { OLD_LAMPS } from './maps/mainland';
 import { OBJECTS, SIGNAL_POSTS } from './objects';
 
+/** Order among the auto-discovered content files (data/registry.ts). */
+export const PACK_ORDER = 10;
+
 /*
  * S10: the ten town tier quests in Gullwind and Brindlewick (docs/05 §4, docs/08 S10). Their
  * dialogue is in dialogues-town.ts. Full designs are spoilers: docs/lore/04-quests.md.

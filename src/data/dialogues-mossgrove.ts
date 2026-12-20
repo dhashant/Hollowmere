@@ -1,6 +1,9 @@
 import type { DialogueDef } from '../game/dialogue';
 import { canStartQuest, questNeeds } from '../game/trees';
 
+/** Order among the auto-discovered content files (data/registry.ts). */
+export const PACK_ORDER = 20;
+
 export function extendMossgroveDialogues(all: Record<string, DialogueDef>) {
   const aldous = all.aldous;
   const aldousStart = aldous.start;
