@@ -235,7 +235,7 @@ export class MapBuilder {
       return ![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => this.get(i + a, j + b) === 'D');
     };
     for (let r = 0; r <= reach; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) {
-      if (Math.max(Math.abs(i), Math.abs(j)) !== r || !ok(x + i, y + j)) continue;
+      if (Math.max(Math.abs(i), Math.abs(j)) !== r || !ok(x + i, y + j) || (id.endsWith('_long') && !ok(x + i + 1, y + j))) continue;
       this.obj(x + i, y + j, id);
       return true;
     }
@@ -402,14 +402,24 @@ export class MapBuilder {
   }
 
   private key(x: number, y: number) { return (y + this.oy) * this.width + x + this.ox; }
-  obj(x: number, y: number, id: string) { this.objects.set(this.key(x, y), id); }
+  /**
+   * Puts an object on a tile. A `_long` id (`table_long`, `ObjectDef.wide`) is furniture over two
+   * tiles: its `_part` goes on the tile to the right, which must be free.
+   */
+  obj(x: number, y: number, id: string) {
+    this.objects.set(this.key(x, y), id);
+    if (id.endsWith('_long')) {
+      if (this.hasObj(x + 1, y)) throw new Error(`${id} at ${x},${y}: the tile to its right is taken by ${this.objAt(x + 1, y)}`);
+      this.objects.set(this.key(x + 1, y), `${id}_part`);
+    }
+  }
   hasObj(x: number, y: number) { return this.objects.has(this.key(x, y)); }
   objAt(x: number, y: number) { return this.objects.get(this.key(x, y)); }
   unobj(x: number, y: number) { this.objects.delete(this.key(x, y)); }
   /** A piece of furniture `n` tiles wide (`ObjectDef.wide`): the piece itself, then its parts to the right. */
   wide(x: number, y: number, id: string, n = 2) {
-    this.obj(x, y, id);
-    for (let i = 1; i < n; i++) this.obj(x + i, y, `${id}_part`);
+    this.objects.set(this.key(x, y), id);
+    for (let i = 1; i < n; i++) this.objects.set(this.key(x + i, y), `${id}_part`);
   }
 
   /**

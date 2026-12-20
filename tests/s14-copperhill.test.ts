@@ -42,7 +42,7 @@ describe('S14 Copperhill', () => {
       expect(map.spawns.filter((other) => other.x === s.x && other.y === s.y)).toHaveLength(1);
       expect(reachable(s)).not.toBeNull();
     }
-    for (const [x, y, id] of [[216, 65, 'fireplace'], [221, 65, 'table'], [217, 67, 'stool'], [221, 67, 'bed'],
+    for (const [x, y, id] of [[216, 65, 'fireplace'], [221, 65, 'table_long'], [217, 67, 'stool'], [221, 67, 'bed'],
       [231, 65, 'barrels'], [241, 67, 'bed']] as const) {
       expect(map.objects.some((o) => o.x === EAST_OX + x && o.y === y && o.id === id), id).toBe(true);
     }

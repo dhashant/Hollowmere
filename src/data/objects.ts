@@ -383,7 +383,7 @@ function clumps(): ObjectDef[] {
 defs.push(...clumps());
 
 /** Two-tile furniture: one image instead of two pieces side by side (docs/11 §1.3). */
-for (const base of ['pew', 'back_bar', 'shelf_goods']) {
+for (const base of ['pew', 'back_bar', 'shelf_goods', 'table', 'bench', 'town_bench', 'hitching_rail', 'cart_goods', 'cart_hay']) {
   const b = defs.find((d) => d.id === base)!;
   defs.push({ ...b, id: `${base}_long`, sprite: `${base}_long`, wide: 2 }, { ...b, id: `${base}_long_part`, sprite: '' });
 }

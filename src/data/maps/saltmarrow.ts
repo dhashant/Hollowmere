@@ -23,7 +23,7 @@ export function buildSaltmarrow(): MapData {
   m.obj(29, 5, 'barrel');
   m.obj(33, 5, 'crate');
   m.obj(30, 5, 'bookshelf');
-  m.obj(32, 5, 'table');
+  m.obj(31, 5, 'table_long');
   m.obj(33, 7, 'potted_plant');
   m.obj(30, 7, 'rug_blue');
 
@@ -50,13 +50,13 @@ export function buildSaltmarrow(): MapData {
   m.link(40, 15, 'saltmarrow_cellar', 2, 2, 'object', 'You climb down into the cellar.');
   m.obj(36, 13, 'barrel');
   m.obj(40, 13, 'barrel');
-  m.obj(36, 15, 'table');
+  m.obj(36, 15, 'table_long');
   m.obj(37, 16, 'rug_green');
   m.line(37, 18, 35, 20, '=', 1, [...soft]);
   m.house(23, 23, 6, 4, 25, 'thatch'); // islander's home
   m.obj(24, 24, 'barrel');
   m.obj(27, 24, 'bed');
-  m.obj(26, 24, 'table');
+  m.obj(25, 24, 'table_long');
   m.obj(24, 25, 'potted_plant');
   m.obj(26, 25, 'rug_green');
   m.line(25, 27, 30, 27, '=', 1, [...soft]);

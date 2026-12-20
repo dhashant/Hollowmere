@@ -20,11 +20,11 @@ export function streetLampSprite(): HTMLCanvasElement {
 }
 
 /** A town bench: slatted seat and back on curly iron ends. */
-export function townBenchSprite(): HTMLCanvasElement {
-  const p = new Px(18, 14, K);
-  for (const x of [2, 14]) { p.rect(x, 5, 1.4, 8, '#3a3c44'); p.ellipse(x + 0.7, 12.8, 1.2, 0.5, '#3a3c44'); }
-  for (const y of [2, 4]) p.rect(1, y, 16, 1.4, C.plank[0]);
-  for (const y of [7.4, 8.8]) p.rect(1, y, 16, 1.2, y < 8 ? C.plank[2] : C.plank[1]);
+export function townBenchSprite(w = 32): HTMLCanvasElement {
+  const p = new Px(w, 14, K);
+  for (const x of [3, w - 4.4]) { p.rect(x, 5, 1.4, 8, '#3a3c44'); p.ellipse(x + 0.7, 12.8, 1.2, 0.5, '#3a3c44'); }
+  for (const y of [2, 4]) p.rect(2, y, w - 4, 1.4, C.plank[0]);
+  for (const y of [7.4, 8.8]) p.rect(2, y, w - 4, 1.2, y < 8 ? C.plank[2] : C.plank[1]);
   p.light(0.14, 0.16);
   p.softOutline(0.5);
   return p.done();
@@ -52,10 +52,10 @@ export function cartSprite(load: 'goods' | 'hay'): HTMLCanvasElement {
 }
 
 /** A hitching rail: two posts and a worn bar. */
-export function hitchingRailSprite(): HTMLCanvasElement {
-  const p = new Px(16, 14, K);
-  for (const x of [2, 12.5]) p.rect(x, 4, 1.6, 9, C.trunkDark);
-  p.rect(1, 5, 14, 1.4, C.trunk); p.line(8, 6.4, 8.4, 9, '#8a6a3a', 0.4);
+export function hitchingRailSprite(w = 32): HTMLCanvasElement {
+  const p = new Px(w, 14, K);
+  for (const x of [3, w / 2 - 1, w - 4.6]) p.rect(x, 4, 1.6, 9, C.trunkDark);
+  p.rect(1, 5, w - 2, 1.4, C.trunk); p.line(w / 4, 6.4, w / 4 + 0.4, 9, '#8a6a3a', 0.4); p.line(w * 0.75, 6.4, w * 0.75 + 0.4, 9, '#8a6a3a', 0.4);
   p.light(0.14, 0.16);
   p.softOutline(0.5);
   return p.done();
@@ -207,10 +207,10 @@ export function cairnSprite(): HTMLCanvasElement {
 registerScenery({
   cairn: cairnSprite,
   street_lamp: streetLampSprite,
-  town_bench: townBenchSprite,
-  cart_goods: () => cartSprite('goods'),
-  cart_hay: () => cartSprite('hay'),
-  hitching_rail: hitchingRailSprite,
+  town_bench_long: () => townBenchSprite(32),
+  cart_goods_long: () => cartSprite('goods'),
+  cart_hay_long: () => cartSprite('hay'),
+  hitching_rail_long: () => hitchingRailSprite(32),
   trough: troughSprite,
   sacks: sacksSprite,
   firewood: firewoodSprite,

@@ -40,7 +40,7 @@ export function buildBrindlewick(m: MapBuilder, riverY: (x: number) => number) {
   m.spawn(47, 52, 'tilda');
   road(47, 56, 47, 61);
   m.house(47, 43, 9, 6, 51, 'thatch', true, { kind: 'inn', sign: 'mug' }); // the Gilded Goose
-  m.obj(54, 44, 'range'); m.obj(48, 44, 'barrels'); m.obj(48, 46, 'table'); m.obj(53, 46, 'table'); m.obj(50, 45, 'rug_green');
+  m.obj(54, 44, 'range'); m.obj(48, 44, 'barrels'); m.obj(47, 46, 'table_long'); m.obj(53, 46, 'table_long'); m.obj(50, 45, 'rug_green');
   m.wide(50, 44, 'back_bar_long'); m.obj(49, 46, 'stool'); m.obj(52, 46, 'stool');
   m.spawn(51, 45, 'pell');
   m.spawn(49, 47, 'patron'); m.spawn(54, 45, 'patron2');
@@ -80,7 +80,7 @@ export function buildBrindlewick(m: MapBuilder, riverY: (x: number) => number) {
   m.spawn(44, 68, 'wynne');
   for (const [x, y] of [[42, 72], [45, 73], [49, 68]] as const) m.obj(x, y, 'herb_bush');
   m.house(50, 66, 6, 5, 52, 'terracotta', true, { kind: 'shop', sign: 'pot' }); // Yara's pottery
-  m.obj(51, 67, 'barrel'); m.obj(54, 67, 'table');
+  m.obj(51, 67, 'barrel'); m.obj(54, 67, 'table_long');
   m.obj(52, 67, 'shelf_pots'); m.obj(53, 67, 'shelf_pots');
   m.spawn(53, 68, 'yara');
   // Their doors face south, so a lane runs along their fronts and up between them to the road.
@@ -97,7 +97,7 @@ export function buildBrindlewick(m: MapBuilder, riverY: (x: number) => number) {
   m.obj(72, 66, 'weapon_rack'); m.obj(73, 66, 'armour_stand');
   m.spawn(73, 67, 'cord');
   m.house(78, 65, 5, 5, 80, 'thatch'); // cottages
-  m.obj(79, 66, 'bed'); m.obj(80, 66, 'fireplace'); m.obj(81, 66, 'table');
+  m.obj(79, 66, 'bed'); m.obj(80, 66, 'fireplace'); m.obj(81, 66, 'table_long');
   m.house(85, 65, 5, 5, 87, 'moss', true);
   m.obj(86, 66, 'bed_blue'); m.obj(87, 66, 'fireplace'); m.obj(88, 66, 'potted_plant');
   road(66, 70, 87, 70); // a lane along the doors of the militia post and the cottages, from the south road
@@ -110,7 +110,7 @@ export function buildBrindlewick(m: MapBuilder, riverY: (x: number) => number) {
 
   // ── south of the river: Odo's farm ──
   m.house(54, 90, 7, 5, 57, 'thatch', true);
-  m.obj(55, 91, 'bed'); m.obj(57, 91, 'fireplace'); m.obj(59, 91, 'table'); m.obj(56, 92, 'rug_green'); m.obj(58, 92, 'stool');
+  m.obj(55, 91, 'bed'); m.obj(57, 91, 'fireplace'); m.obj(59, 91, 'table_long'); m.obj(56, 92, 'rug_green'); m.obj(58, 92, 'stool');
   road(57, 95, 63, 95);
   m.spawn(58, 97, 'odo');
   m.obj(60, 97, 'tanning_rack');

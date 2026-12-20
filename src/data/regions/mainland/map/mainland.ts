@@ -279,20 +279,20 @@ export function buildMainland(): MapData {
 function buildCopperhill(m: MapBuilder, soft: TileCode[]) {
   m.boundary('stone', [[211, 61], [250, 61], [250, 91], [211, 91], [211, 61]], { roadRun: 4 });
   m.house(215, 64, 9, 6, 219, 'slate', true, { kind: 'inn', sign: 'mug' });
-  for (const [x, y, id] of [[216, 65, 'fireplace'], [221, 65, 'table'], [217, 67, 'stool'], [221, 67, 'bed'],
-    [222, 65, 'barrels'], [219, 67, 'stool']] as const) m.obj(x, y, id);
+  for (const [x, y, id] of [[216, 65, 'fireplace'], [221, 65, 'table_long'], [217, 67, 'stool'], [221, 67, 'bed'],
+    [223, 65, 'barrels'], [219, 67, 'stool']] as const) m.obj(x, y, id);
   m.house(230, 64, 8, 6, 234, 'slate', true, { kind: 'shop', sign: 'axe' });
-  for (const [x, y, id] of [[231, 65, 'barrels'], [236, 65, 'crates'], [235, 67, 'table']] as const) m.obj(x, y, id);
+  for (const [x, y, id] of [[231, 65, 'barrels'], [236, 65, 'crates'], [235, 67, 'table_long']] as const) m.obj(x, y, id);
   m.house(240, 66, 7, 5, 243, 'slate', true);
-  for (const [x, y, id] of [[241, 67, 'bed'], [245, 67, 'fireplace'], [243, 68, 'table']] as const) m.obj(x, y, id);
+  for (const [x, y, id] of [[241, 67, 'bed'], [245, 67, 'fireplace'], [243, 68, 'table_long']] as const) m.obj(x, y, id);
   m.line(219, 70, 225, 75, '=', 1, soft);
   m.line(234, 70, 232, 76, '=', 1, soft);
   m.line(243, 71, 238, 78, '=', 1, soft);
   place(m, [[234, 79, 'furnace'], [236, 79, 'furnace'], [233, 82, 'anvil'],
     [235, 82, 'anvil'], [237, 82, 'anvil'], [238, 80, 'copper_seam'],
-    [230, 82, 'crates'], [231, 84, 'barrels'], [218, 72, 'hitching_rail'],
+    [230, 82, 'crates'], [231, 84, 'barrels'], [218, 72, 'hitching_rail_long'],
     [224, 71, 'trough'], [220, 74, 'straw'], [223, 74, 'straw'],
-    [228, 74, 'street_lamp'], [229, 85, 'cart_goods'], [227, 85, 'sacks']]);
+    [228, 74, 'street_lamp'], [229, 85, 'cart_goods_long'], [227, 85, 'sacks']]);
   m.spawn(216, 68, 'patron'); m.spawn(222, 68, 'patron2');
   m.spawn(225, 73, 'stablemaster_copperhill');
   m.spawn(222, 73, 'horse'); m.spawn(220, 73, 'horse_grey');
@@ -304,7 +304,7 @@ function buildCopperhill(m: MapBuilder, soft: TileCode[]) {
   m.landmark(234, 69, 'ore', 'Ore and tools · buys ore');
   m.blob(258, 79, 10, 11, 's', 0.18, 87, soft);
   m.wearArea(251, 69, 17, 20, 1.2);
-  place(m, [[253, 72, 'cart_goods'], [251, 74, 'crates'], [264, 74, 'firewood'],
+  place(m, [[253, 72, 'cart_goods_long'], [251, 74, 'crates'], [264, 74, 'firewood'],
     [264, 86, 'barrels'], [191, 110, 'firewood'], [189, 111, 'crates'], [190, 109, 'range']]);
   for (const [x, y, id] of [
     [255, 75, 'iron_rock'], [258, 76, 'iron_rock'], [255, 79, 'iron_rock'],
@@ -321,9 +321,9 @@ function buildCopperhill(m: MapBuilder, soft: TileCode[]) {
 /** A working camp and lodge, with small groups kept to their own parts of the woods. */
 function buildMossgrove(m: MapBuilder, soft: TileCode[]) {
   m.house(79, 61, 7, 5, 82, 'thatch', true, { kind: 'shop', sign: 'axe' });
-  m.obj(80, 62, 'fireplace'); m.obj(84, 62, 'table'); m.obj(83, 63, 'stool');
+  m.obj(80, 62, 'fireplace'); m.obj(83, 62, 'table_long'); m.obj(85, 63, 'stool');
   m.house(89, 70, 6, 5, 92, 'thatch', true);
-  m.obj(90, 71, 'bed'); m.obj(93, 71, 'fireplace'); m.obj(92, 72, 'table');
+  m.obj(90, 71, 'bed'); m.obj(93, 71, 'fireplace'); m.obj(92, 72, 'table_long');
   m.line(82, 66, 77, 59, '=', 1, soft);
   m.line(83, 67, 92, 75, '=', 1, soft);
   m.spawn(82, 63, 'camp_sawyer');
@@ -337,7 +337,7 @@ function buildMossgrove(m: MapBuilder, soft: TileCode[]) {
   m.landmark(88, 69, 'cooking', 'Woodcutters’ camp range');
 
   m.house(89, 25, 7, 5, 92, 'moss', true);
-  m.obj(90, 26, 'bed'); m.obj(94, 26, 'fireplace'); m.obj(92, 27, 'table');
+  m.obj(90, 26, 'bed'); m.obj(94, 26, 'fireplace'); m.obj(92, 27, 'table_long');
   m.line(92, 30, 96, 32, '=', 1, soft);
   m.spawn(93, 28, 'ranger_ilsa');
   m.wearArea(88, 24, 9, 8, 0.8);
@@ -429,12 +429,12 @@ const place = (m: MapBuilder, props: Props) => {
 function brindlewickLife(m: MapBuilder) {
   place(m, [
     // The Gilded Goose: a hitching rail, a trough, straw, firewood by the wall.
-    [53, 50, 'hitching_rail'], [56, 50, 'trough'], [53, 52, 'straw'], [55, 52, 'straw'], [46, 46, 'firewood'],
+    [53, 50, 'hitching_rail_long'], [56, 50, 'trough'], [53, 52, 'straw'], [55, 52, 'straw'], [46, 46, 'firewood'],
     // The market square: a carrier's cart being unloaded beside it, its load stacked by the wheel;
     // sacks of flour by the baker's stall; litter where the crowd stands, round the stalls.
-    [74, 53, 'cart_goods'], [76, 53, 'goods'], [73, 55, 'straw'],
+    [74, 53, 'cart_goods_long'], [76, 53, 'goods'], [73, 55, 'straw'],
     [58, 53, 'sacks'], [60, 53, 'litter'], [69, 53, 'litter'], [60, 58, 'litter'], [69, 58, 'litter'], [64, 55, 'litter'],
-    [66, 54, 'town_bench'], [57, 53, 'town_bench'],
+    [66, 54, 'town_bench_long'], [57, 53, 'town_bench_long'],
     // Street lamps along the lanes.
     [49, 60, 'street_lamp'], [62, 60, 'street_lamp'], [74, 61, 'street_lamp'], [61, 64, 'street_lamp'],
     [54, 72, 'street_lamp'], [72, 71, 'street_lamp'], [42, 60, 'street_lamp'],
@@ -447,7 +447,7 @@ function brindlewickLife(m: MapBuilder) {
     // Their vegetable plot across the lane, and roses climbing the cottage walls.
     [47, 73, 'veg_bed'], [50, 73, 'veg_bed'], [47, 75, 'veg_bed'], [50, 75, 'veg_bed'], [41, 68, 'climbing_rose'], [77, 67, 'climbing_rose'],
     // The windmill: a hay cart, straw, sacks.
-    [65, 77, 'cart_hay'], [67, 78, 'straw'], [71, 76, 'sacks'], [64, 74, 'straw'],
+    [65, 77, 'cart_hay_long'], [67, 78, 'straw'], [71, 76, 'sacks'], [64, 74, 'straw'],
   ]);
   // Pigeons in the market square; pigs in the pen by Odo's.
   for (const [x, y] of [[62, 56], [64, 57], [67, 55], [65, 58], [60, 57]] as const) m.critter(x, y, 'pigeon');
@@ -456,11 +456,11 @@ function brindlewickLife(m: MapBuilder) {
   m.blob(80, 86, 3.4, 2.1, '~', 0.2, 131, ['.', ',']);
   for (const [x, y] of [[77, 87], [83, 85]] as const) if (m.get(x, y) !== '~' && !m.hasObj(x, y)) m.obj(x, y, 'reeds');
   for (const [x, y] of [[79, 85], [82, 87]] as const) if (m.get(x, y) === '~') m.obj(x, y, 'lilies');
-  m.prop(80, 89, 'bench');
+  m.prop(80, 89, 'bench_long');
   m.critter(80, 86, 'duck'); m.critter(81, 86, 'duckling'); m.critter(81, 87, 'duckling'); m.critter(78, 86, 'duck');
   // Odo's farmhouse gets a picket-fenced cottage garden.
   m.fence(46, 88, 7, 5, [{ x: 52, y: 90 }], 'picket');
-  place(m, [[49, 89, 'rose_bush'], [51, 89, 'rose_bush'], [47, 90, 'hollyhock'], [50, 90, 'lavender'], [52, 95, 'firewood'], [62, 96, 'straw'], [56, 97, 'cart_hay']]);
+  place(m, [[49, 89, 'rose_bush'], [51, 89, 'rose_bush'], [47, 90, 'hollyhock'], [50, 90, 'lavender'], [52, 95, 'firewood'], [62, 96, 'straw'], [56, 97, 'cart_hay_long']]);
   for (const [x, y, id] of [[53, 51, 'horse'], [55, 51, 'horse_grey'], [62, 56, 'dog'], [75, 70, 'dog'], [50, 50, 'cat'], [86, 62, 'cat_black']] as const) m.spawnNear(x, y, id);
   m.spawnNear(56, 52, 'stablemaster_brindlewick');
 }
@@ -469,11 +469,11 @@ function brindlewickLife(m: MapBuilder) {
 function gullwindLife(m: MapBuilder) {
   place(m, [
     // The quay: a cart being loaded from the dock yard, its sacks and kegs waiting by the wheel.
-    [10, 77, 'cart_goods'], [12, 77, 'sacks'], [11, 75, 'litter'], [14, 76, 'litter'], [22, 74, 'litter'], [26, 63, 'litter'],
+    [10, 77, 'cart_goods_long'], [12, 77, 'sacks'], [11, 75, 'litter'], [14, 76, 'litter'], [22, 74, 'litter'], [26, 63, 'litter'],
     // The Salt & Lantern: a hitching rail, a trough, straw.
-    [24, 61, 'hitching_rail'], [27, 61, 'trough'], [23, 62, 'straw'], [18, 63, 'litter'],
+    [24, 61, 'hitching_rail_long'], [27, 61, 'trough'], [23, 62, 'straw'], [18, 63, 'litter'],
     // Lamps and benches along the harbour street.
-    [20, 64, 'street_lamp'], [28, 60, 'street_lamp'], [15, 74, 'street_lamp'], [9, 44, 'street_lamp'], [14, 39, 'town_bench'], [26, 76, 'town_bench'],
+    [20, 64, 'street_lamp'], [28, 60, 'street_lamp'], [15, 74, 'street_lamp'], [9, 44, 'street_lamp'], [14, 39, 'town_bench_long'], [26, 76, 'town_bench_long'],
     // Flowers: planters by the doors, roses and hollyhocks by the cottages.
     [17, 60, 'planter'], [9, 47, 'planter'], [16, 52, 'rose_bush'], [21, 82, 'hollyhock'], [27, 80, 'rose_bush'], [13, 86, 'lavender'], [20, 86, 'firewood'],
     // Herb pots by a door, a rose up a cottage wall, and a vegetable patch behind the last cottage.
@@ -619,13 +619,13 @@ function buildRiverland(m: MapBuilder, soft: TileCode[]): Quiet[] {
 
   // ── Thistledown Farm, north of the road halfway along ──
   m.house(56, 47, 7, 5, 59, 'thatch', true); // the farmhouse
-  m.obj(57, 48, 'bed'); m.obj(59, 48, 'fireplace'); m.obj(61, 48, 'table'); m.obj(58, 49, 'rug_green'); m.obj(60, 49, 'stool');
+  m.obj(57, 48, 'bed'); m.obj(59, 48, 'fireplace'); m.obj(60, 48, 'table_long'); m.obj(58, 49, 'rug_green'); m.obj(61, 49, 'stool');
   const track = 59, tr = rt(track);
   m.line(track, 52, track, tr - 1, '=', 1, soft); // the farm track, down to the road
   m.spawn(60, 54, 'maud');
   m.spawnNear(64, 56, 'sheepdog');
   // The yard by the door: the hay cart with its sacks, straw where it's been forked; logs against the wall.
-  place(m, [[64, 55, 'cart_hay'], [62, 55, 'sacks'], [63, 57, 'straw'], [61, 56, 'straw'], [63, 50, 'firewood']]);
+  place(m, [[64, 55, 'cart_hay_long'], [62, 55, 'sacks'], [63, 57, 'straw'], [61, 56, 'straw'], [63, 50, 'firewood']]);
   // The bee garden, west of the house: hives in a row among the flowers the bees work, fenced in.
   m.fence(49, 44, 6, 10, [{ x: 54, y: 49 }], 'picket');
   for (const y of [46, 48, 50]) m.obj(51, y, 'beehive');
@@ -653,7 +653,7 @@ function buildRiverland(m: MapBuilder, soft: TileCode[]): Quiet[] {
   // The crossroads: a Lantern Order lamp on a post, the milestone and a seat.
   m.obj(track - 2, tr - 1, 'wayside_lamp');
   m.obj(track + 2, tr - 1, 'milestone');
-  m.obj(track + 3, tr - 1, 'bench');
+  m.prop(track + 3, tr - 2, 'bench_long', false, 3);
 
   // ── the Old Weir ──
   const wx = 72, [wt, wb] = lowerRiver(wx);
@@ -663,7 +663,7 @@ function buildRiverland(m: MapBuilder, soft: TileCode[]): Quiet[] {
   m.obj(wx + 2, lowerRiver(wx + 2)[0], 'river_spot');
   m.obj(wx - 3, lowerRiver(wx - 3)[1], 'river_spot');
   m.unobj(wx - 5, lowerRiver(wx - 5)[0] - 2); m.obj(wx - 5, lowerRiver(wx - 5)[0] - 2, 'willow');
-  m.obj(wx + 3, lowerRiver(wx + 3)[0] - 2, 'bench');
+  m.obj(wx + 3, lowerRiver(wx + 3)[0] - 2, 'bench_long');
   // Old Wenlock walks down from the farm to fish the weir; the carter works the River Road.
   m.walker('angler', [[wx + 2, lowerRiver(wx + 2)[0] - 1, 500], [62, 57, 200]]);
   m.walker('carter', [[eastWest(62) + 2, 62, 80, 'sack'], [E + 35, 62, 80, 'crate']]);
@@ -713,15 +713,15 @@ function buildGullwind(m: MapBuilder, soft: TileCode[]) {
   // North of the road: harbourmaster's office (bank), the Salt & Lantern, Tobiah's tower.
   m.house(10, 54, 7, 6, 13, 'slate', false, { kind: 'bank' }); // harbourmaster's office
   m.obj(11, 55, 'bank_booth');
-  m.obj(15, 55, 'bookshelf'); m.obj(14, 55, 'table'); m.obj(11, 57, 'crate'); m.obj(12, 57, 'rug_blue');
+  m.obj(15, 55, 'bookshelf'); m.obj(13, 55, 'table_long'); m.obj(11, 57, 'crate'); m.obj(12, 57, 'rug_blue');
   m.obj(12, 55, 'candles');
   m.spawn(13, 56, 'nell');
   m.line(13, 60, 13, 61, '=', 1, soft);
   m.house(18, 53, 9, 7, 22, 'thatch', true, { kind: 'inn', sign: 'mug' }); // the Salt & Lantern
   m.obj(25, 54, 'range');
   m.obj(19, 54, 'barrels'); m.obj(23, 54, 'cupboard');
-  m.obj(19, 57, 'table'); m.obj(24, 57, 'table'); m.obj(20, 56, 'rug_red');
-  m.wide(21, 54, 'back_bar_long'); m.obj(24, 54, 'fireplace'); m.obj(20, 57, 'stool'); m.obj(23, 57, 'stool');
+  m.obj(19, 57, 'table_long'); m.obj(25, 57, 'table_long'); m.obj(20, 56, 'rug_red');
+  m.wide(21, 54, 'back_bar_long'); m.obj(24, 54, 'fireplace'); m.obj(21, 57, 'stool'); m.obj(24, 57, 'stool');
   m.spawn(21, 55, 'dunn');
   m.spawn(19, 58, 'patron3'); m.spawn(25, 58, 'patron4');
   m.line(22, 60, 22, 61, '=', 1, soft);
@@ -755,7 +755,7 @@ function buildGullwind(m: MapBuilder, soft: TileCode[]) {
   m.obj(2, bw, 'snagged_pot');
   for (const [x, y] of [[4, bw - 1], [6, bw + 1], [3, bw + 1]] as const) m.obj(x, y, 'rock_spot');
   m.house(14, 81, 6, 5, 16, 'thatch');
-  m.obj(15, 82, 'bed_blue'); m.obj(17, 82, 'fireplace'); m.obj(18, 82, 'table');
+  m.obj(15, 82, 'bed_blue'); m.obj(17, 82, 'fireplace'); m.obj(18, 82, 'table_long');
   m.house(22, 77, 5, 5, 24, 'terracotta', true);
   m.obj(23, 78, 'bed'); m.obj(24, 78, 'fireplace'); m.obj(25, 78, 'potted_plant');
   m.line(16, 86, 16, 88, '=', 1, soft);

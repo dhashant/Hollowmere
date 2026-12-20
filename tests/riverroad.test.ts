@@ -111,7 +111,7 @@ describe('S11a: the River Road', () => {
     expect(at(town(51, 50)), 'by the Goose').toBeGreaterThan(0.5);
     expect(at(town(51, 20)), 'out in the fields').toBe(0);
     for (const id of ['horse', 'horse_grey', 'dog', 'cat', 'cat_black', 'sheepdog']) expect(spawn(id), id).toBeTruthy();
-    for (const id of ['street_lamp', 'town_bench', 'cart_goods', 'cart_hay', 'hitching_rail', 'trough', 'litter', 'straw', 'hollyhock', 'rose_bush', 'lavender', 'planter', 'cherry_tree', 'field_gate', 'garden_gate']) {
+    for (const id of ['street_lamp', 'town_bench_long', 'cart_goods_long', 'cart_hay_long', 'hitching_rail_long', 'trough', 'litter', 'straw', 'hollyhock', 'rose_bush', 'lavender', 'planter', 'cherry_tree', 'field_gate', 'garden_gate']) {
       expect(objs(id).length, id).toBeGreaterThan(0);
     }
     expect(map.boundaries!.some((b) => b.kind === 'picket')).toBe(true);

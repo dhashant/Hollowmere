@@ -33,6 +33,7 @@ phase.
 | [s12-build.md](s12-build.md) | S12 · Windows playtest build and creation vision | 2026-12-16 |
 | [s13.md](s13.md) | S13 · Mossgrove quests, equipment and sound | 2026-12-16 |
 | [s14.md](s14.md) | S14 · Copperhill and the smithing climb (in progress) | 2026-12-17 |
+| [s15.md](s15.md) | S15 · Old Quarry Depths (in progress) | 2026-12-20 |
 
 ## Before S1
 - Commit the Phase 0.5 audit and the devlog split.

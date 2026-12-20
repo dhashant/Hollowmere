@@ -203,5 +203,17 @@ describe('things that stand together are one image (docs/11 §1.3)', () => {
       expect(touching.slice(0, 5).map((o) => `${o.id}@${o.x},${o.y}`)).toEqual([]);
       for (const o of m.objects) expect(OBJECTS[o.id], o.id).toBeTruthy();
     });
+
+    it(`${id}: long furniture keeps its other half`, () => {
+      const m = build();
+      const at = new Map(m.objects.map((o) => [`${o.x},${o.y}`, o.id]));
+      const bad: string[] = [];
+      for (const o of m.objects) {
+        const wide = OBJECTS[o.id]?.wide;
+        if (wide) for (let i = 1; i < wide; i++) if (at.get(`${o.x + i},${o.y}`) !== `${o.id}_part`) bad.push(`${o.id}@${o.x},${o.y}`);
+        if (o.id.endsWith('_part') && !OBJECTS[at.get(`${o.x - 1},${o.y}`) ?? '']?.wide && !at.get(`${o.x - 1},${o.y}`)?.endsWith('_part')) bad.push(`orphan ${o.id}@${o.x},${o.y}`);
+      }
+      expect(bad.slice(0, 5)).toEqual([]);
+    });
   }
 });

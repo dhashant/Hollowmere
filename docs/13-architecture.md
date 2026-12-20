@@ -255,7 +255,7 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
       - group sprites: `barrels`, `crates`, `goods`
       - wild scatter: `gatherClutter` makes clumps (`clump_gpm`) and boulders with a foot
         (`boulder+gp`)
-      - long furniture: `m.wide(x, y, 'pew_long')`, with `ObjectDef.wide`
+      - long furniture: any `*_long` id (`table_long`, `bench_long`, `town_bench_long`, `hitching_rail_long`, `cart_goods_long`, `cart_hay_long`, `pew_long`) via `m.obj`: the piece plus a `_part` to its right, which must be free (`ObjectDef.wide`; `m.prop` finds two free tiles); tests check every map
       `tests/maps.test.ts` checks every map.
     - Ground effects use fixed palette tones, 2 × 2 clumps and one-pixel rims, never soft blends,
       so they match the grass.

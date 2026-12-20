@@ -92,11 +92,11 @@ export function milestoneSprite(): HTMLCanvasElement {
   return p.done();
 }
 
-/** A plank bench on two stones. */
-export function benchSprite(): HTMLCanvasElement {
-  const p = new Px(16, 12, K);
-  for (const x of [2.5, 10.5]) p.rect(x, 6, 3, 5, C.stone[1]);
-  p.rect(1, 4.5, 14, 2, C.plank[0]); p.rect(1, 6, 14, 0.8, C.plank[1]);
+/** A plank bench on two stones, `w` logical pixels wide (32 is two tiles, as placed). */
+export function benchSprite(w = 32): HTMLCanvasElement {
+  const p = new Px(w, 12, K);
+  for (const x of [3.5, w - 6.5]) p.rect(x, 6, 3, 5, C.stone[1]);
+  p.rect(1, 4.5, w - 2, 2, C.plank[0]); p.rect(1, 6, w - 2, 0.8, C.plank[1]);
   p.light(0.14, 0.16);
   p.softOutline(0.5);
   return p.done();
@@ -156,7 +156,7 @@ registerScenery({
   hay_bale: hayBaleSprite,
   scarecrow: scarecrowSprite,
   milestone: milestoneSprite,
-  bench: benchSprite,
+  bench_long: () => benchSprite(32),
   eel_trap: eelTrapSprite,
   willow: willowSprite,
   gate_pier: gatePierSprite,

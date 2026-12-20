@@ -62,16 +62,18 @@ export function bookshelfSprite(): HTMLCanvasElement {
   return p.done();
 }
 
-/** A small table with a cloth, a mug and a candle. */
-export function tableSprite(): HTMLCanvasElement {
-  const p = new Px(16, 16, K);
-  p.rect(3, 9, 2, 6, C.plank[1]); p.rect(11, 9, 2, 6, C.plank[1]); // legs
-  p.rect(1, 5, 14, 5, C.plank[0]);
-  p.rect(1, 5, 14, 1, C.plank[2]);
-  p.rect(4, 5, 8, 6, '#e8dcc0'); // cloth
-  p.rect(4, 10, 8, 1, '#c8b890');
-  p.rect(5, 3, 3, 3, '#b07848'); p.dot(15, 8, '#b07848'); // mug and handle
-  p.rect(10, 2, 1.5, 4, '#f6eed8'); p.dot(21, 3, '#ffd060'); // candle and flame
+/** A table with a cloth, mugs and a candle, `w` logical pixels wide (32 is two tiles, as placed). */
+export function tableSprite(w = 32): HTMLCanvasElement {
+  const p = new Px(w, 16, K);
+  p.rect(3, 9, 2, 6, C.plank[1]); p.rect(w - 5, 9, 2, 6, C.plank[1]); // legs
+  p.rect(1, 5, w - 2, 5, C.plank[0]);
+  p.rect(1, 5, w - 2, 1, C.plank[2]);
+  p.rect(4, 5, w - 8, 6, '#e8dcc0'); // cloth
+  p.rect(4, 10, w - 8, 1, '#c8b890');
+  const mx = Math.round(w / 2) - 7;
+  p.rect(mx, 3, 3, 3, '#b07848'); p.dot(mx * 2 + 7, 8, '#b07848'); // mug and handle
+  p.rect(mx + 11, 3, 3, 3, '#c8c0b0'); p.ellipse(mx + 12.5, 3, 1.5, 0.6, '#e8e0cc'); // a plate of bread
+  p.rect(mx + 5, 2, 1.5, 4, '#f6eed8'); p.dot((mx + 5) * 2 + 1, 3, '#ffd060'); // candle and flame
   p.light(0.14, 0.16);
   p.softOutline(0.5);
   return p.done();
@@ -306,7 +308,7 @@ registerScenery({
   bed: () => bedSprite('#c86a5a'),
   bed_blue: () => bedSprite('#5a7ab0'),
   bookshelf: bookshelfSprite,
-  table: tableSprite,
+  table_long: () => tableSprite(32),
   chair: chairSprite,
   cupboard: cupboardSprite,
   potted_plant: pottedPlantSprite,
