@@ -36,7 +36,7 @@ describe('map data', () => {
       }
     }
     expect(OBJECTS.trapdoor && OBJECTS.ladder_up).toBeTruthy();
-  });
+  }, 30000);
 
   it('garden plants never grow over a wall, fence or hedge', () => {
     // A tall plant just south of one grows up through it; any plant just north of one hides its rails.

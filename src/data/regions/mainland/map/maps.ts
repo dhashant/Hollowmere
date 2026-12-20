@@ -1,5 +1,6 @@
 import type { MapData } from '../../../maps/builder';
 import { buildMainland } from './mainland';
+import { buildHillFort } from './hillfort';
 import { buildQuarry, buildQuarryDepths } from './quarry';
 import { buildSewers } from './sewers';
 import { buildWarren } from './warren';
@@ -15,4 +16,6 @@ export const MAPS: Record<string, () => MapData> = {
   quarry_depths: buildQuarryDepths,
   /** Mossgrove's Goblin Warren: Skarg the Warchief and his war-band. */
   warren: buildWarren,
+  /** Mossgrove's Hill Fort: a Glass War fort the war-band has taken (The Hill Fort). */
+  hill_fort: buildHillFort,
 };

@@ -29,6 +29,7 @@ export function buildWarren(): MapData {
   m.link(5, 17, 'mainland', WARREN_OUT.x, WARREN_OUT.y, 'step', 'You slip back out into the daylight.');
   m.rect(12, 18, 6, 4, 's');
   m.obj(GONGS[0][0], GONGS[0][1], 'alarm_gong');
+  m.obj(4, 21, 'soldiers_chest'); // *The Old Forms*: a dead soldier's papers, under the goblins' noses
   m.obj(13, 18, 'barrel'); m.obj(17, 21, 'crates');
   for (const [x, y] of [[9, 19], [14, 21]] as const) m.spawn(x, y, 'goblin', 1, 0, 0, { packId: 'warren:post' });
   m.spawn(16, 20, 'goblin_archer', 1, 0, 0, { packId: 'warren:post' });

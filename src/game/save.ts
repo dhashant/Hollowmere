@@ -38,6 +38,8 @@ export interface SaveData {
     /** Faction standing and the ore box (added in Phase 1, S15). */
     standing?: Record<string, number>;
     oreBox?: Record<string, number>;
+    /** Weapon-art energy (S16d); full in older saves. */
+    special?: number;
     /** Lore journal pieces found (added in Phase 1, S9). */
     lore?: string[];
     /** The Slaying contract (added in Phase 1, S10). */
@@ -164,7 +166,7 @@ export function serialize(g: Game): SaveData {
       inventory: p.inventory.map((s) => (s ? { ...s } : null)),
       equipment: { ...p.equipment }, bank: p.bank.map((s) => ({ ...s })),
       style: p.style, autoRetaliate: p.autoRetaliate, running: p.running, runEnergy: p.runEnergy,
-      quests: { ...p.quests }, trackedQuests: [...p.trackedQuests], questVars: structuredClone(p.questVars), flags: { ...p.flags }, standing: { ...p.standing }, oreBox: { ...p.oreBox }, lore: [...p.lore], explored: packExplored(p.explored),
+      quests: { ...p.quests }, trackedQuests: [...p.trackedQuests], questVars: structuredClone(p.questVars), flags: { ...p.flags }, standing: { ...p.standing }, special: p.special, oreBox: { ...p.oreBox }, lore: [...p.lore], explored: packExplored(p.explored),
       appearance: { ...p.appearance },
       ammoQty: p.ammoQty, spell: p.spell, devPoints: p.devPoints, blessings: [...p.blessings],
       junk: [...p.junk], favBlessings: [...p.favBlessings], homeTpAt: p.homeTpAt, slayTask: p.slayTask ? { ...p.slayTask } : null,
@@ -287,6 +289,7 @@ export function apply(g: Game, raw: SaveData) {
   p.flags = { ...sp.flags };
   p.standing = { ...sp.standing };
   p.oreBox = { ...sp.oreBox };
+  p.special = typeof sp.special === 'number' ? Math.max(0, Math.min(100, sp.special)) : 100;
   p.lore = Array.isArray(sp.lore) ? sp.lore.filter((id, i, a) => typeof id === 'string' && Object.hasOwn(LORE, id) && a.indexOf(id) === i) : [];
   p.explored = unpackExplored(sp.explored);
   const st = sp.slayTask;

@@ -112,6 +112,9 @@ export interface WorldObject {
   expiresAt?: number;
   /** The tick an alarm gong last rang. */
   rungAt?: number;
+  /** A ballista's bolts left, and the tick it can fire again. */
+  charges?: number;
+  readyAt?: number;
 }
 
 export interface GroundItem { x: number; y: number; id: string; qty: number; expiresAt: number; uid: number }
@@ -176,6 +179,8 @@ export class Player extends Mob {
   flags: Record<string, boolean> = {};
   /** Standing with factions and peoples, −1000 to +1000 (docs/07 §2). */
   standing: Record<string, number> = {};
+  /** Weapon-art energy, 0 to 100: a Downright Blow costs 50, and it fills 10 every 30 seconds (docs/03). */
+  special = 100;
   /** Ore kept in the ore box, by item id. */
   oreBox: Record<string, number> = {};
   /** Lore journal: ids of the old-text pieces found (data/lore.ts). */

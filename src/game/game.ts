@@ -33,6 +33,8 @@ import * as movement from './systems/movement';
 import * as objects from './systems/objects';
 import * as crafting from './systems/crafting';
 import * as fighting from './systems/fighting';
+import * as fort from './systems/fort';
+import { SPECIAL_REGEN } from './systems/fighting';
 import * as npcai from './systems/npcai';
 import * as bosses from './systems/bosses';
 import * as death from './systems/death';
@@ -56,6 +58,8 @@ export class Game {
   xpDrops: XpDrop[] = [];
   soundEvents: SoundCue[] = [];
   straightShot = false;
+  /** The next melee hit is a Downright Blow (S16d, learned in *The Old Forms*). */
+  specialArmed = false;
   dialogue: ActiveDialogue | null = null;
   bankOpen = false;
   /** Id of the open shop, or null. */
@@ -557,6 +561,7 @@ export class Game {
       }
     }
     if (p.attackCooldown > 0) p.attackCooldown--;
+    if (p.special < 100) p.special = Math.min(100, p.special + SPECIAL_REGEN);
     if (t % RESTOCK_TICKS === 0) for (const [id, held] of Object.entries(this.shopStock)) restock(held, this.shopBase(id));
     // Depleted objects respawn; gravestones expire (on every map, so a gravestone left behind still crumbles on time).
     for (const a of this.areas.values()) {
@@ -693,6 +698,8 @@ export class Game {
   processPlayerCombat() { return fighting.processPlayerCombat(this); }
 
   /** Fire one arrow. It lands next tick; about half the arrows can be picked up again. */
+  applyFort() { return fort.applyFort(this); }
+  toggleSpecial() { return fighting.toggleSpecial(this); }
   toggleStraightShot() { return fighting.toggleStraightShot(this); }
 
   shootAt(n: Npc, quality?: HitQuality): boolean { return fighting.shootAt(this, n, quality); }

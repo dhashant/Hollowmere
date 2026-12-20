@@ -37,6 +37,12 @@ export function renderCombatStyle(ui: UI, root: HTMLElement) {
     shot.addEventListener('click', () => g.toggleStraightShot());
     style.append(shot);
   }
+  if (g.questStage('old_forms') >= 100 && g.attackMode === 'melee') {
+    const blow = h('button', `toggle${g.specialArmed ? ' on' : ''}`, `<span>Downright Blow</span><i>${g.specialArmed ? 'Set' : `${Math.floor(p.special)}%`}</i>`);
+    blow.title = 'A committed strike: 50% sharper and 25% harder. Costs 50% wind; it comes back 10% every 30 seconds.';
+    blow.addEventListener('click', () => g.toggleSpecial());
+    style.append(blow);
+  }
   // a small switch on the heading line, so the bonuses below fit the panel without scrolling
   const ar = h('button', `toggle mini${p.autoRetaliate ? ' on' : ''}`, `<span>Retaliate</span><i>${p.autoRetaliate ? '✓' : '–'}</i>`);
   ar.title = 'Auto retaliate: fight back automatically when attacked';

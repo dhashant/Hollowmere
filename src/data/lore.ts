@@ -65,6 +65,18 @@ const pieces: LorePiece[] = [
     id: 'rhymes_2', set: 'rhymes', n: 2, title: 'A skipping rhyme (Gullwind)',
     text: '<p><i>Glass in the gutter, glass in the drain,<br>hum it a little and it hums again.<br>One for the rat and two for the crow,<br>three for the thing that is down below.<br>Skip, skip, don\'t look down!</i></p><p>The slivers hum it, note for note. Poppy has sung it on the quay since she was four. She says everyone knows it. Nobody knows who made it up.</p>',
   },
+  {
+    id: 'dispatches_1', set: 'dispatches', n: 1, title: 'A sergeant to his recruits',
+    text: '<p><i>Three forms, and you will forget two when the shouting starts, so say them as you sleep. <b>Downright</b> for the man who comes straight at you: give him one blow and mean it. <b>Guardant</b> for the blow from above: stand, and let the blade ride your guard. <b>Wheel</b> for the many: never stand still among them, turn with every one.</i></p><p>The ink is old and the hand is steady. At the foot, in another hand: <i>He taught us well. It did not help.</i></p>',
+  },
+  {
+    id: 'dispatches_2', set: 'dispatches', n: 2, title: 'From the Hill Fort, to his wife',
+    text: '<p><i>The ditch is dry again; the rains were thin this year. If they come across it we will lose the yard, so I have told the men to keep a hand on the sluice, and to open it the moment the horns blow. A wet ditch makes one road of three. The winch is stiff and wants a strong back. I have a strong back, and no one to give it to but the king.</i></p>',
+  },
+  {
+    id: 'dispatches_3', set: 'dispatches', n: 3, title: 'The last page of a fort ledger',
+    text: '<p><i>Bolts: six, for the ballista on the mound. Mind the portcullis: it is bars, not boards, and an archer shoots through bars as well as through air. A bolt from the mound reaches the walk behind it. Powder: none. Bread: three days. Relief: none sent.</i></p><p>Under the last line someone has drawn a small banner, and written nothing.</p>',
+  },
 ];
 
 export const LORE: Record<string, LorePiece> = Object.fromEntries(pieces.map((p) => [p.id, p]));

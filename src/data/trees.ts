@@ -172,8 +172,8 @@ export const TREES: TreeDef[] = [
   ]),
   tree('war', 'The Glass War Schools', MELEE, [
     ['Militia Drill', [{ anyOf: MELEE, level: 5 }], 'militia_drill'],
-    ['The Old Forms', [lv('attack', 15)]],
-    ['The Hill Fort', [lv('strength', 25)]],
+    ['The Old Forms', [lv('attack', 15)], 'old_forms'],
+    ['The Hill Fort', [lv('strength', 25)], 'hill_fort'],
     ['Shield Wall', [lv('defence', 40), tr('deep', 3)]],
     ['The Duel', [lv('attack', 55), lv('strength', 50)]],
     ['The Last Flask', [lv('attack', 70), lv('strength', 70), lv('defence', 70), ch(8)]],

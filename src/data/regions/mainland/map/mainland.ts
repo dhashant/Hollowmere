@@ -358,12 +358,16 @@ function buildMossgrove(m: MapBuilder, soft: TileCode[]) {
   m.prop(107, 34, 'singing_stone');
   m.prop(97, 58, 'weeping_oak');
   const warren = wide(75, 43, 'warren_entrance');
+  const fort = wide(91, 47, 'fort_entrance');
   const hollow = wide(123, 30, 'hollow_entrance');
   if (m.get(147, 24) === '~') m.obj(147, 24, 'woodland_waterfall');
   m.landmark(stump.x, stump.y, 'woodcutting', 'Elder Stump');
   m.landmark(107, 34, 'forage', 'Singing stone');
   m.link(warren.x, warren.y, 'warren', 7, 19, 'object', 'You duck into the cave. It smells of smoke and wet goblin.');
   m.link(warren.x + 1, warren.y, 'warren', 7, 19, 'object', 'You duck into the cave. It smells of smoke and wet goblin.');
+  m.link(fort.x, fort.y, 'hill_fort', 21, 30, 'object', 'You climb the stony track to the fort.');
+  m.link(fort.x + 1, fort.y, 'hill_fort', 21, 30, 'object', 'You climb the stony track to the fort.');
+  m.landmark(fort.x, fort.y, 'combat', 'Hill Fort');
   m.landmark(warren.x, warren.y, 'combat', 'Goblin Warren');
   m.landmark(hollow.x, hollow.y, 'combat', 'Hollow entrance · blocked');
   m.landmark(112, 20, 'combat', 'Wolf ridge');

@@ -5,6 +5,7 @@ import { COOKING, OBJECTS } from '../../data/objects';
 import { SHOPS } from '../../data/shops';
 import type { Npc, WorldObject } from '../entities';
 import { add, count, freeSlots, hasRoomFor, type Stack } from '../inventory';
+import { fireBallista, openSluice, turnWinch } from './fort';
 import { STALL_BAN_TICKS } from './shared';
 import type { Game } from '../game';
 
@@ -146,6 +147,9 @@ export function objectOption(game: Game, o: WorldObject, option: string) {
       game.message('You heave the wheel round. Somewhere a chain rattles, and the sluice gates grind upward.');
       return;
     }
+    case 'fort_winch': turnWinch(game, o); return;
+    case 'fort_sluice': openSluice(game, o); return;
+    case 'ballista': fireBallista(game, o); return;
     case 'alarm_gong': // the Goblin Warren: stop it ringing
       muffleGong(game, o);
       return;

@@ -299,6 +299,11 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
   - **Warchief's Toll** (S16c, side quest, `quests-warren.ts`, `dialogues-warren.ts`): Cord → 5 goblins → Nikk at the cave mouth →
     beat Skarg, take his war-horn (re-given if lost) → give it to Cord (Skarg's Cleaver, militia standing) or Nikk (Nikk's Shiv, flag
     `warren_trade`, the `warren_trade` shop buying bones at 3×, Warren standing). Nikk is a quest NPC while the quest runs, then his post.
+  - **The Old Forms / The Hill Fort** (S16d, Glass War Schools T2 and T3, `quests-glasswar.ts`, `dialogues-glasswar.ts`, Cord): the Old Forms
+    teaches the **Downright Blow**, the first weapon art (`Player.special`, regen 0.2 a tick, cost 50, `Game.toggleSpecial`, shown in the
+    combat-style panel). The Hill Fort is `map/hillfort.ts` (map `hill_fort`) with the defences in `systems/fort.ts`: winch (Strength 25)
+    raises the portcullis and calls the garrison, the sluice swaps `ditch_dry` for `ditch_water`, the ballista (`WorldObject.charges`,
+    six bolts) shoots through the bars. Flags `fort_gate_up`, `fort_flooded`, `fort_banner` are re-applied in `enterMap`.
   - **Tap Twice** (S15j, main chapter 4, `quests-copperhill.ts`; `CHAPTERS[3].quest`): Granna sends you to the
     Deepforge gate (Listen, then Tap twice), then the Company survey post beyond the rubble (lore piece
     `charter_1`), then back to Granna. It needs chapter 3 and The Deep T2 and works on either Company Way branch.

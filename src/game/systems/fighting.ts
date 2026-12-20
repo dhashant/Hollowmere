@@ -92,7 +92,12 @@ export function processPlayerCombat(game: Game) {
     const target = game.npcCombatant(n);
     const bane = p.equipment.weapon ? item(p.equipment.weapon).equip?.bane : undefined;
     if (bane && n.def.sprite === bane) target.weakness = game.hitType;
-    const dmg = Math.min(n.curHp, rollMelee(game.playerCombatant(), target, game.rng));
+    // A Downright Blow: a committed strike, 50% sharper and 25% harder, for half the wind.
+    const blow = game.specialArmed && p.special >= SPECIAL_COST;
+    const me = game.playerCombatant();
+    if (blow) { me.atkLevel = Math.ceil(me.atkLevel * 1.5); me.strLevel = Math.ceil(me.strLevel * 1.25); p.special -= SPECIAL_COST; game.message('Downright Blow!', 'quest'); }
+    game.specialArmed = false;
+    const dmg = Math.min(n.curHp, rollMelee(me, target, game.rng));
     game.hit(n, dmg, quality);
     if (dmg > 0) game.recordCombatAttempt(n, game.playerHitTypes(), quality, quality ? game.discoveredAffinityType(n, quality) : undefined);
     game.hitBoss(n, dmg);
@@ -110,6 +115,20 @@ export function processPlayerCombat(game: Game) {
   if (!n.target) n.target = p;
   game.alertPack(n);
   if (mode === 'melee' && n.curHp <= 0) game.killNpc(n, 'melee');
+}
+
+/** Weapon art (docs/03): the Downright Blow, learned in *The Old Forms*. */
+export const SPECIAL_COST = 50;
+export const SPECIAL_REGEN = 10 / 50; // 10% every 30 seconds (50 ticks)
+export const OLD_FORMS_QUEST = 'old_forms';
+
+export function toggleSpecial(game: Game) {
+  if (game.questStage(OLD_FORMS_QUEST) < 100) { game.message('You do not know a weapon art yet. The old forms might teach one.', 'warn'); return; }
+  if (game.attackMode !== 'melee') { game.message('The Downright Blow is a melee form.', 'warn'); return; }
+  if (!game.specialArmed && game.player.special < SPECIAL_COST) { game.message('You are too winded for the Downright Blow. Wait for your wind to come back.', 'warn'); return; }
+  game.specialArmed = !game.specialArmed;
+  game.message(game.specialArmed ? 'You set your feet. The next blow will be a Downright Blow.' : 'You let the form go.');
+  game.touch();
 }
 
 /** Fire one arrow. It lands next tick; about half the arrows can be picked up again. */
