@@ -312,7 +312,9 @@ function buildCopperhill(m: MapBuilder, soft: TileCode[]) {
     [252, 83, 'clay_rock'], [263, 83, 'gem_rock'],
   ] as const) m.prop(x, y, id);
   m.wide(259, 68, 'quarry_entrance');
-  m.landmark(259, 68, 'mining', 'Old Quarry · entrance blocked');
+  m.link(259, 68, 'quarry', 12, 5, 'object', 'You duck under the lintel into the dark.');
+  m.link(260, 68, 'quarry', 12, 5, 'object', 'You duck under the lintel into the dark.');
+  m.landmark(259, 68, 'mining', 'Old Quarry Depths');
   for (const [x, y, id] of [[255, 70, 'kobold'], [260, 72, 'kobold'],
     [263, 87, 'rock_beetle'], [258, 89, 'rock_beetle'],
     [188, 117, 'road_bandit'], [193, 113, 'road_bandit']] as const) m.spawnNear(x, y, id);

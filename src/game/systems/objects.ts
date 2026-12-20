@@ -1,3 +1,4 @@
+import { COLLAPSE_FLAG } from '../../data/regions/mainland/map/quarry';
 import { SHORTCUT_FLAG } from '../../data/regions/mainland/map/sewers';
 import { COOKING, OBJECTS } from '../../data/objects';
 import { SHOPS } from '../../data/shops';
@@ -73,6 +74,17 @@ export function crossAgility(game: Game, o: WorldObject) {
   game.message(ag.text ?? 'You hop nimbly across the stones.');
 }
 
+/** Old Quarry Depths: the roof comes down, and the rubble blocking the south passage shakes loose. */
+export function collapseQuarry(game: Game, announce: boolean) {
+  for (const o of game.world.objects.values()) {
+    if (o.def.id === 'rubble_wall') o.def = OBJECTS.rubble_clear;
+    else if (o.def.id === 'timber_prop') o.def = OBJECTS.timber_prop_down;
+  }
+  if (!announce) return;
+  game.player.flags[COLLAPSE_FLAG] = true;
+  game.message('The last prop gives. The roof groans, and a great fall shakes down the hall. When the dust clears, the rubble in the south passage is loose and the way is open!', 'quest');
+}
+
 export function objectOption(game: Game, o: WorldObject, option: string) {
   const p = game.player;
   if (o.def.agility) { game.crossAgility(o); return; }
@@ -131,6 +143,14 @@ export function objectOption(game: Game, o: WorldObject, option: string) {
       for (const g of gates) g.def = OBJECTS.sluice_open;
       p.face(o);
       game.message('You heave the wheel round. Somewhere a chain rattles, and the sluice gates grind upward.');
+      return;
+    }
+    case 'timber_prop': { // Old Quarry Depths: knock out all three props and the roof sheds a fall
+      p.face(o);
+      o.def = OBJECTS.timber_prop_down;
+      const left = [...game.world.objects.values()].filter((g) => g.def.id === 'timber_prop').length;
+      if (left > 0) { game.message(`You knock the prop out. The roof creaks. ${left === 1 ? 'One more' : 'Two more'} hold it up.`); return; }
+      collapseQuarry(game, true);
       return;
     }
     case 'signpost':

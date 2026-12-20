@@ -282,8 +282,14 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
     their dungeon sessions. The camp sawyer's dialogue calls `Game.sawPlank`: one log and five
     coins make a plank, whose freed inventory slot allows a full-bag transaction. A hammer makes
     the plank into a wooden shield. Willow logs make arrow shafts; spider silk makes thread.
+  - **Old Quarry Depths** (S15g): cracked-floor objects in the galleries link down to the depths, where a
+    rope ladder climbs back. Knocking out all three `timber_prop`s runs `collapseQuarry` (`systems/objects.ts`):
+    the `rubble_wall` tiles become `rubble_clear` and the flag `quarry_collapsed` keeps it so (re-applied by
+    `enterMap`). Cobalt rock (Mining 40) is in the west run, deep gem veins (Mining 60) and the sealed
+    `deepforge_gate` are behind the rubble. Foreman Brask is Phase 2, so there is no boss.
   - **Copperhill** is built by `buildCopperhill` in that same frame. Its surface mine supplies
-    iron, coal, silver, clay and gems; the quarry entrance stays blocked for S15. Iron smelting
+    iron, coal, silver, clay and gems; its quarry mouth opens into Old Quarry Depths (`map/quarry.ts`: the galleries `quarry` and the depths
+    `quarry_depths`, below). Iron smelting
     can fail below Smithing 30; the miner's hand-lamp boosts Mining XP while carried. A mainland
     save on a new blocking object, wall or hedge is moved to nearby walkable ground. The ore shop
     uses its own ore landmark; the inn and working mine have people and grouped work props.
