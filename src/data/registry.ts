@@ -36,3 +36,14 @@ export function discoverExtenders<A extends unknown[]>(mods: Record<string, Mod>
   }
   return out;
 }
+
+/** Concatenate every exported array whose name ends in `suffix` (items, creatures, recipes). */
+export function discoverLists<T>(mods: Record<string, Mod>, suffix: string): T[] {
+  const out: T[] = [];
+  for (const [, m] of ordered(mods)) {
+    for (const [name, value] of Object.entries(m)) {
+      if (name.endsWith(suffix) && Array.isArray(value)) out.push(...(value as T[]));
+    }
+  }
+  return out;
+}

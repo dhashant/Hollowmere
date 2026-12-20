@@ -1,4 +1,5 @@
 import type { Skill } from '../game/skills';
+import { discoverLists } from './registry';
 
 /**
  * Everything made by hand: smelting at a furnace, smithing at an anvil, tanning on a rack, and
@@ -140,6 +141,9 @@ export const RECIPES: Recipe[] = [
   { id: 'comfrey_bandage', label: 'Comfrey bandage', skill: 'crafting', level: 5, xp: 10, inputs: { bandage: 1, comfrey: 1 }, output: 'comfrey_bandage', qty: 1,
     ticks: 2, verb: 'You pack comfrey leaf into the bandage.', quest: 'bandages' },
 ];
+
+// Recipes added by region packs (`regions/<id>/items/recipes-*.ts` exporting `*_RECIPES`).
+RECIPES.push(...discoverLists<Recipe>(import.meta.glob('./regions/*/items/recipes-*.ts', { eager: true }), '_RECIPES'));
 
 function smithingTier(mat: 'iron' | 'steel' | 'cobalt', level: number, xp: number): Recipe[] {
   const bar = `${mat}_bar`;

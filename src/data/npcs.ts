@@ -1,4 +1,5 @@
 import type { Affinity, Bonuses, DamageType, Element } from '../game/combat';
+import { discoverLists } from './registry';
 
 /** Animal sprites drawn by render/sprites.ts. */
 export type CreatureKind = 'rat' | 'chicken' | 'goat' | 'gull' | 'cow' | 'rat_king' | 'frog' | 'dummy' | 'dog' | 'cat' | 'cat_black' | 'horse' | 'horse_grey' | 'rock_beetle'
@@ -630,6 +631,9 @@ const CHATTER: Record<string, string[]> = {
   carter: ['Fish for the market!', 'Good dry road today.', 'Hup, hup.'],
   angler: ['Something is biting.', 'Shh. The fish.'],
 };
+
+// Creatures, people and bosses added by region packs (`regions/<id>/creatures/` and `bosses/`, files `creatures-*.ts` / `bosses-*.ts` exporting `*_NPCS`).
+defs.push(...discoverLists<NpcDef>(import.meta.glob(['./regions/*/creatures/creatures-*.ts', './regions/*/bosses/bosses-*.ts'], { eager: true }), '_NPCS'));
 
 for (const d of defs) {
   const dress = DRESS[d.id];

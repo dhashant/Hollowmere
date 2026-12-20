@@ -1,4 +1,5 @@
 import type { ItemCategory, ItemTrade } from './items';
+import { discoverRecords } from './registry';
 
 /**
  * NPC shops. Selling rules are in docs/08-mainland-phase1.md §7: general stores buy anything
@@ -159,6 +160,9 @@ export const SHOPS: Record<string, ShopDef> = {
   spice: stallShop('spice', 'Spice stall', 'spice', [{ item: 'spice', qty: 10 }]),
   gems: stallShop('gems', 'Gem stall', 'gems', [{ item: 'sapphire', qty: 3 }, { item: 'emerald', qty: 1 }]),
 };
+
+// Shops added by region packs (`regions/<id>/items/shops-*.ts` exporting `*_SHOPS`).
+Object.assign(SHOPS, discoverRecords<ShopDef>(import.meta.glob('./regions/*/items/shops-*.ts', { eager: true }), '_SHOPS'));
 
 /** A Brindlewick market stall: it buys and sells its own goods (60%), and its keeper shares its id. */
 function stallShop(id: string, name: string, trade: ItemTrade, stock: ShopDef['stock']): ShopDef {

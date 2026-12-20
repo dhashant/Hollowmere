@@ -1,5 +1,6 @@
 import type { Bonuses, DamageType } from '../game/combat';
 import type { Skill } from '../game/skills';
+import { discoverLists } from './registry';
 
 export const EQUIP_SLOTS = ['head', 'cape', 'neck', 'ammo', 'weapon', 'body', 'shield', 'legs', 'hands', 'feet', 'ring'] as const;
 export type EquipSlot = (typeof EQUIP_SLOTS)[number];
@@ -388,6 +389,9 @@ export function armourProfile(d: ItemDef): keyof typeof ARMOUR_PROFILES | null {
   if (['helm', 'body', 'legs'].includes(kind)) return 'plate';
   return null;
 }
+
+// Items added by region packs (`regions/<id>/items/items-*.ts` exporting `*_ITEMS`).
+defs.push(...discoverLists<ItemDef>(import.meta.glob('./regions/*/items/items-*.ts', { eager: true }), '_ITEMS'));
 
 for (const d of defs) {
   const prof = armourProfile(d);

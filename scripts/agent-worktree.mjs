@@ -4,7 +4,7 @@
  * Creates a git worktree and branch `region/<region>/<role>` beside the repo, and prints the brief
  * paths to give the agent (docs/16 §5). Run from the main checkout.
  */
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, symlinkSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { basename, dirname, join, resolve } from 'node:path';
 
@@ -22,4 +22,6 @@ const root = resolve('.');
 const dir = join(dirname(root), `${basename(root)}-${region}-${role}`);
 const branch = `region/${region}/${role}`;
 execFileSync('git', ['worktree', 'add', dir, '-b', branch], { stdio: 'inherit' });
-console.log(`\nWorktree: ${dir}\nBranch:   ${branch}\nGive the agent: docs/agents/${role}.md and src/data/regions/${region}/BRIEF.md\nIn the worktree run npm install once, then npm run check:region -- ${region}.`);
+// Share the main checkout's dependencies instead of a slow npm install per worktree.
+if (!existsSync(join(dir, 'node_modules'))) symlinkSync(join(root, 'node_modules'), join(dir, 'node_modules'), 'junction');
+console.log(`\nWorktree: ${dir}\nBranch:   ${branch}\nGive the agent: docs/agents/${role}.md and src/data/regions/${region}/BRIEF.md\nnode_modules is linked to the main checkout; run npm run check:region -- ${region} in the worktree.`);
