@@ -2,6 +2,7 @@ import { hash2 } from '../core/rng';
 import type { CreatureKind } from '../data/npcs';
 import { C } from './palette';
 import { Px, mirror, shade } from './px';
+import { drawWarchief } from './warchief';
 
 /*
  * Creatures, critters and bosses (split out of sprites.ts): chibi animals in the storybook style,
@@ -627,7 +628,7 @@ function drawSeal(p: Px, f: 0 | 1) {
 
 /** Each creature's drawing; a boss's also takes a pose (its attacks' `anim`, plus `melee`, `call` and `dazed`). */
 const CREATURES: Record<CreatureKind, (p: Px, f: 0 | 1, pose?: string) => void> = {
-  rat: drawRat, chicken: drawChicken, goat: drawGoat, gull: drawGull, cow: drawCow, rat_king: drawRatKing, frog: drawFrog, dummy: drawDummy,
+  rat: drawRat, chicken: drawChicken, goat: drawGoat, gull: drawGull, cow: drawCow, rat_king: drawRatKing, warchief: drawWarchief, frog: drawFrog, dummy: drawDummy,
   dog: drawDog, wolf: drawWolf, forest_spider: drawForestSpider, thornling: drawThornling, rock_beetle: drawRockBeetle,
   cat: drawCat('#d88a44', '#a85a28', '#6aa84a'), cat_black: drawCat('#3a3438', '#2a2428', '#e8c040'),
   horse: drawHorse('#8a5232', '#2e2420', '#3a5a8a'), horse_grey: drawHorse('#c8c4bc', '#f0ece4', '#8a3a3a'),
@@ -637,7 +638,7 @@ const CREATURES: Record<CreatureKind, (p: Px, f: 0 | 1, pose?: string) => void> 
 };
 export const CREATURE_KINDS = Object.keys(CREATURES) as CreatureKind[];
 /** Creatures bigger than a tile. */
-const CREATURE_SIZE: Partial<Record<CreatureKind, [number, number]>> = { rat_king: [36, 36], horse: [22, 21], horse_grey: [22, 21], deer: [20, 20], heron: [16, 24], seal: [24, 14] };
+const CREATURE_SIZE: Partial<Record<CreatureKind, [number, number]>> = { rat_king: [36, 36], warchief: [36, 36], horse: [22, 21], horse_grey: [22, 21], deer: [20, 20], heron: [16, 24], seal: [24, 14] };
 
 /** A creature's sprite size in logical pixels (most are one tile). */
 export function creatureSize(kind: string): [number, number] {
@@ -645,7 +646,7 @@ export function creatureSize(kind: string): [number, number] {
 }
 
 /** Empty rows above a creature's head when it stands still (room to rear up into), so its health bar sits just above it. */
-const CREATURE_TOP: Partial<Record<CreatureKind, number>> = { rat_king: 1 };
+const CREATURE_TOP: Partial<Record<CreatureKind, number>> = { rat_king: 1, warchief: 0 };
 export function creatureTop(kind: string): number {
   return CREATURE_TOP[kind as CreatureKind] ?? 0;
 }

@@ -2,7 +2,7 @@ import type { Affinity, Bonuses, DamageType, Element } from '../game/combat';
 import { discoverLists } from './registry';
 
 /** Animal sprites drawn by render/sprites.ts. */
-export type CreatureKind = 'rat' | 'chicken' | 'goat' | 'gull' | 'cow' | 'rat_king' | 'frog' | 'dummy' | 'dog' | 'cat' | 'cat_black' | 'horse' | 'horse_grey' | 'rock_beetle'
+export type CreatureKind = 'rat' | 'chicken' | 'goat' | 'gull' | 'cow' | 'rat_king' | 'warchief' | 'frog' | 'dummy' | 'dog' | 'cat' | 'cat_black' | 'horse' | 'horse_grey' | 'rock_beetle'
   // critters (docs/10 §4.1)
   | 'rabbit' | 'butterfly' | 'bee' | 'sheep' | 'pig' | 'deer' | 'squirrel' | 'robin' | 'pigeon' | 'duck' | 'duckling' | 'heron' | 'dragonfly'
   | 'crab' | 'oystercatcher' | 'seal' | 'forest_spider' | 'wolf' | 'thornling';
@@ -41,7 +41,8 @@ export interface BossPhase {
   below: number;
   line?: string;
   /** Adds called in when the phase starts. They don't respawn. */
-  summon?: { npc: string; count: number };
+  summon?: { npc: string; count: number; from?: 'edge' };
+  // 'edge': the adds arrive at the room's far side (ranged adds that shoot across it), not beside the boss.
   /** The specials used in this phase, in turn. */
   attacks: string[];
 }
@@ -234,7 +235,35 @@ const defs: NpcDef[] = [
     id: 'goblin_brute', region: 'mossgrove', family: 'goblinkin', name: 'Goblin brute', examine: 'A broad goblin in a hide jerkin studded with bone. One of Skarg’s war-band.', sprite: 'humanoid', wander: 2,
     look: { skin: '#7a9a4a', hair: '#2a2018', hairStyle: 'none', eyes: '#e8402a', shirt: '#6a4a30', legs: '#4a3826', boots: '#2e2218', monster: true, outfit: { vest: '#8a7a5a', belt: '#2a1e16' } },
     combat: { level: 16, hp: 28, atk: 12, str: 13, def: 9, bonuses: { atk: 5, str: 7, def: 6, defT: { point: 6, edge: 8, ranged: 3 } }, speed: 5, type: 'blunt', weakness: 'point', hint: 'Bone plates over the ribs, but the straps leave gaps. A point finds them.', chaseRange: 14, aggressive: true, aggroRange: 4, respawnTicks: 70,
-      drops: { always: [{ item: 'bones' }], main: [{ weight: 6, drop: { item: 'coins', min: 20, max: 60 } }, { weight: 3, drop: { item: 'iron_flail' } }, { weight: 2, drop: { item: 'iron_helm' } }, { weight: 3, drop: null }] } },
+      drops: { always: [{ item: 'bones' }], main: [{ weight: 6, drop: { item: 'coins', min: 20, max: 60 } }, { weight: 3, drop: { item: 'iron_flail' } }, { weight: 2, drop: { item: 'iron_helm' } }, { weight: 3, drop: null }],
+      rare: [{ chance: 30, drop: { item: 'warbone_helm' } }, { chance: 40, drop: { item: 'warbone_platelegs' } }, { chance: 60, drop: { item: 'warbone_platebody' } }] } },
+  },
+  {
+    id: 'skarg', region: 'mossgrove', family: 'goblinkin', name: 'Skarg the Warchief', examine: 'A hulking goblin in a wolf-pelt cloak, wearing a helm of bone horns and carrying a cleaver the length of a man.', sprite: 'warchief', wander: 1,
+    combat: { level: 32, hp: 140, atk: 24, str: 24, def: 16, bonuses: { atk: 14, str: 14, def: 10, defT: { point: 2, edge: 8, ranged: 4 } }, speed: 5, type: 'edge', weakness: 'point', hint: 'The bone studs on his jerkin leave gaps at the ribs. A point finds them. And watch his arms: the wide swing can be knocked off.', chaseRange: 14, aggressive: true, aggroRange: 5, respawnTicks: 200,
+      drops: {
+        always: [{ item: 'bones' }, { item: 'coins', min: 150, max: 400 }],
+        main: [{ weight: 4, drop: { item: 'steel_helm' } }, { weight: 3, drop: { item: 'steel_platelegs' } }, { weight: 2, drop: { item: 'steel_platebody' } }, { weight: 3, drop: { item: 'warbone_helm' } }, { weight: 2, drop: { item: 'warbone_platelegs' } }, { weight: 1, drop: { item: 'warbone_platebody' } }, { weight: 3, drop: { item: 'steel_arrow', min: 10, max: 25 } }],
+        rare: [{ chance: 32, drop: { item: 'skarg_cleaver' } }],
+      } },
+    boss: {
+      kind: 'dungeon',
+      type: 'damage',
+      secondaryType: 'endurance',
+      setup: { levels: { attack: 20, strength: 20, defence: 20, vitality: 22 }, foodHeals: 154 },
+      intro: 'WHO WALKS IN MY WARREN? Bring me their bones!',
+      defeat: 'The war-band... scatter... Skarg falls...',
+      attacks: [
+        { id: 'slam', line: 'Skarg heaves his cleaver overhead!', windup: 3, shape: 'area', r: 1, share: 0.28, cooldown: 7, anim: { windup: 'raise', strike: 'slam', impact: 'quake' } },
+        { id: 'cleave', line: 'Skarg draws the cleaver back for a wide swing!', windup: 3, shape: 'reach', share: 0.35, interrupt: 5, cooldown: 8, anim: { windup: 'wind', strike: 'sweep', impact: 'quake' } },
+        { id: 'frenzy', line: 'Skarg roars and hacks wildly!', windup: 2, shape: 'area', r: 1, share: 0.18, cooldown: 4, anim: { windup: 'raise', strike: 'slam', impact: 'quake' } },
+      ],
+      phases: [
+        { below: 1, attacks: ['slam', 'cleave'] },
+        { below: 0.5, line: 'WAR-BAND! TO ME!', summon: { npc: 'goblin_archer', count: 2, from: 'edge' }, attacks: ['cleave', 'slam', 'slam'] },
+        { below: 0.25, line: 'You will not take my Warren!', attacks: ['frenzy', 'cleave', 'frenzy'] },
+      ],
+    },
   },
   {
     id: 'goblin_shaman', region: 'mossgrove', family: 'goblinkin', name: 'Goblin shaman', examine: 'A goblin hung with feathers and finger-bones, muttering to a skull on a stick.', sprite: 'humanoid', wander: 1,

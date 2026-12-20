@@ -286,6 +286,7 @@ const defs: ItemDef[] = [
   { id: 'sealed_parcel', name: 'Sealed parcel', examine: 'Wrapped in oilcloth and sealed with a candle stub, burning. Hurry.', icon: 'parcel', value: 0, tradeable: false },
   { id: 'humming_chip', name: 'Humming chip', examine: "The glass chip from Grisk's crown. Hum to it, and it hums back.", icon: 'chip', value: 0, tradeable: false, use: 'Hum' },
   { id: 'glass_sliver', name: 'Glass sliver', examine: 'A sliver of the same strange glass. It hums a little tune when it is near its kin.', icon: 'sliver', value: 0, tradeable: false },
+  ...warbone(),
   ...armourSet('iron', 'Iron', 10, 1.6, 3, 'Sturdy iron'),
   ...armourSet('steel', 'Steel', 20, 2.3, 8, 'Polished steel'),
   ...armourSet('cobalt', 'Cobalt', 30, 3.1, 20, 'Deep-blue cobalt, crested'),
@@ -300,6 +301,9 @@ const defs: ItemDef[] = [
   // Boss uniques: each boss drops what it fights with (docs/04 §3). Grisk's sceptre, a bent drain fork.
   { id: 'grisk_fork', name: "Grisk's drain-fork", examine: 'The Rat-King\'s sceptre: an iron fork from a drain, bent and polished with love. Rats know it, and fear it. Reaches two tiles; needs both hands.', icon: 'fork:grisk', value: 400, unique: true, uniqueSource: 'Rat-King Grisk',
     equip: { slot: 'weapon', reqs: { attack: 12 }, bonuses: { atk: 12, str: 13 }, speed: 5, twoHanded: true, bane: 'rat' } },
+  // Skarg's cleaver: the Warchief's own blade (docs/04 §3, docs/03 §4). Edge: the cleave strikes true against goblinkin.
+  { id: 'skarg_cleaver', name: "Skarg's Cleaver", examine: "The Warchief's own blade: a slab of iron on a bound haft, notched by a hundred fights. Heavy, with a bite that goblins know too well. Needs both hands.", icon: 'axe:skarg', value: 900, unique: true, uniqueSource: 'Skarg the Warchief',
+    equip: { slot: 'weapon', reqs: { attack: 20 }, bonuses: { atk: 17, str: 22 }, speed: 5, twoHanded: true } },
   // Boss uniques (their bosses arrive in later phases; obtainable with the dev console for now)
   { id: 'kragmaw_plate', name: 'Kragmaw Plate', examine: 'Hammered from the hide-plates of a beast that should not exist.', icon: 'body:kragmaw', value: 60000, unique: true, uniqueSource: 'Kragmaw the Rock Wyrm',
     equip: { slot: 'body', reqs: { defence: 65 }, bonuses: { def: 78, str: 2 } } },
@@ -357,6 +361,22 @@ function bolts(): ItemDef[] {
  * Helm, platebody and platelegs for one smithing tier, scaled from bronze: `k` scales defence,
  * `price` scales value (the tier ladder: iron ×3, steel ×8, cobalt ×20).
  */
+/**
+ * Warbone (docs/03 §1.1, tier 1): hide plated with bone, dropped by Skarg's war-band. Between iron and
+ * steel in weight of defence, and it turns blunt blows and edges well but is thin against arrows and spells,
+ * so it rewards choosing the right fights. Wear Defence 15.
+ */
+function warbone(): ItemDef[] {
+  const parts: [string, string, EquipSlot, number, number][] = [
+    ['helm', 'Warbone helm', 'head', 6, 500], ['platebody', 'Warbone platebody', 'body', 20, 1600], ['platelegs', 'Warbone platelegs', 'legs', 12, 1000],
+  ];
+  return parts.map(([kind, name, slot, def, value]) => ({
+    id: `warbone_${kind}`, name, examine: 'Boiled hide studded with the bones of the war-band’s kills. It stops a club or a blade well, and arrows and spells less so.',
+    icon: `${kind === 'platebody' ? 'body' : kind === 'platelegs' ? 'legs' : 'helm'}:warbone`, value, trade: 'metal' as const,
+    equip: { slot, reqs: { defence: 15 }, bonuses: { def, defT: { blunt: Math.round(def * 0.2), edge: Math.round(def * 0.1), ranged: -Math.round(def * 0.1), magic: -Math.round(def * 0.2) } } },
+  }));
+}
+
 function armourSet(mat: string, name: string, level: number, k: number, price: number, flavour: string): ItemDef[] {
   const reqs = { defence: level };
   return [

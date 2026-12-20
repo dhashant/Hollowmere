@@ -752,7 +752,7 @@ export class Game {
   bossSay(n: Npc, text: string) { return bosses.bossSay(this, n, text); }
 
   /** Call in adds next to the boss. They attack at once and don't respawn. */
-  summon(boss: Npc, id: string, count: number) { return bosses.summon(this, boss, id, count); }
+  summon(boss: Npc, id: string, count: number, from?: 'edge') { return bosses.summon(this, boss, id, count, from); }
 
   /** The fight is over without a winner: heal the boss, send its adds away. */
   resetBoss(n: Npc) { return bosses.resetBoss(this, n); }

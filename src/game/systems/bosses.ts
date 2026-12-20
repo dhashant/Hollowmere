@@ -41,7 +41,7 @@ export function bossTick(game: Game, n: Npc): boolean {
     const ph = b.phases[++s.phase];
     s.turn = 0;
     if (ph.line) game.bossSay(n, ph.line);
-    if (ph.summon) { game.summon(n, ph.summon.npc, ph.summon.count); s.calledAt = t; }
+    if (ph.summon) { game.summon(n, ph.summon.npc, ph.summon.count, ph.summon.from); s.calledAt = t; }
   }
   if (t < s.stunnedUntil) return true;
   if (s.cast) {
@@ -102,11 +102,23 @@ export function bossSay(game: Game, n: Npc, text: string) {
 }
 
 /** Call in adds next to the boss. They attack at once and don't respawn. */
-export function summon(game: Game, boss: Npc, id: string, count: number) {
-  const spots = [...neighbours8(boss), ...neighbours8(boss).flatMap((q) => neighbours4(q))]
-    .filter((q, i, all) => all.findIndex((o) => o.x === q.x && o.y === q.y) === i && game.world.walkable(q.x, q.y) && !game.occupied(q.x, q.y, boss));
+export function summon(game: Game, boss: Npc, id: string, count: number, from?: 'edge') {
+  const free = (q: Pt) => game.world.walkable(q.x, q.y) && !game.occupied(q.x, q.y, boss);
+  let spots: Pt[];
+  if (from === 'edge') {
+    // The far side of the boss room, farthest first and spread apart, so ranged adds shoot across it.
+    const room = game.map.bossRooms?.find((r) => r.npc === boss.def.id);
+    const all: Pt[] = [];
+    if (room) for (let y = room.y; y < room.y + room.h; y++) for (let x = room.x; x < room.x + room.w; x++) if (free({ x, y }) && chebyshev({ x, y }, boss) >= 5) all.push({ x, y });
+    all.sort((a, b) => chebyshev(b, boss) - chebyshev(a, boss));
+    spots = [];
+    for (const q of all) if (spots.every((o) => chebyshev(o, q) >= 3)) spots.push(q);
+  } else {
+    spots = [...neighbours8(boss), ...neighbours8(boss).flatMap((q) => neighbours4(q))]
+      .filter((q, i, all) => all.findIndex((o) => o.x === q.x && o.y === q.y) === i && free(q));
+  }
   for (let i = 0; i < count && i < spots.length; i++) {
-    const add = new Npc(NPCS[id], spots[i * 2 < spots.length ? i * 2 : i]);
+    const add = new Npc(NPCS[id], spots[from === 'edge' ? i : i * 2 < spots.length ? i * 2 : i]);
     add.summoned = true;
     add.target = game.player;
     game.npcs.push(add);

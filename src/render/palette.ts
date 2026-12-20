@@ -50,6 +50,8 @@ export const C = {
     leather: '#8a5e3c',
     kragmaw: '#6a5a4c',
     crucible: '#c43c2c',
+    warbone: '#d8ccb0',
+    skarg: '#8e9096',
   } as Record<string, string>,
   /** Trim colour per material: higher tiers get brighter edging, plumes and emblems. */
   trim: {
@@ -60,6 +62,8 @@ export const C = {
     duskiron: '#b48ae0',
     emberforged: '#ffc440',
     kragmaw: '#d8c8a0',
+    warbone: '#8a6a44',
+    skarg: '#c8402e',
     crucible: '#ffc440',
   } as Record<string, string>,
   /** Materials that shimmer with little sparkles when worn. */

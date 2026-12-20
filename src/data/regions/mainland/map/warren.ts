@@ -5,7 +5,9 @@ import { EAST_OX } from './layout';
 export const WARREN_OUT = { x: 75 + EAST_OX + 1, y: 46 } as const;
 /** The alarm gongs' tiles, for the Warren's tests (map coordinates). */
 export const GONGS = [[15, 19], [27, 11], [33, 20], [28, 30]] as const;
-/** Skarg's hall (S16b puts the Warchief on his throne in it). */
+/** Skarg's spawn, in the middle of his hall. */
+export const SKARG_SPAWN = { x: 49, y: 15 } as const;
+/** Skarg's hall. */
 export const SKARG_HALL = { x: 43, y: 11, w: 12, h: 17 } as const;
 
 /**
@@ -63,6 +65,8 @@ export function buildWarren(): MapData {
   m.rect(42, 20, 2, 2, 's');
   m.rect(SKARG_HALL.x, SKARG_HALL.y, SKARG_HALL.w, SKARG_HALL.h, 's');
   for (const [x, y] of [[44, 12], [53, 12], [44, 26], [53, 26]] as const) m.obj(x, y, 'bone_pile');
+  m.spawn(SKARG_SPAWN.x, SKARG_SPAWN.y, 'skarg');
+  m.bossRoom('skarg', SKARG_HALL.x - 1, SKARG_HALL.y - 1, SKARG_HALL.w + 2, SKARG_HALL.h + 2);
 
   return m.build('warren', 'Goblin Warren', { x: 7, y: 19 }, { x: 7, y: 19 }, { backdrop: '#0f0d0a', dark: true });
 }

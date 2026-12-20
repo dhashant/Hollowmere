@@ -42,3 +42,31 @@ describe('fight simulator: Rat-King Grisk', () => {
     expect(a.results).toEqual(b.results);
   });
 });
+
+/** Skarg's Warren is a Warbone (tier 1) melee dungeon: the tier below is iron. Better armour only if you play it. */
+const SKARG_LEVELS = { attack: 20, strength: 20, defence: 20, vitality: 22 };
+const SKARG_FOOD = { id: 'trout', qty: 22 };
+const SKARG = { map: 'warren', boss: 'skarg', start: { x: 47, y: 24 } };
+const SKARG_IRON: SimLoadout = { levels: SKARG_LEVELS, gear: ['iron_sword', 'wooden_shield', 'iron_helm', 'iron_platebody', 'iron_platelegs'], food: SKARG_FOOD };
+const SKARG_WARBONE: SimLoadout = { ...SKARG_IRON, gear: ['iron_sword', 'wooden_shield', 'warbone_helm', 'warbone_platebody', 'warbone_platelegs'] };
+
+describe('fight simulator: Skarg the Warchief', () => {
+  it('a skilled bot in iron wins at least 95% of runs', () => {
+    const r = simulateMany({ ...SKARG, loadout: SKARG_IRON, bot: 'skilled' }, 100);
+    console.log(summary('skilled · iron', r));
+    expect(r.rate).toBeGreaterThanOrEqual(0.95);
+  });
+
+  it('a careless bot loses most runs even in Warbone, the tier he drops', () => {
+    const r = simulateMany({ ...SKARG, loadout: SKARG_WARBONE, bot: 'careless' }, 100);
+    console.log(summary('careless · warbone', r));
+    expect(r.rate).toBeLessThan(0.5);
+  });
+
+  it('is fought with the setup the boss definition records', async () => {
+    const { NPCS } = await import('../src/data/npcs');
+    const setup = NPCS.skarg.boss!.setup!;
+    expect(setup.levels).toEqual(SKARG_LEVELS);
+    expect(setup.foodHeals).toBe(SKARG_FOOD.qty * 7);
+  });
+});

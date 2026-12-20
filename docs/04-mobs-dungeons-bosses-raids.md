@@ -235,11 +235,31 @@ Each boss has one **main type** and may have a second. A band's bosses use diffe
 | Kobold Warrens boss | Copperhill | Endurance (a long dig, waves) | Skill check (Agility: the collapsing floor) |
 | The Bogmother | Bogmother's Mire | Technical (switching styles and wards) | Endurance (poison) |
 
+### Phase 1 mechanic plan (decided 2026-12-21)
+
+No two Phase 1 bosses share a signature mechanic: a boss that merely adds adds to the last one is
+a reskin. Each needs one engine feature, scoped here before the slice that builds it.
+
+| Boss | Signature mechanic | Engine work |
+|---|---|---|
+| Grisk (built) | Melee adds beside him; interrupt the gnash | none |
+| Skarg (built) | Ranged adds across the hall; the cleave to interrupt | `summon.from: 'edge'` (built) |
+| Foreman Brask | Ore plating: it soaks damage until cracked with a pickaxe (Mining), then he is exposed for a few ticks; falling rock tiles | a boss "armour" counter plus an `act` on the boss that removes it |
+| Old Gnarl | Root bursts on marked tiles; heals each tick while saplings live, so burn them (Firemaking) | persistent telegraph tiles (reuse `area` attacks with a short repeat) and a heal-while-adds-live rule |
+| Bogmother | Switches style ward (melee, ranged, magic) on a cue; poison fog that lanterns push back | a per-phase "ward" that blocks one damage type, readable from her pose |
+| Lighthouse boss | Dark: it can't be hit or seen unless you carry a lit lantern | a light check on the player's hit |
+| Smugglers' boss | Ambush from hiding; line of sight; traps to disarm | hidden NPCs revealed by proximity, trap objects |
+| Wisp Hollows boss | A drain that needs a ward charm | a worn-item check on the boss's drain tick |
+| Kobold Warrens boss | Waves from burrows; the floor collapses to Agility | timed tile collapse (the quarry's collapse code) |
+
+Build order follows the dungeons (S17–S20): each slice adds its one feature, with a simulator check
+and a test that the feature does what the table says.
+
 ### Early
 
 **Skarg the Warchief** (lvl 32): Goblin Warren
-- Phases: (1) melee slams; (2) at 50% HP he blows a horn and 4 goblins join; (3) enrage, faster attacks.
-- **Teaches:** adds management, eating under pressure.
+- Phases: (1) melee slams and a long cleave you interrupt; (2) at 50% HP he blows a horn and **two goblin archers take the far side of the hall** (built, `summon.from: 'edge'`); (3) enrage, faster attacks.
+- **Teaches:** adds management (the archers shoot across the hall, so you go to them or break line of sight), eating under pressure. Grisk's adds are melee rats beside him, so the two fights ask for different things.
 - Drops: Skarg's Cleaver (1/32), steel gear, quest item.
 
 **Old Gnarl** (lvl 45): Gnarlroot Hollow, **Shard I**

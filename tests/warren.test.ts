@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildSaltmarrow } from '../src/data/maps/saltmarrow';
 import { buildWarren, GONGS, SKARG_HALL } from '../src/data/regions/mainland/map/warren';
+import { NPCS } from '../src/data/npcs';
 import { Game } from '../src/game/game';
 import { findPath } from '../src/game/pathfinding';
 import { GONG_COOLDOWN } from '../src/game/systems/warren';
@@ -62,5 +63,38 @@ describe('the Goblin Warren', () => {
     g.npcs.find((n) => n.def.id === 'goblin_archer')!.target = g.player;
     g.tick(); g.tick();
     expect(gong.rungAt).toBeUndefined();
+  });
+});
+
+describe('Skarg and the war-band drops', () => {
+  it('puts Skarg alone in his hall, and drops Warbone from him and the brutes', async () => {
+    const { NPCS } = await import('../src/data/npcs');
+    const { ITEMS } = await import('../src/data/items');
+    const g = inWarren();
+    expect(g.npcs.filter((n) => n.def.id === 'skarg')).toHaveLength(1);
+    const rare = (id: string) => (NPCS[id].combat!.drops!.rare ?? []).map((r) => r.drop.item);
+    const main = (id: string) => (NPCS[id].combat!.drops!.main ?? []).map((m) => m.drop?.item);
+    expect(rare('skarg')).toContain('skarg_cleaver');
+    expect(main('skarg')).toContain('warbone_platebody');
+    expect(rare('goblin_brute')).toContain('warbone_helm');
+    // between iron and steel
+    const def = (id: string) => ITEMS[id].equip!.bonuses.def!;
+    for (const k of ['helm', 'platebody', 'platelegs']) {
+      expect(def(`warbone_${k}`)).toBeGreaterThan(def(`iron_${k}`));
+      expect(def(`warbone_${k}`)).toBeLessThan(def(`steel_${k}`));
+    }
+    expect(ITEMS.warbone_platebody.equip!.reqs!.defence).toBe(15);
+  });
+});
+
+describe('Skarg\'s horn', () => {
+  it('calls archers to the far side of the hall, not beside him', () => {
+    const g = inWarren(47, 24);
+    const boss = g.npcs.find((n) => n.def.id === 'skarg')!;
+    g.summon(boss, 'goblin_archer', 2, 'edge');
+    const adds = g.npcs.filter((n) => n.summoned);
+    expect(adds).toHaveLength(2);
+    for (const a of adds) expect(Math.max(Math.abs(a.x - boss.x), Math.abs(a.y - boss.y))).toBeGreaterThanOrEqual(5);
+    expect(NPCS.skarg.boss!.phases[1].summon?.npc).toBe('goblin_archer');
   });
 });
