@@ -45,6 +45,50 @@ export const COPPERHILL_QUESTS: Record<string, QuestDef> = {
       return false;
     },
   },
+  tap_twice: {
+    id: 'tap_twice', name: 'Tap Twice', difficulty: 'Adept', renown: 3, completeStage: 100,
+    start: 'Ask Granna Tump in Copperhill about the Old Quarry.',
+    requirements: [], rewards: ['3 Renown', 'Mining and Smithing XP', 'A page of the Delving Charter'],
+    journal: {
+      0: 'Granna Tump has been uneasy since the Old Quarry opened.',
+      10: 'Granna says the rock is tapping back, from beyond the sealed Deepforge gate. I should go down the Old Quarry Depths, past the fallen rubble, <b>listen</b> at the gate and <b>tap twice</b>.',
+      20: 'Something under the gate answered my taps, three, then a hum. Fresh <b>Company stakes</b> stand in the hall: someone has been surveying beyond the gate. I should look at them.',
+      30: 'The Company has surveyed below the Deepforge gate, further than its charter says. I should tell <b>Granna</b>.',
+      100: 'Granna told me what the Burrowen remember: the Deep sings, and the song once broke into seven pieces. The Company must not dig where it is listening.',
+    },
+    markers: {
+      0: { npc: 'granna', map: 'mainland', label: 'Talk to Granna' },
+      10: { x: 33, y: 30, map: 'quarry_depths', label: 'Listen at the gate' },
+      20: { x: 30, y: 29, map: 'quarry_depths', label: 'Inspect the survey post' },
+      30: { npc: 'granna', map: 'mainland', label: 'Tell Granna' },
+    },
+    onObject: (g, o, option) => {
+      const stage = g.questStage('tap_twice');
+      if (o.def.id === 'survey_post') {
+        if (stage === 20 && option === 'Inspect') {
+          g.setQuestStage('tap_twice', 30);
+          g.addLore('charter_1');
+          g.message('The tag reads: "Cut to 140 fathoms. Company business." That is forty past what the charter allows. A page of the charter is pinned beneath it.', 'quest');
+        } else g.message(stage > 20 ? 'Company stakes, cut to a depth the charter does not allow.' : 'A fresh Company survey stake.');
+        return true;
+      }
+      if (o.def.id !== 'deepforge_gate' && o.def.id !== 'deepforge_gate_part') return false;
+      if (stage < 10) { g.message('Cold iron. You hear nothing, and it is not for you to tap yet.'); return true; }
+      if (option === 'Listen') {
+        if (stage === 10) g.setQuestVar('tap_twice', 'heard', 1);
+        g.message(stage === 10 ? 'Behind the iron: a slow tapping, patient as a clock. It is answering a rhythm someone else began.' : 'The tapping goes on, patient and low.');
+        return true;
+      }
+      if (option === 'Tap twice') {
+        if (stage !== 10) { g.message('Two taps. The rock taps back, softly, as if it already knows you.'); return true; }
+        if (!g.questVar('tap_twice', 'heard')) { g.message('Listen first. The old custom is to hear before you answer.', 'warn'); return true; }
+        g.setQuestStage('tap_twice', 20);
+        g.message('You tap twice. Three taps answer, then a long, low hum that you feel in your teeth. Look for what else is down here.', 'quest');
+        return true;
+      }
+      return false;
+    },
+  },
   company_way: {
     id: 'company_way', name: 'The Company Way', difficulty: 'Adept', renown: 2, completeStage: 100,
     start: 'Ask Foreman Duggan of the Delving Company in Copperhill if there is work.',

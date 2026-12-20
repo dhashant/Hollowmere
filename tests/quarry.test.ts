@@ -57,6 +57,6 @@ describe('Old Quarry Depths', () => {
     const g = depths();
     const gate = objs(g, 'deepforge_gate')[0];
     expect(gate.def.blocks).toBe(true);
-    expect(gate.def.actions).toHaveLength(0);
+    expect(gate.def.actions).not.toContain('Open');
   });
 });

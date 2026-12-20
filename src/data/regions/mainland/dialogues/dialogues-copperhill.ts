@@ -71,7 +71,22 @@ export function extendCopperhillDialogues(all: Record<string, DialogueDef>) {
 
   const granna = all.granna;
   const grannaStart = granna.start;
-  granna.start = (g, npc) => g.questStage('company_way') === 20 ? 'cw_report' : grannaStart(g, npc);
+  granna.start = (g, npc) => g.questStage('tap_twice') === 30 ? 'tt_finish' : g.questStage('company_way') === 20 ? 'cw_report' : grannaStart(g, npc);
+  granna.nodes.a.options = [
+    { text: 'Is something wrong in the quarry?', next: 'tt_intro', if: (g) => g.questStage('tap_twice') === 0 && canStartQuest(g, 'tap_twice') },
+    { text: 'Remind me about the gate.', next: 'tt_remind', if: (g) => g.questStage('tap_twice') === 10 || g.questStage('tap_twice') === 20 },
+    ...(granna.nodes.a.options ?? []),
+  ];
+  granna.nodes.tt_intro = {
+    speaker: 'npc', text: 'The rock is tapping back. Not the seam, deeper. It comes from behind the Deepforge gate, in the Old Quarry Depths. Go down, past the fall, and listen. Then tap twice, as I taught you. Do not rush the answer.',
+    options: [{ text: 'I will go.', next: 'tt_accept' }, { text: 'Not now.', next: null }],
+  };
+  granna.nodes.tt_accept = { speaker: 'npc', text: 'Take care. The Company may have been there before you.', action: (g) => g.setQuestStage('tap_twice', 10) };
+  granna.nodes.tt_remind = { speaker: 'npc', text: 'Listen at the iron gate, then tap twice. And look about you. A hall that is listened to is also looked at.' };
+  granna.nodes.tt_finish = {
+    speaker: 'npc', text: 'Forty fathoms past the charter. So. Then you should hear what the Burrowen keep: the Deep sings, and long ago the Song was one glass, a Choir, that broke into seven Shards. Where it taps back, a Shard is near. Let the Company dig and they will wake it badly. Say nothing yet, but keep your ear to the rock.',
+    action: (g) => g.completeQuest('tap_twice', () => { g.addXp('mining', 700); g.addXp('smithing', 500); }),
+  };
   granna.nodes.cw_report = {
     speaker: 'npc', text: 'You have been down to the old hall. I can tell by the dust. Well? Who do you stand with?',
     options: [

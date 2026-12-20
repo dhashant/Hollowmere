@@ -38,6 +38,10 @@ export const LORE_SET: Record<string, LoreSet> = Object.fromEntries(LORE_SETS.ma
 
 const pieces: LorePiece[] = [
   {
+    id: 'charter_1', set: 'charter', n: 1, title: 'The charter’s fourth clause',
+    text: '<p><i>All that lies beneath the Old Quarry, to the depth of one hundred fathoms, is the Company’s to dig, so long as it is dug in daylight and the dead are not disturbed.</i></p><p>Someone has added in pencil, under the seal: <i>whose daylight?</i></p>',
+  },
+  {
     id: 'lament_1', set: 'lament', n: 1, title: 'The first fragment',
     text: '<p><i>What is taken finds its ending;<br>what is given finds the spring.<br>Leave a seed beneath the shadow,<br>leave a breath for roots to sing.</i></p><p>Thessaly remembers this much of an older song.</p>',
   },

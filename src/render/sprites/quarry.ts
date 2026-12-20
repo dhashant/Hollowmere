@@ -86,7 +86,19 @@ export function clanStoneSprite(): HTMLCanvasElement {
   return p.done();
 }
 
+/** A Company survey stake: a pale post, a chalked cord and a tag. */
+export function surveyPostSprite(): HTMLCanvasElement {
+  const p = new Px(16, 24, K);
+  p.ellipse(8, 21, 5, 1.6, '#2c2824');
+  p.rect(7, 4, 2.4, 17, '#d8c898'); p.rect(7, 4, 0.8, 17, '#f0e4bc');
+  p.line(8, 9, 2, 16, '#e8e4d8', 0.5); p.line(9, 9, 14, 17, '#e8e4d8', 0.5);
+  p.rect(9, 6, 4, 3, '#c8503a'); p.rect(9.6, 6.8, 2.8, 0.5, '#f0d8a8');
+  p.softOutline(0.4);
+  return p.done();
+}
+
 registerScenery({
+  survey_post: surveyPostSprite,
   clan_stone: clanStoneSprite,
   cave_mouth: caveMouthSprite,
   cracked_floor: crackedFloorSprite,

@@ -87,6 +87,7 @@ export function buildQuarryDepths(): MapData {
   m.rect(24, 23, 22, 10, 's');
   for (const [x, y] of [[26, 24], [43, 24]] as const) m.obj(x, y, 'deep_gem_rock');
   m.wide(33, 31, 'deepforge_gate');
+  m.obj(30, 28, 'survey_post');
   for (const [x, y] of [[28, 27], [40, 27]] as const) m.spawn(x, y, 'rock_beetle');
 
   return m.build('quarry_depths', 'Old Quarry Depths', { x: 8, y: 6 }, { x: 8, y: 6 }, { backdrop: '#0b0a0c', dark: true });

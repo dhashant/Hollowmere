@@ -293,6 +293,9 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
     and his shop to the quarry mouth). Quest var `side` is 1 or 2. Standing (`Player.standing`, −1000..1000,
     saved) is set but has no screen yet. `systems/delving.ts` also holds the **ore box**: with one in the pack,
     mined ore goes into `Player.oreBox` (28 of each kind) and the item's Empty action tips it into the pack.
+  - **Tap Twice** (S15j, main chapter 4, `quests-copperhill.ts`; `CHAPTERS[3].quest`): Granna sends you to the
+    Deepforge gate (Listen, then Tap twice), then the Company survey post beyond the rubble (lore piece
+    `charter_1`), then back to Granna. It needs chapter 3 and The Deep T2 and works on either Company Way branch.
   - **Hammer Time** (S15i, side quest, `quests-smithing.ts`): Hobb wants 5 bronze daggers. Once done,
     `Game.canChooseAmount` is true and picking a recipe at an anvil asks Make 1 / 5 / 10 / all
     (`hud.ts` `askAmount`); `startMake(id, obj, amount)` stores `activity.left`. Other stations still make until

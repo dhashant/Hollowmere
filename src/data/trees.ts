@@ -220,7 +220,7 @@ export const CHAPTERS: ChapterDef[] = [
   { n: 1, name: 'Washed Ashore', quest: 'washed_ashore', label: 'Novice', needs: [] },
   { n: 2, name: "The Lantern's Call", quest: 'lanterns_call', label: 'Novice', needs: [] },
   { n: 3, name: 'The Elder Stump', quest: 'elder_stump', label: 'Adept', needs: [{ either: [tr('bough', 2), tr('root', 2)] }] },
-  { n: 4, name: 'Tap Twice', label: 'Adept', needs: [tr('deep', 2)] },
+  { n: 4, name: 'Tap Twice', quest: 'tap_twice', label: 'Adept', needs: [tr('deep', 2)] },
   { n: 5, name: 'Thornheart', label: 'Veteran', needs: [{ combat: 30 }, { trees: 1, tier: 3 }], wakes: 'Stirring' },
   { n: 6, name: "The Lady's Light", label: 'Veteran', needs: [{ trees: 3, tier: 3 }] },
   { n: 7, name: 'The Sealed Archive', label: 'Master', needs: [{ either: [tr('fingers', 4), tr('vigil', 4)] }] },
