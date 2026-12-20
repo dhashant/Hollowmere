@@ -33,10 +33,19 @@ export function showChoice(ui: UI) {
     const need = Object.entries(r.inputs).map(([id, q]) => `${q}× ${item(id).name}`).join(', ');
     const icon = `<img class="mi" src="${iconUrl(item(r.output).icon)}" alt="">`;
     const tag = !lvlOk ? `<span class="lock">Lv ${r.level}</span>` : n ? `<span class="ok">×${n}</span>` : `<span class="lock">${need}</span>`;
-    return { label: `${icon}<span class="${lvlOk && n ? '' : 'dim'}">${r.label}</span> ${tag}`, run: () => g.startMake(r.id, c.obj) };
+    return { label: `${icon}<span class="${lvlOk && n ? '' : 'dim'}">${r.label}</span> ${tag}`, run: () => (c.obj?.def.id === 'anvil' && g.canChooseAmount && n > 1 ? askAmount(ui, r.label, r.id, n, c.obj) : g.startMake(r.id, c.obj)) };
   });
   const r = ui.root.getBoundingClientRect();
   ui.openMenu(r.width / 2, r.height * 0.3, c.title, opts);
+}
+
+/** *Hammer Time*: how many of a recipe to make at the anvil. */
+function askAmount(ui: UI, label: string, id: string, most: number, obj: NonNullable<UI['game']['choice']>['obj']) {
+  const g = ui.game;
+  const sizes = [1, 5, 10].filter((q) => q < most);
+  const opts: MenuOption[] = [...sizes.map((q) => ({ label: `Make ${q}`, run: () => g.startMake(id, obj, q) })), { label: `Make all (${most})`, run: () => g.startMake(id, obj) }];
+  const r = ui.root.getBoundingClientRect();
+  ui.openMenu(r.width / 2, r.height * 0.3, `How many ${label.toLowerCase()}?`, opts);
 }
 
 export function spawnXpDrop(ui: UI, d: { skill: Skill; amount: number }) {

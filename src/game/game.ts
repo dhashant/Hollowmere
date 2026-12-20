@@ -648,7 +648,9 @@ export class Game {
   /** Start straight away if there is only one thing to make, otherwise ask. */
   offerRecipes(title: string, rs: Recipe[], obj?: WorldObject) { return crafting.offerRecipes(this, title, rs, obj); }
 
-  startMake(id: string, obj?: WorldObject) { return crafting.startMake(this, id, obj); }
+  startMake(id: string, obj?: WorldObject, amount?: number) { return crafting.startMake(this, id, obj, amount); }
+  /** Whether anvils ask how many to make (*Hammer Time*). */
+  get canChooseAmount() { return crafting.canChooseAmount(this); }
 
   // ─── skilling ───
 

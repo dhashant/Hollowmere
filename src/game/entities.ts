@@ -125,7 +125,7 @@ export type Activity =
   | { type: 'gather'; obj: WorldObject; res: ResourceDef; timer: number; giveBack?: boolean }
   | { type: 'cook'; obj: WorldObject; raw: string; timer: number }
   | { type: 'offer'; timer: number; at: string }
-  | { type: 'make'; recipe: string; obj?: WorldObject; timer: number };
+  | { type: 'make'; recipe: string; obj?: WorldObject; timer: number; /** Crafts still to do, when an amount was chosen (else until the materials run out). */ left?: number };
 
 /** An arrow or spell in flight; it lands (and the hit splat appears) one tick after it was fired. */
 export interface Projectile { fx: number; fy: number; tx: number; ty: number; kind: 'arrow' | 'stone' | 'spell'; color: string; tick: number }

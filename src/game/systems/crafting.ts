@@ -65,7 +65,10 @@ export function offerRecipes(game: Game, title: string, rs: Recipe[], obj?: Worl
   game.touch();
 }
 
-export function startMake(game: Game, id: string, obj?: WorldObject) {
+/** *Hammer Time* is done: the anvil asks how many to make. */
+export const canChooseAmount = (game: Game) => game.questStage('hammer_time') >= (QUESTS.hammer_time?.completeStage ?? 100);
+
+export function startMake(game: Game, id: string, obj?: WorldObject, amount?: number) {
   const r = RECIPE[id];
   const p = game.player;
   game.choice = null;
@@ -76,7 +79,7 @@ export function startMake(game: Game, id: string, obj?: WorldObject) {
     game.message(`You need ${list} to make that.`, 'warn');
     return;
   }
-  p.activity = { type: 'make', recipe: id, obj, timer: 1 };
+  p.activity = { type: 'make', recipe: id, obj, timer: 1, left: amount };
   game.touch();
 }
 
@@ -248,8 +251,9 @@ export function processActivity(game: Game) {
     const r = RECIPE[act.recipe];
     act.timer = r.ticks;
     p.lastActionTick = game.tickCount;
-    const n = Math.min(game.canMake(r), r.batch ?? 1);
+    const n = Math.min(game.canMake(r), r.batch ?? 1, act.left ?? Infinity);
     if (n <= 0) { p.activity = null; return; }
+    if (act.left !== undefined) act.left -= n;
     const made = r.qty * n;
     // the ingredients come out first, so their slots count as room for what's made
     const after = p.inventory.map((s) => (s ? { ...s } : null));
@@ -262,7 +266,7 @@ export function processActivity(game: Game) {
     if (r.tool) game.markItemUsed(r.tool);
     if (r.failure && p.levels[r.skill] < r.failure.below && game.rng() < r.failure.chance) {
       game.message(`You fail to make ${r.label.toLowerCase()}.`, 'warn');
-      if (game.canMake(r) === 0) p.activity = null;
+      if (game.canMake(r) === 0 || act.left === 0) p.activity = null;
       game.touch();
       return;
     }
@@ -271,7 +275,7 @@ export function processActivity(game: Game) {
     game.addXp(r.skill, r.xp * n);
     game.message(r.verb);
     game.emit({ type: 'make', item: r.output, qty: made });
-    if (game.canMake(r) === 0) p.activity = null;
+    if (game.canMake(r) === 0 || act.left === 0) p.activity = null;
     game.touch();
   }
 }

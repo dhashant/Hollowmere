@@ -293,6 +293,10 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
     and his shop to the quarry mouth). Quest var `side` is 1 or 2. Standing (`Player.standing`, −1000..1000,
     saved) is set but has no screen yet. `systems/delving.ts` also holds the **ore box**: with one in the pack,
     mined ore goes into `Player.oreBox` (28 of each kind) and the item's Empty action tips it into the pack.
+  - **Hammer Time** (S15i, side quest, `quests-smithing.ts`): Hobb wants 5 bronze daggers. Once done,
+    `Game.canChooseAmount` is true and picking a recipe at an anvil asks Make 1 / 5 / 10 / all
+    (`hud.ts` `askAmount`); `startMake(id, obj, amount)` stores `activity.left`. Other stations still make until
+    the materials run out.
   - **Copperhill** is built by `buildCopperhill` in that same frame. Its surface mine supplies
     iron, coal, silver, clay and gems; its quarry mouth opens into Old Quarry Depths (`map/quarry.ts`: the galleries `quarry` and the depths
     `quarry_depths`, below). Iron smelting
