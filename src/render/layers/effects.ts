@@ -162,7 +162,7 @@ export function drawProjectiles(rv: Renderer, t: number) {
  * a shock ring, dust and cracks (and shakes the screen, see `quake`); `chomp` snaps a pair of
  * jaws shut over each tile.
  */
-export function drawImpact(rv: Renderer, hit: { atk: { anim: { impact: 'quake' | 'chomp' } }; tiles: { x: number; y: number }[] }, age: number) {
+export function drawImpact(rv: Renderer, hit: { atk: { anim: { impact: 'quake' | 'chomp' | 'roots' } }; tiles: { x: number; y: number }[] }, age: number) {
   if (age < 0 || age > 1.5) return;
   const { ctx } = rv;
   const s = rv.scale, u = age / 1.5, fade = 1 - u;
@@ -186,6 +186,22 @@ export function drawImpact(rv: Renderer, hit: { atk: { anim: { impact: 'quake' |
         const a = hash2(q.x + i, q.y, 73) * Math.PI * 2, d = (2 + u * 8) * s;
         const px = cx + Math.cos(a) * d, py = cy + Math.sin(a) * d * 0.6 - Math.sin(u * Math.PI) * 5 * s;
         ctx.fillRect(Math.round(px), Math.round(py), Math.ceil(s * 1.5), Math.ceil(s * 1.5));
+      }
+    } else if (hit.atk.anim.impact === 'roots') {
+      // roots tearing up through the ground: a fan of sharp, barked spikes that rise and sink, with flung earth
+      const rise = Math.sin(Math.min(1, u * 1.6) * Math.PI * 0.5) * (1 - Math.max(0, u - 0.55) * 1.9);
+      for (let i = 0; i < 5; i++) {
+        const a = -Math.PI / 2 + (i - 2) * 0.42 + (hash2(q.x + i, q.y, 74) - 0.5) * 0.3, len = (6 + hash2(q.x, q.y + i, 75) * 4) * rise * s, bx = cx + (i - 2) * 2.2 * s, by = cy + 2.5 * s;
+        const tx = bx + Math.cos(a) * len, ty = by + Math.sin(a) * len;
+        ctx.fillStyle = `rgba(94, 66, 42, ${0.95 * Math.min(1, fade * 1.6)})`;
+        ctx.beginPath(); ctx.moveTo(bx - 1.4 * s, by); ctx.lineTo(bx + 1.4 * s, by); ctx.lineTo(tx, ty); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = `rgba(142, 108, 70, ${0.9 * fade})`; ctx.lineWidth = Math.max(1, s * 0.5);
+        ctx.beginPath(); ctx.moveTo(bx - 0.6 * s, by); ctx.lineTo(tx, ty); ctx.stroke();
+      }
+      ctx.fillStyle = `rgba(150, 126, 90, ${0.9 * fade})`;
+      for (let i = 0; i < 4; i++) {
+        const a = hash2(q.x + i, q.y, 76) * Math.PI * 2, d = (2 + u * 7) * s;
+        ctx.fillRect(Math.round(cx + Math.cos(a) * d), Math.round(cy + Math.sin(a) * d * 0.6 - Math.sin(u * Math.PI) * 5 * s), Math.ceil(s * 1.4), Math.ceil(s * 1.4));
       }
     } else {
       const shut = Math.min(1, age / 0.3), gap = (1 - shut) * 5 * s, a = fade; // a pair of jaws snapping shut, then fading

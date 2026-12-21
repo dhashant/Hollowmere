@@ -5,6 +5,8 @@ import { COOKING, OBJECTS } from '../../data/objects';
 import { SHOPS } from '../../data/shops';
 import type { Npc, WorldObject } from '../entities';
 import { add, count, freeSlots, hasRoomFor, type Stack } from '../inventory';
+import { cutHollowRoots } from './hollow';
+import { HOLLIN_DEADFALL_FLAG } from '../../data/regions/mainland/quests/quests-gnarlroot';
 import { fireBallista, openSluice, turnWinch } from './fort';
 import { STALL_BAN_TICKS } from './shared';
 import type { Game } from '../game';
@@ -90,6 +92,8 @@ export function collapseQuarry(game: Game, announce: boolean) {
 export function objectOption(game: Game, o: WorldObject, option: string) {
   const p = game.player;
   if (o.def.agility) { game.crossAgility(o); return; }
+  if ((o.def.id === 'deadfall' || o.def.id === 'deadfall_bare') && !p.flags[HOLLIN_DEADFALL_FLAG]) { game.message('Fallen boughs. They are not yours to take: the Hollin leave their deadfall for their friends.', 'warn'); return; }
+  if (o.def.id === 'hollow_entrance' || o.def.id === 'hollow_entrance_part') { cutHollowRoots(game, o); return; }
   const link = game.linkAt(o.x, o.y, 'object');
   if (link) {
     if ((o.def.id === 'sewer_grate' || o.def.id === 'sewer_ladder') && !p.flags[SHORTCUT_FLAG]) {

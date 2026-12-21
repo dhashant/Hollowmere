@@ -228,7 +228,7 @@ Each boss has one **main type** and may have a second. A band's bosses use diffe
 | Rat-King Grisk (built) | Brindlewick Sewers | Damage check | Technical (interrupt the gnash) |
 | Foreman Brask | Old Quarry Depths | Skill check (Mining: crack his ore plating) | Damage check |
 | Skarg the Warchief | Goblin Warren | Damage check (kill before the adds pile up) | Endurance |
-| Old Gnarl | Gnarlroot Hollow | Technical (root bursts) | Skill check (Firemaking: burn the saplings) |
+| Old Gnarl | Gnarlroot Hollow | Technical (root bursts) | Skill check (burn the saplings with a tinderbox) |
 | Lighthouse Undercroft boss | Gullwind | Gear check (a lit lantern against the dark) | Technical |
 | Smugglers' Tunnel boss | Gullwind coves | Technical (ambushes and line of sight) | Skill check (Thieving: disarm the traps) |
 | Wisp Hollows boss | Fenwick edge | Gear check (a warding charm against the drain) | Endurance |
@@ -245,7 +245,7 @@ a reskin. Each needs one engine feature, scoped here before the slice that build
 | Grisk (built) | Melee adds beside him; interrupt the gnash | none |
 | Skarg (built) | Ranged adds across the hall; the cleave to interrupt | `summon.from: 'edge'` (built) |
 | Foreman Brask | Ore plating: it soaks damage until cracked with a pickaxe (Mining), then he is exposed for a few ticks; falling rock tiles | a boss "armour" counter plus an `act` on the boss that removes it |
-| Old Gnarl | Root bursts on marked tiles; heals each tick while saplings live, so burn them (Firemaking) | persistent telegraph tiles (reuse `area` attacks with a short repeat) and a heal-while-adds-live rule |
+| Old Gnarl (built) | Root bursts on marked tiles; heals while saplings live, so put them out (a tinderbox burns one at a touch; there is no Firemaking skill) | `shape: 'roots'` (a scatter of tiles round you, always your own) and `BossDef.regrow` (heal per living add) |
 | Bogmother | Switches style ward (melee, ranged, magic) on a cue; poison fog that lanterns push back | a per-phase "ward" that blocks one damage type, readable from her pose |
 | Lighthouse boss | Dark: it can't be hit or seen unless you carry a lit lantern | a light check on the player's hit |
 | Smugglers' boss | Ambush from hiding; line of sight; traps to disarm | hidden NPCs revealed by proximity, trap objects |
@@ -262,11 +262,11 @@ and a test that the feature does what the table says.
 - **Teaches:** adds management (the archers shoot across the hall, so you go to them or break line of sight), eating under pressure. Grisk's adds are melee rats beside him, so the two fights ask for different things.
 - Drops: Skarg's Cleaver (1/32), steel gear, quest item.
 
-**Old Gnarl** (lvl 45): Gnarlroot Hollow, **Shard I**
-- Telegraphed root-burst tiles (move off the glowing tiles). Heals from saplings unless you burn them
-  (tinderbox or Ember magic).
+**Old Gnarl** (lvl 40, built in S17): Gnarlroot Hollow, **Shard I**
+- Telegraphed root-burst tiles (move off the marked ground). From 75% he wakes saplings (2, then 3, then 3) that heal him 1 HP every
+  3 ticks each while they live: cut them down, or use a tinderbox on one (it burns at a touch). Weak to an edge.
 - **Teaches:** dodge telegraphs, prioritize targets, use the style weakness.
-- Drops: Gnarlwood Shortbow (1/40), seeds, Shard (quest).
+- Drops: the Gnarlwood Shortbow (1/40; the variant of the Path chosen at Shard I, none before), Rootwoven pieces, oak and willow logs; **Thornheart** set pieces on repeat kills only (1/64, from those you lack, certain after 160 misses); Shard I (quest).
 
 **The Bogmother** (lvl 60): Bogmother's Mire
 - Poison pools, spits ranged attacks, then submerges and pops out at a random lily pad. Two styles

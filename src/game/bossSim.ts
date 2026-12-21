@@ -107,7 +107,9 @@ function act(g: Game, bot: SimBot, boss: Npc) {
       return;
     }
     if (cast && !marked(p)) {
-      // Clear of the telegraph: don't walk back into it.
+      // Clear of the telegraph: keep swinging if the target is in reach, but don't walk back into it.
+      const foe = p.combatTarget;
+      if (foe && !foe.dead && g.inAttackRange(foe)) return;
       if (p.path.length || p.combatTarget === boss) { p.combatTarget = null; p.path = []; }
       return;
     }

@@ -70,3 +70,32 @@ describe('fight simulator: Skarg the Warchief', () => {
     expect(setup.foodHeals).toBe(SKARG_FOOD.qty * 7);
   });
 });
+
+/** Old Gnarl's Hollow is a Rootwoven (tier 2) dungeon, and the tier below is steel: a steel sword, shield and plate. */
+const GNARL_LEVELS = { attack: 28, strength: 28, defence: 28, vitality: 30 };
+const GNARL_FOOD = { id: 'trout', qty: 22 };
+const GNARL = { map: 'hollow', boss: 'old_gnarl', start: { x: 46, y: 22 } };
+/** The Hollow's hint says an edge finds his grain, so the aggressive style (the sword's cut) is the fair way to fight him. */
+const GNARL_STEEL: SimLoadout = { levels: GNARL_LEVELS, gear: ['steel_sword', 'wooden_shield', 'steel_helm', 'steel_platebody', 'steel_platelegs'], food: GNARL_FOOD, style: 'aggressive' };
+const GNARL_ROOTWOVEN: SimLoadout = { ...GNARL_STEEL, gear: ['steel_sword', 'wooden_shield', 'rootwoven_helm', 'rootwoven_platebody', 'rootwoven_platelegs'] };
+
+describe('fight simulator: Old Gnarl', () => {
+  it('a skilled bot in steel wins at least 95% of runs', () => {
+    const r = simulateMany({ ...GNARL, loadout: GNARL_STEEL, bot: 'skilled' }, 100);
+    console.log(summary('skilled · steel', r));
+    expect(r.rate).toBeGreaterThanOrEqual(0.95);
+  });
+
+  it('a careless bot loses most runs even in Rootwoven, the tier he drops', () => {
+    const r = simulateMany({ ...GNARL, loadout: GNARL_ROOTWOVEN, bot: 'careless' }, 100);
+    console.log(summary('careless · rootwoven', r));
+    expect(r.rate).toBeLessThan(0.5);
+  });
+
+  it('is fought with the setup the boss definition records', async () => {
+    const { NPCS } = await import('../src/data/npcs');
+    const setup = NPCS.old_gnarl.boss!.setup!;
+    expect(setup.levels).toEqual(GNARL_LEVELS);
+    expect(setup.foodHeals).toBe(GNARL_FOOD.qty * 7);
+  });
+});

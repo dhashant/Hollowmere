@@ -304,6 +304,20 @@ scripts/     make-icons.mjs (app icons), audit-scope.mjs (what changed since the
     combat-style panel). The Hill Fort is `map/hillfort.ts` (map `hill_fort`) with the defences in `systems/fort.ts`: winch (Strength 25)
     raises the portcullis and calls the garrison, the sluice swaps `ditch_dry` for `ditch_water`, the ballista (`WorldObject.charges`,
     six bolts) shoots through the bars. Flags `fort_gate_up`, `fort_flooded`, `fort_banner` are re-applied in `enterMap`.
+  - **Gnarlroot Hollow, Shard I and chapter 5** (S17): map `hollow` (`map/hollow.ts`), entered from the Mossgrove mouth, whose roots
+    are cut (axe; flag `hollow_open`, `systems/hollow.ts`, re-applied in `enterMap`) once *Thornheart* (`quests-gnarlroot.ts`, Granna) is begun.
+    A root tangle (a Woodcutting resource that grows back) shuts the first passage. **Old Gnarl** (`bosses/bosses-gnarlroot.ts`) adds two
+    boss features: `BossAttack.shape: 'roots'` (`count` tiles scattered within 3 of you, always your own; impact `roots`) and
+    `BossDef.regrow` (heals per living add of a kind: his saplings; a tinderbox burns one, `NpcDef.combat.flammable`, `inventory.ts`). Art in
+    `render/gnarl.ts`. **Paths and Shards**: `data/shards.ts` (Path ids, `SHARDS`, `FAMILIES`, `shardPassive`, `affinity`) and
+    `systems/shards.ts`. `Player.paths` (shard number → Path) and `shardMisses` are saved (optional). The Path chosen at Shard I (Granna's
+    dialogue after the kill, `choosePath`) gives a passive (Draw +3% damage −2% max HP, Seal +2 Defence levels, Mend +5% food) and decides
+    the variant of every family in a drop table (`rollDrops` resolves `gnarlwood_bow` etc. to Rotwood, Ironbark or Greenheart; nothing
+    before a Path is chosen). `NpcDef.shard` makes a kill roll a Thornheart piece (`shardSetDrop`: 1/64 from the pieces you lack, certain
+    after 160 misses, never the story kill). Items in `regions/mainland/items/items-gnarlroot.ts` (Rootwoven tier, the Thornheart set ×3
+    Paths, the bows) use `equip.poison`, `selfDrain`, `healOnHit` and `foodBoost`. The Skills tab shows Affinity once a Shard is dealt with.
+    *The Sleeping Grove* (Bough & Bow T3, Merrit): spare the Hollin oaks (flag `hollin_deadfall`, deadfall gathered by hand, Hollin
+    standing) or fell them (coin, standing lost).
   - **Tap Twice** (S15j, main chapter 4, `quests-copperhill.ts`; `CHAPTERS[3].quest`): Granna sends you to the
     Deepforge gate (Listen, then Tap twice), then the Company survey post beyond the rubble (lore piece
     `charter_1`), then back to Granna. It needs chapter 3 and The Deep T2 and works on either Company Way branch.

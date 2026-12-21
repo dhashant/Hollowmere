@@ -43,6 +43,16 @@ export function bossTick(game: Game, n: Npc): boolean {
     if (ph.line) game.bossSay(n, ph.line);
     if (ph.summon) { game.summon(n, ph.summon.npc, ph.summon.count, ph.summon.from); s.calledAt = t; }
   }
+  // The saplings feed him: each living one heals him every few ticks until they are put out.
+  const feed = b.regrow;
+  if (feed && t % feed.every === 0) {
+    const living = game.npcs.filter((m) => m.summoned && !m.dead && m.def.id === feed.npc).length;
+    if (living && n.curHp < n.maxHp) {
+      n.curHp = Math.min(n.maxHp, n.curHp + feed.heal * living);
+      if (t - (s.regrewAt ?? -99) > 24) game.message(feed.line, 'warn');
+      s.regrewAt = t;
+    }
+  }
   if (t < s.stunnedUntil) return true;
   if (s.cast) {
     if (t < s.cast.release) return true;
@@ -68,12 +78,19 @@ export function bossTick(game: Game, n: Npc): boolean {
   const ph = b.phases[s.phase];
   if (t >= s.nextSpecial && ph.attacks.length) {
     const atk = b.attacks.find((a) => a.id === ph.attacks[s.turn % ph.attacks.length])!;
-    if (chebyshev(n, p) <= (atk.shape === 'area' ? 4 : 1)) {
+    if (chebyshev(n, p) <= (atk.shape === 'area' ? 4 : atk.shape === 'roots' ? 9 : 1)) {
       s.turn++;
       const tiles: Pt[] = [];
       if (atk.shape === 'area') {
         const r = atk.r ?? 1;
         for (let y = p.y - r; y <= p.y + r; y++) for (let x = p.x - r; x <= p.x + r; x++) if (game.world.walkable(x, y)) tiles.push({ x, y });
+      } else if (atk.shape === 'roots') {
+        // The tile you stand on, and the ground round you torn up in a scatter: stand still and it takes you.
+        tiles.push({ x: p.x, y: p.y });
+        const around: Pt[] = [];
+        for (let y = p.y - 3; y <= p.y + 3; y++) for (let x = p.x - 3; x <= p.x + 3; x++) if ((x !== p.x || y !== p.y) && game.world.walkable(x, y)) around.push({ x, y });
+        for (let i = around.length - 1; i > 0; i--) { const j = Math.floor(game.rng() * (i + 1)); [around[i], around[j]] = [around[j], around[i]]; }
+        tiles.push(...around.slice(0, Math.max(0, (atk.count ?? 6) - 1)));
       } else tiles.push(...neighbours8(n).filter((q) => game.world.walkable(q.x, q.y)));
       s.cast = { atk, release: t + atk.windup, tiles };
       n.face(p);

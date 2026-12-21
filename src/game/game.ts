@@ -34,6 +34,7 @@ import * as objects from './systems/objects';
 import * as crafting from './systems/crafting';
 import * as fighting from './systems/fighting';
 import * as fort from './systems/fort';
+import * as shards from './systems/shards';
 import { SPECIAL_REGEN } from './systems/fighting';
 import * as npcai from './systems/npcai';
 import * as bosses from './systems/bosses';
@@ -459,7 +460,6 @@ export class Game {
   sellJunk(): number { return shops.sellJunk(this); }
 
   isJunk(id: string) { return this.player.junk.includes(id); }
-
   toggleJunk(id: string) { return shops.toggleJunk(this, id); }
 
   /** Using an item on a shopkeeper sells all of it in the bag, unless it's worth a lot (then the shop opens to confirm). */
@@ -482,7 +482,6 @@ export class Game {
 
   examineObject(o: WorldObject) { this.message(o.def.examine); }
   examineCritter(c: Critter) { return talk.examineCritter(this, c); }
-
   examineNpc(n: Npc) { return talk.examineNpc(this, n); }
 
   bossGuidance(type: BossType, secondary?: BossType, setup?: BossSetup): string { return talk.bossGuidance(this, type, secondary, setup); }
@@ -561,6 +560,7 @@ export class Game {
       }
     }
     if (p.attackCooldown > 0) p.attackCooldown--;
+    shards.tickShards(this);
     if (p.special < 100) p.special = Math.min(100, p.special + SPECIAL_REGEN);
     if (t % RESTOCK_TICKS === 0) for (const [id, held] of Object.entries(this.shopStock)) restock(held, this.shopBase(id));
     // Depleted objects respawn; gravestones expire (on every map, so a gravestone left behind still crumbles on time).

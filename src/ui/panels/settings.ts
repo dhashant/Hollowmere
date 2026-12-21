@@ -1,23 +1,41 @@
 import { h } from '../dom';
 import type { UI } from '../ui';
 
+/**
+ * The backup picker lives on the page, not in the panel: the panel is rebuilt as the game runs, and a
+ * phone's file picker takes seconds, so an input inside it could be gone before the file came back.
+ * It takes any file (a phone's Files app greys out a backup it does not know as JSON).
+ */
+let picker: HTMLInputElement | null = null;
+let onPicked: ((file: File) => void) | null = null;
+function pickBackup(handler: (file: File) => void) {
+  onPicked = handler;
+  if (!picker) {
+    picker = document.createElement('input');
+    picker.type = 'file';
+    picker.style.display = 'none';
+    picker.addEventListener('change', () => {
+      const f = picker?.files?.[0];
+      if (f) onPicked?.(f);
+      if (picker) picker.value = '';
+    });
+    document.body.append(picker);
+  }
+  picker.click();
+}
+
 export function renderSettings(ui: UI, root: HTMLElement) {
   ui.panelHead(root, 'Settings', 'tab:settings');
   const button = (label: string, fn: () => void, cls = '') => { const b = h('button', cls, label); b.addEventListener('click', fn); return b; };
 
   const game = h('div', 'jsec', '<h4>Game</h4>');
-  const file = h('input') as HTMLInputElement;
-  file.type = 'file';
-  file.accept = 'application/json,.json';
-  file.style.display = 'none';
-  file.addEventListener('change', () => { if (file.files?.[0]) ui.cb.importSave(file.files[0]); });
   const saves = h('div', 'pills c3');
-  saves.append(button('Save', () => ui.cb.save()), button('Export', () => ui.cb.exportSave()), button('Import', () => file.click()));
+  saves.append(button('Save', () => ui.cb.save()), button('Export', () => ui.cb.exportSave()), button('Import', () => pickBackup((f) => ui.cb.importSave(f))));
   const [saveB, exportB, importB] = [...saves.children] as HTMLElement[];
   saveB.title = 'The game also saves by itself every minute';
   exportB.title = 'Download a backup file';
   importB.title = 'Load a backup file';
-  game.append(saves, file);
+  game.append(saves);
   root.append(game);
 
   const ctl = h('div', 'jsec', '<h4>Controls</h4>');

@@ -113,7 +113,7 @@ export const TREES: TreeDef[] = [
   tree('bough', 'Bough & Bow', ['woodcutting', 'fletching'], [
     ['Feathers and Flight', [lv('woodcutting', 1)], 'feathers_and_flight'],
     ["The Woodcutters' Camp", pair('woodcutting', 'fletching', 10, 8), 'woodcutters_camp'],
-    ['The Sleeping Grove', [...pair('woodcutting', 'fletching', 25, 22), ch(3)]],
+    ['The Sleeping Grove', [...pair('woodcutting', 'fletching', 25, 22), ch(3)], 'sleeping_grove'],
     ['Straight Branches', pair('woodcutting', 'fletching', 40, 38)],
     ['Orrin Wakes', [...pair('woodcutting', 'fletching', 55, 55), tr('root', 4), ch(6)]],
     ['Arrows for the Wardens', [...pair('woodcutting', 'fletching', 70, 70), tr('shot', 5)]],
@@ -221,7 +221,7 @@ export const CHAPTERS: ChapterDef[] = [
   { n: 2, name: "The Lantern's Call", quest: 'lanterns_call', label: 'Novice', needs: [] },
   { n: 3, name: 'The Elder Stump', quest: 'elder_stump', label: 'Adept', needs: [{ either: [tr('bough', 2), tr('root', 2)] }] },
   { n: 4, name: 'Tap Twice', quest: 'tap_twice', label: 'Adept', needs: [tr('deep', 2)] },
-  { n: 5, name: 'Thornheart', label: 'Veteran', needs: [{ combat: 30 }, { trees: 1, tier: 3 }], wakes: 'Stirring' },
+  { n: 5, name: 'Thornheart', quest: 'thornheart', label: 'Veteran', needs: [{ combat: 30 }, { trees: 1, tier: 3 }], wakes: 'Stirring' },
   { n: 6, name: "The Lady's Light", label: 'Veteran', needs: [{ trees: 3, tier: 3 }] },
   { n: 7, name: 'The Sealed Archive', label: 'Master', needs: [{ either: [tr('fingers', 4), tr('vigil', 4)] }] },
   { n: 8, name: 'The Halls Below', label: 'Master', needs: [tr('deep', 4)] },

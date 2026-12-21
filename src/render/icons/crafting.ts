@@ -79,9 +79,11 @@ export function drawCrafting(c: IconCtx): boolean {
       break;
     }
     case 'bow': {
-      const bowDark = a === 'oak' ? '#4a3022' : a === 'willow' ? '#6a6a38' : WOOD_D;
-      const bowMid = a === 'oak' ? '#805438' : a === 'willow' ? '#969056' : WOOD;
-      const bowLight = a === 'oak' ? '#b8845a' : a === 'willow' ? '#c2b878' : WOOD_L;
+      const tint: Record<string, [string, string, string]> = {
+        oak: ['#4a3022', '#805438', '#b8845a'], willow: ['#6a6a38', '#969056', '#c2b878'],
+        rotwood: ['#3a2430', '#74465a', '#a8788a'], ironbark: ['#4a4e50', '#80868a', '#b4bcc0'], greenheart: ['#2e5a34', '#58963e', '#a2d070'],
+      };
+      const [bowDark, bowMid, bowLight] = tint[a ?? ''] ?? [WOOD_D, WOOD, WOOD_L];
       for (let y = 1; y <= 14.5; y += 0.25) {
         const t = (y - 7.75) / 6.75;
         const x = 3.6 + 6 * (1 - t * t);

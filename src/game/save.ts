@@ -12,6 +12,7 @@ import { EAST_OX, MAINLAND_H, MAINLAND_LAYOUT, MAINLAND_W, OLD_EAST_FROM, TOWN_O
 import { sellable } from './shop';
 import { SKILLS, xpForLevel, type Skill } from './skills';
 import { DAMAGE_TYPES, type Affinity } from './combat';
+import { PATH_IDS, SHARDS, type Path } from '../data/shards';
 import { NPCS } from '../data/npcs';
 import type { BestiaryEntry } from './entities';
 
@@ -40,6 +41,9 @@ export interface SaveData {
     oreBox?: Record<string, number>;
     /** Weapon-art energy (S16d); full in older saves. */
     special?: number;
+    /** The Path chosen at each Shard, and the kills since a Shard set piece last dropped (S17). */
+    paths?: Record<string, string>;
+    shardMisses?: Record<string, number>;
     /** Lore journal pieces found (added in Phase 1, S9). */
     lore?: string[];
     /** The Slaying contract (added in Phase 1, S10). */
@@ -166,7 +170,7 @@ export function serialize(g: Game): SaveData {
       inventory: p.inventory.map((s) => (s ? { ...s } : null)),
       equipment: { ...p.equipment }, bank: p.bank.map((s) => ({ ...s })),
       style: p.style, autoRetaliate: p.autoRetaliate, running: p.running, runEnergy: p.runEnergy,
-      quests: { ...p.quests }, trackedQuests: [...p.trackedQuests], questVars: structuredClone(p.questVars), flags: { ...p.flags }, standing: { ...p.standing }, special: p.special, oreBox: { ...p.oreBox }, lore: [...p.lore], explored: packExplored(p.explored),
+      quests: { ...p.quests }, trackedQuests: [...p.trackedQuests], questVars: structuredClone(p.questVars), flags: { ...p.flags }, standing: { ...p.standing }, special: p.special, paths: { ...p.paths }, shardMisses: { ...p.shardMisses }, oreBox: { ...p.oreBox }, lore: [...p.lore], explored: packExplored(p.explored),
       appearance: { ...p.appearance },
       ammoQty: p.ammoQty, spell: p.spell, devPoints: p.devPoints, blessings: [...p.blessings],
       junk: [...p.junk], favBlessings: [...p.favBlessings], homeTpAt: p.homeTpAt, slayTask: p.slayTask ? { ...p.slayTask } : null,
@@ -289,6 +293,10 @@ export function apply(g: Game, raw: SaveData) {
   p.flags = { ...sp.flags };
   p.standing = { ...sp.standing };
   p.oreBox = { ...sp.oreBox };
+  p.paths = {};
+  for (const [k, v] of Object.entries(sp.paths ?? {})) if (SHARDS[+k] && (PATH_IDS as string[]).includes(v)) p.paths[+k] = v as Path;
+  p.shardMisses = {};
+  for (const [k, v] of Object.entries(sp.shardMisses ?? {})) if (SHARDS[+k] && Number.isFinite(v) && v >= 0) p.shardMisses[+k] = Math.floor(v);
   p.special = typeof sp.special === 'number' ? Math.max(0, Math.min(100, sp.special)) : 100;
   p.lore = Array.isArray(sp.lore) ? sp.lore.filter((id, i, a) => typeof id === 'string' && Object.hasOwn(LORE, id) && a.indexOf(id) === i) : [];
   p.explored = unpackExplored(sp.explored);

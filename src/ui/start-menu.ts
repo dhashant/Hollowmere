@@ -62,9 +62,11 @@ export function startMenu(root: HTMLElement, version: string, start: StartGame) 
         }
         const file = document.createElement('input');
         file.type = 'file';
-        file.accept = 'application/json,.json';
+        file.style.display = 'none';
+        document.body.append(file);
         file.addEventListener('change', async () => {
           if (!file.files?.[0]) return;
+          file.remove();
           try {
             const data: unknown = JSON.parse(await file.files[0].text());
             if (!isSaveData(data)) throw new Error('Invalid save data');

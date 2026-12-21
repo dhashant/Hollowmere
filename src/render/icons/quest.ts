@@ -103,6 +103,12 @@ export function drawQuest(c: IconCtx): boolean {
       p.tri(6, 13, 10.5, 12, 8.5, 3.5, (_x, _y) => (_x < 8 ? '#e8f8ff' : '#9ad0e8'));
       p.dot(7.5, 7, '#ffffff');
       break;
+    case 'shard': // Shard I: a hand-sized plate of the Choirglass, green at the heart, ringed with sound
+      for (const r of [6, 7.3]) for (let t = -0.8; t <= 0.8; t += 0.05) { p.dot(8 + Math.cos(t) * r, 8.5 + Math.sin(t) * r, '#cdeec0'); p.dot(8 - Math.cos(t) * r, 8.5 + Math.sin(t) * r, '#cdeec0'); }
+      p.tri(4, 12.5, 12.5, 13, 7.6, 1.8, (x) => (x < 7.8 ? '#e8fbe4' : '#8fd0a8'));
+      p.tri(6.4, 11, 10, 11.4, 8, 5.4, '#5fa878');
+      p.dot(6.6, 8, '#ffffff'); p.dot(7.4, 5.4, '#ffffff');
+      break;
     case 'sliver': // a thin sliver of the same glass
       p.tri(5, 14, 7.5, 13.5, 11, 2.5, (_x) => (_x < 7.8 ? '#e8f8ff' : '#9ad0e8'));
       p.dot(8.5, 7, '#ffffff'); p.dot(12, 5, '#bfe6ff'); p.dot(3.5, 10, '#bfe6ff');

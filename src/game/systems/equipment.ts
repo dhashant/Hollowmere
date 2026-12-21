@@ -1,4 +1,5 @@
 import { HOME_TP_COOLDOWN } from '../../core/constants';
+import { foodHeal } from './shards';
 import { item, type EquipSlot } from '../../data/items';
 import { BLESSING, SPELL } from '../../data/magic';
 import { QUESTS } from '../../data/quests';
@@ -155,7 +156,7 @@ export function eat(game: Game, slotIndex: number) {
   const { heals, becomes } = item(s.id).food!;
   p.inventory[slotIndex] = becomes ? { id: becomes, qty: 1 } : null;
   const before = p.curHp;
-  p.curHp = Math.min(p.maxHp, p.curHp + heals);
+  p.curHp = Math.min(p.maxHp, p.curHp + foodHeal(game, heals));
   p.eatCooldownUntil = game.tickCount + 3;
   p.attackCooldown = Math.max(p.attackCooldown, 3);
   const verb = item(s.id).food!.verb ? 'apply' : 'eat';

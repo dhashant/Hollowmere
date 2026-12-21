@@ -2,6 +2,7 @@ import { hash2 } from '../../../../core/rng';
 import { BRINDLEWICK_AREA, BRINDLEWICK_RESPAWN, buildBrindlewick } from './brindlewick';
 import { MapBuilder, type MapData, type TileCode } from '../../../maps/builder';
 import { OBJECTS } from '../../../objects';
+import { HOLLOW_START } from './hollow';
 import { EAST_OX as E, MAINLAND_H as H, MAINLAND_W as W, NORTH_GATE, TOWN_OY, port } from './layout';
 
 /** The old mainland's width: the land east of Gull Water is laid out in its coordinates, shifted E columns east. */
@@ -361,6 +362,9 @@ function buildMossgrove(m: MapBuilder, soft: TileCode[]) {
   const fort = wide(91, 47, 'fort_entrance');
   const hollow = wide(123, 30, 'hollow_entrance');
   if (m.get(147, 24) === '~') m.obj(147, 24, 'woodland_waterfall');
+  // The Sleeping Grove: old oaks east of the weeping oak (a Hollin sleeper in every trunk), with their deadfall at the edge.
+  for (const [x, y] of [[109, 61], [112, 63], [108, 65], [113, 60]] as const) m.prop(x, y, 'sleeping_oak', false, 3);
+  for (const [x, y] of [[111, 62], [110, 64], [112, 66]] as const) m.prop(x, y, 'deadfall', true, 3);
   m.landmark(stump.x, stump.y, 'woodcutting', 'Elder Stump');
   m.landmark(107, 34, 'forage', 'Singing stone');
   m.link(warren.x, warren.y, 'warren', 7, 19, 'object', 'You duck into the cave. It smells of smoke and wet goblin.');
@@ -369,7 +373,9 @@ function buildMossgrove(m: MapBuilder, soft: TileCode[]) {
   m.link(fort.x + 1, fort.y, 'hill_fort', 21, 30, 'object', 'You climb the stony track to the fort.');
   m.landmark(fort.x, fort.y, 'combat', 'Hill Fort');
   m.landmark(warren.x, warren.y, 'combat', 'Goblin Warren');
-  m.landmark(hollow.x, hollow.y, 'combat', 'Hollow entrance · blocked');
+  m.link(hollow.x, hollow.y, 'hollow', HOLLOW_START.x, HOLLOW_START.y, 'object', 'You duck under the cut roots. The air is green and warm.');
+  m.link(hollow.x + 1, hollow.y, 'hollow', HOLLOW_START.x, HOLLOW_START.y, 'object', 'You duck under the cut roots. The air is green and warm.');
+  m.landmark(hollow.x, hollow.y, 'combat', 'Gnarlroot Hollow');
   m.landmark(112, 20, 'combat', 'Wolf ridge');
   m.landmark(113, 53, 'combat', 'Spider glade');
   for (const [x, y] of [[88, 46], [104, 45], [104, 39]] as const) m.prop(x, y, 'willow_tree');

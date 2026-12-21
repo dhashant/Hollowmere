@@ -1,3 +1,4 @@
+import { isCardinalAdjacent } from '../pathfinding';
 import { item } from '../../data/items';
 import type { Npc } from '../entities';
 import { add, count } from '../inventory';
@@ -91,9 +92,21 @@ export function swapInventory(game: Game, a: number, b: number) {
   game.touch();
 }
 
+/** A tinderbox on a sapling: it catches like tinder and is gone (the quick way to stop Old Gnarl healing). */
+function burn(game: Game, n: Npc) {
+  if (!isCardinalAdjacent(game.player, n)) { game.message('Stand next to it to set it alight.', 'warn'); return; }
+  game.player.face(n);
+  game.message(`You strike a spark. The ${n.def.name.toLowerCase()} catches, and goes up in a rush of dry leaves.`, 'quest');
+  game.hit(n, n.curHp, undefined, true);
+  n.curHp = 0;
+  game.killNpc(n, 'melee');
+  game.touch();
+}
+
 /** Using an item on a shopkeeper sells all of it in the bag, unless it's worth a lot (then the shop opens to confirm). */
 export function useItemOnNpc(game: Game, itemId: string, n: Npc) {
   if (game.questHook((q) => q.onUseItem?.(game, itemId, { npc: n }))) return;
+  if (itemId === 'tinderbox' && n.def.combat?.flammable && !n.dead) { burn(game, n); return; }
   const shopId = n.def.shop;
   if (!shopId) { game.message('Nothing interesting happens.'); return; }
   game.openShop(shopId);

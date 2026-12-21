@@ -49,6 +49,14 @@ export interface ItemDef {
     bane?: string;
     /** Boss uniques: creatures drawn as this sprite take the wearer for their own and never start a fight. */
     kinship?: string;
+    /** Shard bows: the chance a ranged hit poisons the target (it loses a hit point every few ticks for a while). */
+    poison?: number;
+    /** Shard gear: the wearer loses 1 HP every this many ticks (the price of a Draw Path unique). */
+    selfDrain?: number;
+    /** Shard gear: each hit on a Shard-touched creature heals the wearer this many hit points. */
+    healOnHit?: number;
+    /** Shard gear: a share added to what food heals while this is worn (the Mend Path). */
+    foodBoost?: number;
     /** Overrides the look derived from the icon's material (e.g. for boss uniques). */
     look?: Partial<ArmourLook>;
   };

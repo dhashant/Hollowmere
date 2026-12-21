@@ -1,4 +1,5 @@
 import { guideEntries } from '../../game/guide';
+import { PATH_IDS, PATHS, SHARDS, affinity } from '../../data/shards';
 import { SKILLS, SKILL_HOWTO, SKILL_LAYOUT, SKILL_NAMES, xpForLevel, type Skill } from '../../game/skills';
 import { iconUrl } from '../../render/icons';
 import { fmt, h } from '../dom';
@@ -22,6 +23,13 @@ export function renderSkills(ui: UI, root: HTMLElement) {
     }
   }
   grid.append(h('div', 'skill total', `<span>Total level</span><b>${total}</b>`));
+  const paths = ui.game.player.paths;
+  if (Object.keys(paths).length) {
+    // Affinity (docs/07 §1): how many Shards went to each Path, with what each Shard's choice gives.
+    const star = h('div', 'skill total', PATH_IDS.map((id) => `<span>${PATHS[id].glyph} ${PATHS[id].name} <b>${affinity(paths, id)}</b></span>`).join(''));
+    star.title = `Your Paths · ${Object.entries(paths).map(([n, path]) => `${SHARDS[+n].name}: ${PATHS[path].name} (${SHARDS[+n].passiveText[path]})`).join(' · ')}`;
+    grid.append(star);
+  }
   ui.panelHead(root, 'Skills', 'tab:skills', `Combat <b>${ui.game.combatLevel}</b>`);
   root.append(grid);
 }

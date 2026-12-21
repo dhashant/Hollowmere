@@ -53,6 +53,10 @@ export const C = {
     warbone: '#d8ccb0',
     skarg: '#8e9096',
     nikk: '#9aa89a',
+    rootwoven: '#7a5a38',
+    thorn_draw: '#8a3a2e',
+    thorn_seal: '#7a8478',
+    thorn_mend: '#5e8a48',
   } as Record<string, string>,
   /** Trim colour per material: higher tiers get brighter edging, plumes and emblems. */
   trim: {
@@ -66,6 +70,10 @@ export const C = {
     warbone: '#8a6a44',
     skarg: '#c8402e',
     nikk: '#5a7a3a',
+    rootwoven: '#6a9a48',
+    thorn_draw: '#d89a58',
+    thorn_seal: '#c8d0c0',
+    thorn_mend: '#d8d078',
     crucible: '#ffc440',
   } as Record<string, string>,
   /** Materials that shimmer with little sparkles when worn. */

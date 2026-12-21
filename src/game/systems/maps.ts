@@ -3,6 +3,7 @@ import { MAP_BUILDERS } from '../../data/maps';
 import { type Area, FOG_CELL, SIGHT } from './shared';
 import { COLLAPSE_FLAG } from '../../data/regions/mainland/map/quarry';
 import { applyFort } from './fort';
+import { applyHollow } from './hollow';
 import { collapseQuarry } from './objects';
 import type { Game } from '../game';
 
@@ -27,6 +28,7 @@ export function enterMap(game: Game, id: string, x: number, y: number): boolean 
   if (!a.world.walkable(pos.x, pos.y)) pos = a.map.playerStart; // nowhere sensible nearby (off the map)
   game.teleport(pos.x, pos.y);
   if (id === 'quarry_depths' && game.player.flags[COLLAPSE_FLAG]) collapseQuarry(game, false); // the fall stays down
+  if (id === 'mainland') applyHollow(game); // the roots you cut from the Hollow's mouth stay cut
   if (id === 'hill_fort') applyFort(game); // the gate, the flood and the banner stay as you left them
   game.syncQuestWorld();
   game.mapSeq++;

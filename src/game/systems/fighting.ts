@@ -8,6 +8,7 @@ import { count, remove, type Stack } from '../inventory';
 import { chebyshev, findPath, isCardinalAdjacent, neighbours4, type Pt } from '../pathfinding';
 import type { Skill } from '../skills';
 import { slayKill } from '../slaying';
+import { boostDamage, passives, resolveDrop, shardSetDrop } from './shards';
 import type { HitQuality } from './shared';
 import type { Game } from '../game';
 
@@ -16,7 +17,7 @@ export function playerCombatant(game: Game): Combatant {
   return {
     atkLevel: game.blessed(p.levels.attack, 'atk'),
     strLevel: game.blessed(p.levels.strength, 'str'),
-    defLevel: game.blessed(p.levels.defence, 'def'),
+    defLevel: game.blessed(p.levels.defence, 'def') + passives(game).defence,
     bonuses: game.bonuses, style: p.style,
     type: game.attackMode === 'melee' ? game.hitType : 'blunt',
     pierce: game.weaponFamily === 'flail' ? FLAIL_PIERCE : 0,
@@ -97,7 +98,7 @@ export function processPlayerCombat(game: Game) {
     const me = game.playerCombatant();
     if (blow) { me.atkLevel = Math.ceil(me.atkLevel * 1.5); me.strLevel = Math.ceil(me.strLevel * 1.25); p.special -= SPECIAL_COST; game.message('Downright Blow!', 'quest'); }
     game.specialArmed = false;
-    const dmg = Math.min(n.curHp, rollMelee(me, target, game.rng));
+    const dmg = Math.min(n.curHp, boostDamage(game, rollMelee(me, target, game.rng)));
     game.hit(n, dmg, quality);
     if (dmg > 0) game.recordCombatAttempt(n, game.playerHitTypes(), quality, quality ? game.discoveredAffinityType(n, quality) : undefined);
     game.hitBoss(n, dmg);
@@ -169,7 +170,7 @@ export function shootAt(game: Game, n: Npc, quality?: HitQuality): boolean {
   // A sling stone is a ranged hit that also counts as blunt for weaknesses.
   const shot: Shot = sling ? { type: 'ranged', also: 'blunt' } : { type: 'ranged' };
   const rolled = rollRanged(p.levels.ranged, game.bonuses, game.npcCombatant(n), game.rng, shot);
-  const dmg = Math.min(n.curHp, straight ? Math.ceil(rolled * 1.25) : rolled);
+  const dmg = Math.min(n.curHp, boostDamage(game, straight ? Math.ceil(rolled * 1.25) : rolled));
   game.launch(n, dmg, 'ranged', sling ? 'stone' : 'arrow', sling ? '#a8a49a' : '#c8a878', quality);
   if (game.rng() < 0.5) game.dropGround(n.x, n.y, ammo, 1);
   game.addXp('ranged', dmg * 4);
@@ -193,7 +194,7 @@ export function castAt(game: Game, n: Npc, quality?: HitQuality): boolean {
   const roll = rollMagic(p.levels.magic, game.bonuses, sp.maxHit, game.npcCombatant(n), game.rng, sp.element, game.weaponFamily === 'wand' ? ROD_POWER : 1);
   const echo = game.questStage('scratch_and_catch') >= 100 && game.map.id === 'mainland'
     && [...game.world.objects.values()].some((o) => o.def.id === 'singing_stone' && chebyshev(p, o) <= 5);
-  const dmg = Math.min(n.curHp, Math.max(0, echo ? Math.ceil(roll * 1.15) : roll));
+  const dmg = Math.min(n.curHp, boostDamage(game, Math.max(0, echo ? Math.ceil(roll * 1.15) : roll)));
   game.launch(n, dmg, 'magic', 'spell', sp.color, quality);
   game.addXp('magic', sp.xp + dmg * 2);
   if (dmg > 0) game.addXp('vitality', Math.round(dmg * 1.33 * 10) / 10);
@@ -230,6 +231,7 @@ export function landProjectiles(game: Game) {
       game.hit(n, h.dmg, h.quality, true);
       n.lastCombatTick = game.tickCount;
       if (h.dmg > 0) game.recordCombatAttempt(n, h.attemptTypes ?? [], h.quality, h.qualityType);
+      if (h.dmg > 0 && h.mode === 'ranged') shardBowEffects(game, n);
       game.hitBoss(n, h.dmg);
       if (n.curHp <= 0) game.killNpc(n, h.mode);
     } else {
@@ -241,6 +243,17 @@ export function landProjectiles(game: Game) {
       if (p.curHp <= 0) game.playerDeath();
     }
   }
+}
+
+/** A Shard bow's gifts on a landed arrow: Rotwood's poison, Greenheart's healing on Shard-touched creatures. */
+export function shardBowEffects(game: Game, n: Npc) {
+  const w = game.player.equipment.weapon ? item(game.player.equipment.weapon).equip : undefined;
+  if (!w) return;
+  if (w.poison && n.curHp > 0 && game.rng() < w.poison) {
+    if (!n.poisoned) game.message(`The arrow's rot takes hold of ${n.def.name}.`);
+    n.poisoned = 12;
+  }
+  if (w.healOnHit && n.def.shardTouched && game.player.curHp < game.player.maxHp) { game.player.curHp = Math.min(game.player.maxHp, game.player.curHp + w.healOnHit); game.touch(); }
 }
 
 export function hit(game: Game, m: Mob, dmg: number, quality?: HitQuality, reserved = false) {
@@ -262,7 +275,7 @@ export function killNpc(game: Game, n: Npc, mode: AttackMode) {
   n.respawnAt = game.tickCount + c.respawnTicks;
   if (game.player.combatTarget === n) game.player.combatTarget = null;
   game.pendingHits = game.pendingHits.filter((h) => h.target !== n);
-  const drops = game.rollDrops(c.drops);
+  const drops = [...game.rollDrops(c.drops), ...shardSetDrop(game, n)];
   game.sound(drops.some((d) => ITEMS[d.id].unique) ? 'rare' : 'defeat');
   game.noteNpcDrops(n, drops);
   for (const d of drops) game.dropGround(n.x, n.y, d.id, d.qty);
@@ -273,15 +286,16 @@ export function killNpc(game: Game, n: Npc, mode: AttackMode) {
 export function rollDrops(game: Game, t: DropTable): Stack[] {
   const out: Stack[] = [];
   const qty = (min = 1, max = min) => min + Math.floor(game.rng() * (max - min + 1));
-  for (const d of t.always ?? []) out.push({ id: d.item, qty: qty(d.min, d.max) });
+  const put = (id: string, q: number) => { const r = resolveDrop(game, id); if (r) out.push({ id: r, qty: q }); };
+  for (const d of t.always ?? []) put(d.item, qty(d.min, d.max));
   if (t.main?.length) {
     const total = t.main.reduce((s, e) => s + e.weight, 0);
     let r = game.rng() * total;
     for (const e of t.main) {
       r -= e.weight;
-      if (r < 0) { if (e.drop) out.push({ id: e.drop.item, qty: qty(e.drop.min, e.drop.max) }); break; }
+      if (r < 0) { if (e.drop) put(e.drop.item, qty(e.drop.min, e.drop.max)); break; }
     }
   }
-  for (const e of t.rare ?? []) if (game.rng() < 1 / e.chance) out.push({ id: e.drop.item, qty: qty(e.drop.min, e.drop.max) });
+  for (const e of t.rare ?? []) if (game.rng() < 1 / e.chance) put(e.drop.item, qty(e.drop.min, e.drop.max));
   return out;
 }

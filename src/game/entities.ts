@@ -3,6 +3,7 @@ import type { RouteStop } from '../data/maps/builder';
 import type { ObjectDef, ResourceDef } from '../data/objects';
 import type { EquipSlot } from '../data/items';
 import type { Affinity, MeleeStyle } from './combat';
+import { type Path, shardPassive } from '../data/shards';
 import type { Inventory, Stack } from './inventory';
 import type { Pt } from './pathfinding';
 import type { Skill } from './skills';
@@ -61,6 +62,8 @@ export class Npc extends Mob {
   respawnAt = 0;
   target: Player | null = null;
   talkingUntil = 0;
+  /** Poisoned by a Rotwood arrow: ticks of poison left (a hit point lost every third). */
+  poisoned = 0;
   /** Called in by a boss: removed when it dies, never respawns. */
   summoned = false;
   /** A boss's fight state while it is engaged (null when idle). */
@@ -181,6 +184,10 @@ export class Player extends Mob {
   standing: Record<string, number> = {};
   /** Weapon-art energy, 0 to 100: a Downright Blow costs 50, and it fills 10 every 30 seconds (docs/03). */
   special = 100;
+  /** The Path chosen at each Shard recovered (data/shards.ts), by Shard number. */
+  paths: Record<number, Path> = {};
+  /** Kills of each Shard boss since a set piece last dropped: after enough, the next one is certain. */
+  shardMisses: Record<number, number> = {};
   /** Ore kept in the ore box, by item id. */
   oreBox: Record<string, number> = {};
   /** Lore journal: ids of the old-text pieces found (data/lore.ts). */
@@ -209,7 +216,7 @@ export class Player extends Mob {
   appearance: Look = { skin: '#f8d6b8', hair: '#4a3426', hairStyle: 'spiky', eyes: '#3a2a1e', shirt: '#c8503a', legs: '#4a5a78', boots: '#5a3a24' };
 
   get hp() { return this.curHp; }
-  get maxHp() { return this.levels.vitality ?? 10; }
+  get maxHp() { return Math.max(1, Math.round((this.levels.vitality ?? 10) * (1 - shardPassive(this.paths).maxHp))); }
 }
 
 /** A boss mid-fight: its phase, the special it is winding up, and when it may start the next. */
@@ -225,4 +232,6 @@ export interface BossState {
   struck?: { atk: BossAttack; tick: number; tiles: Pt[] };
   /** When it last called in adds, for its calling pose. */
   calledAt?: number;
+  /** When the saplings last healed it, so the chat line is said once a wave. */
+  regrewAt?: number;
 }

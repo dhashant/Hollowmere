@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DIALOGUES } from '../src/data/dialogues';
 import { ITEMS } from '../src/data/items';
+import { FAMILIES } from '../src/data/shards';
 import { LORE } from '../src/data/lore';
 import { BLESSINGS, SPELLS } from '../src/data/magic';
 import { MAP_BUILDERS } from '../src/data/maps';
@@ -74,7 +75,7 @@ describe('item references', () => {
       for (const action of Object.keys(o.methods ?? {})) expect(o.actions, `${o.id} action ${action}`).toContain(action);
     }
     for (const n of Object.values(NPCS)) {
-      if (n.combat) for (const id of dropItems(n.combat.drops)) expect(isItem(id), `${n.id} drops ${id}`).toBe(true);
+      if (n.combat) for (const id of dropItems(n.combat.drops)) for (const real of FAMILIES[id] ? Object.values(FAMILIES[id]) : [id]) expect(isItem(real), `${n.id} drops ${real}`).toBe(true);
       if (n.thieving) for (const id of dropItems(n.thieving.loot)) expect(isItem(id), `${n.id} loot ${id}`).toBe(true);
     }
     for (const s of SPELLS) for (const id of Object.keys(s.glyphs)) expect(isItem(id), `${s.id} glyph ${id}`).toBe(true);

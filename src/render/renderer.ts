@@ -358,7 +358,7 @@ export class Renderer {
    * a shock ring, dust and cracks (and shakes the screen, see `quake`); `chomp` snaps a pair of
    * jaws shut over each tile.
    */
-  drawImpact(hit: { atk: { anim: { impact: 'quake' | 'chomp' } }; tiles: { x: number; y: number }[] }, age: number) { return effects.drawImpact(this, hit, age); }
+  drawImpact(hit: { atk: { anim: { impact: 'quake' | 'chomp' | 'roots' } }; tiles: { x: number; y: number }[] }, age: number) { return effects.drawImpact(this, hit, age); }
 
   /** The screen's shake while a `quake` lands: a few pixels, dying away over half a tick. */
   quake(t: number, now: number): number { return effects.quake(this, t, now); }

@@ -296,7 +296,7 @@ Each quest's difficulty follows the ladder in [05](05-quests.md#the-difficulty-l
 | 1–2 | Saltmarrow, Brindlewick | Built | Novice | — |
 | 3 | Mossgrove | Bough & Bow T2 or Root & Remedy T2 | Adept | S13 |
 | 4 | Copperhill | The Deep T2 | Adept | S15 |
-| 5 | Gnarlroot Hollow | Combat 30, any one T3. Old Gnarl, Shard I, the first Path choice | Veteran | S17 |
+| 5 | Gnarlroot Hollow | Combat 30, any one T3. Old Gnarl, Shard I, the first Path choice | Veteran | S17 (built) |
 
 **Skill-tree tiers.** Built tiers are marked ✓.
 
@@ -306,7 +306,7 @@ Each quest's difficulty follows the ladder in [05](05-quests.md#the-difficulty-l
 | Tide & Hearth | ✓ *Mending Ways* | ✓ *Tall Tales* | *First One Back* (S20) |
 | Hide & Glass | *Wick and Wax* (S10) | *Tracks in the Moss* (S13) | *Clear as Glass* (S20) |
 | Root & Remedy | *Weeds and Wonders* (S10) | *Take What's Given* (S13) | *Toil and Trouble* (S18) |
-| Bough & Bow | ✓ *Feathers and Flight* | *The Woodcutters' Camp* (S13) | *The Sleeping Grove* (S17) |
+| Bough & Bow | ✓ *Feathers and Flight* | *The Woodcutters' Camp* (S13) | *The Sleeping Grove* (S17, built) |
 | Glyph | *Spellbound* (S10) | *Scratch and Catch* (S13) | *The Unreadable Stones* (S20) |
 | The Field | ✓ *Flour Power* | *Harvest Give* (S10) | *Seeds Through the Dark* (S20) |
 | Courier's Road | ✓ *The Unfinished Map* | *Lamp Roads* (S10) | *Dark-Winter Runners* (S20) |
@@ -1037,7 +1037,7 @@ tools; **S14f** rehearse the agent pipeline on a tiny test region.
 - **Done when:** the first real boss can be beaten in iron gear (simulator), and each branch gives
   a different weapon.
 
-### S17 · Gnarlroot Hollow, Shard I and main chapter 5 → **M7**
+### S17 · Gnarlroot Hollow, Shard I and main chapter 5 → **M7** (built 2026-12-21)
 - Gnarlroot dungeon, Old Gnarl, main chapter 5.
 - The Path choice UI (Draw, Seal, Mend), Shard I, the variants of Gnarl's bow.
 - *The Sleeping Grove* (Bough & Bow T3).

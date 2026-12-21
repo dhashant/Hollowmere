@@ -369,11 +369,15 @@ export function singingStoneSprite(): HTMLCanvasElement {
   return p.done();
 }
 
-export function blockedCaveSprite(roots: boolean): HTMLCanvasElement {
+export function blockedCaveSprite(roots: boolean | 'cut'): HTMLCanvasElement {
   const p = new Px(32, 24, K);
   p.ellipse(16, 15, 15, 9, '#777c6b');
   p.ellipse(16, 16, 9, 7, '#30362e');
-  if (roots) {
+  if (roots === 'cut') {
+    p.ellipse(16, 17, 8, 5.5, '#0e1a12'); // a green dark, and a glow in it
+    p.ellipse(17, 18, 3.4, 2.2, '#2e5a3c'); p.ellipse(17, 18, 1.8, 1.1, '#9ad8a0');
+    for (const [x, y, lean] of [[6, 7, -1], [10, 5, -1], [22, 5, 1], [26, 7, 1]] as const) { p.line(x, y, x + lean, 14, '#765439', 1.8); p.ellipse(x + lean, 14.4, 1.5, 0.8, '#d8c8a0'); } // the cut ends
+  } else if (roots) {
     for (const [x, lean] of [[8, 3], [13, -2], [19, 3], [24, -2]]) p.line(x, 6, x + lean, 22, '#765439', 1.8);
   } else {
     for (const [x, y, r] of [[10, 19, 3], [16, 18, 4], [22, 19, 3], [13, 14, 3], [19, 13, 3]]) p.ellipse(x, y, r, r * 0.8, '#a09f87');

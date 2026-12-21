@@ -5,7 +5,7 @@ import { discoverLists } from './registry';
 export type CreatureKind = 'rat' | 'chicken' | 'goat' | 'gull' | 'cow' | 'rat_king' | 'warchief' | 'frog' | 'dummy' | 'dog' | 'cat' | 'cat_black' | 'horse' | 'horse_grey' | 'rock_beetle'
   // critters (docs/10 §4.1)
   | 'rabbit' | 'butterfly' | 'bee' | 'sheep' | 'pig' | 'deer' | 'squirrel' | 'robin' | 'pigeon' | 'duck' | 'duckling' | 'heron' | 'dragonfly'
-  | 'crab' | 'oystercatcher' | 'seal' | 'forest_spider' | 'wolf' | 'thornling';
+  | 'crab' | 'oystercatcher' | 'seal' | 'forest_spider' | 'wolf' | 'thornling' | 'old_gnarl' | 'sapling' | 'treant';
 
 /**
  * A boss's special attack (docs/08 system 6). Every special is telegraphed: the boss winds up for
@@ -20,8 +20,10 @@ export interface BossAttack {
    * Which tiles it hits: `area` is a square of radius `r` around where the player stood when the
    * wind-up began; `reach` is every tile next to the boss (diagonals too).
    */
-  shape: 'area' | 'reach';
+  shape: 'area' | 'reach' | 'roots';
   r?: number;
+  /** `roots`: how many tiles burst (always the one you stand on, the rest scattered round you within 3 tiles). */
+  count?: number;
   /** Damage as a share of the player's maximum HP, so Defence and better gear don't soften it. */
   share: number;
   /** Interruptible: any damaging hit during the wind-up cancels it and stuns the boss this many ticks. */
@@ -33,7 +35,7 @@ export interface BossAttack {
    * sprite draws), and what the struck tiles show: `quake` (a shock ring, dust, cracks and a
    * shaking screen) or `chomp` (snapping jaws).
    */
-  anim: { windup: string; strike: string; impact: 'quake' | 'chomp' };
+  anim: { windup: string; strike: string; impact: 'quake' | 'chomp' | 'roots' };
 }
 
 /** A stage of a boss fight, entered when the boss's HP falls to `below` (a share of its max). */
@@ -69,6 +71,8 @@ export interface BossDef {
   attacks: BossAttack[];
   /** In order; the first has `below: 1`. */
   phases: BossPhase[];
+  /** The boss heals while adds of this kind live: `heal` HP per living add every `every` ticks (Old Gnarl and his saplings). */
+  regrow?: { npc: string; heal: number; every: number; line: string };
 }
 
 export interface DropEntry { item: string; min?: number; max?: number }
@@ -139,6 +143,10 @@ export interface NpcDef {
   thieving?: { level: number; xp: number; loot: DropTable; stunTicks: number; damage: number };
   /** A boss: specials, phases and lines (game.ts `bossTick`). */
   boss?: BossDef;
+  /** The Shard this boss gives (data/shards.ts): its Path decides the variant of the bow and set it drops. */
+  shard?: number;
+  /** Hits from a Shard bow that heal their wielder land on creatures with this set (the Hollow's trees). */
+  shardTouched?: boolean;
   combat?: {
     level: number;
     hp: number;
@@ -161,6 +169,8 @@ export interface NpcDef {
     maxHit?: number;
     /** Element carried by a magic attack. */
     element?: Element;
+    /** A tinderbox sets it alight and it dies at once (saplings). */
+    flammable?: boolean;
     aggressive?: boolean;
     aggroRange?: number;
     /** A creature that has you in its sights gives up once you are further than this many tiles away (default 8; 12 for bosses). */
